@@ -95,8 +95,9 @@ func (p *Pool) prepareModemVoiceChecked(ctx context.Context, id string) (*host.R
 			return err
 		}
 		if err := p.policyDecisionCurrent(d); err != nil {
+			logger.Info("modem voice preparation is stale; not recorded as a failure", "device", id, "revision", d.revision, "err", err)
 			p.reapplyIfStale(d, err)
-			return fmt.Errorf("modem voice start is stale: %w", err)
+			return fmt.Errorf("%w: %w", host.ErrPrepareStale, err)
 		}
 		return nil
 	}

@@ -24,6 +24,10 @@ type Resources struct {
 // ErrPrepareRestarting hands preparation to hotplug/recovery without reporting ready.
 var ErrPrepareRestarting = errors.New("modem restart in progress")
 
+// ErrPrepareStale ends a preparation whose request went stale without reporting
+// a failure: whoever made it stale decides the session next.
+var ErrPrepareStale = errors.New("modem voice start is stale")
+
 type Options struct {
 	Prepare  func(context.Context, string) (*Resources, error)
 	Listen   func() (net.PacketConn, error)
@@ -167,6 +171,9 @@ func (c *Controller) run(d *device) {
 		phase := "failed"
 		if errors.Is(err, ErrPrepareRestarting) && d.cleanupErr == nil {
 			phase = "restarting"
+		} else if errors.Is(err, ErrPrepareStale) && d.cleanupErr == nil {
+			d.setStatus("stopped", nil)
+			return
 		}
 		d.setStatus(phase, errors.Join(err, d.cleanupErr))
 		return
