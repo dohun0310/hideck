@@ -44,20 +44,37 @@ func (p *Pool) ExecuteATContext(ctx context.Context, request ATRequest) (string,
 // A positive gateWait bounds the wait for the AT port; the command timeout
 // still starts once the port is held.
 func (p *Pool) executeATContextFor(ctx context.Context, request ATRequest, expected *Worker, gateWait time.Duration) (string, error) {
-	releaseOperation, err := p.AcquireDeviceOperation(request.DeviceID)
+	worker, release, err := p.acquireATFor(ctx, request, expected, gateWait)
 	if err != nil {
 		return "", err
 	}
-	defer releaseOperation()
+	defer release()
+	return p.executeWorkerAT(ctx, worker, request)
+}
+
+// acquireATFor holds the device operation and the AT port for request, with the
+// checks of executeATContextFor, and returns the worker to run it on and the
+// release for both.
+func (p *Pool) acquireATFor(ctx context.Context, request ATRequest, expected *Worker, gateWait time.Duration) (*Worker, func(), error) {
+	releaseOperation, err := p.AcquireDeviceOperation(request.DeviceID)
+	if err != nil {
+		return nil, nil, err
+	}
+	held := false
+	defer func() {
+		if !held {
+			releaseOperation()
+		}
+	}()
 	if ctx == nil || request.Timeout <= 0 || strings.TrimSpace(request.Command) == "" || strings.ContainsAny(request.Command, "\r\n\x00") {
-		return "", fmt.Errorf("%w: invalid AT request", ErrATUnavailable)
+		return nil, nil, fmt.Errorf("%w: invalid AT request", ErrATUnavailable)
 	}
 	worker := p.GetWorker(strings.TrimSpace(request.DeviceID))
 	if worker == nil {
-		return "", fmt.Errorf("%w: device not found or not running", ErrATUnavailable)
+		return nil, nil, fmt.Errorf("%w: device not found or not running", ErrATUnavailable)
 	}
 	if expected != nil && worker != expected {
-		return "", fmt.Errorf("%w: device has been replaced", ErrATUnavailable)
+		return nil, nil, fmt.Errorf("%w: device has been replaced", ErrATUnavailable)
 	}
 	iccid := worker.CurrentICCID()
 	gateCtx := ctx
@@ -69,20 +86,22 @@ func (p *Pool) executeATContextFor(ctx context.Context, request ATRequest, expec
 	release, err := p.acquireDeviceAT(gateCtx, worker.ID)
 	if err != nil {
 		if gateWait > 0 {
-			return "", fmt.Errorf("waiting for AT port failed (limit %s): %w", gateWait, err)
+			return nil, nil, fmt.Errorf("waiting for AT port failed (limit %s): %w", gateWait, err)
 		}
-		return "", err
+		return nil, nil, err
 	}
-	defer release()
 	if p.GetWorker(worker.ID) != worker || worker.CurrentICCID() != iccid {
-		return "", fmt.Errorf("%w: device or SIM changed while queued", ErrATUnavailable)
+		release()
+		return nil, nil, fmt.Errorf("%w: device or SIM changed while queued", ErrATUnavailable)
 	}
 	select {
 	case <-worker.stop:
-		return "", fmt.Errorf("%w: device is stopping", ErrATUnavailable)
+		release()
+		return nil, nil, fmt.Errorf("%w: device is stopping", ErrATUnavailable)
 	default:
 	}
-	return p.executeWorkerAT(ctx, worker, request)
+	held = true
+	return worker, func() { release(); releaseOperation() }, nil
 }
 
 func (p *Pool) executeWorkerAT(ctx context.Context, worker *Worker, request ATRequest) (string, error) {
