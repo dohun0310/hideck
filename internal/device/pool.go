@@ -2645,6 +2645,9 @@ func (w *Worker) startNetwork(ensureRegistration bool) error {
 			}
 		}
 	}
+	if err := w.mapBeforeDataConnect(); err != nil {
+		return err
+	}
 	if err := nc.Connect(); err != nil {
 		return err
 	}
@@ -2670,6 +2673,15 @@ func (w *Worker) beforeDataConnect(nc NetworkController, cfg config.DeviceConfig
 		if err := nc.Disconnect(); err != nil {
 			return fmt.Errorf("disconnect old bearer before reconfiguring data network failed: %w", err)
 		}
+	}
+	return nil
+}
+
+// netifd may flush existing addresses when it creates a dynamic interface.
+// Map before Connect or the staged commit installs any host routes.
+func (w *Worker) mapBeforeDataConnect() error {
+	if err := w.Pool.ensureDynamicInterfaceMappingForConnect(context.Background(), w); err != nil {
+		return fmt.Errorf("OpenWrt dynamic interface mapping failed: %w", err)
 	}
 	return nil
 }
