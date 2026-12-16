@@ -235,7 +235,7 @@ onUnmounted(clearLongPress)
   text-align: right;
 }
 
-.sms-thread-meta time { font: var(--ui-font-caption) "v-mono", monospace; }
+.sms-thread-meta time { font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .sms-thread-meta small { max-width: 66px; margin-top: 4px; font-size: var(--ui-font-caption); }
 
 .sms-thread-meta i {

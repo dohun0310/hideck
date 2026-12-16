@@ -34,7 +34,7 @@
 .wifi-health-heading > strong { color: var(--health-tone); font-size: 15px; font-weight: 700; }
 .wifi-health-heading > small { min-width: 0; color: var(--ui-text-muted); font-size: var(--ui-font-caption); line-height: 1.45; overflow-wrap: anywhere; }
 .wifi-health-score { min-width: 72px; display: grid; justify-items: end; gap: 2px; }
-.wifi-health-score > strong { color: var(--health-tone); font: 700 20px "v-mono", ui-monospace, monospace; }
+.wifi-health-score > strong { color: var(--health-tone); font: 700 20px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .wifi-health-score > small { color: var(--ui-text-muted); font-size: var(--ui-font-caption); white-space: nowrap; }
 
 .wifi-health-meter {
@@ -76,7 +76,7 @@
 .wifi-health-compact-row,
 .wifi-health-compact-meta { display: flex; justify-content: space-between; gap: 10px; }
 .wifi-health-compact-row > strong { color: var(--health-tone); font-size: var(--ui-font-caption); font-weight: 700; }
-.wifi-health-compact-meta { color: var(--ui-text-muted); font: var(--ui-font-caption) "v-mono", ui-monospace, monospace; }
+.wifi-health-compact-meta { color: var(--ui-text-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .wifi-health--compact .wifi-health-meter { height: 4px; }
 
 .wifi-health--detail {
@@ -105,7 +105,7 @@
 .wifi-health-metrics > div:first-child { padding-left: 0; }
 .wifi-health-metrics > div:last-child { padding-right: 0; border-right: 0; }
 .wifi-health-metrics dt { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
-.wifi-health-metrics dd { margin: 4px 0 0; color: var(--ui-text); font: 650 14px "v-mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.wifi-health-metrics dd { margin: 4px 0 0; color: var(--ui-text); font: 650 14px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 
 .wifi-health-timeline-block,
 .wifi-health-events { min-width: 0; }
@@ -148,7 +148,7 @@
 .wifi-health-event-copy { min-width: 0; display: grid; gap: 1px; }
 .wifi-health-event-copy strong { font-size: var(--ui-font-caption); font-weight: 650; }
 .wifi-health-event-copy small { color: var(--ui-text-muted); font-size: var(--ui-font-caption); overflow-wrap: anywhere; }
-.wifi-health-events time { color: var(--ui-text-muted); font: var(--ui-font-caption) "v-mono", ui-monospace, monospace; white-space: nowrap; }
+.wifi-health-events time { color: var(--ui-text-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
 .wifi-health-empty { margin: 0; padding: 12px 0; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 
 @media (max-width: 760px) {

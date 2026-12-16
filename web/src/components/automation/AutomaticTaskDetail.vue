@@ -67,7 +67,7 @@ const emit = defineEmits<{
 <style scoped>
 .task-detail { min-width: 0; padding: 18px 16px; border-left: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-surface-strong) 70%, transparent); overflow: auto; }
 .task-detail > header { min-height: 42px; margin-bottom: 14px; padding: 0 3px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.task-detail > header span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 "v-mono", monospace; letter-spacing: .14em; }
+.task-detail > header span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .task-detail h2 { margin: 5px 0 0; color: var(--ui-text); font-size: 20px; overflow-wrap: anywhere; }
 .task-detail > header :deep(.el-button) { width: 40px; height: 40px; flex: 0 0 40px; margin: -5px -5px 0 0; }
 .detail-panel { padding: 14px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); background: color-mix(in srgb, var(--ui-surface) 62%, transparent); }
@@ -80,7 +80,7 @@ const emit = defineEmits<{
 .detail-panel dt .el-icon { color: var(--ui-muted); font-size: 17px; }
 .detail-panel dd { min-width: 0; margin: 0; color: var(--ui-text); font-size: var(--ui-font-body-sm); font-weight: 550; text-align: right; overflow-wrap: anywhere; }
 .detail-panel dd.enabled { color: var(--ui-success); }
-.detail-code { font-family: "v-mono", ui-monospace, monospace; }
+.detail-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .task-detail > footer { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .task-detail > footer :deep(.el-button) { min-height: 40px; margin: 0; }
 @media (max-width: 1180px) {

@@ -181,7 +181,7 @@ function selectFromKeyboard(event: KeyboardEvent, task: AutomaticTask) {
 .task-cell b { color: var(--ui-text); font-size: var(--ui-font-body-sm); font-weight: 550; }
 .task-identity b { font-size: var(--ui-font-body); }
 .task-cell small { margin-top: 4px; color: var(--ui-muted); font-size: var(--ui-font-caption); }
-.task-code { font-family: "v-mono", ui-monospace, monospace; }
+.task-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .task-status { display: inline-flex; align-items: center; gap: 5px; font-size: var(--ui-font-body-sm); white-space: nowrap; }
 .task-status .el-icon { font-size: 15px; }
 .tone-neutral { color: var(--ui-text-muted); }

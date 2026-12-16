@@ -279,7 +279,7 @@ const networkPanelMessage = computed(() => {
 
 .overview-panel-title {
   color: var(--ui-text-muted);
-  font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace;
+  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .12em;
   text-transform: uppercase;
 }

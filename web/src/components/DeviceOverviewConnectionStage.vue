@@ -100,7 +100,7 @@ function stageLabel(ready: boolean | undefined): string {
 
 .overview-eyebrow {
   color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace;
+  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .16em;
 }
 
@@ -212,7 +212,7 @@ function stageLabel(ready: boolean | undefined): string {
 .overview-connection-metrics div { border-bottom: 1px solid var(--ui-border); }
 .overview-connection-metrics div:nth-last-child(-n+2) { border-bottom: 0; }
 .overview-connection-metrics dt { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
-.overview-connection-metrics dd { margin: 6px 0 0; color: var(--ui-text); font: 13px "v-mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.overview-connection-metrics dd { margin: 6px 0 0; color: var(--ui-text); font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 .overview-connection-metrics small { color: var(--ui-primary); font-size: var(--ui-font-caption); }
 
 @keyframes overview-service-flow {

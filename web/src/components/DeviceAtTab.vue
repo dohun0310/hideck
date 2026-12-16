@@ -244,8 +244,8 @@ function exportATHistory() {
 
 .at-terminal-status { gap: 12px; }
 .at-terminal-icon { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 21px; }
-.at-terminal-status span { color: var(--ui-primary); font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace; letter-spacing: .14em; }
-.at-terminal-status h2 { margin: 3px 0 0; color: var(--ui-text); font: 600 15px "v-mono", ui-monospace, monospace; }
+.at-terminal-status span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
+.at-terminal-status h2 { margin: 3px 0 0; color: var(--ui-text); font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .at-terminal-status p { margin: 4px 0 0; gap: 6px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 
 .at-session-notice {
@@ -270,7 +270,7 @@ function exportATHistory() {
   border-radius: var(--ui-radius-md);
   background: var(--ui-console);
   color: var(--ui-console-text);
-  font: var(--ui-font-body-sm)/1.6 "v-mono", ui-monospace, monospace;
+  font: var(--ui-font-body-sm)/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .at-terminal-empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 5px; color: var(--ui-console-muted); text-align: center; }
@@ -289,7 +289,7 @@ function exportATHistory() {
 
 .at-command-composer { padding: 14px 16px 16px; display: grid; grid-template-columns: 200px minmax(180px, 1fr) 110px auto; gap: 12px; }
 .at-quick-command-row { grid-column: 1 / -1; flex-wrap: wrap; gap: 7px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
-.at-quick-command-row button { min-height: 28px; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-pill); background: var(--ui-surface); color: var(--ui-text-muted); font: var(--ui-font-caption) "v-mono", ui-monospace, monospace; cursor: pointer; }
+.at-quick-command-row button { min-height: 28px; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); color: var(--ui-text-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
 
 @keyframes at-pending { 0%, 100% { opacity: .35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
 

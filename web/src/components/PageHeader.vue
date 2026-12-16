@@ -48,7 +48,7 @@ h1 {
 
 .page-heading-kicker {
   color: var(--ui-primary);
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--ui-font-caption);
   font-weight: 700;
   letter-spacing: 0.14em;

@@ -92,7 +92,7 @@ defineEmits<{
 .proxy-inventory-heading > div > span {
   display: block;
   color: var(--ui-primary);
-  font: 700 var(--ui-font-caption)/1.25 "v-mono", ui-monospace, monospace;
+  font: 700 var(--ui-font-caption)/1.25 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .proxy-inventory-heading h2 {

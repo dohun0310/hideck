@@ -3,21 +3,13 @@ import LoadingScreen from '../components/LoadingScreen.vue'
 import SwitchDark from '../components/SwitchDark.vue'
 import SwitchLocale from '../components/SwitchLocale.vue'
 
-defineProps({
-  isDark: {
-    type: Boolean,
-    required: true
-  }
-})
-
-const emit = defineEmits(['toggle-theme'])
 </script>
 
 <template>
   <div class="unauthenticated-shell h-screen flex items-center justify-center transition-colors duration-300">
     <div class="absolute top-4 right-4 z-50 flex items-center gap-2">
       <SwitchLocale />
-      <SwitchDark :is-dark="isDark" @toggle="(e) => emit('toggle-theme', e)" />
+      <SwitchDark />
     </div>
     <router-view v-slot="{ Component }">
       <Suspense>

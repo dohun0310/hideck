@@ -213,7 +213,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
 .query-row { display: grid; grid-template-columns: minmax(0, 1fr); }
 .query-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .device-select { min-width: 0; }
-.query-row :deep(.el-input__wrapper) { min-height: 40px; border-radius: 16px; }
+.query-row :deep(.el-input__wrapper) { min-height: 40px; border-radius: var(--ui-radius-md); }
 .query-actions :deep(.el-button) { min-height: 40px; }
 .latest-result { display: flex; flex-direction: column; gap: 6px; padding: 15px 0; border-block: 1px solid var(--ui-border); }
 .latest-result > strong { color: var(--ui-primary); font-size: clamp(25px, 2.4vw, 36px); font-weight: 550; overflow-wrap: anywhere; }
@@ -233,7 +233,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
 .balance-item small { display: block; margin-top: 2px; color: var(--ui-muted); font-size: var(--ui-font-caption); }
 .history-result { min-width: 0; color: var(--ui-text); font-size: var(--ui-font-body-sm); text-align: right; overflow-wrap: anywhere; }
 .balance-item pre, .balance-item .query-error { grid-column: 2 / -1; margin: 0; overflow-wrap: anywhere; }
-.balance-item pre { max-height: 90px; overflow: auto; color: var(--ui-text-muted); font: var(--ui-font-body-sm)/1.5 "v-mono", monospace; white-space: pre-wrap; }
+.balance-item pre { max-height: 90px; overflow: auto; color: var(--ui-text-muted); font: var(--ui-font-body-sm)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
 .query-error { font-size: var(--ui-font-body-sm); }
 .balance-empty { min-height: 90px; color: var(--ui-muted); display: grid; place-items: center; font-size: var(--ui-font-caption); }
 .rules-heading { display: flex; align-items: end; justify-content: space-between; gap: 8px; }
@@ -260,7 +260,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
 .rule-list button > div { min-width: 0; display: flex; align-items: center; gap: 5px; }
 .rule-list strong { min-width: 0; color: var(--ui-text); font-size: var(--ui-font-body-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rule-list small { color: var(--ui-primary); font-size: var(--ui-font-caption); white-space: nowrap; }
-.rule-list button > span { color: var(--ui-text-muted); font: var(--ui-font-body-sm) "v-mono", monospace; text-align: right; overflow-wrap: anywhere; }
+.rule-list button > span { color: var(--ui-text-muted); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; overflow-wrap: anywhere; }
 .rule-list button > .el-icon { color: var(--ui-primary); }
 .rules-empty { width: 100%; min-height: 48px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: transparent; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 @media (max-width: 1023px) {

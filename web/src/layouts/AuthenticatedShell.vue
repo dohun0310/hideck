@@ -25,14 +25,6 @@ import {
   Dialpad24Regular
 } from '@vicons/fluent'
 
-defineProps({
-  isDark: {
-    type: Boolean,
-    required: true
-  }
-})
-
-const emit = defineEmits(['toggle-theme'])
 
 const router = useRouter()
 const route = useRoute()
@@ -267,7 +259,7 @@ const activeMenuItem = computed(() => menuItems.value.find((item) => item.index 
             <span>{{ t('nav.live') }}</span>
           </div>
           <SmsNotificationCenter />
-          <SwitchDark :is-dark="isDark" @toggle="(e) => emit('toggle-theme', e)" />
+          <SwitchDark />
         </div>
       </el-header>
 
@@ -329,7 +321,7 @@ const activeMenuItem = computed(() => menuItems.value.find((item) => item.index 
   min-height: 46px;
   line-height: 46px;
   margin: 0 0 5px;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-md);
   padding-left: 14px !important;
   padding-right: 14px !important;
   font-size: 14px;
@@ -393,7 +385,7 @@ const activeMenuItem = computed(() => menuItems.value.find((item) => item.index 
   min-height: 46px;
   line-height: 46px;
   margin: 0 auto 5px;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-md);
   display: grid;
   place-items: center;
   padding: 0 !important;
@@ -488,7 +480,7 @@ const activeMenuItem = computed(() => menuItems.value.find((item) => item.index 
 .sidebar-brand-subtitle {
   margin-top: 3px;
   color: var(--ui-nav-muted);
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--ui-font-caption);
   font-weight: 600;
   letter-spacing: 0;
@@ -625,7 +617,7 @@ const activeMenuItem = computed(() => menuItems.value.find((item) => item.index 
 
 .topbar-product {
   color: var(--ui-text-muted);
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--ui-font-caption);
   letter-spacing: 0.16em;
 }

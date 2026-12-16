@@ -133,7 +133,7 @@ defineEmits<{
 .proxy-inventory-table strong { display: block; font-weight: 650; }
 .proxy-inventory-table small { display: block; margin-top: 3px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .proxy-row-id,
-.proxy-inventory-table code { color: var(--ui-text-muted); font: var(--ui-font-body-sm)/1.5 "v-mono", ui-monospace, monospace; }
+.proxy-inventory-table code { color: var(--ui-text-muted); font: var(--ui-font-body-sm)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .proxy-inventory-table code { color: var(--ui-text); font-size: var(--ui-font-body-sm); }
 .proxy-runtime-error { color: var(--ui-danger) !important; overflow-wrap: anywhere; }
 .proxy-row-actions { display: flex; justify-content: flex-end; gap: 3px; }
@@ -161,7 +161,7 @@ defineEmits<{
   .proxy-inventory-table td,
   .proxy-inventory-table td:nth-child(6) { min-height: 66px; padding: 11px 12px; display: grid; align-content: center; gap: 6px; border-bottom: 1px solid var(--ui-border-muted) !important; }
   .proxy-inventory-table td:nth-child(odd) { border-right: 1px solid var(--ui-border-muted); }
-  .proxy-inventory-table td::before { content: attr(data-label); color: var(--ui-text-muted); font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace; letter-spacing: .06em; }
+  .proxy-inventory-table td::before { content: attr(data-label); color: var(--ui-text-muted); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
   .proxy-inventory-table td:nth-last-child(-n+2) { border-bottom: 0 !important; }
   .proxy-row-actions { justify-content: flex-start; }
   .proxy-row-actions button { width: 44px; height: 44px; }

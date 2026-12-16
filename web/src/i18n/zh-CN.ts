@@ -45,6 +45,13 @@ export const zhCN = {
     administrator: 'Administrator',
     mobileNav: '移动导航'
   },
+  theme: {
+    label: '主题',
+    hint: '跟随系统，或选择浅色 / 深色',
+    system: '跟随系统',
+    light: '浅色',
+    dark: '深色'
+  },
   locale: {
     label: '界面语言',
     hint: '控制台显示语言，保存在本机浏览器',
@@ -234,8 +241,6 @@ export const zhCN = {
   },
   settings: {
     title: '系统设置',
-    classic: '经典主题',
-    classicHint: '旧版深色外观。顶栏太阳按钮只切换海军浅色 / 夜间',
     apiDocs: 'API 文档',
     apiDocsHint: '打开后端直出的 OpenAPI 页面',
     openApiDocs: '打开 API 文档',

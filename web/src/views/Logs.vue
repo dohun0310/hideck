@@ -270,7 +270,7 @@ watch(levelFilter, () => {
 
 .logs-rail-status small {
   color: var(--ui-primary);
-  font: 700 9px "v-mono", monospace;
+  font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .13em;
 }
 
@@ -290,7 +290,7 @@ watch(levelFilter, () => {
 
 .logs-rail-count strong {
   color: var(--ui-text);
-  font: 32px "v-mono", monospace;
+  font: 32px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .logs-rail-error {
@@ -326,7 +326,7 @@ watch(levelFilter, () => {
 
 .log-console-header span {
   color: var(--ui-console-muted);
-  font: 700 12px "v-mono", monospace;
+  font: 700 12px ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .12em;
 }
 
@@ -337,7 +337,7 @@ watch(levelFilter, () => {
 
 .log-console-header small {
   color: var(--ui-console-muted);
-  font: 12px "v-mono", monospace;
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .08em;
 }
 

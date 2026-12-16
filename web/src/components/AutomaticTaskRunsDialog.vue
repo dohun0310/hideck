@@ -167,7 +167,7 @@ function handleOpenChange(open: boolean) {
 :global(.automatic-task-runs .el-drawer__body) { min-height: 0; padding: 0 18px 24px; overflow-y: auto; }
 .runs-header { width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .runs-icon { width: 38px; height: 38px; border: 1px solid color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 9%, transparent); color: var(--ui-primary); display: grid; place-items: center; }
-.runs-header div > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 "v-mono", monospace; letter-spacing: .14em; }
+.runs-header div > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .runs-header h2 { margin: 4px 0 0; color: var(--ui-text); font-size: 18px; overflow-wrap: anywhere; }
 .runs-header :deep(.el-button) { width: 44px; height: 44px; }
 .runs-toolbar { min-height: 68px; border-bottom: 1px solid var(--ui-border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -191,7 +191,7 @@ function handleOpenChange(open: boolean) {
 .tone-danger { color: var(--ui-danger); }
 .run-content { min-width: 0; padding-bottom: 13px; border-bottom: 1px solid var(--ui-border); }
 .run-content > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.run-content time { color: var(--ui-text-muted); font: var(--ui-font-body-sm) "v-mono", ui-monospace, monospace; }
+.run-content time { color: var(--ui-text-muted); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .run-content > header strong { color: currentColor; font-size: var(--ui-font-body-sm); }
 .run-content p { margin: 8px 0; color: var(--ui-text); font-size: var(--ui-font-body); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .run-content p.run-error-text { color: var(--ui-danger); }

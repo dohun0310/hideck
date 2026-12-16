@@ -429,7 +429,7 @@ const airplaneHint = computed(() => {
 .policy-heading-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 22px; }
 .policy-workspace-header span,
 .policy-card-status > div > span,
-.policy-projection span { color: var(--ui-primary); font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; }
+.policy-projection span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; }
 .policy-workspace-header h2 { margin: 3px 0 0; color: var(--ui-text); font-size: 20px; font-weight: 650; }
 .policy-workspace-header p { margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 
@@ -440,7 +440,7 @@ const airplaneHint = computed(() => {
 
 .policy-card { overflow: hidden; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-xl); background: var(--ui-surface-strong); }
 .policy-card-status { min-height: 72px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-primary) 5%, var(--ui-surface)); }
-.policy-card-status strong { display: block; margin-top: 4px; color: var(--ui-text); font: var(--ui-font-body-sm) "v-mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.policy-card-status strong { display: block; margin-top: 4px; color: var(--ui-text); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 .policy-status-meta,
 .policy-sync-state { display: flex; align-items: center; }
 .policy-status-meta { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

@@ -997,7 +997,7 @@ onBeforeUnmount(() => {
 .esim-workspace-header > div:first-child > span,
 .esim-panel-eyebrow {
   color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace;
+  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .15em;
 }
 
@@ -1084,7 +1084,7 @@ onBeforeUnmount(() => {
 
 .esim-install-code {
   color: var(--ui-text);
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .esim-qr-drop {

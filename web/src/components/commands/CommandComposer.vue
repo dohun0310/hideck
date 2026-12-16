@@ -142,7 +142,7 @@ function submit() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: var(--ui-font-caption) "v-mono", ui-monospace, monospace;
+  font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -155,8 +155,8 @@ function submit() {
 .quick-list button.dangerous { color: var(--ui-warning); }
 .quick-list .el-icon { font-size: 14px; }
 .input-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
-.send-button { width: 44px; height: 40px; padding: 0; border-radius: var(--ui-radius-pill); }
-.input-row :deep(.el-input__wrapper) { min-height: 40px; border-radius: 16px; }
+.send-button { width: 44px; height: 40px; padding: 0; border-radius: var(--ui-radius-md); }
+.input-row :deep(.el-input__wrapper) { min-height: 40px; border-radius: var(--ui-radius-md); }
 .suggestions {
   position: absolute;
   z-index: 12;
@@ -186,7 +186,7 @@ function submit() {
 }
 .suggestions button:last-child { border-bottom: 0; }
 .suggestions button:hover, .suggestions button:focus-visible { background: color-mix(in srgb, var(--ui-primary) 8%, transparent); outline: none; }
-.suggestions strong { font: var(--ui-font-body-sm) "v-mono", monospace; }
+.suggestions strong { font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .suggestions span { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .suggestions-pop-enter-active { transition: opacity 160ms ease-out, transform 160ms ease-out; }
 .suggestions-pop-leave-active { transition: opacity 100ms ease-in, transform 100ms ease-in; }

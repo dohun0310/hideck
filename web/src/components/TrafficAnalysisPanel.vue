@@ -452,7 +452,7 @@ function buildCompactChartOption(timestamps: string[], rxBytes: number[], txByte
     data: values.map((value) => value / unit.divisor)
   })
   return {
-    color: [readThemeColor('--ui-communication', '#006BFF'), readThemeColor('--ui-success', '#1F7A4D')],
+    color: [readThemeColor('--ui-communication', '#7E35DB'), readThemeColor('--ui-success', '#1F7A4D')],
     tooltip: { trigger: 'axis' },
     legend: { data: ['下载', '上传'], top: 0, right: 8 },
     grid: { left: 12, right: 18, top: 38, bottom: 22, containLabel: true },
@@ -469,7 +469,7 @@ function buildCompactChartOption(timestamps: string[], rxBytes: number[], txByte
       splitLine: { lineStyle: { color: readThemeColor('--ui-border', '#E3EAF0'), type: 'dashed', opacity: 0.28 } }
     }],
     dataZoom: [{ type: 'inside', filterMode: 'none' }],
-    series: [line('下载', readThemeColor('--ui-communication', '#006BFF'), rxBytes), line('上传', readThemeColor('--ui-success', '#1F7A4D'), txBytes)],
+    series: [line('下载', readThemeColor('--ui-communication', '#7E35DB'), rxBytes), line('上传', readThemeColor('--ui-success', '#1F7A4D'), txBytes)],
     backgroundColor: 'transparent'
   }
 }
@@ -635,7 +635,7 @@ function handleRangeChange(value: string | number | boolean | undefined) {
 }
 
 .traffic-panel-heading { min-width: 0; }
-.traffic-panel-kicker { display: block; margin-bottom: 6px; color: var(--ui-primary); font: 700 var(--ui-font-caption) "v-mono", monospace; letter-spacing: .14em; }
+.traffic-panel-kicker { display: block; margin-bottom: 6px; color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .traffic-panel-heading h2 { margin: 0; color: var(--ui-text); font-size: 22px; font-weight: 650; line-height: 1.25; }
 .traffic-panel-heading p { margin: 4px 0 0; color: var(--ui-text-muted); font-size: 13px; }
 
@@ -649,7 +649,7 @@ function handleRangeChange(value: string | number | boolean | undefined) {
 .traffic-metric { min-width: 0; padding: 18px 20px; }
 .traffic-metric + .traffic-metric { border-left: 1px solid var(--ui-border); }
 .traffic-metric span { display: block; color: var(--ui-text-muted); font-size: 12px; }
-.traffic-metric strong { display: block; margin-top: 5px; color: var(--ui-text); font: 700 20px "v-mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.traffic-metric strong { display: block; margin-top: 5px; color: var(--ui-text); font: 700 20px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 .traffic-metric.is-download strong { color: var(--ui-communication); }
 .traffic-metric.is-upload strong { color: var(--ui-success); }
 .traffic-metric.is-total strong { color: var(--ui-primary); }
@@ -706,7 +706,7 @@ function handleRangeChange(value: string | number | boolean | undefined) {
 .traffic-summary strong {
   margin-left: 6px;
   color: var(--ui-text);
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .traffic-summary .download-value { color: var(--ui-communication); }

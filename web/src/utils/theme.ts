@@ -1,70 +1,61 @@
 export const THEME_STORAGE_KEY = 'theme'
 
-export const THEME_MODES = ['navy-light', 'navy-night', 'classic'] as const
+export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
 
-export type ThemeMode = (typeof THEME_MODES)[number]
+export type ThemePreference = (typeof THEME_PREFERENCES)[number]
 
-export type NavyThemeMode = Exclude<ThemeMode, 'classic'>
-
-export type ThemeClassNames = {
-  dark: boolean
-  classic: boolean
+export function isThemePreference(value: string | null | undefined): value is ThemePreference {
+  return value === 'system' || value === 'light' || value === 'dark'
 }
 
-export function isThemeMode(value: string | null | undefined): value is ThemeMode {
-  return value === 'navy-light' || value === 'navy-night' || value === 'classic'
+// Older builds stored navy-light, navy-night or classic; anything unknown
+// falls back to following the operating system.
+export function resolveStoredTheme(value: string | null | undefined): ThemePreference {
+  if (isThemePreference(value)) return value
+  if (value === 'navy-light') return 'light'
+  if (value === 'navy-night' || value === 'classic') return 'dark'
+  return 'system'
 }
 
-export function resolveStoredTheme(value: string | null | undefined): ThemeMode {
-  if (isThemeMode(value)) return value
-  if (value === 'dark') return 'navy-night'
-  if (value === 'light') return 'navy-light'
-  return 'navy-light'
-}
-
-export function readStoredTheme(storage: Pick<Storage, 'getItem'> | null | undefined = defaultStorage()): ThemeMode {
+export function readStoredTheme(storage: Pick<Storage, 'getItem'> | null | undefined = defaultStorage()): ThemePreference {
   try {
     return resolveStoredTheme(storage?.getItem(THEME_STORAGE_KEY))
   } catch {
-    return 'navy-light'
+    return 'system'
   }
 }
 
 export function persistTheme(
-  mode: ThemeMode,
-  storage: Pick<Storage, 'setItem'> | null | undefined = defaultStorage()
+  preference: ThemePreference,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | null | undefined = defaultStorage()
 ): void {
   try {
-    storage?.setItem(THEME_STORAGE_KEY, mode)
+    if (preference === 'system') storage?.removeItem(THEME_STORAGE_KEY)
+    else storage?.setItem(THEME_STORAGE_KEY, preference)
   } catch {
     // Storage can be unavailable in hardened browser contexts.
   }
 }
 
-export function isDarkTheme(mode: ThemeMode): boolean {
-  return mode === 'navy-night' || mode === 'classic'
+export function isDarkTheme(preference: ThemePreference, systemDark: boolean): boolean {
+  return preference === 'dark' || (preference === 'system' && systemDark)
 }
 
-export function themeClassNames(mode: ThemeMode): ThemeClassNames {
-  return {
-    dark: isDarkTheme(mode),
-    classic: mode === 'classic'
-  }
-}
-
-export function nextNavyTheme(mode: ThemeMode): NavyThemeMode {
-  return mode === 'navy-light' ? 'navy-night' : 'navy-light'
+export function nextThemePreference(preference: ThemePreference): ThemePreference {
+  const index = THEME_PREFERENCES.indexOf(preference)
+  return THEME_PREFERENCES[(index + 1) % THEME_PREFERENCES.length]
 }
 
 export function applyThemeClass(
-  mode: ThemeMode,
+  dark: boolean,
   root: Pick<HTMLElement, 'classList'> | null | undefined = defaultRoot()
-): ThemeClassNames {
-  const names = themeClassNames(mode)
-  if (!root) return names
-  root.classList.toggle('dark', names.dark)
-  root.classList.toggle('classic', names.classic)
-  return names
+): void {
+  root?.classList.toggle('dark', dark)
+}
+
+export function systemDarkQuery(): MediaQueryList | null {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
+  return window.matchMedia('(prefers-color-scheme: dark)')
 }
 
 function defaultStorage(): Storage | null {

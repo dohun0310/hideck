@@ -340,7 +340,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
 .ut-device label,
 .ut-fact {
   color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace;
+  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .14em;
   text-transform: uppercase;
 }
@@ -362,7 +362,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
 }
 .ut-fact strong {
   color: var(--ui-text);
-  font: var(--ui-font-body-sm) "v-mono", ui-monospace, monospace;
+  font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0;
   text-transform: none;
 }

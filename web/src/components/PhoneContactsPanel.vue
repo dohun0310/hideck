@@ -85,9 +85,9 @@ onMounted(() => {
   background: color-mix(in srgb, var(--ui-primary) 9%, transparent);
   color: var(--ui-primary);
 }
-.contacts-open span { color: var(--ui-primary); font-family: "v-mono", monospace; font-size: 12px; font-weight: 700; letter-spacing: 0; }
+.contacts-open span { color: var(--ui-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; letter-spacing: 0; }
 .contacts-open h2 { margin: 2px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 650; }
-.contacts-open strong { min-width: 28px; padding: 3px 8px; border-radius: 20px; background: var(--ui-surface-muted); color: var(--ui-text-muted); text-align: center; font-size: 12px; }
+.contacts-open strong { min-width: 28px; padding: 3px 8px; border-radius: var(--ui-radius-pill); background: var(--ui-surface-muted); color: var(--ui-text-muted); text-align: center; font-size: 12px; }
 .contacts-open em {
   min-height: 36px;
   padding: 0 12px;

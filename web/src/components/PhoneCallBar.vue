@@ -205,7 +205,7 @@ async function sendDigit(digit: string) {
 }
 
 .call-copy { min-width: 0; display: grid; }
-.call-copy strong { overflow: hidden; text-overflow: ellipsis; font-family: "v-mono", monospace; font-size: 13px; white-space: nowrap; }
+.call-copy strong { overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; white-space: nowrap; }
 .call-copy small { color: var(--ui-text-muted); font-size: 11px; }
 .read-only-tag { padding: 2px 7px; border-radius: var(--ui-radius-sm); background: var(--ui-surface-muted); color: var(--ui-text-muted); font-size: 10px; }
 .call-actions { display: flex; gap: 8px; }

@@ -638,7 +638,7 @@ async function reload() {
 }
 .picker-header { width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .picker-icon { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 9%, transparent); color: var(--ui-primary); }
-.picker-header div > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 "v-mono", monospace; letter-spacing: 0; }
+.picker-header div > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; }
 .picker-header h2 { margin: 4px 0 0; color: var(--ui-text); font-size: 18px; }
 .picker-header :deep(.el-button) { width: 44px; height: 44px; }
 .picker-toolbar { padding: 14px 18px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
@@ -705,7 +705,7 @@ async function reload() {
 .picker-form label { min-width: 0; display: grid; gap: 6px; color: var(--ui-text-muted); font-size: 12px; font-weight: 600; }
 .picker-form :deep(.el-input) { width: 100%; min-width: 0; }
 .picker-form :deep(.el-input__wrapper) { min-height: 44px; border-radius: var(--ui-radius-md); background: var(--ui-surface); }
-.picker-form button[type="submit"] { width: 100%; min-height: 44px; border: 1px solid var(--ui-primary); border-radius: var(--ui-radius-pill); background: var(--ui-primary-solid); color: #fff; cursor: pointer; font-size: 14px; font-weight: 650; }
+.picker-form button[type="submit"] { width: 100%; min-height: 44px; border: 1px solid var(--ui-primary); border-radius: var(--ui-radius-md); background: var(--ui-primary-solid); color: var(--ui-on-primary); cursor: pointer; font-size: 14px; font-weight: 650; }
 .picker-add-more { width: 100%; min-height: 44px; border: 1px dashed var(--ui-border); border-radius: var(--ui-radius-pill); background: transparent; color: var(--ui-text-muted); cursor: pointer; font-size: 13px; }
 .picker-form button:disabled { cursor: not-allowed; opacity: .45; }
 .picker-number.is-check { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
@@ -730,12 +730,12 @@ async function reload() {
 .picker-check :deep(.el-checkbox) { margin-right: 0; }
 .picker-numbers { flex: 1 1 100%; display: grid; gap: 6px; padding: 4px 40px 8px 0; }
 .picker-number { min-height: 44px; padding: 8px 12px; display: grid; gap: 2px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); color: inherit; text-align: left; cursor: pointer; }
-.picker-number span { font-family: "v-mono", monospace; font-size: 13px; color: var(--ui-text); }
+.picker-number span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--ui-text); }
 .picker-number small { color: var(--ui-primary); font-size: 12px; }
 .picker-item:active { background: var(--ui-surface-muted); }
 .picker-main { min-width: 0; flex: 1; min-height: 44px; padding: 6px 8px 6px 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .picker-main strong { display: block; overflow: hidden; color: var(--ui-text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.picker-main span { display: block; margin-top: 2px; overflow: hidden; color: var(--ui-text-muted); font-family: "v-mono", monospace; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.picker-main span { display: block; margin-top: 2px; overflow: hidden; color: var(--ui-text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .picker-main small { display: block; margin-top: 2px; overflow: hidden; color: var(--ui-primary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .icon-button { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ui-text-muted); cursor: pointer; transition: color 120ms ease, transform 140ms var(--ui-ease-out); }
 .icon-button:active { transform: scale(0.94); }

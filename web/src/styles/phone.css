@@ -10,7 +10,7 @@
 .phone-side { min-width: 0; }
 .phone-console { min-height: 680px; overflow: hidden; border-right: 1px solid var(--ui-border); }
 .console-header { min-height: 82px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ui-border); }
-.console-header > div:first-child > span { color: var(--ui-primary); font-family: "v-mono", monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.console-header > div:first-child > span { color: var(--ui-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
 .console-header h2 { margin: 3px 0 0; color: var(--ui-text); font-size: 18px; }
 .device-selector { min-width: 220px; display: grid; gap: 4px; }
 .device-selector label, .number-field label { color: var(--ui-text-muted); font-size: 10px; font-weight: 600; }
@@ -77,11 +77,11 @@
 .number-field-heading button:disabled { opacity: .5; cursor: not-allowed; }
 .number-input { min-width: 0; display: flex; border-bottom: 1px solid var(--ui-border); }
 .number-input:focus-within { border-bottom-color: var(--ui-primary); }
-.number-input input { min-width: 0; height: 56px; flex: 1; border: 0; background: transparent; color: var(--ui-text); font-family: "v-mono", monospace; font-size: 27px; text-align: center; outline: 0; }
+.number-input input { min-width: 0; height: 56px; flex: 1; border: 0; background: transparent; color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 27px; text-align: center; outline: 0; }
 .number-input button { width: 48px; flex-shrink: 0; border: 0; background: transparent; color: var(--ui-text-muted); cursor: pointer; font-size: 20px; }
 .number-input button:disabled { opacity: .3; }
 .number-field small { color: var(--ui-danger); font-size: 12px; line-height: 1.4; text-align: center; }
-.dial-button, .restore-button, .secondary-button { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--ui-primary); border-radius: var(--ui-radius-pill); background: var(--ui-primary-solid); color: #fff; cursor: pointer; font-weight: 650; }
+.dial-button, .restore-button, .secondary-button { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--ui-primary); border-radius: var(--ui-radius-md); background: var(--ui-primary-solid); color: var(--ui-on-primary); cursor: pointer; font-weight: 650; }
 .dial-button:disabled, .restore-button:disabled, .secondary-button:disabled { cursor: not-allowed; opacity: .45; }
 .call-mode-actions { width: 320px; max-width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .call-mode-actions .dial-button { width: 100%; padding: 0 14px; }
@@ -89,11 +89,11 @@
 .call-mode-help { max-width: 320px; margin: -8px 0 0; color: var(--ui-text-muted); font-size: 11px; line-height: 1.5; text-align: center; }
 .active-call { padding: 28px 24px; display: grid; justify-items: center; gap: 22px; }
 .call-identity { width: 100%; text-align: center; }
-.call-identity > span { color: var(--ui-primary); font-family: "v-mono", monospace; font-size: 9px; font-weight: 700; letter-spacing: .16em; }
-.call-identity strong { margin-top: 8px; display: block; overflow-wrap: anywhere; color: var(--ui-text); font-family: "v-mono", monospace; font-size: clamp(26px, 4vw, 36px); }
+.call-identity > span { color: var(--ui-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 700; letter-spacing: .16em; }
+.call-identity strong { margin-top: 8px; display: block; overflow-wrap: anywhere; color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(26px, 4vw, 36px); }
 .call-identity strong.is-named { font-family: inherit; }
 .call-identity p { margin: 5px 0 0; color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
-.call-identity .call-number { font-family: "v-mono", monospace; font-size: 14px; }
+.call-identity .call-number { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
 .call-identity .call-attribution { color: var(--ui-primary); font-size: 13px; font-weight: 650; }
 .contact-save { margin-top: 12px; min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-pill); background: var(--ui-surface); color: var(--ui-text); cursor: pointer; font-size: 12px; }
 .contact-save:disabled { opacity: .45; cursor: default; }
@@ -103,19 +103,19 @@
 .call-meta div { min-width: 0; padding: 10px; border-right: 1px solid var(--ui-border); text-align: center; }
 .call-meta div:last-child { border-right: 0; }
 .call-meta dt { color: var(--ui-text-muted); font-size: 9px; font-weight: 600; text-transform: uppercase; }
-.call-meta dd { margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; font-family: "v-mono", monospace; font-size: 11px; white-space: nowrap; }
+.call-meta dd { margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; white-space: nowrap; }
 .takeover-panel { width: 100%; padding: 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); background: var(--ui-surface-muted); text-align: center; }
 .takeover-panel p { max-width: 460px; margin: 5px auto 14px; color: var(--ui-text-muted); font-size: 12px; }
-.secondary-button { min-height: 44px; border-color: var(--ui-border); border-radius: var(--ui-radius-pill); background: var(--ui-surface); color: var(--ui-text); }
+.secondary-button { min-height: 44px; border-color: var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); color: var(--ui-text); }
 .incoming-actions { min-height: 180px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px clamp(12px, 5vw, 48px); }
 .round-action { width: 82px; min-height: 98px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; border: 0; background: transparent; color: var(--ui-text); cursor: pointer; }
 .round-action .el-icon { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 26px; }
 .round-action small { margin-top: -5px; color: var(--ui-text-muted); font-size: 9px; white-space: nowrap; }
 .round-action.is-reject .el-icon { background: var(--ui-danger); }
-.round-action.is-listen .el-icon { background: var(--ui-primary-solid); }
+.round-action.is-listen .el-icon { background: var(--ui-primary-solid); color: var(--ui-on-primary); }
 .round-action.is-answer .el-icon { background: var(--ui-success); }
 .round-action:disabled { cursor: not-allowed; opacity: .45; }
-.restore-button { border-radius: var(--ui-radius-pill); }
+.restore-button { border-radius: var(--ui-radius-md); }
 .restore-actions { width: 100%; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .listen-only-panel { width: 100%; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid color-mix(in srgb, var(--ui-primary) 35%, var(--ui-border)); border-radius: var(--ui-radius-lg); background: color-mix(in srgb, var(--ui-primary) 7%, var(--ui-surface)); }
 .listen-only-panel p { margin: 4px 0 0; color: var(--ui-text-muted); font-size: 12px; }

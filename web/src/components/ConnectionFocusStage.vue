@@ -181,7 +181,7 @@ function stageStatusLabel(ready: boolean | undefined): string {
 .connection-stage-main,
 .connection-stage-aside { position: relative; z-index: 1; min-width: 0; }
 .connection-stage-heading { display: flex; align-items: center; gap: 12px; }
-.dashboard-eyebrow { color: var(--ui-primary); font: 700 var(--ui-font-caption) "v-mono", monospace; letter-spacing: .14em; }
+.dashboard-eyebrow { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .focus-device-status { display: inline-flex; align-items: center; gap: 7px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .focus-device-status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .focus-device-status.is-online { color: var(--ui-success); }
@@ -231,9 +231,9 @@ function stageStatusLabel(ready: boolean | undefined): string {
 .connection-stage-aside .focus-fact-primary dd { color: var(--ui-primary); font-size: 30px; font-weight: 500; }
 .connection-stage-aside .focus-fact-primary small { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .connection-stage-aside .is-tabular,
-.connection-stage-aside .is-address { font-family: "v-mono", monospace; font-variant-numeric: tabular-nums; }
+.connection-stage-aside .is-address { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
 .connection-stage-aside .is-address { font-size: var(--ui-font-body-sm); line-height: 1.45; }
-.focus-open-button { min-height: 38px; margin-top: auto; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid color-mix(in srgb, var(--ui-primary) 48%, var(--ui-border)); border-radius: var(--ui-radius-pill); background: color-mix(in srgb, var(--ui-primary) 8%, transparent); color: var(--ui-primary); cursor: pointer; transition: border-color 160ms var(--ui-ease-out), background-color 160ms var(--ui-ease-out), transform 140ms var(--ui-ease-out); }
+.focus-open-button { min-height: 38px; margin-top: auto; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid color-mix(in srgb, var(--ui-primary) 48%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 8%, transparent); color: var(--ui-primary); cursor: pointer; transition: border-color 160ms var(--ui-ease-out), background-color 160ms var(--ui-ease-out), transform 140ms var(--ui-ease-out); }
 .focus-open-button svg { width: 18px; height: 18px; }
 .focus-open-button:active { transform: scale(.97); }
 

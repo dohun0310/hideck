@@ -27,13 +27,15 @@ import {
 } from '@vicons/fluent'
 import { formatDeviceDateTime } from '../utils/deviceTime'
 import { useTheme } from '../composables/useTheme'
+import { THEME_PREFERENCES, type ThemePreference } from '../utils/theme'
 import { t, useLocale } from '../i18n'
 import type { AppLocale } from '../utils/locale'
 
 const settingsStore = useSettingsStore()
 const devicesStore = useDevicesStore()
 const authStore = useAuthStore()
-const { isClassic, applyClassic, restoreNavyTheme } = useTheme()
+const { preference: themePreference, setPreference: setThemePreference } = useTheme()
+const themeOptions = computed(() => THEME_PREFERENCES.map((value) => ({ label: t(`theme.${value}`), value })))
 const { locale, setLocale } = useLocale()
 const { systemInfo, loadingNotifications, savingNotifications, testingWebhook, testingBark, testingEmail, testingWeCom, changingPassword, passwordForm, telegramForm, feishuForm, qqForm, weixinForm, weComBotForm, webhookSettings, barkSettings, emailForm, pushplusForm, weComSettings } = storeToRefs(settingsStore)
 const activeNotifyTab = ref('telegram')
@@ -180,17 +182,6 @@ async function updateOpenWRTDynamicInterfaces(value: string | number | boolean) 
   }
   ElMessage.success(enabled ? 'OpenWrt 接口映射已启用' : 'OpenWrt 接口映射已关闭')
 }
-
-function applyClassicTheme(value: string | number | boolean) {
-  if (value === true) {
-    applyClassic()
-    ElMessage.success('已应用经典主题')
-    return
-  }
-  restoreNavyTheme('navy-night')
-  ElMessage.success('已恢复海军主题')
-}
-
 
 async function loadNotifications() {
   try {
@@ -599,12 +590,13 @@ onMounted(() => {
             </div>
             <div class="border-t border-[var(--ui-border)] pt-4 flex items-center justify-between gap-4">
               <div class="min-w-0">
-                <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('settings.classic') }}</div>
-                <div class="text-xs text-[var(--ui-muted)]">{{ t('settings.classicHint') }}</div>
+                <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('theme.label') }}</div>
+                <div class="text-xs text-[var(--ui-muted)]">{{ t('theme.hint') }}</div>
               </div>
-              <el-switch
-                :model-value="isClassic"
-                @change="applyClassicTheme"
+              <el-segmented
+                :model-value="themePreference"
+                :options="themeOptions"
+                @change="(value: string | number | boolean) => setThemePreference(value as ThemePreference)"
               />
             </div>
             <div class="border-t border-[var(--ui-border)] pt-4 flex items-center justify-between gap-4">

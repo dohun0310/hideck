@@ -1,45 +1,42 @@
 import { computed, ref } from 'vue'
 import {
   applyThemeClass,
-  nextNavyTheme,
+  isDarkTheme,
+  nextThemePreference,
   persistTheme,
   readStoredTheme,
-  type ThemeMode
+  systemDarkQuery,
+  type ThemePreference
 } from '../utils/theme'
 
-const theme = ref<ThemeMode>(readStoredTheme())
+const preference = ref<ThemePreference>(readStoredTheme())
+const query = systemDarkQuery()
+const systemDark = ref(query?.matches ?? false)
 
-applyThemeClass(theme.value)
+query?.addEventListener('change', (event) => {
+  systemDark.value = event.matches
+  applyThemeClass(isDarkTheme(preference.value, systemDark.value))
+})
+
+applyThemeClass(isDarkTheme(preference.value, systemDark.value))
 
 export function useTheme() {
-  const isDark = computed(() => theme.value !== 'navy-light')
-  const isClassic = computed(() => theme.value === 'classic')
+  const isDark = computed(() => isDarkTheme(preference.value, systemDark.value))
 
-  function applyTheme(mode: ThemeMode) {
-    theme.value = mode
-    persistTheme(mode)
-    applyThemeClass(mode)
+  function setPreference(next: ThemePreference) {
+    preference.value = next
+    persistTheme(next)
+    applyThemeClass(isDarkTheme(next, systemDark.value))
   }
 
-  function toggleTheme() {
-    applyTheme(nextNavyTheme(theme.value))
-  }
-
-  function applyClassic() {
-    applyTheme('classic')
-  }
-
-  function restoreNavyTheme(mode: Exclude<ThemeMode, 'classic'> = 'navy-night') {
-    applyTheme(mode)
+  function cycleTheme() {
+    setPreference(nextThemePreference(preference.value))
   }
 
   return {
-    theme,
+    preference,
     isDark,
-    isClassic,
-    applyTheme,
-    toggleTheme,
-    applyClassic,
-    restoreNavyTheme
+    setPreference,
+    cycleTheme
   }
 }

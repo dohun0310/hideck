@@ -184,7 +184,7 @@ withDefaults(defineProps<{
 
 .workspace-stage-kicker {
   color: var(--ui-primary);
-  font: 700 9px "v-mono", monospace;
+  font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .14em;
 }
 
@@ -264,7 +264,7 @@ withDefaults(defineProps<{
 
 :deep(.workspace-stage-pill strong) {
   color: var(--ui-text);
-  font: 12px "v-mono", monospace;
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :deep(.workspace-stage-stats) {
@@ -294,7 +294,7 @@ withDefaults(defineProps<{
   margin: 0;
   overflow: hidden;
   color: var(--ui-text);
-  font: 18px "v-mono", monospace;
+  font: 18px ui-monospace, SFMono-Regular, Menlo, monospace;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

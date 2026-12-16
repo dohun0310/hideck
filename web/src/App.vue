@@ -13,14 +13,12 @@ import {
   type StartupState
 } from './utils/startupGate'
 import { Warning24Regular } from '@vicons/fluent'
-import { useTheme } from './composables/useTheme'
 import { locale, t, useLocale } from './i18n'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import enLocale from 'element-plus/es/locale/lang/en'
 
 const route = useRoute()
 const auth = useAuthStore()
-const { isDark, toggleTheme } = useTheme()
 const disclaimerAccepted = ref(false)
 const confirmText = ref('')
 useLocale()
@@ -155,7 +153,7 @@ function retryStartup() {
   <div class="app-root h-screen w-screen overflow-hidden font-sans transition-colors duration-300">
     <Suspense v-if="canRenderShell">
       <template #default>
-        <component :is="shell" :is-dark="isDark" @toggle-theme="toggleTheme" />
+        <component :is="shell" />
       </template>
       <template #fallback>
         <LoadingScreen />
@@ -290,7 +288,7 @@ function retryStartup() {
   border-radius: var(--ui-radius-sm);
   background: color-mix(in srgb, var(--ui-primary) 12%, var(--ui-surface));
   color: var(--ui-primary);
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--ui-font-caption);
   font-weight: 700;
 }
@@ -340,7 +338,7 @@ function retryStartup() {
 .license-accept {
   border-color: var(--ui-primary);
   background: var(--ui-primary-solid);
-  color: #fff;
+  color: var(--ui-on-primary);
 }
 
 .license-accept:hover {

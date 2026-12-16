@@ -9,9 +9,10 @@
   <script>
     try {
       const theme = localStorage.getItem('theme')
-      const dark = theme === 'dark' || theme === 'navy-night' || theme === 'classic'
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      const dark = theme === 'dark' || theme === 'navy-night' || theme === 'classic' ||
+        ((!theme || theme === 'system') && prefersDark)
       document.documentElement.classList.toggle('dark', dark)
-      document.documentElement.classList.toggle('classic', theme === 'classic')
       const locale = localStorage.getItem('hideck_locale')
       document.documentElement.lang = locale === 'en' || locale === 'en-US' || locale === 'en-GB' ? 'en' : 'zh-CN'
     } catch { }
@@ -28,16 +29,13 @@
     }
 
     body {
-      background: #FBF9F6;
+      background: #FFFFFF;
     }
 
     html.dark body {
-      background: #0B1420;
+      background: #151515;
     }
 
-    html.classic body {
-      background: #0d1518;
-    }
   </style>
 </head>
 

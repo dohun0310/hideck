@@ -47,6 +47,13 @@ export const en: typeof zhCN = {
     administrator: 'Administrator',
     mobileNav: 'Mobile navigation'
   },
+  theme: {
+    label: 'Theme',
+    hint: 'Follow the system or pick light or dark',
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark'
+  },
   locale: {
     label: 'Language',
     hint: 'Console language, stored in this browser',
@@ -236,8 +243,6 @@ export const en: typeof zhCN = {
   },
   settings: {
     title: 'Settings',
-    classic: 'Classic theme',
-    classicHint: 'Previous dark look. The sun button only switches navy light / night',
     apiDocs: 'API docs',
     apiDocsHint: 'Open the backend OpenAPI page',
     openApiDocs: 'Open API docs',

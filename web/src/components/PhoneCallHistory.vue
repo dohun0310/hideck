@@ -364,10 +364,10 @@ onUnmounted(() => {
 <style scoped>
 .history-panel { min-height: 320px; overflow: hidden; background: transparent; }
 .history-panel > header { min-height: 68px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--ui-border); }
-.history-panel header span { color: var(--ui-primary); font-family: "v-mono", monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.history-panel header span { color: var(--ui-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
 .history-panel h2 { margin: 2px 0 0; color: var(--ui-text); font-size: 16px; }
 .history-header-actions { display: flex; align-items: center; gap: 6px; }
-.history-header-actions > strong { min-width: 28px; padding: 3px 8px; border-radius: 20px; background: var(--ui-surface-muted); color: var(--ui-text-muted); text-align: center; }
+.history-header-actions > strong { min-width: 28px; padding: 3px 8px; border-radius: var(--ui-radius-pill); background: var(--ui-surface-muted); color: var(--ui-text-muted); text-align: center; }
 .history-list { max-height: 560px; overflow-y: auto; }
 .history-bulk-bar { min-height: 58px; padding: 8px 14px; position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-surface) 94%, transparent); backdrop-filter: blur(12px); }
 .history-bulk-bar > span { color: var(--ui-text); font-size: 13px; font-weight: 700; white-space: nowrap; }
@@ -381,7 +381,7 @@ onUnmounted(() => {
 .history-icon.is-busy { color: var(--ui-warning); }
 .history-copy { min-width: 0; flex: 1; }
 .history-primary { display: flex; justify-content: space-between; gap: 8px; }
-.history-primary strong { overflow: hidden; text-overflow: ellipsis; color: var(--ui-text); font-family: "v-mono", monospace; font-size: 13px; white-space: nowrap; }
+.history-primary strong { overflow: hidden; text-overflow: ellipsis; color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; white-space: nowrap; }
 .history-primary time { color: var(--ui-text-muted); font-size: 11px; white-space: nowrap; }
 .history-secondary { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 5px 10px; color: var(--ui-text-muted); font-size: 11px; }
 .status-missed, .status-rejected, .status-failed { color: var(--ui-danger); }

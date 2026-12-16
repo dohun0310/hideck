@@ -280,15 +280,15 @@ function audioAttachments(event: CommandEvent) {
 .event-card header strong { color: currentColor; font-size: 13px; font-weight: 700; }
 .event-heading { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
 .event-source { color: var(--ui-muted); font-size: var(--ui-font-caption); }
-.event-card time { flex: 0 0 auto; color: var(--ui-muted); font: var(--ui-font-caption) "v-mono", ui-monospace, monospace; }
+.event-card time { flex: 0 0 auto; color: var(--ui-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .event-card pre {
   margin: 3px 0 0;
   color: var(--ui-text-muted);
-  font: var(--ui-font-body-sm)/1.5 "v-mono", ui-monospace, monospace;
+  font: var(--ui-font-body-sm)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.event-command { display: inline-block; margin-top: 7px; color: var(--ui-muted); font: var(--ui-font-body-sm) "v-mono", monospace; }
+.event-command { display: inline-block; margin-top: 7px; color: var(--ui-muted); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .tone-sent { color: var(--ui-communication); }
 .tone-running, .tone-waiting { color: var(--ui-warning); }
 .tone-parsed { color: var(--ui-info); }

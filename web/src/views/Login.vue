@@ -353,7 +353,7 @@ async function redirectAfterLogin() {
 .network-label {
   position: absolute;
   color: color-mix(in srgb, var(--ui-accent) 66%, transparent);
-  font: 9px/1 "v-mono", ui-monospace, monospace;
+  font: 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .label-a { top: 14%; left: 29%; }
@@ -399,7 +399,7 @@ async function redirectAfterLogin() {
 .identity-topline div span,
 .identity-kicker,
 .form-kicker {
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0;
 }
 
@@ -471,7 +471,7 @@ async function redirectAfterLogin() {
 }
 
 .signal-panel strong {
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
 
@@ -536,7 +536,7 @@ label {
   align-items: center;
   gap: 10px;
   border: 1px solid var(--ui-border);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
   color: var(--ui-text-muted);
   transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -571,9 +571,9 @@ button {
   justify-content: center;
   gap: 9px;
   border: 0;
-  border-radius: var(--ui-radius-pill);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-primary-solid);
-  color: #fff;
+  color: var(--ui-on-primary);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 160ms ease;
@@ -587,7 +587,7 @@ button svg { width: 18px; height: 18px; }
   width: 18px;
   height: 18px;
   border: 2px solid rgba(255, 255, 255, .36);
-  border-top-color: #fff;
+  border-top-color: var(--ui-on-primary);
   border-radius: 50%;
   animation: spin .7s linear infinite;
 }
@@ -595,7 +595,7 @@ button svg { width: 18px; height: 18px; }
 .login-form-wrap footer {
   margin-top: 30px;
   color: var(--ui-text-muted);
-  font-family: "v-mono", ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   text-align: center;
 }

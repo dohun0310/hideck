@@ -243,7 +243,7 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
 <style scoped>
 .automation-page { min-width: 0; padding-top: 22px; }
 .page-heading { margin-bottom: 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
-.page-heading > div:first-child > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 "v-mono", monospace; letter-spacing: .16em; }
+.page-heading > div:first-child > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; }
 .page-heading h1 { margin: 6px 0 2px; color: var(--ui-text); font-size: 24px; line-height: 1.2; }
 .page-heading p { margin: 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 .heading-actions { display: flex; align-items: center; gap: 8px; }

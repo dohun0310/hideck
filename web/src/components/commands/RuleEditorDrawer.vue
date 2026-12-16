@@ -490,13 +490,13 @@ function lines(value: string) {
 .rule-select > span { min-width: 0; }
 .rule-select strong, .rule-select small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rule-select strong { color: var(--ui-text); font-size: var(--ui-font-body-sm); }
-.rule-select small { margin-top: 3px; color: var(--ui-muted); font: var(--ui-font-body-sm) "v-mono", monospace; }
+.rule-select small { margin-top: 3px; color: var(--ui-muted); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .rule-select em { padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--ui-success) 42%, var(--ui-border)); border-radius: 999px; color: var(--ui-success); font-size: var(--ui-font-caption); font-style: normal; white-space: nowrap; }
 .rule-select em.disabled { border-color: var(--ui-border); color: var(--ui-muted); }
 .row-actions { padding-right: 3px; display: flex; }
 .row-actions :deep(.el-button) { width: 40px; height: 40px; margin: 0; padding: 0; }
 .editor-heading { margin-top: 22px; padding: 15px 0 11px; border-top: 1px solid var(--ui-border); }
-.editor-heading span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 "v-mono", monospace; letter-spacing: .14em; }
+.editor-heading span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .editor-heading h3 { margin: 4px 0 0; color: var(--ui-text); font-size: 15px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .form-error { margin-bottom: 14px; }

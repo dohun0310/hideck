@@ -70,7 +70,7 @@ const keys = [
 
 .dial-key:active:not(:disabled) { transform: scale(.96); }
 .dial-key:disabled { cursor: not-allowed; opacity: .45; }
-.dial-key span { font-family: "v-mono", monospace; font-size: 22px; line-height: 1; }
+.dial-key span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; line-height: 1; }
 .dial-key small { min-height: 12px; margin-top: 4px; color: var(--ui-text-muted); font-size: 9px; letter-spacing: .12em; }
 .dial-plus {
   min-height: 44px;

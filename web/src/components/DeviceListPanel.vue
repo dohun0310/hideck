@@ -191,7 +191,7 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
 
 .device-rail-header span {
   color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) "v-mono", monospace;
+  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .14em;
 }
 
@@ -204,7 +204,7 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
 
 .device-rail-header > strong {
   color: var(--ui-text);
-  font: 22px "v-mono", monospace;
+  font: 22px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .device-rail-header small {

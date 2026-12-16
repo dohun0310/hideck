@@ -49,7 +49,7 @@ const subtitleText = computed(() => props.subtitle || t('common.loadingHint'))
   align-items: center;
   gap: 8px;
   color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) "v-mono", ui-monospace, monospace;
+  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .14em;
 }
 
