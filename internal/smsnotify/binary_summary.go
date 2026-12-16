@@ -6,12 +6,25 @@ import (
 	"unicode/utf8"
 )
 
-// decodedBinarySummaryMarkers identify content that pkg/smscodec (or its
-// vendored copies) already decoded into a readable binary summary. Content
-// carrying one of these markers must pass through untouched.
+// Summary labels produced by SummarizeBinaryNotification itself. They double
+// as decoded markers so the summarizer is a fixed point on its own output.
+const (
+	mmsNotificationSummaryLabel = "[MMS 알림]"
+	binaryDataURLSummaryLabel   = "[이진 데이터]"
+)
+
+// decodedBinarySummaryMarkers identify content that is already a readable
+// binary summary: decoded output of pkg/smscodec (or its vendored copies), or
+// a summary produced by SummarizeBinaryNotification itself. Content carrying
+// one of these markers must pass through untouched. Treating the produced
+// labels as markers also makes SummarizeBinaryNotification idempotent on its
+// own output: a stored summary that still mentions e.g. an MMSC URL is never
+// re-summarized, which the startup SMS binary summary migration relies on.
 var decodedBinarySummaryMarkers = []string{
 	"\nraw=",
 	"[MMS Notification]",
+	mmsNotificationSummaryLabel,
+	binaryDataURLSummaryLabel,
 	"[SIM OTA 23.048]",
 	"[OMA CP",
 	"[WAP SI Push]",
@@ -68,7 +81,22 @@ func SummarizeBinaryNotification(sender, content string) string {
 	if detail := binaryNotificationDetail(trimmed); detail != "" {
 		summary += " — " + detail
 	}
+	// Keep the MMSC content location on its own line so the MMS body can be
+	// fetched and rendered later even when the preview shows notice text.
+	if u := extractMMSURL(trimmed); u != "" && len(u) <= mmsContentURLMaxBytes && !strings.Contains(summary, u) {
+		summary += "\n" + u
+	}
 	return summary
+}
+
+// mmsContentURLMaxBytes bounds the content location kept in a summary.
+const mmsContentURLMaxBytes = 512
+
+// ExtractMMSContentURL returns the MMSC content location (the first http(s)
+// URL mentioning mms) carried by an MMS notification or by its stored
+// summary, or "" when there is none.
+func ExtractMMSContentURL(content string) string {
+	return extractMMSURL(content)
 }
 
 func isDecodedBinarySummary(content string) bool {

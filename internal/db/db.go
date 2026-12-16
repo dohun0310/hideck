@@ -214,6 +214,12 @@ func Init(dbPath string) error {
 	if err := MigrateSMSInboundFragmentIdentity(DB); err != nil {
 		return err
 	}
+	// Rewrite garbled binary/MMS notification bodies stored before the
+	// inbound summarization fix, after ICCID canonicalization so contact
+	// previews can be rebuilt under canonical identities.
+	if err := MigrateSMSBinarySummaries(DB); err != nil {
+		return err
+	}
 	// The fragment key now includes ICCID. Build its index only after every
 	// historical SMS row has had its canonical ICCID repaired.
 	if err := ensureSMSFragmentSessionUniqueIndex(DB); err != nil {

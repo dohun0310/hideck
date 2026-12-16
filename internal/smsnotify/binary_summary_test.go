@@ -27,9 +27,23 @@ func TestSummarizeBinaryNotificationReplacesGarbledMMSNotification(t *testing.T)
 		t.Fatalf("summary should keep the readable notice fragment: %q", got)
 	}
 	for _, r := range got {
-		if r < 0x20 && r != '\t' {
+		if r < 0x20 && r != '\t' && r != '\n' {
 			t.Fatalf("summary still contains control characters: %q", got)
 		}
+	}
+}
+
+func TestSummarizeBinaryNotificationKeepsContentLocationLine(t *testing.T) {
+	got := SummarizeBinaryNotification("01012345678", garbledKMMSNotification())
+	const url = "http://s-mmsc.ktfwing.com:9083/mmsc"
+	if !strings.HasSuffix(got, "\n"+url) {
+		t.Fatalf("summary should end with the content location line: %q", got)
+	}
+	if ExtractMMSContentURL(got) != url {
+		t.Fatalf("content location not recoverable from summary %q", got)
+	}
+	if again := SummarizeBinaryNotification("01012345678", got); again != got {
+		t.Fatalf("summary is not a fixed point: %q -> %q", got, again)
 	}
 }
 
