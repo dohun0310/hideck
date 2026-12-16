@@ -7,7 +7,7 @@ async function source(path: string) {
 }
 
 test('production Vue surfaces present the HiDeck brand consistently', async () => {
-  const [app, shell, login, loading, header, commands, automation, settings, atConsole, zhCN] = await Promise.all([
+  const [app, shell, login, loading, header, commands, automation, settings, atConsole, koCatalog, commandCatalog] = await Promise.all([
     source('../src/App.vue'),
     source('../src/layouts/AuthenticatedShell.vue'),
     source('../src/views/Login.vue'),
@@ -17,7 +17,8 @@ test('production Vue surfaces present the HiDeck brand consistently', async () =
     source('../src/views/AutomaticTasks.vue'),
     source('../src/views/Settings.vue'),
     source('../src/components/DeviceAtTab.vue'),
-    source('../src/i18n/zh-CN.ts')
+    source('../src/i18n/ko.ts'),
+    source('../src/i18n/messages/commandCenter.ts')
   ])
   const visibleSources = [app, shell, login, loading, header, commands, automation, settings, atConsole]
 
@@ -29,13 +30,15 @@ test('production Vue surfaces present the HiDeck brand consistently', async () =
   assert.match(shell, /topbar-product">HIDECK</)
   assert.match(login, /identity-mark">H</)
   assert.match(login, /t\('login\.title'\)/)
-  assert.match(zhCN, /login:\s*\{[\s\S]*?title:\s*'登录 HiDeck'/)
+  assert.match(koCatalog, /login:\s*\{[\s\S]*?title:\s*'HiDeck 로그인'/)
   assert.match(app, /t\('disclaimer\.title'\)/)
   assert.match(app, /<el-input[\s\S]*?v-model="confirmText"/)
   assert.match(app, /<el-button[\s\S]*?rejectDisclaimer/)
   assert.doesNotMatch(app, /<input[\s\S]*?v-model="confirmText"/)
-  assert.match(zhCN, /disclaimer:\s*\{[\s\S]*?title:\s*'HiDeck 最终用户许可与免责声明'/)
-  assert.match(commands, /HiDeck 命令会话/)
+  assert.match(koCatalog, /disclaimer:\s*\{[\s\S]*?title:\s*'HiDeck 최종 사용자 라이선스 및 면책 고지'/)
+  assert.match(commands, /t\('commandCenter\.chat\.title'\)/)
+  assert.match(commandCatalog, /chat:\s*\{\s*title: 'HiDeck 명령 세션'/)
+  assert.match(commandCatalog, /chat:\s*\{\s*title: 'HiDeck command session'/)
   assert.match(settings, /title="HiDeck Gateway"/)
 })
 

@@ -70,7 +70,7 @@ async function submitPasswordChange() {
   const result = await systemService.changePassword(passwordChangeForm.value)
   changingPassword.value = false
   if (!result.ok) {
-    passwordChangeError.value = result.error.message || '密码更新失败'
+    passwordChangeError.value = result.error.message || t('appUi.loginUpdateFailed')
     return
   }
   auth.applyToken(result.data.token)
@@ -79,10 +79,10 @@ async function submitPasswordChange() {
 
 function validatePasswordChange(): string {
   if (!passwordChangeForm.value.old_password || !passwordChangeForm.value.new_password) {
-    return '请填写当前密码和新密码'
+    return t('appUi.loginBothPasswords')
   }
   if (passwordChangeForm.value.new_password !== passwordChangeForm.value.confirm_password) {
-    return '两次输入的新密码不一致'
+    return t('appUi.loginMismatch')
   }
   return ''
 }
@@ -219,10 +219,10 @@ async function redirectAfterLogin() {
       @opened="newPasswordInput?.focus()"
     >
       <form class="password-change-form" @submit.prevent="submitPasswordChange">
-        <p class="password-change-notice">当前密码仍是初始明文凭证或强度不足。建议立即修改。</p>
+        <p class="password-change-notice">{{ t('appUi.loginWeakNotice') }}</p>
 
         <div class="space-y-1">
-          <label for="login-current-password">当前密码</label>
+          <label for="login-current-password">{{ t('appUi.loginCurrentPassword') }}</label>
           <el-input
             id="login-current-password"
             v-model="passwordChangeForm.old_password"
@@ -232,7 +232,7 @@ async function redirectAfterLogin() {
           />
         </div>
         <div class="space-y-1">
-          <label for="login-new-password">新密码</label>
+          <label for="login-new-password">{{ t('appUi.loginNewPassword') }}</label>
           <el-input
             id="login-new-password"
             ref="newPasswordInput"
@@ -240,11 +240,11 @@ async function redirectAfterLogin() {
             type="password"
             show-password
             autocomplete="new-password"
-            placeholder="至少 8 位，建议 12 位以上"
+            :placeholder="t('appUi.loginPasswordLength')"
           />
         </div>
         <div class="space-y-1">
-          <label for="login-confirm-password">确认新密码</label>
+          <label for="login-confirm-password">{{ t('appUi.loginConfirmPassword') }}</label>
           <el-input
             id="login-confirm-password"
             v-model="passwordChangeForm.confirm_password"
@@ -258,11 +258,11 @@ async function redirectAfterLogin() {
           {{ passwordChangeError }}
         </p>
         <div class="password-change-actions">
-          <el-button native-type="button" :disabled="changingPassword" @click="completeLogin('欢迎回来')">
-            稍后处理
+          <el-button native-type="button" :disabled="changingPassword" @click="completeLogin(t('login.welcome'))">
+            {{ t('appUi.loginLater') }}
           </el-button>
           <el-button type="primary" native-type="submit" :loading="changingPassword">
-            更新密码并进入
+            {{ t('appUi.loginUpdateAndContinue') }}
           </el-button>
         </div>
       </form>

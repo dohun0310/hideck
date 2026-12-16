@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { confirmPhoneModeChange, phoneModeDisabledReason, phoneModeWarning } from '../src/utils/phoneModeSwitch'
@@ -7,6 +8,8 @@ import type { PhoneDevice } from '../src/services/phone'
 const device = (): PhoneDevice => ({ id: 'wwan0', name: 'VOXI', iccid: 'card-a',
   phone_region: 'GB', phone_mode: 'wifi', vowifi_enabled: true, voice: {} })
 
+setLocale('en')
+
 test('disabled software IMS and RF modes never prompt, apply or redirect to another mode', async () => {
   for (const mode of ['wifi', 'cellular', 'volte', 'modem_voice']) {
     const target = { ...device(), software_ims_blocked: true, rf_lock: 'locked' }
@@ -15,7 +18,7 @@ test('disabled software IMS and RF modes never prompt, apply or redirect to anot
     await assert.rejects(confirmPhoneModeChange({
       target, mode, current: () => target, hasCall: () => false,
       confirm: async () => { prompted = true }, apply: async () => { applied = true }
-    }), /不支持软件 IMS|禁止蜂窝驻网/)
+    }), /does not support software IMS|cannot register on a cellular network/)
     assert.equal(prompted, false)
     assert.equal(applied, false)
   }
@@ -45,7 +48,7 @@ test('ML307C blocks native voice and cellular IMS modes and preserves One NZ WiF
   assert.equal(phoneModeDisabledReason(oneNZ, 'wifi'), undefined)
   assert.equal(phoneModeDisabledReason(oneNZ, 'cellular'), cellularReason)
   const china = { ...oneNZ, phone_region: 'CN', software_ims_blocked: true }
-  assert.equal(phoneModeDisabledReason(china, 'wifi'), `此 SIM 卡不支持软件 IMS。${reason}`)
+  assert.equal(phoneModeDisabledReason(china, 'wifi'), `This SIM card does not support software IMS. ${reason}`)
 })
 
 test('mode radio buttons use the group change event, not clicks on disabled labels', () => {
@@ -61,20 +64,20 @@ test('every RF mode warns before switching, including overseas cards and retries
   for (const mode of ['cellular', 'volte', 'modem_voice']) {
     const warning = phoneModeWarning(device(), mode)!
     assert.match(warning.message, /wwan0/)
-    assert.match(warning.message, /境外 SIM 卡/)
-    assert.match(warning.message, /漫游费用/)
-    assert.match(warning.message, /退出飞行模式/)
-    assert.match(warning.message, /WiFi calling/)
+    assert.match(warning.message, /foreign SIM/)
+    assert.match(warning.message, /roaming charges/)
+    assert.match(warning.message, /leave airplane mode/)
+    assert.match(warning.message, /Wi-Fi Calling/)
     assert.ok(phoneModeWarning({ ...device(), phone_mode: mode }, mode))
   }
-  assert.match(phoneModeWarning(device(), 'modem_voice')!.message, /尝试开启 ADB/)
-  assert.match(phoneModeWarning(device(), 'modem_voice')!.message, /无通话时会自动重启目标模组一次/)
-  assert.match(phoneModeWarning(device(), 'modem_voice')!.message, /失败不反复重启/)
+  assert.match(phoneModeWarning(device(), 'modem_voice')!.message, /tries to enable ADB/)
+  assert.match(phoneModeWarning(device(), 'modem_voice')!.message, /restarts the target modem once while it is idle/)
+  assert.match(phoneModeWarning(device(), 'modem_voice')!.message, /once/)
   assert.equal(phoneModeWarning(device(), 'wifi'), undefined)
   for (const region of ['CN', undefined]) {
     const warning = phoneModeWarning({ ...device(), phone_region: region }, 'volte')!
-    assert.doesNotMatch(warning.message, /这是一张境外/)
-    assert.match(warning.message, /归属地以外/)
+    assert.doesNotMatch(warning.message, /foreign SIM/)
+    assert.match(warning.message, /outside its home network/)
   }
 })
 
@@ -121,12 +124,12 @@ test('device removal, SIM change, policy change and new calls invalidate confirm
       target: device(), mode: 'modem_voice', current: () => current, hasCall: () => false,
       confirm: async () => { current = change ? { ...device(), ...change } : undefined },
       apply: async () => { applied = true }
-    }), /状态已变化/)
+    }), /state changed/)
   }
   await assert.rejects(confirmPhoneModeChange({
     target: device(), mode: 'modem_voice', current: device, hasCall: () => true,
     confirm: async () => {}, apply: async () => { applied = true }
-  }), /状态已变化/)
+  }), /state changed/)
   assert.equal(applied, false)
 })
 

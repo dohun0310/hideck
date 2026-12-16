@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '../i18n'
 import {
   Cellular3G24Regular,
   Cellular4G24Regular,
@@ -38,13 +39,13 @@ const networkIcon = computed(() => {
   return CellularData124Regular
 })
 const connectionDetail = computed(() => {
-  if (!props.device.healthy) return '设备未连接'
+  if (!props.device.healthy) return t('deviceOps.card.notConnected')
   if (presentation.value.connectionKind === 'volte') {
     return presentation.value.connectionTitle
   }
-  if (props.device.vowifi_active) return `${presentation.value.connectionType} · VoWiFi 已连接`
-  if (presentation.value.connectionType === '不可用') return '网络检测中'
-  return `${presentation.value.connectionType} 已连接`
+  if (props.device.vowifi_active) return t('deviceOps.card.vowifiConnected', { type: presentation.value.connectionType })
+  if (presentation.value.connectionType === t('common.unavailable')) return t('deviceOps.card.detecting')
+  return t('deviceOps.card.typeConnected', { type: presentation.value.connectionType })
 })
 const signalBars = computed(() => {
   const dbm = props.device.signal_dbm
@@ -68,7 +69,7 @@ const showCellularFacts = computed(() => presentation.value.showsCellularFacts)
     type="button"
     class="device-card ui-card ui-card-hover"
     :class="{ 'device-card-selected': selected, 'is-vowifi': !showCellularFacts }"
-    :aria-label="`选择 ${presentation.displayName}；双击打开设备工作区`"
+    :aria-label="t('deviceOps.card.selectAria', { name: presentation.displayName })"
     :aria-pressed="selected"
   >
     <span class="device-card-header">
@@ -105,7 +106,7 @@ const showCellularFacts = computed(() => presentation.value.showsCellularFacts)
       <span class="device-addresses">
         <span class="address-heading">
           <Globe24Regular aria-hidden="true" />
-          <span>公网地址</span>
+          <span>{{ t('deviceOps.card.publicAddress') }}</span>
         </span>
         <span class="address-list">
           <span>
@@ -121,7 +122,7 @@ const showCellularFacts = computed(() => presentation.value.showsCellularFacts)
       <span class="device-signal">
         <span class="signal-label">
           <DataUsage24Regular aria-hidden="true" />
-          <span>蜂窝信号</span>
+          <span>{{ t('dashboard.cellularSignal') }}</span>
         </span>
         <span class="signal-reading" :class="signalTone">
           <span class="signal-bars" aria-hidden="true">

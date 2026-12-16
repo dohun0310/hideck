@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../../i18n'
 import { Send24Regular } from '@vicons/fluent'
 
 defineProps<{
@@ -26,18 +27,18 @@ function updateMessage(value: unknown) {
       type="textarea"
       :autosize="{ minRows: 1, maxRows: 6 }"
       resize="none"
-      placeholder="输入回复"
-      aria-label="短信回复内容"
+      :placeholder="t('messaging.sms.composer.placeholder')"
+      :aria-label="t('messaging.sms.composer.aria')"
       @update:model-value="updateMessage"
       @keydown.enter.exact.prevent="emit('send')"
     />
     <button type="button" class="sms-send" :disabled="sending || !modelValue.trim()" @click="emit('send')">
       <el-icon><Send24Regular /></el-icon>
-      <span>{{ sending ? '发送中' : '发送' }}</span>
+      <span>{{ sending ? t('messaging.sms.composer.sending') : t('messaging.sms.composer.send') }}</span>
     </button>
     <div class="sms-composer-meta">
-      <span>{{ encoding }} · 预计 {{ parts }} 段 · {{ length }} 字</span>
-      <span>Enter 发送 · Shift+Enter 换行</span>
+      <span>{{ t('messaging.sms.estimate', { encoding, parts, length }) }}</span>
+      <span>{{ t('messaging.sms.composer.shortcut') }}</span>
     </div>
   </footer>
 </template>

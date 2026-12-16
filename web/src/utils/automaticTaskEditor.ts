@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { DeviceMgmtListItem, EsimEUICCProfiles } from '../types/api'
 import type { AutomaticTask, AutomaticTaskInput } from '../types/automation'
 
@@ -64,11 +65,11 @@ export function flattenAutomaticTaskProfiles(groups: readonly EsimEUICCProfiles[
 }
 
 export function validateAutomaticTaskInput(form: Readonly<AutomaticTaskInput>): string {
-  if (!form.name.trim()) return '请输入任务名称'
-  if (!form.device_id) return '请选择设备'
-  if (!form.profile_iccid) return '当前设备尚未读取到 SIM ICCID'
-  if (!form.start_date || !form.run_time || !form.timezone.trim()) return '请填写完整执行时间与时区'
-  if (form.task_type === 'sms' && (!form.payload.phone?.trim() || !form.payload.message?.trim())) return '请填写短信号码和内容'
-  if (form.task_type === 'call' && !form.payload.phone?.trim()) return '请填写通话号码'
+  if (!form.name.trim()) return t('automation.validation.name')
+  if (!form.device_id) return t('automation.validation.device')
+  if (!form.profile_iccid) return t('automation.validation.iccid')
+  if (!form.start_date || !form.run_time || !form.timezone.trim()) return t('automation.validation.schedule')
+  if (form.task_type === 'sms' && (!form.payload.phone?.trim() || !form.payload.message?.trim())) return t('automation.validation.sms')
+  if (form.task_type === 'call' && !form.payload.phone?.trim()) return t('automation.validation.call')
   return ''
 }

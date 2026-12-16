@@ -79,7 +79,7 @@ const identityItems = computed(() => [
       </div>
     </div>
 
-    <div class="device-workspace-actions" aria-label="当前设备操作">
+    <div class="device-workspace-actions" :aria-label="t('deviceOps.header.actionsAria')">
       <el-button @click="emit('openSms')" class="ui-glass-border !border-0">
         <el-icon><Mail24Regular /></el-icon>
         {{ t('devices.sms') }}

@@ -14,7 +14,7 @@ test('AT 端口 field is read-only (no manual write to editConfig.at_port)', () 
 
 test('AT 端口 input is disabled like other auto-probed path fields', () => {
   // 截取 <label>AT 端口</label> 之后的输入块,断言其 disabled
-  const idx = source.indexOf('>AT 端口<')
+  const idx = source.indexOf("t('deviceOps.fields.atPort')")
   assert.ok(idx >= 0, 'AT 端口 label not found in template')
   const after = source.slice(idx, idx + 200)
   assert.match(after, /disabled/)

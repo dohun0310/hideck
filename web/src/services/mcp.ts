@@ -1,3 +1,4 @@
+import { mcpUi } from '../i18n/messages/mcpUi'
 import { api } from '../stores/auth'
 export { mcpClientConfig } from './mcp-clients'
 
@@ -35,6 +36,6 @@ export const mcpService = {
     const response = await fetch(`/api/mcp/phone-connections/${encodeURIComponent(id)}`, {
       method: 'DELETE', headers: { Authorization: authorization }, keepalive: true
     })
-    if (!response.ok) throw new Error(`解除 MCP 音频绑定失败（HTTP ${response.status}）`)
+    if (!response.ok) throw new Error(mcpUi().audioDisconnectFailed(response.status))
   }
 }

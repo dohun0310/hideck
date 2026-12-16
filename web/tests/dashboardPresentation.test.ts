@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { DashboardDevice } from '../src/types/api.ts'
@@ -27,6 +28,8 @@ function createDevice(overrides: Partial<DashboardDevice> = {}): DashboardDevice
   }
 }
 
+setLocale('en')
+
 test('derives VoWiFi facts and preserves all runtime stage states', () => {
   const device = createDevice({
     vowifi_active: true,
@@ -42,7 +45,7 @@ test('derives VoWiFi facts and preserves all runtime stage states', () => {
   const presentation = createDashboardDevicePresentation(device)
 
   assert.equal(presentation.connectionTitle, 'Wi-Fi Calling')
-  assert.equal(presentation.connectionState, '已连接')
+  assert.equal(presentation.connectionState, 'Connected')
   assert.equal(presentation.connectionType, 'VoWiFi')
   assert.equal(presentation.ipv4, '')
   assert.equal(presentation.ipv6, '')
@@ -66,11 +69,11 @@ test('uses explicit missing-value copy without mutating API data', () => {
   const presentation = createDashboardDevicePresentation(device)
 
   assert.equal(presentation.displayName, 'modem-1')
-  assert.equal(presentation.operator, '不可用')
-  assert.equal(presentation.connectionType, '不可用')
-  assert.equal(presentation.signal, '不可用')
-  assert.equal(presentation.ipv4, '未分配')
-  assert.equal(presentation.ipv6, '未分配')
+  assert.equal(presentation.operator, 'Unavailable')
+  assert.equal(presentation.connectionType, 'Unavailable')
+  assert.equal(presentation.signal, 'Unavailable')
+  assert.equal(presentation.ipv4, 'Unassigned')
+  assert.equal(presentation.ipv6, 'Unassigned')
   assert.deepEqual(device, before)
 })
 
@@ -82,9 +85,9 @@ test('keeps offline state distinct from a failed or unknown VoWiFi stage', () =>
   })
   const presentation = createDashboardDevicePresentation(device)
 
-  assert.equal(presentation.statusLabel, '离线')
-  assert.equal(presentation.connectionTitle, '设备离线')
-  assert.equal(presentation.connectionState, '当前设备不可用')
+  assert.equal(presentation.statusLabel, 'Offline')
+  assert.equal(presentation.connectionTitle, 'Device offline')
+  assert.equal(presentation.connectionState, 'This device is unavailable')
   assert.deepEqual(presentation.stages.map(stage => stage.ready), [false, undefined, undefined, undefined, undefined, undefined])
   assert.equal(canAnimateDashboardConnection(device), false)
 })
@@ -107,7 +110,7 @@ test('native VoLTE uses the cellular IMS path instead of Wi-Fi calling stages', 
   const presentation = createDashboardDevicePresentation(device)
 
   assert.equal(presentation.connectionKind, 'volte')
-  assert.equal(presentation.connectionTitle, 'VoLTE 已注册')
+  assert.equal(presentation.connectionTitle, 'VoLTE registered')
   assert.equal(presentation.connectionState, '460-01 · CU-VoLTE')
   assert.equal(presentation.connectionType, 'VoLTE')
   assert.equal(presentation.showsCellularFacts, true)
@@ -137,7 +140,7 @@ test('treats registered native VoLTE as the cellular path even if phone_mode is 
 
   assert.equal(dashboardUsesNativeVoLTE(device), true)
   assert.equal(presentation.connectionKind, 'volte')
-  assert.equal(presentation.connectionTitle, 'VoLTE 已注册')
+  assert.equal(presentation.connectionTitle, 'VoLTE registered')
   assert.deepEqual(presentation.stages.map(stage => stage.key), ['SIM', 'LTE', 'PDN', 'IMS', 'Voice'])
 })
 
@@ -210,11 +213,11 @@ test('formats cellular connection and validates signal sentinels', () => {
   assert.equal(presentation.ipv6, '2001:db8:1200:34::89')
   assert.equal(presentation.showsCellularFacts, true)
   assert.equal(formatDashboardSignal(-105), '-105 dBm')
-  assert.equal(formatDashboardSignal(0), '不可用')
-  assert.equal(formatDashboardSignal(-125), '不可用')
+  assert.equal(formatDashboardSignal(0), 'Unavailable')
+  assert.equal(formatDashboardSignal(-125), 'Unavailable')
   assert.equal(formatDashboardSignal(-125, -86), '-86 dBm')
-  assert.equal(formatDashboardSignal(-128), '不可用')
-  assert.equal(formatDashboardSignal(-999), '不可用')
+  assert.equal(formatDashboardSignal(-128), 'Unavailable')
+  assert.equal(formatDashboardSignal(-999), 'Unavailable')
   assert.equal(hasDashboardSignal(-78), true)
   assert.equal(hasDashboardSignal(-125), false)
   assert.equal(hasDashboardSignal(Number.POSITIVE_INFINITY), false)

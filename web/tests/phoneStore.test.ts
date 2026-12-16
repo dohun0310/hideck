@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createPinia, setActivePinia } from 'pinia'
@@ -53,6 +54,8 @@ async function withRefreshServices(
     phoneService.history = originalHistory
   }
 }
+
+setLocale('en')
 
 test('normalizes broadcast ownership against the tab media session', () => {
   assert.equal(normalizeCallOwnership(call('other'), 'ours').read_only, true)
@@ -308,7 +311,7 @@ test('surfaces API error messages without hiding the underlying failure', () => 
   assert.equal(phoneErrorMessage(new Error('network down'), 'fallback'), 'network down')
   assert.equal(
     phoneErrorMessage(new Error('voice: hold is not aligned to 24.229/24.610 on the live network'), '保持失败'),
-    '保持未对齐，暂不可用'
+    'Hold is not available until the call state is synchronized.'
   )
 })
 
@@ -379,13 +382,13 @@ test('labels pending and ended calls from their real lifecycle data', () => {
     end_reason: endReason
   })
 
-  assert.equal(phoneCallStatusLabel(active), '通话中')
-  assert.equal(phoneCallStatusLabel({ ...active, status: 'waiting' }), '呼叫等待')
-  assert.equal(phoneCallStatusLabel({ ...active, held: true }), '保持中')
-  assert.equal(phoneCallStatusLabel(active, true), '挂断中')
-  assert.equal(phoneRecordStatusLabel(record('local_hangup')), '已挂断')
-  assert.equal(phoneRecordStatusLabel(record('remote_bye')), '对方已挂断')
-  assert.equal(phoneRecordStatusLabel(record()), '已结束')
+  assert.equal(phoneCallStatusLabel(active), 'In call')
+  assert.equal(phoneCallStatusLabel({ ...active, status: 'waiting' }), 'Call waiting')
+  assert.equal(phoneCallStatusLabel({ ...active, held: true }), 'On hold')
+  assert.equal(phoneCallStatusLabel(active, true), 'Ending call')
+  assert.equal(phoneRecordStatusLabel(record('local_hangup')), 'Hung up')
+  assert.equal(phoneRecordStatusLabel(record('remote_bye')), 'The other party hung up')
+  assert.equal(phoneRecordStatusLabel(record()), 'Ended')
 })
 
 test('history deletion mutates local state only after the server succeeds', async () => {

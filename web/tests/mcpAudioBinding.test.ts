@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { useMcpAudioBinding } from '../src/components/phone/useMcpAudioBinding'
-import type { McpBinding, McpConnection } from '../src/services/mcp'
+import { locale, setLocale } from '../src/i18n'
+import { mcpService, type McpBinding, type McpConnection } from '../src/services/mcp'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -72,7 +73,7 @@ test('a connection created after page departure is explicitly deleted', async ()
   const started = deferred<void>()
   f.service.bind = () => { started.resolve(); return creating.promise }
   const pending = f.binding.connect(authorization)
-  const rejected = assert.rejects(pending, /授权已取消/)
+  const rejected = assert.rejects(pending, /authorization was canceled/)
   await started.promise
   await f.binding.pageHide()
   f.binding.pageShow()
@@ -87,7 +88,7 @@ test('page departure while preparing media cancels binding before its request', 
   const preparing = deferred<void>()
   f.dependencies.enableMedia = () => preparing.promise
   const pending = f.binding.connect(authorization)
-  const rejected = assert.rejects(pending, /授权已取消/)
+  const rejected = assert.rejects(pending, /authorization was canceled/)
   await f.binding.pageHide()
   preparing.resolve()
   await rejected
@@ -100,6 +101,19 @@ test('failed MCP disconnection remains visible and propagates the error', async 
   f.service.disconnect = async () => { throw new Error('server unavailable') }
   await assert.rejects(f.binding.disconnect(), /server unavailable/)
   assert.equal(f.binding.connection.value?.id, connected.id)
+})
+
+test('page-hide disconnect failures report the status in the active locale', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }))
+  const previous = locale.value
+  try {
+    setLocale('en')
+    await assert.rejects(mcpService.disconnectOnPageHide('connection-one'), /Could not disconnect MCP audio \(HTTP 503\)/)
+    setLocale('ko')
+    await assert.rejects(mcpService.disconnectOnPageHide('connection-one'), /MCP 오디오 연결을 해제하지 못했습니다 \(HTTP 503\)/)
+  } finally {
+    setLocale(previous)
+  }
 })
 
 test('failed browser media removes its MCP authorization', async () => {

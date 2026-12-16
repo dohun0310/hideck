@@ -1,6 +1,6 @@
-import type { zhCN } from './zh-CN'
+import type { ko } from './ko'
 
-export const en: typeof zhCN = {
+export const en: typeof ko = {
   common: {
     refresh: 'Refresh',
     retry: 'Retry',
@@ -57,9 +57,9 @@ export const en: typeof zhCN = {
   locale: {
     label: 'Language',
     hint: 'Console language, stored in this browser',
-    zh: '中文',
+    ko: '한국어',
     en: 'English',
-    switchToZh: '切换到中文',
+    switchToKo: '한국어로 전환',
     switchToEn: 'Switch to English'
   },
   login: {

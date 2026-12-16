@@ -5,6 +5,7 @@ import type { EsimChipInfo, EsimEUICCProfiles, EsimNotificationItem, EsimSpaceDe
 import { devicesService } from '../services/devices'
 import { errorMessage } from '../services/http'
 import { api } from '../stores/auth'
+import { t } from '../i18n'
 import { useSensitiveVisibility } from '../composables/useSensitiveVisibility'
 import EsimCardPolicyInline from './EsimCardPolicyInline.vue'
 import { applyOptimisticActiveState } from './deviceEsimOptimistic'
@@ -113,7 +114,7 @@ function applyActivationInput(raw: string | number, announce?: boolean) {
     confirmationRequired.value = false
     const parts = text.replace(/\s+/g, '').split('$')
     activationHint.value = looksLikeEsimActivationCode(text) && parts.length >= 2 && parts[1]
-      ? '无法识别这段内容。请贴 LPA:1$ 激活码，或包含 SM-DP+ 地址和激活码的文本'
+      ? t('esimPolicy.profile.invalidActivation')
       : ''
     return
   }
@@ -122,9 +123,9 @@ function applyActivationInput(raw: string | number, announce?: boolean) {
   downloadForm.value.confirmationCode = parsed.confirmationCode
   confirmationRequired.value = parsed.confirmationRequired
   activationHint.value = parsed.matchingId
-    ? `已识别 ${parsed.smdp} / ${parsed.matchingId}`
-    : `已识别 SM-DP+ ${parsed.smdp}`
-  if (shouldAnnounce) ElMessage.success('已识别激活码')
+    ? t('esimPolicy.profile.matchedActivation', { smdp: parsed.smdp, matchingId: parsed.matchingId.replaceAll('$', () => '$$') })
+    : t('esimPolicy.profile.matchedAddress', { smdp: parsed.smdp })
+  if (shouldAnnounce) ElMessage.success(t('esimPolicy.profile.activationRecognized'))
 }
 
 function openQrFilePicker() {
@@ -184,7 +185,7 @@ async function onQrFileChange(event: Event) {
 
 async function decodeQrImage(file: File | null) {
   if (!file) {
-    ElMessage.warning('请放入二维码图片或 PDF')
+    ElMessage.warning(t('esimPolicy.profile.qrFileRequired'))
     return
   }
   qrReading.value = true
@@ -193,7 +194,7 @@ async function decodeQrImage(file: File | null) {
     if (!result.ok) throw result.error
     applyActivationInput(result.data.text, true)
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, '识别二维码失败'))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.qrReadFailed')))
   } finally {
     qrReading.value = false
   }
@@ -246,7 +247,7 @@ async function fetchNotifications() {
     if (!result.ok) throw result.error
     notifications.value = result.data
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, '获取当前通知列表失败'))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.notificationsFailed')))
   } finally {
     notificationsLoading.value = false
   }
@@ -267,7 +268,7 @@ async function retryNotification(item: EsimNotificationItem) {
     ElMessage.success(result.data.message)
     const refreshed = await devicesService.getEsimNotifications(props.deviceId)
     if (!refreshed.ok) {
-      ElMessage.warning(refreshed.error.message || '通知已发送，但刷新通知列表失败')
+      ElMessage.warning(refreshed.error.message || t('esimPolicy.profile.notificationRefreshFailed'))
       return
     }
     const nextState = reconcileEsimNotificationDialogState({
@@ -289,7 +290,7 @@ async function retryNotification(item: EsimNotificationItem) {
     notificationsDialogOpen.value = nextState.isOpen
     notifications.value = nextState.items
     retryingNotificationSequence.value = nextState.retryingSequenceNumber
-    ElMessage.error(errorMessage(e, '通知重试发送失败'))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.notificationRetryFailed')))
   }
 }
 
@@ -329,7 +330,7 @@ async function fetchOverview(refresh = false) {
     if (result.ok === false && result.error.code === 'ERR_CANCELED') {
       return
     }
-    ElMessage.error(errorMessage(e, '获取 eSIM 信息失败'))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.overviewFailed')))
   } finally {
     if (shouldResetLoading) {
       if (refresh) {
@@ -348,7 +349,7 @@ async function fetchProfiles(refresh = false) {
     if (!result.ok) throw result.error
     profiles.value = result.data
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, '获取 eSIM Profiles 失败'))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.profilesFailed')))
   } finally {
     profilesRefreshing.value = false
   }
@@ -361,11 +362,11 @@ function applyOptimisticActive(targetICCID: string, aidHex: string) {
 // Profile 启用与停用是两个独立的 LPA 操作。
 async function changeProfileState(iccid: string, currentState: number, aidHex: string) {
   const operation = esimProfileActionForState(currentState)
-  const action = operation === 'disable' ? '停用' : '启用'
+  const action = operation === 'disable' ? t('esimPolicy.profile.disable') : t('esimPolicy.profile.enable')
   const confirmed = await ElMessageBox.confirm(
-    `确定要${action}此 Profile (${iccid}) 吗？切换后设备会短暂断网。`,
-    `${action} Profile`,
-    { confirmButtonText: action, cancelButtonText: '取消', type: 'warning' }
+    t('esimPolicy.profile.stateConfirm', { action, iccid }),
+    t('esimPolicy.profile.stateTitle', { action }),
+    { confirmButtonText: action, cancelButtonText: t('esimPolicy.profile.cancel'), type: 'warning' }
   ).then(() => true).catch(() => false)
   if (!confirmed) return
 
@@ -378,15 +379,15 @@ async function changeProfileState(iccid: string, currentState: number, aidHex: s
     const result = operation === 'disable'
       ? await devicesService.disableEsimProfile(props.deviceId, payload)
       : await devicesService.switchEsimProfile(props.deviceId, payload)
-    if (!result.ok) throw new Error(result.error.message || `${action}失败`)
-    ElMessage.success(`Profile ${action}成功`)
+    if (!result.ok) throw new Error(result.error.message || t('esimPolicy.profile.stateFailed', { action }))
+    ElMessage.success(t('esimPolicy.profile.stateSucceeded', { action }))
     if (operation === 'disable') {
       await fetchProfiles(true)
     } else {
       applyOptimisticActive(iccid, aidHex)
     }
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, `${action}失败`))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.stateFailed', { action })))
   } finally {
     switching.value = null
   }
@@ -402,17 +403,17 @@ function startRename(iccid: string, currentName: string) {
 async function saveRename(iccid: string, aidHex: string) {
   const name = renameValue.value.trim()
   if (!name) {
-    ElMessage.warning('名称不能为空')
+    ElMessage.warning(t('esimPolicy.profile.nameRequired'))
     return
   }
   try {
     const result = await devicesService.renameEsimProfile(props.deviceId, iccid, { name, aid_hex: aidHex })
-    if (!result.ok) throw new Error(result.error.message || '修改名称失败')
-    ElMessage.success('名称修改成功')
+    if (!result.ok) throw new Error(result.error.message || t('esimPolicy.profile.renameFailed'))
+    ElMessage.success(t('esimPolicy.profile.renamed'))
     renaming.value = null
     await fetchProfiles(true)
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, '修改名称失败'))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.renameFailed')))
   }
 }
 
@@ -426,14 +427,14 @@ function cancelRename() {
 async function deleteProfile(iccid: string, name: string, aidHex: string) {
   const last4 = iccid.slice(-4)
   const { value: input } = await ElMessageBox.prompt(
-    `此操作不可逆！请输入 ICCID 后 4 位「${last4}」以确认删除 Profile「${name}」`,
-    '⚠️ 删除 Profile',
+    t('esimPolicy.profile.deletePrompt', { last4, name: name.replaceAll('$', () => '$$') }),
+    t('esimPolicy.profile.deleteTitle'),
     {
-      confirmButtonText: '确认删除',
-      cancelButtonText: '取消',
+      confirmButtonText: t('esimPolicy.profile.confirmDelete'),
+      cancelButtonText: t('esimPolicy.profile.cancel'),
       inputPattern: new RegExp(`^${last4}$`),
-      inputErrorMessage: `请输入 ${last4} 以确认`,
-      inputPlaceholder: `输入 ${last4}`,
+      inputErrorMessage: t('esimPolicy.profile.deleteInputError', { last4 }),
+      inputPlaceholder: t('esimPolicy.profile.deleteInputPlaceholder', { last4 }),
       type: 'error',
       confirmButtonClass: '!bg-red-600 !border-red-600 hover:!bg-red-700'
     }
@@ -443,7 +444,7 @@ async function deleteProfile(iccid: string, name: string, aidHex: string) {
   deleting.value = iccid
   try {
     const result = await devicesService.deleteEsimProfile(props.deviceId, iccid, aidHex)
-    if (!result.ok) throw new Error(result.error.message || '删除失败')
+    if (!result.ok) throw new Error(result.error.message || t('esimPolicy.profile.deleteFailed'))
     showRecentSpaceDelta(aidHex, result.data.space_delta)
     const notice = describeDeleteResultNotice(result.data)
     if (notice.tone === 'warning') {
@@ -453,7 +454,7 @@ async function deleteProfile(iccid: string, name: string, aidHex: string) {
     }
     await fetchOverview(true)
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, '删除失败'))
+    ElMessage.error(errorMessage(e, t('esimPolicy.profile.deleteFailed')))
   } finally {
     deleting.value = null
   }
@@ -467,18 +468,18 @@ async function downloadProfile() {
   const { confirmationCode, aidHex, imei } = downloadForm.value
   const targetAidHex = aidHex || pickNextDownloadAid(chipInfo.value, '')
   if (!smdp) {
-    ElMessage.warning('请粘贴二维码里的激活码，或上传二维码图片')
+    ElMessage.warning(t('esimPolicy.profile.activationRequired'))
     return
   }
   if (confirmationRequired.value && !confirmationCode.trim()) {
-    ElMessage.warning('这张卡需要确认码')
+    ElMessage.warning(t('esimPolicy.profile.confirmationRequired'))
     return
   }
 
   downloadSessionId.value++
   downloading.value = true
   downloadProgress.value = 0
-  downloadMsg.value = '正在连接...'
+  downloadMsg.value = t('esimPolicy.profile.connecting')
   downloadError.value = ''
 
   const params = new URLSearchParams({ smdp })
@@ -526,7 +527,7 @@ async function downloadProfile() {
           const evt = JSON.parse(payload) as { step: string; msg: string; pct: number; code?: string; warning?: string; space_delta?: EsimSpaceDelta }
           if (evt.step === 'error') {
             downloadError.value = evt.code === 'euicc_insufficient_memory'
-              ? 'eUICC 安装 profile 时空间不足，请删除未使用的 profile 后重试。'
+              ? t('esimPolicy.profile.insufficientSpace')
               : evt.msg
             break outer
           }
@@ -549,7 +550,7 @@ async function downloadProfile() {
     }
   } catch (e: unknown) {
     if (!downloadError.value) {
-      downloadError.value = errorMessage(e, '下载失败')
+      downloadError.value = errorMessage(e, t('esimPolicy.profile.downloadFailed'))
     }
   } finally {
     downloading.value = false
@@ -594,17 +595,17 @@ onBeforeUnmount(() => {
     <header class="esim-workspace-header">
       <div>
         <span>ESIM PROFILES</span>
-        <h2>eSIM 档案管理</h2>
-        <p>查看真实 eUICC 状态、管理档案。把运营商二维码或 LPA:1$ 激活码贴到下面即可</p>
+        <h2>{{ t('esimPolicy.profile.title') }}</h2>
+        <p>{{ t('esimPolicy.profile.summary') }}</p>
       </div>
       <div class="esim-workspace-actions">
         <el-button :loading="profilesRefreshing" @click="fetchOverview(true)" class="ui-glass-border !border-0">
           <el-icon v-if="shouldShowEsimRefreshIcon(profilesRefreshing)"><ArrowSync24Regular /></el-icon>
-          刷新
+          {{ t('esimPolicy.profile.refresh') }}
         </el-button>
         <el-button :loading="notificationsLoading" @click="openNotificationsDialog" class="ui-glass-border !border-0">
           <el-icon v-if="shouldShowEsimNotificationIcon(notificationsLoading)"><Alert24Regular /></el-icon>
-          当前通知
+          {{ t('esimPolicy.profile.currentNotifications') }}
         </el-button>
       </div>
     </header>
@@ -651,7 +652,7 @@ onBeforeUnmount(() => {
               {{ chipInfo.sku_name || 'eUICC' }}
             </div>
             <div class="text-xs text-[var(--ui-muted)] font-mono">
-              <template v-if="chipInfo.firmware">固件 {{ chipInfo.firmware }}</template>
+              <template v-if="chipInfo.firmware">{{ t('esimPolicy.profile.firmware', { version: chipInfo.firmware }) }}</template>
               <template v-if="chipInfo.serial_number">
                 · SN: <span class="transition-all" :class="{ 'blur-sm select-none': !showSensitive }">{{ chipInfo.serial_number }}</span>
               </template>
@@ -659,8 +660,8 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span class="esim-ready-status"><i aria-hidden="true" />eUICC 就绪</span>
-          <el-tooltip :content="showSensitive ? '隐藏敏感信息' : '显示敏感信息'" placement="top">
+          <span class="esim-ready-status"><i aria-hidden="true" />{{ t('esimPolicy.profile.ready') }}</span>
+          <el-tooltip :content="showSensitive ? t('esimPolicy.profile.hideSensitive') : t('esimPolicy.profile.showSensitive')" placement="top">
             <el-button circle text @click="showSensitive = !showSensitive">
               <el-icon size="18">
                 <Eye24Regular v-if="showSensitive" />
@@ -688,7 +689,7 @@ onBeforeUnmount(() => {
               <span v-if="eid.eid === group.eid" class="inline-flex flex-col items-end gap-1">
                 <span class="inline-flex items-center gap-1">
                   <span class="w-2 h-2 rounded-full" :class="eid.free_nvram_bytes > 100000 ? 'bg-[var(--ui-success)]' : 'bg-[var(--ui-warning)]'" />
-                  可用 {{ eid.free_nvram }}
+                  {{ t('esimPolicy.profile.freeSpace', { space: eid.free_nvram }) }}
                 </span>
                 <span v-if="recentSpaceDelta && normalizeAidHex(group.aid_hex) === recentSpaceDelta.aidHex" class="text-xs text-[var(--ui-success)]">
                   {{ recentSpaceDelta.message }}
@@ -702,10 +703,10 @@ onBeforeUnmount(() => {
           <template v-for="eid in chipInfo.eids" :key="'pki-' + eid.eid">
             <div v-if="eid.eid === group.eid && (eid.manufacturer || eid.certificates?.length || eid.default_smdp_address || eid.root_ds_address || eid.sas_accreditation_number || eid.info_source)" class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ui-muted)]">
               <span v-if="eid.manufacturer" class="inline-flex items-center gap-1">
-                <span class="text-xs">生产商:</span> {{ eid.manufacturer }}
+                <span class="text-xs">{{ t('esimPolicy.profile.manufacturer') }}</span> {{ eid.manufacturer }}
               </span>
               <span v-if="eid.certificates?.length" class="inline-flex items-center gap-1">
-                <span class="text-xs">证书:</span> {{ eid.certificates.join(' · ') }}
+                <span class="text-xs">{{ t('esimPolicy.profile.certificates') }}</span> {{ eid.certificates.join(' · ') }}
               </span>
               <span v-if="eid.default_smdp_address" class="inline-flex items-center gap-1">
                 <span class="text-xs">Default SM-DP+:</span> {{ eid.default_smdp_address }}
@@ -717,7 +718,7 @@ onBeforeUnmount(() => {
                 <span class="text-xs">SAS:</span> {{ eid.sas_accreditation_number }}
               </span>
               <span v-if="eid.info_source" class="inline-flex items-center gap-1">
-                <span class="text-xs">来源:</span> {{ eid.info_source }}
+                <span class="text-xs">{{ t('esimPolicy.profile.source') }}</span> {{ eid.info_source }}
               </span>
             </div>
           </template>
@@ -726,7 +727,7 @@ onBeforeUnmount(() => {
 
       <!-- Profile 列表 -->
       <div v-if="group.profiles?.length === 0" class="p-4 text-sm text-[var(--ui-muted)]">
-        暂无 Profile
+        {{ t('esimPolicy.profile.noProfiles') }}
       </div>
       <div v-else class="divide-y divide-[var(--ui-border)]">
         <template v-for="p in group.profiles" :key="p.iccid">
@@ -752,14 +753,14 @@ onBeforeUnmount(() => {
                 <el-input
                   v-model="renameValue"
                   size="small"
-                  placeholder="输入新名称"
+                  :placeholder="t('esimPolicy.profile.newName')"
                   @keyup.enter="saveRename(p.iccid, group.aid_hex)"
                   @keyup.escape="cancelRename"
                   autofocus
                   class="!w-52"
                 />
-                <el-button size="small" type="primary" @click="saveRename(p.iccid, group.aid_hex)" class="!border-0">保存</el-button>
-                <el-button size="small" @click="cancelRename" class="!border-0">取消</el-button>
+                <el-button size="small" type="primary" @click="saveRename(p.iccid, group.aid_hex)" class="!border-0">{{ t('esimPolicy.profile.save') }}</el-button>
+                <el-button size="small" @click="cancelRename" class="!border-0">{{ t('esimPolicy.profile.cancel') }}</el-button>
               </div>
             </template>
           </div>
@@ -773,7 +774,7 @@ onBeforeUnmount(() => {
               @click="changeProfileState(p.iccid, p.state, group.aid_hex)"
               plain
             >
-              {{ p.state === 1 ? '停用' : '切换' }}
+              {{ p.state === 1 ? t('esimPolicy.profile.disable') : t('esimPolicy.profile.switch') }}
             </el-button>
             <el-button
               size="small"
@@ -781,7 +782,7 @@ onBeforeUnmount(() => {
               @click="startRename(p.iccid, p.name)"
               plain
             >
-              改名
+              {{ t('esimPolicy.profile.rename') }}
             </el-button>
             <el-button
               size="small"
@@ -789,7 +790,7 @@ onBeforeUnmount(() => {
               @click="togglePolicyPanel(p.iccid)"
               plain
             >
-              策略
+              {{ t('esimPolicy.profile.policy') }}
             </el-button>
             <el-button
               size="small"
@@ -799,7 +800,7 @@ onBeforeUnmount(() => {
               @click="deleteProfile(p.iccid, p.name, group.aid_hex)"
               plain
             >
-              删除
+              {{ t('esimPolicy.profile.delete') }}
             </el-button>
           </div>
         </div>
@@ -818,12 +819,12 @@ onBeforeUnmount(() => {
 
       <el-dialog
         v-model="notificationsDialogOpen"
-        title="当前通知列表"
+        :title="t('esimPolicy.profile.notificationList')"
         :width="notificationDialogWidth()"
         class="glass-modal"
       >
-        <div v-if="notificationsLoading" class="py-10 text-sm text-center text-[var(--ui-muted)]">正在加载通知...</div>
-        <div v-else-if="notifications.length === 0" class="py-10 text-sm text-center text-[var(--ui-muted)]">当前没有可展示的通知</div>
+        <div v-if="notificationsLoading" class="py-10 text-sm text-center text-[var(--ui-muted)]">{{ t('esimPolicy.profile.notificationLoading') }}</div>
+        <div v-else-if="notifications.length === 0" class="py-10 text-sm text-center text-[var(--ui-muted)]">{{ t('esimPolicy.profile.noNotifications') }}</div>
         <div v-else class="space-y-2 max-h-[420px] overflow-auto pr-1">
           <div
             v-for="item in notifications"
@@ -841,7 +842,7 @@ onBeforeUnmount(() => {
                   <span class="break-all">{{ item.iccid }}</span>
                 </div>
                 <div v-if="item.address" :class="notificationMetaItemClass()">
-                  <span class="mr-1 text-[var(--ui-muted)]">地址</span>
+                  <span class="mr-1 text-[var(--ui-muted)]">{{ t('esimPolicy.profile.address') }}</span>
                   <span class="break-all">{{ item.address }}</span>
                 </div>
                 <div v-if="item.aid_hex" :class="notificationMetaItemClass()">
@@ -858,7 +859,7 @@ onBeforeUnmount(() => {
               :loading="retryingNotificationSequence === item.sequence_number"
               @click="retryNotification(item)"
             >
-              重发
+              {{ t('esimPolicy.profile.resend') }}
             </el-button>
           </div>
         </div>
@@ -872,17 +873,17 @@ onBeforeUnmount(() => {
         </div>
         <div>
           <span class="esim-panel-eyebrow">INSTALL PROFILE</span>
-          <div class="text-sm font-bold text-[var(--ui-text)]">安装新档案</div>
+          <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('esimPolicy.profile.installTitle') }}</div>
         </div>
       </div>
       <p class="esim-install-copy">
-        市面常见 eSIM（VOXI、Giffgaff、Airalo、联通等）给的是一张二维码，或一行
+        {{ t('esimPolicy.profile.installIntro') }}
         <span class="esim-install-code">LPA:1$</span>
-        激活码。可以把二维码图片或 PDF 拖进来、粘贴或上传，由服务器识别。邮件里如果是分开的 SM-DP+ 地址和激活码，整段贴进来也可以。
+        {{ t('esimPolicy.profile.installInstructions') }}
       </p>
       <div class="space-y-3">
         <div class="space-y-1">
-          <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">激活码 / 二维码内容</div>
+          <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('esimPolicy.profile.activationLabel') }}</div>
           <div
             class="esim-qr-drop"
             :class="{ 'is-active': qrDropActive, 'is-reading': qrReading }"
@@ -897,7 +898,7 @@ onBeforeUnmount(() => {
               v-model="downloadForm.activationCode"
               type="textarea"
               :autosize="{ minRows: 3, maxRows: 5 }"
-              placeholder="LPA:1$smdp.example.com$匹配码，或把二维码图片 / PDF 拖到这里"
+              :placeholder="t('esimPolicy.profile.activationPlaceholder')"
               @update:model-value="applyActivationInput"
             />
             <div class="flex flex-wrap items-center gap-2">
@@ -910,16 +911,16 @@ onBeforeUnmount(() => {
               >
               <el-button :loading="qrReading" @click="openQrFilePicker">
                 <el-icon><Image24Regular /></el-icon>
-                识别图片 / PDF
+                {{ t('esimPolicy.profile.readImage') }}
               </el-button>
-              <span class="esim-activation-hint">{{ qrDropActive ? '放开即可识别二维码' : (activationHint || '支持图片、PDF，可拖入或粘贴') }}</span>
+              <span class="esim-activation-hint">{{ qrDropActive ? t('esimPolicy.profile.dropHint') : (activationHint || t('esimPolicy.profile.imageHint')) }}</span>
             </div>
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <div class="space-y-1">
-            <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">SM-DP+ 地址</div>
-            <el-input v-model="downloadForm.smdp" placeholder="解析后自动填写，也可手填">
+            <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('esimPolicy.profile.smdpAddress') }}</div>
+            <el-input v-model="downloadForm.smdp" :placeholder="t('esimPolicy.profile.smdpPlaceholder')">
               <template #prefix>
                 <el-icon><QrCode24Regular /></el-icon>
               </template>
@@ -927,28 +928,28 @@ onBeforeUnmount(() => {
           </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">Matching ID</div>
-            <el-input v-model="downloadForm.matchingId" placeholder="解析后自动填写" />
+            <el-input v-model="downloadForm.matchingId" :placeholder="t('esimPolicy.profile.matchingPlaceholder')" />
           </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">
-              确认码{{ confirmationRequired ? ' *' : '' }}
+              {{ t('esimPolicy.profile.confirmationCode') }}{{ confirmationRequired ? ' *' : '' }}
             </div>
             <el-input
               v-model="downloadForm.confirmationCode"
-              :placeholder="confirmationRequired ? '这张卡需要确认码' : '可选'"
+              :placeholder="confirmationRequired ? t('esimPolicy.profile.confirmationRequired') : t('esimPolicy.profile.optional')"
             />
           </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">IMEI</div>
-            <el-input v-model="downloadForm.imei" maxlength="15" placeholder="默认使用设备 IMEI，可修改" />
+            <el-input v-model="downloadForm.imei" maxlength="15" :placeholder="t('esimPolicy.profile.imeiPlaceholder')" />
           </div>
           <div class="space-y-1">
-            <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">目标 eUICC</div>
-            <el-select v-model="downloadForm.aidHex" placeholder="选择目标 eUICC">
+            <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('esimPolicy.profile.targetEuicc') }}</div>
+            <el-select v-model="downloadForm.aidHex" :placeholder="t('esimPolicy.profile.selectEuicc')">
               <el-option
                 v-for="(eid, ei) in (chipInfo?.eids || [])"
                 :key="eid.aid"
-                :label="`eUICC #${Number(ei) + 1} (...${eid.eid.slice(-4)}) — ${eid.free_nvram} 可用`"
+                :label="t('esimPolicy.profile.euiccOption', { number: Number(ei) + 1, suffix: eid.eid.slice(-4), space: eid.free_nvram })"
                 :value="eid.aid"
               />
             </el-select>
@@ -974,13 +975,13 @@ onBeforeUnmount(() => {
       <div class="flex justify-end mt-4">
         <el-button type="primary" :loading="downloading" :disabled="downloading" @click="downloadProfile" class="!border-0">
           <el-icon><ArrowDownload24Regular /></el-icon>
-          开始下载
+          {{ t('esimPolicy.profile.startDownload') }}
         </el-button>
       </div>
       </section>
 
       <!-- 空状态 -->
-      <EmptyState v-if="profiles.length === 0 && !chipInfo" title="未检测到 eUICC" subtitle="此SIM卡可能不支持 eUICC 功能" />
+      <EmptyState v-if="profiles.length === 0 && !chipInfo" :title="t('esimPolicy.profile.noEuicc')" :subtitle="t('esimPolicy.profile.noEuiccHint')" />
     </template>
   </div>
 </template>

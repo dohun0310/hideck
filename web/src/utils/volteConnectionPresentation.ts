@@ -34,8 +34,8 @@ export function volteServiceState(enabled: boolean, status?: NativeVoLTEStatus):
   if (!enabled) {
     return Object.freeze({
       tone: 'is-idle',
-      title: 'VoLTE 未开启',
-      detail: '打开卡策略里的电话后，模组会注册原生 IMS'
+      title: t('calls.volte.offTitle'),
+      detail: t('calls.volte.offDetail')
     })
   }
   // A failed pass can still carry a stale reboot_required flag (provisioning
@@ -44,21 +44,21 @@ export function volteServiceState(enabled: boolean, status?: NativeVoLTEStatus):
   if (status?.phase === 'failed') {
     return Object.freeze({
       tone: 'is-failed',
-      title: 'VoLTE 失败',
-      detail: status.last_error || '请检查模组 IMS 注册'
+      title: t('calls.volte.failedTitle'),
+      detail: status.last_error || t('calls.volte.failedDetail')
     })
   }
   if (status?.reboot_required) {
     return Object.freeze({
       tone: 'is-pending',
-      title: 'VoLTE 需重启模组',
-      detail: status.last_error || 'USB/UAC 变更后需要重启模组'
+      title: t('calls.volte.rebootTitle'),
+      detail: status.last_error || t('calls.volte.rebootDetail')
     })
   }
   if (volteRegistered(status)) {
     return Object.freeze({
       tone: 'is-ready',
-      title: 'VoLTE 已注册',
+      title: t('calls.volte.registeredTitle'),
       detail: volteReadyDetail(status)
     })
   }
@@ -69,14 +69,14 @@ export function volteServiceState(enabled: boolean, status?: NativeVoLTEStatus):
   ) {
     return Object.freeze({
       tone: 'is-pending',
-      title: 'VoLTE 正在注册',
-      detail: status.last_error || status.provision_stage || '等待模组 IMS 注册'
+      title: t('calls.volte.registeringTitle'),
+      detail: status.last_error || status.provision_stage || t('calls.volte.registeringDetail')
     })
   }
   return Object.freeze({
     tone: 'is-idle',
-    title: 'VoLTE 等待注册',
-    detail: status?.last_error || '尚未收到 IMS 状态'
+    title: t('calls.volte.waitingTitle'),
+    detail: status?.last_error || t('calls.volte.waitingDetail')
   })
 }
 

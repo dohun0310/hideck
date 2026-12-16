@@ -4,8 +4,8 @@ import { nextLocale } from '../utils/locale'
 import { t, useLocale } from '../i18n'
 
 const { locale, setLocale } = useLocale()
-const label = computed(() => (locale.value === 'en' ? '中' : 'EN'))
-const hint = computed(() => (locale.value === 'en' ? t('locale.switchToZh') : t('locale.switchToEn')))
+const label = computed(() => (locale.value === 'en' ? '한' : 'EN'))
+const hint = computed(() => (locale.value === 'en' ? t('locale.switchToKo') : t('locale.switchToEn')))
 
 function onToggle() {
   setLocale(nextLocale(locale.value))
@@ -30,13 +30,13 @@ function onToggle() {
   width: 38px;
   height: 38px;
   border-color: var(--ui-border);
-  background: color-mix(in srgb, var(--ui-surface-muted) 82%, transparent);
+  background: var(--ui-surface);
   color: var(--ui-text-muted);
 }
 
 .locale-toggle:hover {
-  border-color: color-mix(in srgb, var(--ui-primary) 48%, var(--ui-border));
-  color: var(--ui-primary);
+  border-color: var(--ui-text);
+  color: var(--ui-text);
 }
 
 .locale-toggle-label {

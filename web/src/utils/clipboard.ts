@@ -1,6 +1,7 @@
+import { t } from '../i18n'
 import { ElMessage } from 'element-plus'
 
-export async function copyToClipboard(text: unknown, successMessage: string = '已复制'): Promise<boolean> {
+export async function copyToClipboard(text: unknown, successMessage: string = t('appUi.copied')): Promise<boolean> {
   const val = String(text ?? '').trim()
   if (!val) return false
 
@@ -42,9 +43,9 @@ export async function copyToClipboard(text: unknown, successMessage: string = '�
   }
 
   ElMessage.closeAll()
-  ElMessage.warning('浏览器限制，已弹出文本，请手动复制')
+  ElMessage.warning(t('appUi.copyBrowserLimit'))
   try {
-    window.prompt('复制以下内容', val)
+    window.prompt(t('appUi.copyPrompt'), val)
   } catch {
     // Ignore prompt failures.
   }

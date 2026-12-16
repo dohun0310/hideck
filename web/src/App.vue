@@ -14,7 +14,7 @@ import {
 } from './utils/startupGate'
 import { Warning24Regular } from '@vicons/fluent'
 import { locale, t, useLocale } from './i18n'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import koLocale from 'element-plus/es/locale/lang/ko'
 import enLocale from 'element-plus/es/locale/lang/en'
 
 const route = useRoute()
@@ -23,7 +23,7 @@ const disclaimerAccepted = ref(false)
 const confirmText = ref('')
 useLocale()
 const expectedConfirmText = computed(() => t('disclaimer.phrase'))
-const elLocale = computed(() => (locale.value === 'en' ? enLocale : zhCn))
+const elLocale = computed(() => (locale.value === 'en' ? enLocale : koLocale))
 const acceptingDisclaimer = ref(false)
 const disclaimerActionError = ref('')
 const canAccept = computed(() => confirmText.value === expectedConfirmText.value && !acceptingDisclaimer.value)
@@ -52,7 +52,7 @@ async function syncDeviceTime() {
     deviceTimeState.value = 'ready'
   } catch (error) {
     deviceTimeState.value = 'error'
-    deviceTimeError.value = error instanceof Error ? error.message : '设备时间同步失败'
+    deviceTimeError.value = error instanceof Error ? error.message : t('appUi.timeSyncFailed')
   }
 }
 

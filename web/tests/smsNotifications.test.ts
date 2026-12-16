@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { setLocale } from '../src/i18n/index.ts'
 import { mergeSmsNotice, parseSmsNotificationSnapshot, smsNotificationBadge, smsNotificationTarget } from '../src/utils/smsNotifications'
 import type { SMSMessage } from '../src/types/api'
 
@@ -33,9 +34,13 @@ test('badge keeps unknown distinct from unread and abbreviates display only', ()
 })
 
 test('rejects malformed API snapshots instead of silently displaying an empty inbox', () => {
-  for (const value of [null, {}, { cursor: -1, unread_count: 0, new_count: 0 }, { cursor: 1, unread_count: 1, new_count: 1 }]) {
-    assert.throws(() => parseSmsNotificationSnapshot(value))
+  setLocale('en')
+  for (const value of [null, {}, { cursor: -1, unread_count: 0, new_count: 0 }]) {
+    assert.throws(() => parseSmsNotificationSnapshot(value), { message: 'SMS alerts returned an invalid count or cursor' })
   }
+  assert.throws(() => parseSmsNotificationSnapshot({ cursor: 1, unread_count: 1, new_count: 1 }), {
+    message: 'SMS alerts returned an invalid incoming message'
+  })
   const snapshot = { cursor: 8, unread_count: 1, new_count: 1, latest: message }
   assert.equal(parseSmsNotificationSnapshot(snapshot), snapshot)
 })

@@ -29,11 +29,11 @@ import {
 import { createLatestRequestGate } from '../utils/latestRequestGate'
 import { upstreamProxyAddressWarning } from '../utils/upstreamProxyAddress'
 
-// ── Tab 控制 ──
+// ── Tab state ──
 const activeTab = ref<'outbound' | 'upstream'>('upstream')
 
 // ══════════════════════════════════════════════════════
-// 出站代理（原有逻辑，不动）
+// Outbound proxies
 // ══════════════════════════════════════════════════════
 const proxyStore = useProxyStore()
 const { statusMap } = storeToRefs(proxyStore)
@@ -104,7 +104,7 @@ async function fetchOverview(opts: { silent?: boolean; initial?: boolean } = {})
   } catch (e: unknown) {
     const err = toAppError(e)
     loadError.value = {
-      message: err.message || '加载代理配置失败',
+      message: err.message || t('proxyTraffic.page.loadConfigFailed'),
       status: err.status
     }
   } finally {
@@ -120,12 +120,12 @@ async function saveConfig() {
   saving.value = true
   try {
     const result = await proxyStore.saveConfig(instances.value)
-    if (!result.ok) throw new Error(result.error.message || '保存失败')
-    ElMessage.success('配置已保存')
+    if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.saveFailed'))
+    ElMessage.success(t('proxyTraffic.page.configSaved'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '保存失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -134,36 +134,36 @@ async function saveConfig() {
 async function startInstance(id: string) {
   try {
     const result = await proxyStore.startInstance(id)
-    if (!result.ok) throw new Error(result.error.message || '启动失败')
-    ElMessage.success('已启动')
+    if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.startFailed'))
+    ElMessage.success(t('proxyTraffic.page.started'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '启动失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.startFailed'))
   }
 }
 
 async function stopInstance(id: string) {
   try {
     const result = await proxyStore.stopInstance(id)
-    if (!result.ok) throw new Error(result.error.message || '停止失败')
-    ElMessage.success('已停止')
+    if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.stopFailed'))
+    ElMessage.success(t('proxyTraffic.page.stopped'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '停止失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.stopFailed'))
   }
 }
 
 async function restartInstance(id: string) {
   try {
     const result = await proxyStore.restartInstance(id)
-    if (!result.ok) throw new Error(result.error.message || '重启失败')
-    ElMessage.success('已重启')
+    if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.restartFailed'))
+    ElMessage.success(t('proxyTraffic.page.restarted'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '重启失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.restartFailed'))
   }
 }
 
@@ -200,7 +200,7 @@ async function openDrawer(inst?: ProxyInstance) {
     drawerOpen.value = true
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '读取完整实例配置失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.loadInstanceFailed'))
   }
 }
 
@@ -208,19 +208,19 @@ function saveForm() {
   const form = { ...instanceForm.value }
 
   if (!form.id) {
-    ElMessage.warning('实例 ID 不能为空')
+    ElMessage.warning(t('proxyTraffic.page.instanceIdRequired'))
     return
   }
   if (!form.device_id) {
-    ElMessage.warning('必须绑定设备')
+    ElMessage.warning(t('proxyTraffic.page.deviceRequired'))
     return
   }
   if (form.mode !== 'socks5' && form.mode !== 'http') {
-    ElMessage.warning('代理模式仅支持 SOCKS5 或 HTTP')
+    ElMessage.warning(t('proxyTraffic.page.modeUnsupported'))
     return
   }
   if (form.listen_port <= 0 || form.listen_port > 65535) {
-    ElMessage.warning('监听端口无效')
+    ElMessage.warning(t('proxyTraffic.page.invalidPort'))
     return
   }
   if (!form.listen_addr) {
@@ -231,7 +231,7 @@ function saveForm() {
     form.username = (form.username || '').trim()
     form.password = (form.password || '').trim()
     if (!form.username || !form.password) {
-      ElMessage.warning('启用认证时必须填写用户名和密码')
+      ElMessage.warning(t('proxyTraffic.page.authRequired'))
       return
     }
   } else {
@@ -246,7 +246,7 @@ function saveForm() {
     }
   } else {
     if (instances.value.some((i) => i.id === form.id)) {
-      ElMessage.warning('实例 ID 已存在')
+      ElMessage.warning(t('proxyTraffic.page.instanceIdExists'))
       return
     }
     instances.value.push(form)
@@ -258,9 +258,9 @@ function saveForm() {
 
 async function deleteInstance(id: string) {
   const confirmed = await ElMessageBox.confirm(
-    `确定删除实例 ${id}？`,
-    '确认删除',
-    { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
+    t('proxyTraffic.page.deleteInstanceConfirm', { id }),
+    t('proxyTraffic.page.confirmDeleteTitle'),
+    { confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning' }
   ).then(() => true).catch(() => false)
 
   if (!confirmed) return
@@ -282,7 +282,7 @@ usePollingScheduler(() => fetchOverview({ silent: true }), 5000, {
 
 
 // ══════════════════════════════════════════════════════
-// 前置代理（新增逻辑）
+// Upstream proxies
 // ══════════════════════════════════════════════════════
 const upstreamStore = useUpstreamProxyStore()
 const enabledUpstreamCount = computed(() => upstreamStore.proxies.filter((proxy) => proxy.enabled).length)
@@ -293,7 +293,7 @@ const upstreamRefreshing = ref(false)
 const upstreamError = ref<{ message: string; status?: number } | null>(null)
 const upstreamRequestGate = createLatestRequestGate()
 
-// ── 编辑 Drawer ──
+// ── Editor drawer ──
 const upstreamDrawerOpen = ref(false)
 const editingUpstream = ref<UpstreamProxy | null>(null)
 const upstreamForm = ref<UpstreamProxy>({
@@ -305,7 +305,7 @@ const upstreamForm = ref<UpstreamProxy>({
   enabled: true
 })
 
-// ── 国家规则管理 Drawer ──
+// ── Country rule drawer ──
 const countryRuleDrawerOpen = ref(false)
 const countryRuleTargetProxy = ref<UpstreamProxy | null>(null)
 const selectedCountryCode = ref('')
@@ -323,7 +323,7 @@ const currentProxyCountryRules = computed(() => {
   return upstreamStore.getRulesForProxy(countryRuleTargetProxy.value.id)
 })
 
-// 前置代理列表（带国家规则数量）
+// Upstream proxy list with country rule counts
 const upstreamRows = computed(() => upstreamStore.proxies.map(proxy => (
   createUpstreamProxyPresentation({
     proxy,
@@ -356,7 +356,7 @@ async function fetchUpstream(opts: { silent?: boolean; initial?: boolean } = {})
     if (!request.isCurrent()) return
     const err = toAppError(e)
     upstreamError.value = {
-      message: err.message || '加载前置代理失败',
+      message: err.message || t('proxyTraffic.page.loadUpstreamFailed'),
       status: err.status
     }
   } finally {
@@ -381,7 +381,7 @@ function openUpstreamDrawer(proxy?: UpstreamProxy) {
   } else {
     editingUpstream.value = proxy
     upstreamForm.value = { ...proxy }
-    // 密码脱敏时清空，让用户重新输入
+    // Clear masked passwords so users can enter them again
     if (upstreamForm.value.password === '****') {
       upstreamForm.value.password = ''
     }
@@ -396,11 +396,11 @@ async function saveUpstreamForm() {
   form.addr = (form.addr || '').trim()
 
   if (!form.id) {
-    ElMessage.warning('ID 不能为空')
+    ElMessage.warning(t('proxyTraffic.page.idRequired'))
     return
   }
   if (!form.addr) {
-    ElMessage.warning('Socks5 地址不能为空')
+    ElMessage.warning(t('proxyTraffic.page.addressRequired'))
     return
   }
   const addrWarning = upstreamProxyAddressWarning(form.addr)
@@ -411,21 +411,21 @@ async function saveUpstreamForm() {
 
   try {
     if (editingUpstream.value) {
-      // 更新
+      // Update
       const result = await upstreamStore.updateProxy(form.id, form)
-      if (!result.ok) throw new Error(result.error.message || '更新失败')
-      showUpstreamSaveResult(result.data, '前置代理已更新')
+      if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.updateFailed'))
+      showUpstreamSaveResult(result.data, t('proxyTraffic.page.upstreamUpdated'))
     } else {
-      // 新增
+      // Create
       const result = await upstreamStore.createProxy(form)
-      if (!result.ok) throw new Error(result.error.message || '创建失败')
-      showUpstreamSaveResult(result.data, '前置代理已创建')
+      if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.createFailed'))
+      showUpstreamSaveResult(result.data, t('proxyTraffic.page.upstreamCreated'))
     }
     upstreamDrawerOpen.value = false
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '保存失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.saveFailed'))
   }
 }
 
@@ -440,21 +440,21 @@ function showUpstreamSaveResult(result: UpstreamProxyProbeResponse, fallback: st
 
 async function deleteUpstream(proxy: UpstreamProxy) {
   const confirmed = await ElMessageBox.confirm(
-    `确定删除前置代理「${proxy.name || proxy.id}」？\n绑定到该代理的国家规则将自动删除，相关国家会恢复直连。`,
-    '确认删除',
-    { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
+    t('proxyTraffic.page.deleteUpstreamConfirm', { name: proxy.name || proxy.id }),
+    t('proxyTraffic.page.confirmDeleteTitle'),
+    { confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning' }
   ).then(() => true).catch(() => false)
 
   if (!confirmed) return
 
   try {
     const result = await upstreamStore.deleteProxy(proxy.id)
-    if (!result.ok) throw new Error(result.error.message || '删除失败')
-    ElMessage.success('前置代理已删除')
+    if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.deleteFailed'))
+    ElMessage.success(t('proxyTraffic.page.upstreamDeleted'))
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '删除失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.deleteFailed'))
   }
 }
 
@@ -485,7 +485,7 @@ function manageUpstreamRules(id: string) {
 
 async function doUpsertCountryRule() {
   if (!countryRuleTargetProxy.value || !selectedCountryCode.value) {
-    ElMessage.warning('请选择国家')
+    ElMessage.warning(t('proxyTraffic.page.selectCountry'))
     return
   }
 
@@ -494,35 +494,35 @@ async function doUpsertCountryRule() {
       upstream_proxy_id: countryRuleTargetProxy.value.id,
       enabled: true
     })
-    if (!result.ok) throw new Error(result.error.message || '保存规则失败')
-    ElMessage.success('国家规则已保存。同一国家绑多条时，开 VoWiFi 会优先选 UDP 正常的节点')
+    if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.saveRuleFailed'))
+    ElMessage.success(t('proxyTraffic.page.ruleSaved'))
     selectedCountryCode.value = ''
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '保存规则失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.saveRuleFailed'))
   }
 }
 
 async function doDeleteCountryRule(countryCode: string) {
   try {
     const result = await upstreamStore.deleteCountryRule(countryCode, countryRuleTargetProxy.value?.id || '')
-    if (!result.ok) throw new Error(result.error.message || '删除规则失败')
-    ElMessage.success('已从该代理移除这个国家')
+    if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.deleteRuleFailed'))
+    ElMessage.success(t('proxyTraffic.page.ruleDeleted'))
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || '删除规则失败')
+    ElMessage.error(err.message || t('proxyTraffic.page.deleteRuleFailed'))
   }
 }
 
-// ── 统一初始化 ──
+// ── Initialization ──
 onMounted(() => {
   fetchOverview({ initial: true })
   fetchUpstream({ initial: true })
 })
 
-// 前置代理轮询
+// Upstream proxy polling
 const autoProbe = ref(true)
 const upstreamProbeIntervalMs = 60000
 const upPollEnabled = computed(() => autoProbe.value && !upstreamLoading.value && activeTab.value === 'upstream')
@@ -552,10 +552,10 @@ usePollingScheduler(() => fetchUpstream({ silent: true }), upstreamProbeInterval
           <ErrorState
             v-if="upstreamError"
             class="m-4"
-            title="加载前置代理失败"
+            :title="t('proxyTraffic.page.loadUpstreamFailed')"
             :message="upstreamError.message"
             :status-code="upstreamError.status"
-            retry-text="重试"
+            :retry-text="t('common.retry')"
             @retry="fetchUpstream"
           />
 
@@ -576,10 +576,10 @@ usePollingScheduler(() => fetchUpstream({ silent: true }), upstreamProbeInterval
           <ErrorState
             v-if="loadError"
             class="m-4"
-            title="加载代理配置失败"
+            :title="t('proxyTraffic.page.loadConfigFailed')"
             :message="loadError.message"
             :status-code="loadError.status"
-            retry-text="重试"
+            :retry-text="t('common.retry')"
             @retry="fetchOverview"
           />
 

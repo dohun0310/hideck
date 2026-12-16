@@ -1,18 +1,42 @@
 export const LOCALE_STORAGE_KEY = 'hideck_locale'
 
-export const APP_LOCALES = ['zh-CN', 'en'] as const
+export const APP_LOCALES = ['ko', 'en'] as const
 
 export type AppLocale = (typeof APP_LOCALES)[number]
 
 export function isAppLocale(value: string | null | undefined): value is AppLocale {
-  return value === 'zh-CN' || value === 'en'
+  return value === 'ko' || value === 'en'
 }
 
-export function resolveStoredLocale(value: string | null | undefined): AppLocale {
-  if (isAppLocale(value)) return value
-  if (value === 'zh' || value === 'zh-TW' || value === 'zh-Hans' || value === 'zh-Hant') return 'zh-CN'
-  if (value === 'en-US' || value === 'en-GB' || value === 'en-AU') return 'en'
-  return 'zh-CN'
+// BCP 47 tags such as ko-KR or en-US map onto the two shipped catalogs.
+// Anything else, including the removed zh-CN catalog, falls back to the
+// browser language and then to English.
+export function resolveLocaleTag(value: string | null | undefined): AppLocale | null {
+  if (!value) return null
+  const primary = value.toLowerCase().split(/[-_]/)[0]
+  if (primary === 'ko') return 'ko'
+  if (primary === 'en') return 'en'
+  return null
+}
+
+export function browserLocale(languages: readonly string[] | undefined = defaultLanguages()): AppLocale {
+  for (const language of languages ?? []) {
+    const resolved = resolveLocaleTag(language)
+    if (resolved) return resolved
+  }
+  return 'en'
+}
+
+export function resolveStoredLocale(
+  value: string | null | undefined,
+  fallback: AppLocale = browserLocale()
+): AppLocale {
+  return resolveLocaleTag(value) ?? fallback
+}
+
+function defaultLanguages(): readonly string[] {
+  if (typeof navigator === 'undefined') return []
+  return navigator.languages?.length ? navigator.languages : [navigator.language]
 }
 
 function defaultStorage(): Storage | null {
@@ -27,7 +51,7 @@ export function readStoredLocale(storage: Pick<Storage, 'getItem'> | null | unde
   try {
     return resolveStoredLocale(storage?.getItem(LOCALE_STORAGE_KEY))
   } catch {
-    return 'zh-CN'
+    return browserLocale()
   }
 }
 
@@ -47,9 +71,14 @@ export function applyDocumentLocale(
   root: Pick<HTMLElement, 'lang'> | null | undefined = typeof document === 'undefined' ? null : document.documentElement
 ): void {
   if (!root) return
-  root.lang = mode === 'en' ? 'en' : 'zh-CN'
+  root.lang = mode
 }
 
 export function nextLocale(mode: AppLocale): AppLocale {
-  return mode === 'en' ? 'zh-CN' : 'en'
+  return mode === 'en' ? 'ko' : 'en'
+}
+
+// Intl formatters take a BCP 47 tag; ko-KR keeps 24-hour Korean dates.
+export function intlLocale(mode: AppLocale): string {
+  return mode === 'ko' ? 'ko-KR' : 'en-US'
 }

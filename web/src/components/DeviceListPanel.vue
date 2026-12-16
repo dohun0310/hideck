@@ -97,17 +97,17 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
     </div>
 
     <div class="device-rail-filters">
-      <el-select v-model="modelStatusFilter" size="small" placeholder="在线">
+      <el-select v-model="modelStatusFilter" size="small" :placeholder="t('deviceOps.list.statusPlaceholder')">
         <el-option :label="t('devices.allStatus')" value="all" />
         <el-option :label="t('devices.onlineOnly')" value="online" />
         <el-option :label="t('devices.offlineOnly')" value="offline" />
       </el-select>
 
-      <el-select v-model="modelSortKey" size="small" placeholder="排序">
+      <el-select v-model="modelSortKey" size="small" :placeholder="t('deviceOps.list.sortPlaceholder')">
         <el-option :label="t('devices.sortName')" value="name" />
         <el-option :label="t('devices.sortSignal')" value="signal" />
       </el-select>
-      <el-select v-model="modelSortDir" size="small" placeholder="方向" class="device-sort-direction">
+      <el-select v-model="modelSortDir" size="small" :placeholder="t('deviceOps.list.directionPlaceholder')" class="device-sort-direction">
         <el-option :label="t('devices.sortAsc')" value="asc" />
         <el-option :label="t('devices.sortDesc')" value="desc" />
       </el-select>

@@ -61,5 +61,5 @@ test('rejects an invalid named timezone instead of using the browser timezone', 
     timezone: 'not/a-zone',
     offset_seconds: 28800,
     source: 'env_tz'
-  }, 0, 0), /无效 IANA 时区/)
+  }, 0, 0), /invalid IANA time zone/)
 })

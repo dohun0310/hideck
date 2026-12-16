@@ -1,6 +1,9 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { deviceSupportsUt, isNativeVoLTEMode, isWifiCallingEnabled, phoneModeCampsOnCell, phoneModeLabel } from '../src/utils/phoneMode'
+
+setLocale('ko')
 
 test('native volte is only the volte phone mode', () => {
   assert.equal(isNativeVoLTEMode('volte'), true)
@@ -23,9 +26,9 @@ test('wifi calling is only wifi mode with phone on', () => {
 })
 
 test('phone mode labels', () => {
-  assert.equal(phoneModeLabel('modem_voice'), '模组直拨')
+  assert.equal(phoneModeLabel('modem_voice'), '모뎀 직접 통화')
   assert.equal(phoneModeLabel('volte'), 'VoLTE')
-  assert.equal(phoneModeLabel('cellular'), '蜂窝数据')
+  assert.equal(phoneModeLabel('cellular'), '셀룰러 데이터')
   assert.equal(phoneModeLabel('wifi'), 'WiFi calling')
 })
 

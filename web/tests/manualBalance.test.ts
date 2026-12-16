@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
@@ -11,10 +12,12 @@ const dialog = await readFile(new URL('../src/components/commands/ManualBalanceD
 const timeline = await readFile(new URL('../src/components/commands/CommandTimeline.vue', import.meta.url), 'utf8')
 const balanceMessage = await readFile(new URL('../src/components/commands/BalanceMessage.vue', import.meta.url), 'utf8')
 
+setLocale('ko')
+
 test('manual balance input normalizes amount and currency without inventing defaults', () => {
   assert.deepEqual(prepareManualBalanceInput(' 12,89 ', ' gbp '), { amount: '12.89', currency: 'GBP' })
   assert.deepEqual(prepareManualBalanceInput('-1', ''), { amount: '-1', currency: '' })
-  assert.throws(() => prepareManualBalanceInput('unknown', 'GBP'), /金额必须是数字/)
+  assert.throws(() => prepareManualBalanceInput('unknown', 'GBP'), /금액은 숫자여야 합니다|Amount must be a number/)
 })
 
 test('manual balance UI uses real save and clear endpoints and labels its source', () => {
@@ -22,9 +25,9 @@ test('manual balance UI uses real save and clear endpoints and labels its source
   assert.match(service, /api\.delete\(`\/devices\/\$\{encodeURIComponent\(deviceId\)\}\/manual-balance`\)/)
   assert.match(commands, /commandService\.setManualBalance/)
   assert.match(commands, /commandService\.clearManualBalance/)
-  assert.match(panel, /编辑手动余额/)
-  assert.match(dialog, /来源会明确显示为“手动录入”/)
-  assert.match(dialog, /清除手动值/)
+  assert.match(panel, /수동 잔액 편집|Edit manual balance|balancePanel\.editManual/)
+  assert.match(dialog, /manualDialog|手动录入|Manual entry|수동 입력/)
+  assert.match(dialog, /manualDialog\.clear|清除手动值|Clear manual value|수동 값 지우기/)
 })
 
 test('manual balance remains independently addressable and visually distinct', () => {

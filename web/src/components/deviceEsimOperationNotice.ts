@@ -1,4 +1,5 @@
 import type { EsimSpaceDelta } from '../types/api'
+import { t } from '../i18n'
 
 export type OperationNotice = {
   tone: 'success' | 'warning' | 'error'
@@ -21,10 +22,10 @@ export function describeSpaceDelta(spaceDelta?: Partial<EsimSpaceDelta>): string
   const formatted = formatApproxBytes(spaceDelta.bytes ?? 0)
   if (!formatted) return ''
   if (spaceDelta.direction === 'released') {
-    return `刚刚释放约 ${formatted}`
+    return t('esimPolicy.notices.spaceReleased', { size: formatted })
   }
   if (spaceDelta.direction === 'consumed') {
-    return `刚刚占用约 ${formatted}`
+    return t('esimPolicy.notices.spaceConsumed', { size: formatted })
   }
   return ''
 }
@@ -39,7 +40,7 @@ export function describeDeleteResultNotice(result: { warning?: string; space_del
   const delta = describeSpaceDelta(result.space_delta)
   return {
     tone: 'success',
-    message: delta ? `Profile 删除成功，${delta}` : 'Profile 删除成功'
+    message: delta ? t('esimPolicy.notices.deleteSucceededDelta', { delta }) : t('esimPolicy.notices.deleteSucceeded')
   }
 }
 
@@ -59,6 +60,6 @@ export function describeDownloadTerminalNotice(event: { step: string; msg: strin
   const delta = describeSpaceDelta(event.space_delta)
   return {
     tone: 'success',
-    message: delta ? `Profile 下载成功，${delta}` : 'Profile 下载成功'
+    message: delta ? t('esimPolicy.notices.downloadSucceededDelta', { delta }) : t('esimPolicy.notices.downloadSucceeded')
   }
 }

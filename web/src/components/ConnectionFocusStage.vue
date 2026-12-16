@@ -86,7 +86,7 @@ function stageStatusLabel(ready: boolean | undefined): string {
         class="connection-path"
         :class="{ 'is-flowing': pathIsFlowing }"
         :style="{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }"
-        aria-label="通话服务链路"
+        :aria-label="t('deviceOps.stage.servicePath')"
       >
         <div class="connection-path-track" aria-hidden="true">
           <span class="connection-signal" />
@@ -99,14 +99,14 @@ function stageStatusLabel(ready: boolean | undefined): string {
             'is-ready': stage.ready === true,
             'is-failed': stage.ready === false
           }"
-          :aria-label="`${stage.key}：${stage.pending ? '待验证' : stageStatusLabel(stage.ready)}`"
+          :aria-label="`${stage.key}: ${stage.pending ? t('deviceOps.stage.pendingVerify') : stageStatusLabel(stage.ready)}`"
         >
           <span aria-hidden="true">
             <Checkmark12Regular v-if="stage.ready === true" />
             <Dismiss12Regular v-else-if="stage.ready === false" />
             <Subtract12Regular v-else />
           </span>
-          <small>{{ stage.key }}<template v-if="stage.pending"> · 待验证</template></small>
+          <small>{{ stage.key }}<template v-if="stage.pending"> · {{ t('deviceOps.stage.pendingVerify') }}</template></small>
         </div>
       </div>
     </div>

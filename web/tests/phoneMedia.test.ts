@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
@@ -77,9 +78,11 @@ function mediaFixture(secure = true, connectAutomatically = true, releaseError: 
   }
 }
 
+setLocale('ko')
+
 test('refuses microphone access outside a trusted secure context', async () => {
   const fixture = mediaFixture(false)
-  await assert.rejects(fixture.controller.prepare(), /HTTPS 安全上下文/)
+  await assert.rejects(fixture.controller.prepare(), /HTTPS로 접속하세요/)
   assert.equal(fixture.constraints(), null)
 })
 
@@ -186,7 +189,7 @@ test('does not return dialable media before the peer actually connects', async (
 test('failed ICE rejects preparation and releases the microphone', async () => {
   const fixture = mediaFixture(true, false)
   const preparing = fixture.controller.prepare()
-  const rejected = assert.rejects(preparing, /UDP 媒体通道/)
+  const rejected = assert.rejects(preparing, /UDP 연결/)
   await new Promise<void>((resolve) => setImmediate(resolve))
   fixture.peers[0].setConnectionState('failed')
   await rejected
@@ -199,7 +202,7 @@ test('failed ICE rejects preparation and releases the microphone', async () => {
 test('an unreachable media channel times out without returning dialable media', async () => {
   const fixture = mediaFixture(true, false)
   const preparing = fixture.controller.prepare()
-  const rejected = assert.rejects(preparing, /听筒连接超时/)
+  const rejected = assert.rejects(preparing, /통화 오디오 연결 시간이 초과/)
   await new Promise<void>((resolve) => setImmediate(resolve))
   assert.equal(fixture.timers.size, 1)
   for (const expire of fixture.timers.values()) expire()
@@ -212,7 +215,7 @@ test('an unreachable media channel times out without returning dialable media', 
 test('media preparation exposes both the connection and server cleanup failures', async () => {
   const fixture = mediaFixture(true, false, new Error('release denied'))
   const preparing = fixture.controller.prepare()
-  const rejected = assert.rejects(preparing, /媒体连接失败.*服务端媒体清理失败：release denied/)
+  const rejected = assert.rejects(preparing, /통화 오디오에 연결하지 못했습니다.*서버의 미디어 정리에도 실패했습니다: release denied/)
   await new Promise<void>((resolve) => setImmediate(resolve))
   fixture.peers[0].setConnectionState('failed')
   await rejected

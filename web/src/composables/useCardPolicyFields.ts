@@ -1,6 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 import type { CardPolicy } from '../types/api'
 import { savedButNotApplied } from '../utils/cardPolicyResult'
+import { t } from '../i18n'
 
 type EditablePolicyFields = Pick<CardPolicy, 'ip_version' | 'apn' | 'vowifi_upstream_proxy_id' | 'local_phone_override' | 'mwi_mode'>
 type SaveResult = { ok: boolean; error?: { message?: string; code?: string } }
@@ -76,7 +77,7 @@ export function useCardPolicyFields(
       const code = result.error?.code || ''
       if (savedButNotApplied(code)) onChanged?.()
       else restore(field)
-      error.value = result.error?.message || '策略保存失败'
+      error.value = result.error?.message || t('esimPolicy.inline.saveFailed')
       errorCode.value = code
       errorField.value = field
       return
@@ -96,7 +97,7 @@ export function useCardPolicyFields(
     const result = await save({ mwi_mode: 'on', redetect_mwi: true })
     pending.value = null
     if (!result.ok) {
-      error.value = result.error?.message || '重新检测失败'
+      error.value = result.error?.message || t('esimPolicy.inline.redetectFailed')
       errorCode.value = result.error?.code || ''
       errorField.value = 'mwi_mode'
       if (savedButNotApplied(errorCode.value)) onChanged?.()

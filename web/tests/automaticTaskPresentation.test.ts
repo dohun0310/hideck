@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { setLocale } from '../src/i18n/index.ts'
 import type { AutomaticTask, AutomaticTaskRun } from '../src/types/automation'
 import {
   automaticTaskEnvironmentLabel,
@@ -12,6 +13,8 @@ import {
   automaticTaskTypeLabel,
   formatAutomaticTaskDate
 } from '../src/utils/automaticTaskPresentation'
+
+setLocale('ko')
 
 function task(overrides: Partial<AutomaticTask> = {}): AutomaticTask {
   return {
@@ -38,43 +41,43 @@ function task(overrides: Partial<AutomaticTask> = {}): AutomaticTask {
 }
 
 test('presents every automatic task state without success fallback', () => {
-  assert.deepEqual(automaticTaskStatus(), { label: '未运行', tone: 'neutral' })
-  assert.deepEqual(automaticTaskStatus('queued'), { label: '排队中', tone: 'info' })
-  assert.deepEqual(automaticTaskStatus('running'), { label: '执行中', tone: 'warning' })
-  assert.deepEqual(automaticTaskStatus('success'), { label: '成功', tone: 'success' })
-  assert.deepEqual(automaticTaskStatus('failed'), { label: '失败', tone: 'danger' })
-  assert.deepEqual(automaticTaskStatus('unexpected'), { label: '状态不可用', tone: 'neutral' })
+  assert.deepEqual(automaticTaskStatus(), { label: '실행 안 됨', tone: 'neutral' })
+  assert.deepEqual(automaticTaskStatus('queued'), { label: '대기 중', tone: 'info' })
+  assert.deepEqual(automaticTaskStatus('running'), { label: '실행 중', tone: 'warning' })
+  assert.deepEqual(automaticTaskStatus('success'), { label: '성공', tone: 'success' })
+  assert.deepEqual(automaticTaskStatus('failed'), { label: '실패', tone: 'danger' })
+  assert.deepEqual(automaticTaskStatus('unexpected'), { label: '상태를 알 수 없음', tone: 'neutral' })
 })
 
 test('derives type environment schedule and payload only from API fields', () => {
   const source = task()
   const snapshot = structuredClone(source)
 
-  assert.equal(automaticTaskTypeLabel(source), '短信')
+  assert.equal(automaticTaskTypeLabel(source), '문자')
   assert.equal(automaticTaskEnvironmentLabel(source), 'VoWiFi')
-  assert.equal(automaticTaskScheduleLabel(source), '每 1 天 09:00')
+  assert.equal(automaticTaskScheduleLabel(source), '1일마다 09:00')
   assert.equal(automaticTaskPayloadSummary(source), 'BAL → 43430')
   assert.deepEqual(source, snapshot)
 
-  assert.equal(automaticTaskTypeLabel(task({ task_type: 'call', payload: { phone: '888', hold_seconds: 15 } })), '通话 15 秒')
-  assert.equal(automaticTaskPayloadSummary(task({ task_type: 'call', payload: {} })), '未提供呼叫号码')
-  assert.equal(automaticTaskEnvironmentLabel(task({ environment: 'cellular' })), '蜂窝')
+  assert.equal(automaticTaskTypeLabel(task({ task_type: 'call', payload: { phone: '888', hold_seconds: 15 } })), '통화 15초')
+  assert.equal(automaticTaskPayloadSummary(task({ task_type: 'call', payload: {} })), '발신 번호 정보 없음')
+  assert.equal(automaticTaskEnvironmentLabel(task({ environment: 'cellular' })), '셀룰러')
 })
 
 test('keeps missing or unknown API enumerations explicit', () => {
   const malformedType = task({ task_type: 'unexpected' as AutomaticTask['task_type'] })
   const malformedEnvironment = task({ environment: '' as AutomaticTask['environment'] })
 
-  assert.equal(automaticTaskTypeLabel(malformedType), '任务类型不可用')
-  assert.equal(automaticTaskPayloadSummary(malformedType), '任务内容不可用')
-  assert.equal(automaticTaskEnvironmentLabel(malformedEnvironment), '运行环境不可用')
+  assert.equal(automaticTaskTypeLabel(malformedType), '작업 유형을 알 수 없음')
+  assert.equal(automaticTaskPayloadSummary(malformedType), '작업 내용을 알 수 없음')
+  assert.equal(automaticTaskEnvironmentLabel(malformedEnvironment), '실행 환경을 알 수 없음')
 })
 
 test('keeps disabled, missing and invalid scheduling facts explicit', () => {
-  assert.equal(automaticTaskNextRun(task({ enabled: false }), () => '不应调用'), '已停用')
-  assert.equal(automaticTaskNextRun(task({ next_run_at: '' })), '未安排')
-  assert.equal(automaticTaskScheduleLabel(task({ interval_days: 0, run_time: '' })), '间隔未提供 时间未提供')
-  assert.equal(formatAutomaticTaskDate('invalid'), '时间不可用')
+  assert.equal(automaticTaskNextRun(task({ enabled: false }), () => '不应调用'), '비활성화됨')
+  assert.equal(automaticTaskNextRun(task({ next_run_at: '' })), '예약 없음')
+  assert.equal(automaticTaskScheduleLabel(task({ interval_days: 0, run_time: '' })), '간격 정보 없음 시간 정보 없음')
+  assert.equal(formatAutomaticTaskDate('invalid'), '시간을 알 수 없음')
 })
 
 test('summarizes real task counts and earliest enabled run', () => {
@@ -95,5 +98,5 @@ test('run result exposes real error or output and names missing data', () => {
   const run = { error: '连接超时', output: 'ignored' } as AutomaticTaskRun
   assert.equal(automaticTaskRunResult(run), '连接超时')
   assert.equal(automaticTaskRunResult({ output: '已发送' } as AutomaticTaskRun), '已发送')
-  assert.equal(automaticTaskRunResult({} as AutomaticTaskRun), '未提供执行结果')
+  assert.equal(automaticTaskRunResult({} as AutomaticTaskRun), '실행 결과 정보 없음')
 })

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="ko">
 
 <head>
   <meta charset="UTF-8" />
@@ -13,8 +13,10 @@
       const dark = theme === 'dark' || theme === 'navy-night' || theme === 'classic' ||
         ((!theme || theme === 'system') && prefersDark)
       document.documentElement.classList.toggle('dark', dark)
-      const locale = localStorage.getItem('hideck_locale')
-      document.documentElement.lang = locale === 'en' || locale === 'en-US' || locale === 'en-GB' ? 'en' : 'zh-CN'
+      const stored = (localStorage.getItem('hideck_locale') || '').toLowerCase()
+      const browser = (navigator.language || '').toLowerCase()
+      const pick = (tag) => tag.startsWith('ko') ? 'ko' : tag.startsWith('en') ? 'en' : ''
+      document.documentElement.lang = pick(stored) || pick(browser) || 'en'
     } catch { }
   </script>
   <style>

@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { DeviceOverviewItem } from '../src/types/api'
@@ -19,6 +20,8 @@ function device(partial: Partial<DeviceOverviewItem> = {}): DeviceOverviewItem {
   }
 }
 
+setLocale('en')
+
 test('registered IMS with unverified reception is not shown as building or failed', () => {
   const presentation = createOverviewConnectionPresentation(device({
     vowifi_enabled: true, vowifi_active: true,
@@ -26,7 +29,7 @@ test('registered IMS with unverified reception is not shown as building or faile
       sms_mo_ready: true, sms_ready: false, sms_rx_pending: true }
   }))
   assert.equal(presentation.tone, 'is-pending')
-  assert.equal(presentation.detail, 'IMS 已注册，短信接收待验证')
+  assert.equal(presentation.detail, 'IMS registered, SMS reception not yet verified')
   assert.equal(presentation.stages[5]?.ready, undefined)
 })
 
@@ -48,12 +51,12 @@ test('volte registered is not shown as wifi calling waiting', () => {
 
   assert.equal(presentation.kind, 'volte')
   assert.equal(presentation.eyebrow, 'VOLTE')
-  assert.equal(presentation.title, 'VoLTE 已注册')
+  assert.equal(presentation.title, 'VoLTE registered')
   assert.equal(presentation.detail, '460-11 · VoLTE_OPNMKT_CT')
   assert.equal(presentation.tone, 'is-ready')
   assert.equal(presentation.pathIsFlowing, true)
-  assert.deepEqual(presentation.metrics.find((item) => item.label === '接入方式'), {
-    label: '接入方式',
+  assert.deepEqual(presentation.metrics.find((item) => item.label === 'Access'), {
+    label: 'Access',
     value: 'VoLTE',
     hint: ''
   })
@@ -79,7 +82,7 @@ test('volte still registering does not mark unfinished stages as failed', () => 
     }
   }))
 
-  assert.equal(presentation.title, 'VoLTE 正在注册')
+  assert.equal(presentation.title, 'Registering VoLTE')
   assert.equal(presentation.tone, 'is-pending')
   assert.deepEqual(presentation.stages.map((stage) => stage.ready), [true, true, undefined, undefined, undefined])
 })
@@ -110,8 +113,8 @@ test('wifi calling presentation stays on the ePDG path', () => {
 
   assert.equal(presentation.kind, 'wifi')
   assert.equal(presentation.eyebrow, 'WI-FI CALLING')
-  assert.equal(presentation.title, 'VoWiFi 等待连接')
-  assert.equal(presentation.metrics.find((item) => item.label === '接入方式')?.value, 'Wi-Fi Calling')
+  assert.equal(presentation.title, 'VoWiFi waiting')
+  assert.equal(presentation.metrics.find((item) => item.label === 'Access')?.value, 'Wi-Fi Calling')
 })
 
 test('wifi calling exposes degraded SMS receive readiness without failing the IMS link', () => {
@@ -130,7 +133,7 @@ test('wifi calling exposes degraded SMS receive readiness without failing the IM
     }
   }))
 
-  assert.equal(presentation.title, 'VoWiFi 已连接')
+  assert.equal(presentation.title, 'VoWiFi connected')
   assert.equal(presentation.tone, 'is-pending')
   assert.equal(presentation.pathIsFlowing, true)
   assert.deepEqual(presentation.stages.map((stage) => stage.ready), [true, true, true, true, true, false])
@@ -148,9 +151,9 @@ test('wifi calling stays on the wifi path when the service is off', () => {
 
   assert.equal(presentation.kind, 'wifi')
   assert.equal(presentation.eyebrow, 'WI-FI CALLING')
-  assert.equal(presentation.title, 'WiFi calling 未开启')
-  assert.equal(presentation.detail, '打开启动开关后才会注册')
-  assert.doesNotMatch(presentation.detail, /蜂窝网络/)
+  assert.equal(presentation.title, 'Wi-Fi calling is off')
+  assert.equal(presentation.detail, 'Turn it on to register')
+  assert.doesNotMatch(presentation.detail, /cellular network/)
 })
 
 test('cellular with software phone off does not claim wifi calling', () => {
@@ -160,8 +163,8 @@ test('cellular with software phone off does not claim wifi calling', () => {
   }))
 
   assert.equal(presentation.kind, 'cellular')
-  assert.equal(presentation.title, '软件电话未开启')
-  assert.match(presentation.detail, /蜂窝驻网/)
+  assert.equal(presentation.title, 'Software phone is off')
+  assert.match(presentation.detail, /on cellular/)
 })
 
 // #119 point 3 "前端显示“正在连接”，通过现有状态查询/SSE 获取真实结果" and "卡策略已保存与运行时已应用要分别说明":
@@ -173,7 +176,7 @@ test('pending vowifi start is shown as connecting, a retrying runtime shows its 
     vowifi_runtime: { phase: 'starting', start_pending: true, task_generation: 3 }
   }))
   assert.equal(connecting.tone, 'is-pending')
-  assert.equal(connecting.title, 'VoWiFi 正在连接')
+  assert.equal(connecting.title, 'VoWiFi connecting')
 
   const retrying = createOverviewConnectionPresentation(device({
     vowifi_enabled: true, vowifi_active: false,
@@ -181,7 +184,7 @@ test('pending vowifi start is shown as connecting, a retrying runtime shows its 
       last_error: 'IKE_AUTH failed: AUTHENTICATION_FAILED' }
   }))
   assert.equal(retrying.tone, 'is-pending')
-  assert.equal(retrying.title, 'VoWiFi 连接失败，正在重试')
+  assert.equal(retrying.title, 'VoWiFi failed to connect, retrying')
   assert.equal(retrying.detail, 'IKE_AUTH failed: AUTHENTICATION_FAILED')
 })
 
@@ -194,7 +197,7 @@ test('starting runtime stages wait, reconnect over old ready runtime shows conne
     vowifi_runtime: { phase: 'starting', start_pending: true, sim_ready: false, access_ready: false,
       tunnel_ready: false, ims_ready: false, sms_ready: false, sms_mo_ready: false }
   }))
-  assert.equal(starting.title, 'VoWiFi 正在连接')
+  assert.equal(starting.title, 'VoWiFi connecting')
   assert.ok(starting.stages.every(stage => stage.ready !== false))
 
   const reconnecting = createOverviewConnectionPresentation(device({
@@ -202,7 +205,7 @@ test('starting runtime stages wait, reconnect over old ready runtime shows conne
     vowifi_runtime: { start_pending: true, task_generation: 5, sim_ready: true, access_ready: true,
       tunnel_ready: true, ims_ready: true, sms_mo_ready: true, sms_ready: true }
   }))
-  assert.equal(reconnecting.title, 'VoWiFi 正在连接')
+  assert.equal(reconnecting.title, 'VoWiFi connecting')
   assert.equal(reconnecting.tone, 'is-pending')
 })
 

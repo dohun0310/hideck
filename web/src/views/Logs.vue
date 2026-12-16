@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { ArrowDownload24Regular, Delete24Regular, Pause24Regular, Play24Regular } from '@vicons/fluent'
 import { useLogsStore } from '../stores/logs'
 import { useEventStream } from '../composables/useEventStream'
+import { t } from '../i18n'
 import { deviceNow, formatDeviceDate, formatDeviceDateTime } from '../utils/deviceTime'
 
 // 日志条目类型
@@ -24,7 +25,7 @@ const paused = ref(false)
 const autoScroll = ref(true)
 const levelFilter = ref<'all' | 'debug' | 'info' | 'warn' | 'error'>('all')
 const searchQuery = ref('')
-const maxLogs = 1000 // 最大保留日志条数
+const maxLogs = 1000
 const lastConnectError = ref<string>('')
 
 // 日志容器引用
@@ -110,7 +111,7 @@ function exportLogs() {
   a.download = `logs-${formatDeviceDate(deviceNow())}.txt`
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('已导出日志')
+  ElMessage.success(t('messaging.logs.exported'))
 }
 
 // 日志级别颜色
@@ -164,19 +165,19 @@ watch(levelFilter, () => {
           <span class="logs-connection-dot" :class="connected ? 'is-connected' : 'is-disconnected'" />
           <div>
             <small>LIVE STREAM</small>
-            <strong>{{ connected ? '实时连接' : '连接中断' }}</strong>
+            <strong>{{ t(connected ? 'messaging.logs.live' : 'messaging.logs.disconnected') }}</strong>
           </div>
         </div>
         <div class="logs-rail-count">
-          <span>已缓存</span>
+          <span>{{ t('messaging.logs.cached') }}</span>
           <strong>{{ logs.length }}</strong>
-          <small>条日志</small>
+          <small>{{ t('messaging.logs.entries') }}</small>
         </div>
         <span v-if="!connected && lastConnectError" class="logs-rail-error" :title="lastConnectError">{{ lastConnectError }}</span>
         <div class="logs-rail-filters">
-          <label>日志级别</label>
-        <el-select v-model="levelFilter" placeholder="日志级别" class="w-32">
-          <el-option label="全部" value="all" />
+          <label>{{ t('messaging.logs.level') }}</label>
+        <el-select v-model="levelFilter" :placeholder="t('messaging.logs.level')" class="w-32">
+          <el-option :label="t('common.all')" value="all" />
           <el-option label="DEBUG" value="debug" />
           <el-option label="INFO" value="info" />
           <el-option label="WARN" value="warn" />
@@ -184,31 +185,31 @@ watch(levelFilter, () => {
         </el-select>
         <el-input
           v-model="searchQuery"
-          placeholder="搜索日志内容..."
+          :placeholder="t('messaging.logs.searchPlaceholder')"
           clearable
           class="w-full"
         />
-          <div class="logs-rail-filter-count">显示 {{ filteredLogs.length }} / {{ logs.length }}</div>
-          <el-checkbox v-model="autoScroll" label="自动追尾" />
+          <div class="logs-rail-filter-count">{{ t('messaging.logs.showing', { shown: filteredLogs.length, total: logs.length }) }}</div>
+          <el-checkbox v-model="autoScroll" :label="t('messaging.logs.autoScroll')" />
         </div>
       </aside>
 
       <section class="log-frame overflow-hidden">
         <header class="log-console-header">
-          <div><span>SYSTEM OUTPUT</span><strong>运行时输出</strong></div>
+          <div><span>SYSTEM OUTPUT</span><strong>{{ t('messaging.logs.runtimeOutput') }}</strong></div>
           <div class="log-console-actions">
             <small>{{ paused ? 'PAUSED' : 'FOLLOWING' }}</small>
             <el-button size="small" @click="togglePause" :type="paused ? 'success' : 'warning'" class="!border-0">
               <el-icon><component :is="paused ? Play24Regular : Pause24Regular" /></el-icon>
-              {{ paused ? '继续' : '暂停' }}
+              {{ t(paused ? 'messaging.logs.resume' : 'messaging.logs.pause') }}
             </el-button>
             <el-button size="small" @click="exportLogs" type="primary" class="!border-0">
               <el-icon><ArrowDownload24Regular /></el-icon>
-              导出
+              {{ t('messaging.logs.export') }}
             </el-button>
             <el-button size="small" @click="clearLogs" class="log-console-btn-ghost !border-0">
               <el-icon><Delete24Regular /></el-icon>
-              清空
+              {{ t('messaging.logs.clear') }}
             </el-button>
           </div>
         </header>
@@ -217,7 +218,7 @@ watch(levelFilter, () => {
         class="log-console h-[calc(100dvh-150px)] min-h-[470px] overflow-auto font-mono text-sm p-4"
       >
         <div v-if="filteredLogs.length === 0" class="log-empty text-center py-8">
-          {{ connected ? '等待日志...' : '未连接到日志流' }}
+          {{ t(connected ? 'messaging.logs.waiting' : 'messaging.logs.notConnected') }}
         </div>
         <div
           v-for="(log, idx) in filteredLogs"

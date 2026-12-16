@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Earth24Regular, Router24Regular } from '@vicons/fluent'
+import { t } from '../../i18n'
 
 type ProxyWorkspaceMode = 'outbound' | 'upstream'
 
@@ -15,7 +16,7 @@ const mode = defineModel<ProxyWorkspaceMode>({ required: true })
 </script>
 
 <template>
-  <nav class="proxy-mode-switch" aria-label="代理工作区">
+  <nav class="proxy-mode-switch" :aria-label="t('proxyTraffic.modeSwitch.aria')">
     <div class="proxy-mode-tabs">
       <button
         type="button"
@@ -24,7 +25,7 @@ const mode = defineModel<ProxyWorkspaceMode>({ required: true })
         @click="mode = 'upstream'"
       >
         <el-icon aria-hidden="true"><Earth24Regular /></el-icon>
-        <span><small>ROAMING ROUTES</small><strong>漫游前置代理</strong></span>
+        <span><small>ROAMING ROUTES</small><strong>{{ t('proxyTraffic.modeSwitch.upstream') }}</strong></span>
         <b>{{ upstreamCount }}</b>
       </button>
       <button
@@ -34,15 +35,15 @@ const mode = defineModel<ProxyWorkspaceMode>({ required: true })
         @click="mode = 'outbound'"
       >
         <el-icon aria-hidden="true"><Router24Regular /></el-icon>
-        <span><small>LOCAL EGRESS</small><strong>本地出站代理</strong></span>
+        <span><small>LOCAL EGRESS</small><strong>{{ t('proxyTraffic.modeSwitch.outbound') }}</strong></span>
         <b>{{ outboundCount }}</b>
       </button>
     </div>
 
-    <dl class="proxy-mode-stats" aria-label="代理状态摘要">
-      <div><dt>前置启用</dt><dd>{{ enabledUpstreamCount }} / {{ upstreamCount }}</dd></div>
-      <div><dt>国家规则</dt><dd>{{ ruleCount }}</dd></div>
-      <div><dt>本地运行</dt><dd>{{ runningOutboundCount }} / {{ outboundCount }}</dd></div>
+    <dl class="proxy-mode-stats" :aria-label="t('proxyTraffic.modeSwitch.statsAria')">
+      <div><dt>{{ t('proxyTraffic.modeSwitch.upstreamEnabled') }}</dt><dd>{{ enabledUpstreamCount }} / {{ upstreamCount }}</dd></div>
+      <div><dt>{{ t('proxyTraffic.modeSwitch.countryRules') }}</dt><dd>{{ ruleCount }}</dd></div>
+      <div><dt>{{ t('proxyTraffic.modeSwitch.localRunning') }}</dt><dd>{{ runningOutboundCount }} / {{ outboundCount }}</dd></div>
     </dl>
   </nav>
 </template>

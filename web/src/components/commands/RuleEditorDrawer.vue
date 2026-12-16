@@ -12,6 +12,7 @@ import {
 } from '@vicons/fluent'
 import { carrierReplySenderError } from '../../utils/commandInput'
 import { editableCarrierRule, isCarrierRuleOperationBlocked } from '../../utils/carrierRuleRuntime'
+import { t } from '../../i18n'
 
 const props = defineProps<{
   modelValue: boolean
@@ -92,7 +93,7 @@ watch(() => props.custom.map((rule) => rule.id).join('\n'), () => {
 watch(() => props.builtIn.map((rule) => rule.id).join('\n'), () => {
   const pendingID = restorePendingID.value
   if (!pendingID || isOverride(pendingID)) return
-  restoreInteractionError.value = '规则来源已变化，请刷新后重新选择需要恢复的内置覆盖。'
+  restoreInteractionError.value = t('commandCenter.ruleEditor.sourceChanged')
   void cancelRestore()
 })
 
@@ -150,7 +151,7 @@ function requestRestore(id: string, event: MouseEvent) {
 function confirmRestore() {
   if (!restorePendingID.value || mutationBusy.value) return
   if (!isOverride(restorePendingID.value)) {
-    restoreInteractionError.value = '该记录已不再覆盖内置规则，未执行删除。请刷新后重新选择。'
+    restoreInteractionError.value = t('commandCenter.ruleEditor.noLongerOverride')
     void cancelRestore()
     return
   }
@@ -198,15 +199,15 @@ function submit() {
 }
 
 function validateRequiredFields(): string {
-  if (!form.id.trim()) return '请填写规则 ID'
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(form.id.trim())) return '规则 ID 只能包含字母、数字、点、下划线和连字符'
-  if (!form.operator.trim()) return '请填写运营商名称'
-  if (!/^\d{3}$/.test(form.mcc.trim())) return 'MCC 必须是 3 位数字'
-  if (!/^\d{2,3}$/.test(form.mnc.trim())) return 'MNC 必须是 2 或 3 位数字'
-  if (form.transport === 'sms' && (!form.destination?.trim() || !form.payload?.trim())) return 'SMS 规则需要目标号码和查询内容'
-  if (form.transport === 'ussd' && !form.payload?.trim()) return 'USSD 规则需要查询代码'
-  if (form.transport === 'unsupported' && !form.alternative?.trim()) return '不支持自动查询时需要填写官方替代方式'
-  if (form.transport === 'unsupported' && form.response_mode !== 'none') return '不支持的规则请选择“无自动查询”回复方式'
+  if (!form.id.trim()) return t('commandCenter.ruleEditor.idRequired')
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(form.id.trim())) return t('commandCenter.ruleEditor.idInvalid')
+  if (!form.operator.trim()) return t('commandCenter.ruleEditor.operatorRequired')
+  if (!/^\d{3}$/.test(form.mcc.trim())) return t('commandCenter.ruleEditor.mccInvalid')
+  if (!/^\d{2,3}$/.test(form.mnc.trim())) return t('commandCenter.ruleEditor.mncInvalid')
+  if (form.transport === 'sms' && (!form.destination?.trim() || !form.payload?.trim())) return t('commandCenter.ruleEditor.smsNeedsFields')
+  if (form.transport === 'ussd' && !form.payload?.trim()) return t('commandCenter.ruleEditor.ussdNeedsCode')
+  if (form.transport === 'unsupported' && !form.alternative?.trim()) return t('commandCenter.ruleEditor.unsupportedNeedsAlternative')
+  if (form.transport === 'unsupported' && form.response_mode !== 'none') return t('commandCenter.ruleEditor.unsupportedNeedsNone')
   return sendersError.value
 }
 
@@ -220,7 +221,7 @@ function lines(value: string) {
     :model-value="modelValue"
     class="command-rule-drawer"
     modal-class="command-rule-tray-scrim"
-    title="运营商规则管理"
+    :title="t('commandCenter.ruleEditor.title')"
     direction="rtl"
     size="min(720px, 100vw)"
     append-to-body
@@ -229,28 +230,28 @@ function lines(value: string) {
     :show-close="!mutationBusy"
     @update:model-value="handleOpenChange"
   >
-    <section class="source-banner" aria-label="规则数据来源">
+    <section class="source-banner" :aria-label="t('commandCenter.ruleEditor.sourceAria')">
       <el-icon aria-hidden="true"><Database24Regular /></el-icon>
       <div>
-        <strong>实时后端规则库</strong>
-        <span>同 ID 数据库规则完整替代内置规则；删除覆盖后恢复内置规则</span>
+        <strong>{{ t('commandCenter.ruleEditor.liveLibrary') }}</strong>
+        <span>{{ t('commandCenter.ruleEditor.liveLibraryHint') }}</span>
       </div>
       <div class="source-summary">
-        <small>内置 {{ loaded ? builtIn.length : '—' }}</small>
-        <small>自定义 {{ loaded ? custom.length : '—' }}</small>
+        <small>{{ t('commandCenter.rules.builtInCount', { count: loaded ? builtIn.length : '—' }) }}</small>
+        <small>{{ t('commandCenter.rules.customCount', { count: loaded ? custom.length : '—' }) }}</small>
       </div>
       <el-button text :loading="loading" :disabled="mutationBusy" @click="emit('refresh')">
-        <el-icon v-if="!loading"><ArrowSync24Regular /></el-icon><span>刷新</span>
+        <el-icon v-if="!loading"><ArrowSync24Regular /></el-icon><span>{{ t('common.refresh') }}</span>
       </el-button>
     </section>
 
     <div v-if="error" class="source-error" role="alert">
       <span>{{ error }}</span>
-      <el-button text :disabled="loading || mutationBusy" @click="emit('refresh')">重新读取</el-button>
+      <el-button text :disabled="loading || mutationBusy" @click="emit('refresh')">{{ t('commandCenter.ruleEditor.reload') }}</el-button>
     </div>
     <div v-if="restoreInteractionError" class="source-error" role="alert">
       <span>{{ restoreInteractionError }}</span>
-      <el-button text @click="restoreInteractionError = ''">关闭</el-button>
+      <el-button text @click="restoreInteractionError = ''">{{ t('commandCenter.ruleEditor.close') }}</el-button>
     </div>
 
     <section
@@ -262,54 +263,54 @@ function lines(value: string) {
       aria-describedby="restore-built-in-description"
     >
       <div>
-        <strong id="restore-built-in-title">恢复 {{ restorePendingID }} 的内置规则？</strong>
-        <span id="restore-built-in-description">只会删除同 ID 的数据库覆盖，随后重新启用服务端内置规则。</span>
+        <strong id="restore-built-in-title">{{ t('commandCenter.ruleEditor.restoreTitle', { id: restorePendingID }) }}</strong>
+        <span id="restore-built-in-description">{{ t('commandCenter.ruleEditor.restoreDescription') }}</span>
       </div>
-      <el-button ref="restoreCancelButton" :disabled="mutationBusy" @click="cancelRestore">取消</el-button>
+      <el-button ref="restoreCancelButton" :disabled="mutationBusy" @click="cancelRestore">{{ t('common.cancel') }}</el-button>
       <el-button
         type="warning"
         :loading="deletingId === restorePendingID"
         :disabled="mutationBusy"
         @click="confirmRestore"
       >
-        确认恢复
+        {{ t('commandCenter.ruleEditor.confirmRestore') }}
       </el-button>
     </section>
 
     <el-tabs v-model="activeTab" class="rule-tabs">
-      <el-tab-pane :label="`数据库自定义 ${loaded ? custom.length : '—'}`" name="custom">
+      <el-tab-pane :label="t('commandCenter.ruleEditor.customTab', { count: loaded ? custom.length : '—' })" name="custom">
         <div class="inventory-heading">
           <div>
-            <strong>自定义规则</strong>
-            <span>可新建、编辑、删除；保存后会重新读取后端数据</span>
+            <strong>{{ t('commandCenter.ruleEditor.customRules') }}</strong>
+            <span>{{ t('commandCenter.ruleEditor.customRulesHint') }}</span>
           </div>
           <el-button :disabled="mutationBusy" @click="startNew">
-            <el-icon><Add24Regular /></el-icon>新建规则
+            <el-icon><Add24Regular /></el-icon>{{ t('commandCenter.ruleEditor.newRule') }}
           </el-button>
         </div>
 
-        <div v-if="loading && !loaded" class="inventory-state">正在读取数据库自定义规则</div>
-        <div v-else-if="!loaded" class="inventory-state">自定义规则尚未从后端读取成功</div>
-        <div v-else-if="!custom.length" class="inventory-state">数据库中暂无自定义规则</div>
-        <div v-else class="custom-list" aria-label="数据库自定义规则列表">
+        <div v-if="loading && !loaded" class="inventory-state">{{ t('commandCenter.ruleEditor.loadingCustom') }}</div>
+        <div v-else-if="!loaded" class="inventory-state">{{ t('commandCenter.ruleEditor.customNotLoaded') }}</div>
+        <div v-else-if="!custom.length" class="inventory-state">{{ t('commandCenter.ruleEditor.noCustom') }}</div>
+        <div v-else class="custom-list" :aria-label="t('commandCenter.ruleEditor.customListAria')">
           <article v-for="rule in custom" :key="rule.id" :class="{ selected: editingID === rule.id }">
             <button type="button" class="rule-select" :disabled="mutationBusy" @click="assignRule(rule)">
               <span>
                 <strong>{{ rule.operator || rule.id }}</strong>
-                <small>{{ rule.id }} · {{ rule.mcc }}/{{ rule.mnc }} · {{ isOverride(rule.id) ? '内置覆盖' : '自定义' }}</small>
+                <small>{{ rule.id }} · {{ rule.mcc }}/{{ rule.mnc }} · {{ t(isOverride(rule.id) ? 'commandCenter.ruleEditor.overrideTag' : 'commandCenter.ruleEditor.customTag') }}</small>
               </span>
-              <em :class="{ disabled: !rule.enabled }">{{ rule.enabled ? '已启用' : '已停用' }}</em>
+              <em :class="{ disabled: !rule.enabled }">{{ t(rule.enabled ? 'commandCenter.ruleEditor.enabled' : 'commandCenter.ruleEditor.disabled') }}</em>
             </button>
             <div class="row-actions">
-              <el-button text :aria-label="`编辑 ${rule.id}`" :disabled="mutationBusy" @click="assignRule(rule)">
+              <el-button text :aria-label="t('commandCenter.ruleEditor.editAria', { id: rule.id })" :disabled="mutationBusy" @click="assignRule(rule)">
                 <el-icon><Edit24Regular /></el-icon>
               </el-button>
               <el-button
                 v-if="isOverride(rule.id)"
                 text
                 type="warning"
-                :aria-label="`恢复 ${rule.id} 的内置规则`"
-                :title="`恢复 ${rule.id} 的内置规则`"
+                :aria-label="t('commandCenter.ruleEditor.restoreAria', { id: rule.id })"
+                :title="t('commandCenter.ruleEditor.restoreAria', { id: rule.id })"
                 :loading="deletingId === rule.id"
                 :disabled="mutationBusy"
                 @click="requestRestore(rule.id, $event)"
@@ -320,7 +321,7 @@ function lines(value: string) {
                 v-else
                 text
                 type="danger"
-                :aria-label="`删除 ${rule.id}`"
+                :aria-label="t('commandCenter.ruleEditor.deleteAria', { id: rule.id })"
                 :loading="deletingId === rule.id"
                 :disabled="mutationBusy"
                 @click="emit('delete', rule.id)"
@@ -333,49 +334,49 @@ function lines(value: string) {
 
         <div class="editor-heading">
           <div>
-            <span>{{ isExisting ? 'EDIT CUSTOM RULE' : isBuiltInOverride ? 'OVERRIDE BUILT-IN RULE' : 'CREATE CUSTOM RULE' }}</span>
-            <h3>{{ isExisting ? `编辑 ${editingID}` : isBuiltInOverride ? `覆盖编辑 ${editingID}` : '新建自定义规则' }}</h3>
+            <span>{{ t(isExisting ? 'commandCenter.ruleEditor.editMode' : isBuiltInOverride ? 'commandCenter.ruleEditor.overrideMode' : 'commandCenter.ruleEditor.createMode') }}</span>
+            <h3>{{ t(isExisting ? 'commandCenter.ruleEditor.editHeading' : isBuiltInOverride ? 'commandCenter.ruleEditor.overrideHeading' : 'commandCenter.ruleEditor.newHeading', { id: editingID }) }}</h3>
           </div>
-          <el-button v-if="isExisting" text :disabled="mutationBusy" @click="startNew">退出编辑</el-button>
+          <el-button v-if="isExisting" text :disabled="mutationBusy" @click="startNew">{{ t('commandCenter.ruleEditor.exitEdit') }}</el-button>
         </div>
 
         <el-form label-position="top" class="rule-form" @submit.prevent="submit">
           <div v-if="formError && !sendersError" class="form-error" role="alert">{{ formError }}</div>
           <div class="form-grid">
-            <el-form-item label="规则 ID" required>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.id')" required>
               <el-input v-model="form.id" :disabled="isExisting || isBuiltInOverride || mutationBusy" placeholder="carrier_variant" />
             </el-form-item>
-            <el-form-item label="运营商" required><el-input v-model="form.operator" :disabled="mutationBusy" /></el-form-item>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.operator')" required><el-input v-model="form.operator" :disabled="mutationBusy" /></el-form-item>
             <el-form-item label="MCC" required><el-input v-model="form.mcc" :disabled="mutationBusy" maxlength="3" /></el-form-item>
             <el-form-item label="MNC" required><el-input v-model="form.mnc" :disabled="mutationBusy" maxlength="3" /></el-form-item>
-            <el-form-item label="SPN 精确匹配"><el-input v-model="form.spn" :disabled="mutationBusy" /></el-form-item>
-            <el-form-item label="规则变体"><el-input v-model="form.variant" :disabled="mutationBusy" /></el-form-item>
-            <el-form-item label="传输方式" required>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.spn')"><el-input v-model="form.spn" :disabled="mutationBusy" /></el-form-item>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.variant')"><el-input v-model="form.variant" :disabled="mutationBusy" /></el-form-item>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.transport')" required>
               <el-select v-model="form.transport" :disabled="mutationBusy">
                 <el-option label="SMS" value="sms" /><el-option label="USSD / USSI" value="ussd" />
-                <el-option label="不支持自动查询" value="unsupported" />
+                <el-option :label="t('commandCenter.ruleEditor.transportUnsupported')" value="unsupported" />
               </el-select>
             </el-form-item>
-            <el-form-item label="回复方式" required>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.responseMode')" required>
               <el-select v-model="form.response_mode" :disabled="mutationBusy">
-                <el-option label="短信回复" value="sms" /><el-option label="直接回复" value="direct" />
-                <el-option label="无自动查询" value="none" />
+                <el-option :label="t('commandCenter.ruleEditor.responseSms')" value="sms" /><el-option :label="t('commandCenter.ruleEditor.responseDirect')" value="direct" />
+                <el-option :label="t('commandCenter.ruleEditor.responseNone')" value="none" />
               </el-select>
             </el-form-item>
-            <el-form-item label="目标号码"><el-input v-model="form.destination" :disabled="mutationBusy" /></el-form-item>
-            <el-form-item label="查询内容 / 代码"><el-input v-model="form.payload" :disabled="mutationBusy" /></el-form-item>
-            <el-form-item label="币种"><el-input v-model="form.currency" :disabled="mutationBusy" placeholder="GBP" /></el-form-item>
-            <el-form-item label="资费状态"><el-input v-model="form.cost_status" :disabled="mutationBusy" /></el-form-item>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.destination')"><el-input v-model="form.destination" :disabled="mutationBusy" /></el-form-item>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.payload')"><el-input v-model="form.payload" :disabled="mutationBusy" /></el-form-item>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.currency')"><el-input v-model="form.currency" :disabled="mutationBusy" placeholder="GBP" /></el-form-item>
+            <el-form-item :label="t('commandCenter.ruleEditor.fields.costStatus')"><el-input v-model="form.cost_status" :disabled="mutationBusy" /></el-form-item>
           </div>
-          <el-form-item label="预期回复发送者（每行一个）" :required="form.response_mode === 'sms'" :error="sendersError">
+          <el-form-item :label="t('commandCenter.ruleEditor.fields.senders')" :required="form.response_mode === 'sms'" :error="sendersError">
             <el-input v-model="sendersText" type="textarea" :rows="2" :disabled="mutationBusy" />
           </el-form-item>
-          <el-form-item label="余额解析正则（命名组 amount）"><el-input v-model="form.parser_pattern" type="textarea" :rows="2" :disabled="mutationBusy" /></el-form-item>
-          <el-form-item label="证据类型"><el-input v-model="form.evidence_type" :disabled="mutationBusy" /></el-form-item>
-          <el-form-item label="证据链接"><el-input v-model="form.evidence_url" :disabled="mutationBusy" /></el-form-item>
-          <el-form-item label="限制说明（每行一条）"><el-input v-model="limitationsText" type="textarea" :rows="2" :disabled="mutationBusy" /></el-form-item>
-          <el-form-item label="不支持时的替代方式"><el-input v-model="form.alternative" type="textarea" :rows="2" :disabled="mutationBusy" /></el-form-item>
-          <el-form-item><el-switch v-model="form.enabled" :disabled="mutationBusy" active-text="启用规则" /></el-form-item>
+          <el-form-item :label="t('commandCenter.ruleEditor.fields.parserPattern')"><el-input v-model="form.parser_pattern" type="textarea" :rows="2" :disabled="mutationBusy" /></el-form-item>
+          <el-form-item :label="t('commandCenter.ruleEditor.fields.evidenceType')"><el-input v-model="form.evidence_type" :disabled="mutationBusy" /></el-form-item>
+          <el-form-item :label="t('commandCenter.ruleEditor.fields.evidenceUrl')"><el-input v-model="form.evidence_url" :disabled="mutationBusy" /></el-form-item>
+          <el-form-item :label="t('commandCenter.ruleEditor.fields.limitations')"><el-input v-model="limitationsText" type="textarea" :rows="2" :disabled="mutationBusy" /></el-form-item>
+          <el-form-item :label="t('commandCenter.ruleEditor.fields.alternative')"><el-input v-model="form.alternative" type="textarea" :rows="2" :disabled="mutationBusy" /></el-form-item>
+          <el-form-item><el-switch v-model="form.enabled" :disabled="mutationBusy" :active-text="t('commandCenter.ruleEditor.fields.enabled')" /></el-form-item>
           <div class="form-actions">
             <el-button
               v-if="isCurrentOverride"
@@ -385,7 +386,7 @@ function lines(value: string) {
               :disabled="mutationBusy"
               @click="requestRestore(form.id, $event)"
             >
-              恢复内置规则
+              {{ t('commandCenter.ruleEditor.restoreBuiltIn') }}
             </el-button>
             <el-button
               v-else-if="isExisting"
@@ -395,29 +396,29 @@ function lines(value: string) {
               :disabled="mutationBusy"
               @click="emit('delete', form.id)"
             >
-              <el-icon v-if="deletingId !== form.id"><Delete24Regular /></el-icon>删除
+              <el-icon v-if="deletingId !== form.id"><Delete24Regular /></el-icon>{{ t('common.delete') }}
             </el-button>
             <el-button type="primary" native-type="submit" :loading="saving" :disabled="mutationBusy">
-              <el-icon v-if="!saving"><Save24Regular /></el-icon>{{ isExisting ? '保存修改' : isBuiltInOverride ? '保存数据库覆盖' : '创建规则' }}
+              <el-icon v-if="!saving"><Save24Regular /></el-icon>{{ t(isExisting ? 'commandCenter.ruleEditor.saveChanges' : isBuiltInOverride ? 'commandCenter.ruleEditor.saveOverride' : 'commandCenter.ruleEditor.createRule') }}
             </el-button>
           </div>
         </el-form>
       </el-tab-pane>
 
-      <el-tab-pane :label="`服务端内置 ${loaded ? builtIn.length : '—'}`" name="builtin">
+      <el-tab-pane :label="t('commandCenter.ruleEditor.builtInTab', { count: loaded ? builtIn.length : '—' })" name="builtin">
         <div class="readonly-note">
-          <strong>服务端内置 · 数据库覆盖可编辑</strong>
-          <span>内置数据本身保持只读；同 ID 覆盖会完整替代内置规则，停用覆盖也会停用该规则，删除覆盖后自动恢复。</span>
+          <strong>{{ t('commandCenter.ruleEditor.readonlyTitle') }}</strong>
+          <span>{{ t('commandCenter.ruleEditor.readonlyHint') }}</span>
         </div>
-        <div v-if="loading && !loaded" class="inventory-state">正在读取服务端内置规则</div>
-        <div v-else-if="!loaded" class="inventory-state">内置规则尚未从后端读取成功</div>
-        <div v-else-if="!builtIn.length" class="inventory-state">后端当前未返回内置规则</div>
+        <div v-if="loading && !loaded" class="inventory-state">{{ t('commandCenter.ruleEditor.loadingBuiltIn') }}</div>
+        <div v-else-if="!loaded" class="inventory-state">{{ t('commandCenter.ruleEditor.builtInNotLoaded') }}</div>
+        <div v-else-if="!builtIn.length" class="inventory-state">{{ t('commandCenter.ruleEditor.noBuiltIn') }}</div>
         <div v-else class="builtin-list">
           <article v-for="rule in builtIn" :key="rule.id" :class="{ overridden: isOverride(rule.id) }">
             <div>
               <span class="builtin-identity">
                 <strong>{{ rule.operator }}</strong>
-                <small v-if="isOverride(rule.id)">数据库覆盖中</small>
+                <small v-if="isOverride(rule.id)">{{ t('commandCenter.ruleEditor.overriddenTag') }}</small>
               </span>
               <code>{{ rule.mcc }}/{{ rule.mnc }}</code>
               <span class="builtin-actions">
@@ -427,7 +428,7 @@ function lines(value: string) {
                   :data-builtin-rule-id="rule.id"
                   @click="startEditing(rule)"
                 >
-                  <el-icon><Edit24Regular /></el-icon>{{ isOverride(rule.id) ? '编辑覆盖' : '覆盖编辑' }}
+                  <el-icon><Edit24Regular /></el-icon>{{ t(isOverride(rule.id) ? 'commandCenter.ruleEditor.editOverride' : 'commandCenter.ruleEditor.overrideEdit') }}
                 </el-button>
                 <el-button
                   v-if="isOverride(rule.id)"
@@ -437,13 +438,13 @@ function lines(value: string) {
                   :disabled="mutationBusy"
                   @click="requestRestore(rule.id, $event)"
                 >
-                  恢复内置
+                  {{ t('commandCenter.ruleEditor.restoreShort') }}
                 </el-button>
               </span>
             </div>
             <p v-if="rule.transport !== 'unsupported'">{{ rule.transport.toUpperCase() }} · {{ rule.destination || rule.payload }} · {{ rule.payload }}</p>
             <p v-else>{{ rule.alternative }}</p>
-            <a v-if="rule.evidence_url" :href="rule.evidence_url" target="_blank" rel="noreferrer">查看规则依据</a>
+            <a v-if="rule.evidence_url" :href="rule.evidence_url" target="_blank" rel="noreferrer">{{ t('commandCenter.ruleEditor.evidenceLink') }}</a>
           </article>
         </div>
       </el-tab-pane>

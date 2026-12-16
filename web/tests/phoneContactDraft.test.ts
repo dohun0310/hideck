@@ -11,7 +11,7 @@ test('contact numbers are trimmed without silently deleting invalid characters',
   assert.equal(normalizePhoneContactNumber('  +447911123456  '), '+447911123456')
   assert.equal(normalizePhoneContactNumber('138abc'), '138abc')
   assert.equal(isPhoneContactNumberValid('138abc'), false)
-  assert.equal(phoneContactNumberError(['138abc']), '号码只能是数字，可带开头的 +')
+  assert.equal(phoneContactNumberError(['138abc']), 'Enter digits only, optionally starting with +.')
 })
 
 test('manual contact numbers reject invalid extras and remove exact duplicates', () => {

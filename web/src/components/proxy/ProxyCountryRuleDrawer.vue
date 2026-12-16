@@ -11,6 +11,7 @@ import type {
   UpstreamProxyCountryRule
 } from '../../types/api'
 import type { UpstreamProxyPresentation } from '../../utils/proxyPresentation'
+import { t } from '../../i18n'
 import EmptyState from '../EmptyState.vue'
 import ProxyStatusBadge from './ProxyStatusBadge.vue'
 
@@ -29,8 +30,8 @@ defineEmits<{
 }>()
 
 const drawerTitle = computed(() => {
-  const targetName = props.target?.name || '未选择代理'
-  return `国家规则 — ${targetName}`
+  const targetName = props.target?.name || t('proxyTraffic.countryRule.noProxySelected')
+  return t('proxyTraffic.countryRule.title', { name: targetName })
 })
 
 function formatCountryOption(country: UpstreamProxyCountry): string {
@@ -53,30 +54,30 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
           <span aria-hidden="true"><Earth24Regular /></span>
           <div>
             <small>ROUTE TARGET</small>
-            <h3 id="proxy-rule-summary-title">前置代理摘要</h3>
+            <h3 id="proxy-rule-summary-title">{{ t('proxyTraffic.countryRule.summaryTitle') }}</h3>
           </div>
         </header>
         <dl>
-          <div><dt>代理名称</dt><dd>{{ target?.name || '不可用' }}</dd></div>
-          <div><dt>地址（SOCKS5）</dt><dd><code>{{ target?.address || '不可用' }}</code></dd></div>
+          <div><dt>{{ t('proxyTraffic.countryRule.proxyName') }}</dt><dd>{{ target?.name || t('common.unavailable') }}</dd></div>
+          <div><dt>{{ t('proxyTraffic.countryRule.addressSocks5') }}</dt><dd><code>{{ target?.address || t('common.unavailable') }}</code></dd></div>
           <div>
-            <dt>启用状态</dt>
-            <dd><ProxyStatusBadge :label="target?.enabledLabel || '不可用'" :tone="target?.enabledTone || 'neutral'" /></dd>
+            <dt>{{ t('proxyTraffic.countryRule.enabledState') }}</dt>
+            <dd><ProxyStatusBadge :label="target?.enabledLabel || t('common.unavailable')" :tone="target?.enabledTone || 'neutral'" /></dd>
           </div>
-          <div><dt>认证状态</dt><dd>{{ target?.authenticationLabel || '不可用' }}</dd></div>
+          <div><dt>{{ t('proxyTraffic.countryRule.authState') }}</dt><dd>{{ target?.authenticationLabel || t('common.unavailable') }}</dd></div>
         </dl>
       </section>
 
       <form class="proxy-rule-composer" @submit.prevent="$emit('save')">
-        <label for="proxy-country-rule-select">添加国家规则</label>
+        <label for="proxy-country-rule-select">{{ t('proxyTraffic.countryRule.addRuleLabel') }}</label>
         <div>
           <el-select
             id="proxy-country-rule-select"
             v-model="selectedCountryCode"
-            aria-label="选择国家或地区"
+            :aria-label="t('proxyTraffic.countryRule.selectCountryAria')"
             class="proxy-country-select"
             filterable
-            placeholder="选择国家 / 地区"
+            :placeholder="t('proxyTraffic.countryRule.selectCountryPlaceholder')"
           >
             <el-option
               v-for="country in availableCountries"
@@ -87,7 +88,7 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
           </el-select>
           <el-button native-type="submit" type="primary" :disabled="!selectedCountryCode">
             <el-icon aria-hidden="true"><Add24Regular /></el-icon>
-            添加规则
+            {{ t('proxyTraffic.countryRule.addRule') }}
           </el-button>
         </div>
       </form>
@@ -96,42 +97,42 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
         <header>
           <div>
             <small>COUNTRY ROUTES</small>
-            <h3 id="proxy-rule-list-title">已路由到该代理</h3>
+            <h3 id="proxy-rule-list-title">{{ t('proxyTraffic.countryRule.routedTitle') }}</h3>
           </div>
           <strong>{{ rules.length }}</strong>
         </header>
 
         <EmptyState
           v-if="rules.length === 0"
-          title="暂无国家规则"
-          subtitle="未配置的国家会默认直连。同一国家可以绑到多条代理，开 VoWiFi 时优先选 UDP 正常的节点。"
+          :title="t('proxyTraffic.countryRule.emptyTitle')"
+          :subtitle="t('proxyTraffic.countryRule.emptySubtitle')"
         />
 
-        <div v-else class="proxy-rule-table" role="table" aria-label="国家路由规则">
+        <div v-else class="proxy-rule-table" role="table" :aria-label="t('proxyTraffic.countryRule.tableAria')">
           <div class="proxy-rule-table-head" role="row">
-            <span role="columnheader">国家 / 地区</span>
-            <span role="columnheader">路由目标</span>
-            <span role="columnheader">启用状态</span>
-            <span role="columnheader"><span class="sr-only">操作</span></span>
+            <span role="columnheader">{{ t('proxyTraffic.countryRule.countryRegion') }}</span>
+            <span role="columnheader">{{ t('proxyTraffic.countryRule.routeTarget') }}</span>
+            <span role="columnheader">{{ t('proxyTraffic.countryRule.enabledState') }}</span>
+            <span role="columnheader"><span class="sr-only">{{ t('proxyTraffic.countryRule.actions') }}</span></span>
           </div>
           <div v-for="rule in rules" :key="rule.country_code" class="proxy-rule-row" role="row">
             <span role="cell">
               <b>{{ rule.country_code }}</b>
               <small>{{ rule.country_name || rule.country_code }}</small>
-              <code>MCC {{ rule.mccs.join('/') || '不可用' }}</code>
+              <code>MCC {{ rule.mccs.join('/') || t('common.unavailable') }}</code>
             </span>
             <span role="cell">
-              <b>{{ target?.name || '不可用' }}</b>
-              <small>前置代理</small>
+              <b>{{ target?.name || t('common.unavailable') }}</b>
+              <small>{{ t('proxyTraffic.countryRule.upstreamProxy') }}</small>
             </span>
             <span role="cell">
-              <ProxyStatusBadge :label="rule.enabled ? '已启用' : '已禁用'" :tone="rule.enabled ? 'success' : 'neutral'" />
+              <ProxyStatusBadge :label="rule.enabled ? t('proxyTraffic.status.enabled') : t('proxyTraffic.status.disabled')" :tone="rule.enabled ? 'success' : 'neutral'" />
             </span>
             <span role="cell">
               <button
                 type="button"
-                :aria-label="`删除 ${rule.country_code} 国家规则`"
-                :title="`删除 ${rule.country_code} 国家规则`"
+                :aria-label="t('proxyTraffic.countryRule.deleteRule', { code: rule.country_code })"
+                :title="t('proxyTraffic.countryRule.deleteRule', { code: rule.country_code })"
                 @click="$emit('delete', rule.country_code)"
               >
                 <Delete24Regular aria-hidden="true" />
@@ -143,7 +144,7 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
 
       <p class="proxy-rule-notice">
         <Info24Regular aria-hidden="true" />
-        <span>规则按 SIM 归属 MCC 选择代理，不代表代理出口国家，也不要求两者同国。实际出口见代理列表；没有规则的国家默认直连，规则变更后需重启 VoWiFi 生效。</span>
+        <span>{{ t('proxyTraffic.countryRule.notice') }}</span>
       </p>
     </div>
   </el-drawer>

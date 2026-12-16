@@ -48,8 +48,8 @@ export function createOverviewConnectionPresentation(
 ): OverviewConnectionPresentation {
   if (device?.phone_mode === 'modem_voice') {
     const state = modemVoicePresentation(device.modem_voice)
-    return Object.freeze({ ...state, kind: 'cellular', eyebrow: '模组直拨', pathIsFlowing: false,
-      stages: modemVoiceStages(device.modem_voice), metrics: [metric('通话方式', '模组直拨'), metric('设备', device.id)] })
+    return Object.freeze({ ...state, kind: 'cellular', eyebrow: t('calls.mode.modemVoice'), pathIsFlowing: false,
+      stages: modemVoiceStages(device.modem_voice), metrics: [metric(t('appUi.voiceMode'), t('calls.mode.modemVoice')), metric(t('appUi.device'), device.id)] })
   }
   if (device && isNativeVoLTEMode(device.phone_mode)) {
     return createVoLTEPresentation(device)
@@ -198,8 +198,8 @@ function metric(label: string, value?: string | null, empty?: string): OverviewC
 }
 
 function signalQuality(value: number): string {
-  if (value >= -75) return '优秀'
-  if (value >= -90) return '良好'
-  if (value >= -105) return '一般'
-  return '较弱'
+  if (value >= -75) return t('appUi.signalExcellent')
+  if (value >= -90) return t('appUi.signalGood')
+  if (value >= -105) return t('appUi.signalFair')
+  return t('appUi.signalWeak')
 }

@@ -11,7 +11,7 @@ const service = await readFile(new URL('../src/services/devices.ts', import.meta
 
 test('PCSC PIN retry is an explicit confirmed action', () => {
   assert.match(component, /v-if="isPCSCBackend"[^>]+@click="emit\('retryPin'\)"/)
-  assert.match(view, /如果 PIN 仍不正确，可能消耗一次剩余尝试次数/)
+  assert.match(view, /t\('deviceSmsScreens\.devices\.retryPinPrompt'\)/)
   assert.match(view, /if \(editDirty\.value\)/)
   assert.match(service, /\/devices\/\$\{id\}\/actions\/retry-sim-pin/)
 })

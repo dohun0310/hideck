@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { CommandDefinition } from '../src/types/commands'
@@ -15,6 +16,8 @@ const definitions: CommandDefinition[] = [
   { name: 'sms', usage: '/sms [设备]', summary: '短信', dangerous: false, async: false, device_argument: true },
   { name: 'list', usage: '/list', summary: '列表', dangerous: false, async: false, device_argument: false }
 ]
+
+setLocale('en')
 
 test('filters slash command suggestions before the first argument', () => {
   assert.deepEqual(commandSuggestions('/s', definitions).map((item) => item.name), ['send', 'sms'])
@@ -43,7 +46,7 @@ test('retargets device commands while preserving global commands', () => {
 })
 
 test('requires a sender only for SMS reply rules', () => {
-  assert.match(carrierReplySenderError('sms', '  \n'), /预期发送者/)
+  assert.match(carrierReplySenderError('sms', '  \n'), /expected sender/)
   assert.equal(carrierReplySenderError('sms', '85075'), '')
   assert.equal(carrierReplySenderError('direct', ''), '')
 })
@@ -52,5 +55,5 @@ test('builds dangerous quick actions only with complete explicit arguments', () 
   assert.equal(buildDangerousCommand({ name: 'rotate', device: 'wwan0' }), '/rotate wwan0')
   assert.equal(buildDangerousCommand({ name: 'switch', device: 'wwan0', target: '2' }), '/switch wwan0 2')
   assert.equal(buildDangerousCommand({ name: 'vocall', device: 'wwan0', phone: '888', duration: 15 }), '/vocall wwan0 888 15')
-  assert.throws(() => buildDangerousCommand({ name: 'switch', device: 'wwan0' }), /Profile/)
+  assert.throws(() => buildDangerousCommand({ name: 'switch', device: 'wwan0' }), /profile number or ICCID|Profile 번호 또는 ICCID/)
 })

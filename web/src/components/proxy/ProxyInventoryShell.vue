@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Add24Regular, ArrowClockwise24Regular } from '@vicons/fluent'
+import { t } from '../../i18n'
 import EmptyState from '../EmptyState.vue'
 import ListSkeleton from '../ListSkeleton.vue'
 
@@ -40,7 +41,7 @@ defineEmits<{
       <div class="proxy-inventory-actions">
         <el-button :loading="refreshing" @click="$emit('refresh')">
           <el-icon aria-hidden="true"><ArrowClockwise24Regular /></el-icon>
-          {{ refreshing ? '刷新中' : '刷新' }}
+          {{ refreshing ? t('proxyTraffic.shell.refreshing') : t('common.refresh') }}
         </el-button>
         <el-button type="primary" @click="$emit('add')">
           <el-icon aria-hidden="true"><Add24Regular /></el-icon>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { t } from '../../i18n'
 import type { UpstreamProxy } from '../../types/api'
-import { upstreamProxyIPv6AddressHint } from '../../utils/upstreamProxyAddress'
 
 defineProps<{ editing: boolean }>()
 defineEmits<{ save: [] }>()
@@ -10,42 +10,54 @@ const form = defineModel<UpstreamProxy>('form', { required: true })
 </script>
 
 <template>
-  <el-drawer v-model="open" :title="editing ? '编辑前置代理' : '新增前置代理'" size="min(92vw, 520px)">
+  <el-drawer
+    v-model="open"
+    :title="editing ? t('proxyTraffic.upstreamEditor.editTitle') : t('proxyTraffic.upstreamEditor.addTitle')"
+    size="min(92vw, 520px)"
+  >
     <div class="proxy-editor">
       <section>
-        <header><span></span><h3>代理信息</h3></header>
+        <header><span></span><h3>{{ t('proxyTraffic.upstreamEditor.proxyInfo') }}</h3></header>
         <div class="proxy-editor-grid">
           <label>
-            <span>代理 ID</span>
-            <el-input v-model="form.id" :disabled="editing" placeholder="唯一标识，如 jp-proxy-01" />
+            <span>{{ t('proxyTraffic.upstreamEditor.proxyId') }}</span>
+            <el-input v-model="form.id" :disabled="editing" :placeholder="t('proxyTraffic.upstreamEditor.idPlaceholder')" />
           </label>
           <label>
-            <span>名称</span>
-            <el-input v-model="form.name" placeholder="例如：日本代理" />
+            <span>{{ t('proxyTraffic.upstreamEditor.name') }}</span>
+            <el-input v-model="form.name" :placeholder="t('proxyTraffic.upstreamEditor.namePlaceholder')" />
           </label>
         </div>
         <label>
-          <span>SOCKS5 地址</span>
-          <el-input v-model="form.addr" placeholder="host:port，例如 1.2.3.4:1080 或 [2001:db8::1]:1080" />
-          <small>保存时会验证 SOCKS5、UDP Associate 和公共 DNS UDP 往返；实际可用性由 ePDG/IKE 建链确认。{{ upstreamProxyIPv6AddressHint }}。</small>
+          <span>{{ t('proxyTraffic.upstreamEditor.socks5Address') }}</span>
+          <el-input v-model="form.addr" :placeholder="t('proxyTraffic.upstreamEditor.addressPlaceholder')" />
+          <small>{{ t('proxyTraffic.upstreamEditor.addressHint') }} {{ t('proxyTraffic.address.ipv6Hint') }}</small>
         </label>
         <div class="proxy-editor-toggle">
-          <div><strong>启用代理</strong><small>禁用后绑定国家会回退为直连</small></div>
-          <el-switch v-model="form.enabled" aria-label="启用代理" />
+          <div>
+            <strong>{{ t('proxyTraffic.upstreamEditor.enableProxy') }}</strong>
+            <small>{{ t('proxyTraffic.upstreamEditor.enableProxyHint') }}</small>
+          </div>
+          <el-switch v-model="form.enabled" :aria-label="t('proxyTraffic.upstreamEditor.enableProxy')" />
         </div>
       </section>
 
       <section>
-        <header class="is-auth"><span></span><h3>鉴权设置（可选）</h3></header>
+        <header class="is-auth"><span></span><h3>{{ t('proxyTraffic.upstreamEditor.authOptional') }}</h3></header>
         <div class="proxy-editor-grid">
           <label>
-            <span>用户名</span>
-            <el-input v-model="form.username" placeholder="留空则免鉴权" />
+            <span>{{ t('proxyTraffic.upstreamEditor.username') }}</span>
+            <el-input v-model="form.username" :placeholder="t('proxyTraffic.upstreamEditor.leaveEmptyNoAuth')" />
           </label>
           <label>
-            <span>密码</span>
-            <el-input v-model="form.password" type="password" show-password placeholder="留空则免鉴权" />
-            <small>编辑已有代理时留空会保持原密码不变。</small>
+            <span>{{ t('proxyTraffic.upstreamEditor.password') }}</span>
+            <el-input
+              v-model="form.password"
+              type="password"
+              show-password
+              :placeholder="t('proxyTraffic.upstreamEditor.leaveEmptyNoAuth')"
+            />
+            <small>{{ t('proxyTraffic.upstreamEditor.passwordKeepHint') }}</small>
           </label>
         </div>
       </section>
@@ -53,8 +65,10 @@ const form = defineModel<UpstreamProxy>('form', { required: true })
 
     <template #footer>
       <div class="proxy-editor-footer">
-        <el-button @click="open = false">取消</el-button>
-        <el-button type="primary" @click="$emit('save')">{{ editing ? '更新' : '创建' }}</el-button>
+        <el-button @click="open = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="$emit('save')">
+          {{ editing ? t('proxyTraffic.upstreamEditor.update') : t('proxyTraffic.upstreamEditor.create') }}
+        </el-button>
       </div>
     </template>
   </el-drawer>

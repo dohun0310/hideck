@@ -50,8 +50,8 @@ test('command runtime refresh keeps prior data and exposes each real failure unt
   assert.equal(await runtime.refresh(), false)
   assert.equal(runtime.balances.value.length, 1)
   assert.equal(runtime.lastSyncedAt.value, 99)
-  assert.equal(runtime.syncWarning.value, '设备状态：设备接口超时；余额状态：余额接口中断')
-  assert.deepEqual(foregroundErrors, ['设备状态：设备接口超时；余额状态：余额接口中断'])
+  assert.equal(runtime.syncWarning.value, 'Device status: 设备接口超时; Balance status: 余额接口中断')
+  assert.deepEqual(foregroundErrors, ['Device status: 设备接口超时; Balance status: 余额接口中断'])
 
   failing = false
   assert.equal(await runtime.refresh({ background: true }), true)

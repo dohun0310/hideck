@@ -223,10 +223,10 @@ onMounted(() => {
     <template v-else>
       <EmptyState
         v-if="filteredDevices.length === 0"
-        title="没有匹配的设备"
-        subtitle="请调整搜索关键词或在线状态筛选"
+        :title="t('appUi.dashboardNoMatches')"
+        :subtitle="t('appUi.dashboardChangeFilters')"
       />
-      <section v-else :key="deviceGridKey" class="device-status-grid" aria-label="设备实时状态">
+      <section v-else :key="deviceGridKey" class="device-status-grid" :aria-label="t('appUi.dashboardLiveState')">
         <DeviceCard
           v-for="(dev, index) in filteredDevices"
           :key="dev.id"

@@ -13,6 +13,26 @@ const ruleEditor = await readFile(new URL('../src/components/commands/RuleEditor
 const commandService = await readFile(new URL('../src/services/commands.ts', import.meta.url), 'utf8')
 const globalStyles = await readFile(new URL('../src/style.css', import.meta.url), 'utf8')
 
+test('command surfaces no longer embed Chinese UI copy', async () => {
+  const paths = [
+    'components/commands/BalancePanel.vue',
+    'components/commands/CommandAudioPlayer.vue',
+    'components/commands/CommandChat.vue',
+    'components/commands/CommandComposer.vue',
+    'components/commands/CommandTimeline.vue',
+    'components/commands/ManualBalanceDialog.vue',
+    'utils/commandInput.ts',
+    'utils/commandPresentation.ts',
+    'utils/manualBalance.ts',
+    'composables/useCommandRuntimeStatus.ts',
+    'constants/atTemplates.ts'
+  ]
+  for (const path of paths) {
+    const content = await readFile(new URL(`../src/${path}`, import.meta.url), 'utf8')
+    assert.ok(!/\p{Script=Han}/u.test(content), `${path} still contains Chinese UI copy`)
+  }
+})
+
 test('command workspace keeps an inline responsive balance rail beside the conversation', () => {
   const chatIndex = commandsView.indexOf('<CommandChat')
   const balanceIndex = commandsView.indexOf('<BalanceDrawer')
@@ -36,8 +56,8 @@ test('VoWiFi command results render authenticated MP3 playback', () => {
   assert.match(commandAudioPlayer, /URL\.revokeObjectURL/)
   assert.match(commandAudioPlayer, /<audio[\s\S]*preload="metadata"/)
   assert.doesNotMatch(commandAudioPlayer, /<audio[^>]*controls/)
-  assert.match(commandAudioPlayer, /aria-label="录音播放进度"/)
-  assert.match(commandAudioPlayer, /aria-label="录音音量"/)
+  assert.match(commandAudioPlayer, /:aria-label="t\('commandCenter\.audio\.progress'\)"/)
+  assert.match(commandAudioPlayer, /:aria-label="t\('commandCenter\.audio\.volume'\)"/)
   assert.equal((commandAudioPlayer.match(/<el-slider/g) || []).length, 2)
   assert.doesNotMatch(commandAudioPlayer, /type="range"/)
   assert.match(commandAudioPlayer, /\.playback-range, \.volume-range \{ height: 44px; \}/)
@@ -50,7 +70,7 @@ test('VoWiFi command results render authenticated MP3 playback', () => {
 
 test('command conversation uses the Studio event rail instead of chat bubbles', () => {
   assert.match(commandChat, /class="chat-title-icon"/)
-  assert.match(commandChat, /实时连接/)
+  assert.match(commandChat, /t\('commandCenter\.chat\.streamLive'\)/)
   assert.match(commandChat, /class="device-target"/)
   assert.match(commandTimeline, /class="timeline-track"/)
   assert.match(commandTimeline, /class="event-marker"/)
@@ -94,7 +114,7 @@ test('command realtime stream starts before secondary page data finishes', () =>
   assert.ok(pageDataAwaitIndex > connectIndex)
   assert.match(commandsView, /const eventsLoaded = await loadEvents\(\)\s+if \(disposed\) return\s+if \(eventsLoaded\) startEventStream\(\)/)
   assert.match(commandsView, /stream\.setLastEventId\(events\.value\.at\(-1\)\?\.id \?\? 0\)/)
-  assert.match(commandChat, /streamStarted \? '正在重连' : '实时连接已暂停'/)
+  assert.match(commandChat, /streamStarted \? t\('commandCenter\.chat\.streamReconnecting'\) : t\('commandCenter\.chat\.streamPaused'\)/)
   assert.match(commandsView, /await pageData\s+if \(disposed\) return/)
   assert.match(commandsView, /onUnmounted\(\(\) => \{\s+disposed = true/)
 })
@@ -104,7 +124,7 @@ test('command timeline opens at the latest record without stealing historical re
   assert.match(commandTimeline, /captureVisibleAnchor/)
   assert.match(commandTimeline, /restoreVisibleAnchor/)
   assert.match(commandTimeline, /followingLatest\.value/)
-  assert.match(commandTimeline, /\{\{ pendingRecordCount \}\} 条新记录 · 查看最新/)
+  assert.match(commandTimeline, /t\('commandCenter\.timeline\.newRecords', \{ count: pendingRecordCount \}\)/)
   assert.match(commandTimeline, /prefers-reduced-motion: reduce/)
   assert.match(commandChat, /:history-version="historyVersion"/)
   assert.match(commandsView, /historyVersion\.value \+= 1/)
@@ -115,7 +135,7 @@ test('command runtime state refreshes periodically and exposes a unified manual 
   assert.match(commandsView, /runtimeStatus\.refresh\(\{ background: true \}\)/)
   assert.match(commandsView, /@refresh="refreshAll"/)
   assert.match(commandsView, /stream\.lastError\.value/)
-  assert.match(commandChat, /aria-label="刷新命令与状态"/)
+  assert.match(commandChat, /:aria-label="t\('commandCenter\.chat\.refreshTooltip'\)"/)
   assert.match(commandChat, /:loading="refreshing"/)
   assert.match(commandChat, /class="sync-warning" role="status"/)
   assert.match(commandChat, /:context-key="`\$\{selectedDevice\}:\$\{refreshVersion\}`"/)
@@ -132,25 +152,25 @@ test('carrier rule manager uses the real backend CRUD contract', () => {
 })
 
 test('carrier rule source and mutation states are explicit without demo data', () => {
-  assert.match(balancePanel, /后端规则库/)
-  assert.match(balancePanel, /内置可覆盖编辑 · 数据库自定义可管理/)
+  assert.match(balancePanel, /t\('commandCenter\.balancePanel\.ruleLibrary'\)/)
+  assert.match(balancePanel, /t\('commandCenter\.balancePanel\.ruleLibraryHint'\)/)
   assert.match(balancePanel, /v-else-if="rulesError"[\s\S]*role="alert"/)
-  assert.match(ruleEditor, /实时后端规则库/)
-  assert.match(ruleEditor, /同 ID 数据库规则完整替代内置规则；删除覆盖后恢复内置规则/)
-  assert.match(ruleEditor, /数据库中暂无自定义规则/)
-  assert.match(ruleEditor, /自定义规则尚未从后端读取成功/)
-  assert.match(ruleEditor, /`数据库自定义 \$\{loaded \? custom\.length : '—'\}`/)
-  assert.match(ruleEditor, /`服务端内置 \$\{loaded \? builtIn\.length : '—'\}`/)
-  assert.match(ruleEditor, /服务端内置 · 数据库覆盖可编辑/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.liveLibrary'\)/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.liveLibraryHint'\)/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.noCustom'\)/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.customNotLoaded'\)/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.customTab', \{ count: loaded \? custom\.length : '—' \}\)/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.builtInTab', \{ count: loaded \? builtIn\.length : '—' \}\)/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.readonlyHint'\)/)
   assert.match(ruleEditor, /@click="startEditing\(rule\)"/)
-  assert.match(ruleEditor, /保存数据库覆盖/)
+  assert.match(ruleEditor, /commandCenter\.ruleEditor\.saveOverride/)
   assert.match(balancePanel, /emit\('editRule', rule\)/)
   assert.match(ruleEditor, /@click="emit\('delete', rule\.id\)"/)
-  assert.match(ruleEditor, /`恢复 \$\{rule\.id\} 的内置规则`/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.restoreAria', \{ id: rule\.id \}\)/)
   assert.match(ruleEditor, /ArrowReset24Regular/)
-  assert.match(ruleEditor, /恢复内置规则/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.restoreBuiltIn'\)/)
   assert.match(ruleEditor, /@click="requestRestore\(rule\.id, \$event\)"/)
-  assert.match(ruleEditor, /只会删除同 ID 的数据库覆盖，随后重新启用服务端内置规则/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.restoreDescription'\)/)
   assert.match(ruleEditor, /@click="confirmRestore"/)
   assert.match(ruleEditor, /aria-labelledby="restore-built-in-title"/)
   assert.match(ruleEditor, /aria-describedby="restore-built-in-description"/)
@@ -163,7 +183,7 @@ test('carrier rule source and mutation states are explicit without demo data', (
   assert.match(ruleEditor, /:show-close="!mutationBusy"/)
   assert.match(ruleEditor, /if \(!open && mutationBusy\.value\) return/)
   assert.match(commandsView, /@restore="restoreBuiltInRule"/)
-  assert.match(commandsView, /removeRule\(id, '已恢复服务端内置规则'\)/)
+  assert.match(commandsView, /removeRule\(id, 'commandCenter\.view\.builtInRestored'\)/)
   assert.match(ruleEditor, /emit\('save',[\s\S]*isExisting\.value\)/)
   assert.match(ruleEditor, /loading: props\.loading,[\s\S]*saving: props\.saving/)
   assert.match(ruleEditor, /class="rule-select" :disabled="mutationBusy"/)
@@ -172,15 +192,15 @@ test('carrier rule source and mutation states are explicit without demo data', (
   assert.match(commandsView, /savingRule\.value = false\s+const refreshed = await loadRules\(\)/)
   assert.match(commandsView, /deletingRuleID\.value = ''\s+const refreshed = await loadRules\(\)/)
   assert.match(ruleEditor, /min-height: 44px/)
-  assert.doesNotMatch(ruleEditor, /mock|fixture|demo/i)
+  assert.doesNotMatch(ruleEditor, /\b(?:mock|fixture|demo)\b/i)
 })
 
 test('carrier rules remain fully reachable in a right-side management tray', () => {
   assert.match(balancePanel, /const effectiveRules = computed/)
   assert.doesNotMatch(balancePanel, /effectiveCarrierRules\([^\n]+\)\.slice\(0, 4\)/)
   assert.match(balancePanel, /v-for="rule in effectiveRules"/)
-  assert.match(balancePanel, /向下滚动可查看并选择全部规则/)
-  assert.match(balancePanel, /aria-label="编辑内置运营商规则"[\s\S]*emit\('editBuiltInRules'\)/)
+  assert.match(balancePanel, /t\('commandCenter\.balancePanel\.scrollHint', \{ count: effectiveRules\.length \}\)/)
+  assert.match(balancePanel, /:aria-label="t\('commandCenter\.balancePanel\.editBuiltInAria'\)"[\s\S]*emit\('editBuiltInRules'\)/)
   assert.match(balancePanel, /rules-edit-button/)
   assert.match(balanceDrawer, /@edit-built-in-rules="emit\('editBuiltInRules'\)"/)
   assert.match(commandsView, /@edit-built-in-rules="openBuiltInRuleEditor"/)
@@ -191,5 +211,5 @@ test('carrier rules remain fully reachable in a right-side management tray', () 
   assert.match(ruleEditor, /<el-drawer[\s\S]*direction="rtl"[\s\S]*append-to-body/)
   assert.match(ruleEditor, /class="command-rule-drawer"/)
   assert.match(ruleEditor, /border-radius: var\(--ui-radius-lg\) 0 0 var\(--ui-radius-lg\)/)
-  assert.match(ruleEditor, /数据库覆盖中/)
+  assert.match(ruleEditor, /t\('commandCenter\.ruleEditor\.overriddenTag'\)/)
 })

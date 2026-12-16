@@ -6,6 +6,7 @@ import { useMBN } from '../composables/useMBN'
 import { mbnStatusLabel, mbnStageLabel, mbnKindLabel, type MBNProfile } from '../services/mbn'
 import MBNFileLibrary from './MBNFileLibrary.vue'
 import MBNPolicyEditor from './MBNPolicyEditor.vue'
+import { t } from '../i18n'
 
 const props = defineProps<{ deviceId: string }>()
 const { snapshot, operations, assets, error, loading, submitting, active, inspect, refreshJobs, refreshFiles, start, cancel, bindCurrent, report } = useMBN(toRef(props, 'deviceId'))
@@ -13,16 +14,16 @@ const selected = ref(''), auto = ref(false), candidates = ref<string[]>([]), goa
 const recovery = ref(180), registration = ref(120), stability = ref(30), page = ref(1)
 const probeURL = ref(''), allowData = ref(false), allowNativeIMS = ref(false)
 const blocked = computed(() => !!active.value || submitting.value || loading.value)
-const current = computed(() => snapshot.value?.profiles.find(item => item.activated)?.name || '未确认')
+const current = computed(() => snapshot.value?.profiles.find(item => item.activated)?.name || t('esimPolicy.mbn.panel.unconfirmed'))
 const history = computed(() => operations.value.slice((page.value - 1) * 8, page.value * 8))
 watch(() => props.deviceId, () => { selected.value = ''; candidates.value = []; page.value = 1 })
 async function remove(profile: MBNProfile) {
   if (blocked.value) return
   const original = snapshot.value, id = props.deviceId, replacement = selected.value
   try {
-    const result = await ElMessageBox.prompt(`将从模组中删除 ${profile.name}，删除后可能无法恢复。若正在使用，会先切换到你选的替代配置。请输入完整配置名确认。`, '删除模组配置', { inputValidator: value => value === profile.name || '请输入完整配置名', confirmButtonText: '确认删除', cancelButtonText: '取消', type: 'warning' })
+    const result = await ElMessageBox.prompt(t('esimPolicy.mbn.panel.deletePrompt', { name: profile.name }), t('esimPolicy.mbn.panel.deleteTitle'), { inputValidator: value => value === profile.name || t('esimPolicy.mbn.panel.deleteNameHint'), confirmButtonText: t('esimPolicy.profile.confirmDelete'), cancelButtonText: t('common.cancel'), type: 'warning' })
     if (props.deviceId !== id || snapshot.value !== original) return
-    await start({ kind: 'delete', profile: profile.name, confirm_name: result.value, accept_no_backup: true, replacement }, '操作记录只保存配置选择，不是 MBN 文件备份。确认删除？删除后可能无法恢复。')
+    await start({ kind: 'delete', profile: profile.name, confirm_name: result.value, accept_no_backup: true, replacement }, t('esimPolicy.mbn.panel.deleteConfirmNote'))
   } catch (err) { if (err !== 'cancel' && err !== 'close') report(err) }
 }
 function move(index: number, delta: number) {
@@ -33,45 +34,45 @@ function move(index: number, delta: number) {
 </script>
 
 <template>
-  <section class="mbn-panel" aria-label="运营商配置 MBN">
-    <header class="mbn-panel-header"><p>MBN 用于模组驻网和原生 VoLTE，不是 WiFi calling 配置。</p><el-button :loading="loading" :disabled="!!active" @click="inspect()"><el-icon><ArrowSync24Regular /></el-icon>{{ snapshot ? '刷新配置' : '读取配置' }}</el-button></header>
+  <section class="mbn-panel" :aria-label="t('esimPolicy.mbn.panel.ariaLabel')">
+    <header class="mbn-panel-header"><p>{{ t('esimPolicy.mbn.panel.intro') }}</p><el-button :loading="loading" :disabled="!!active" @click="inspect()"><el-icon><ArrowSync24Regular /></el-icon>{{ snapshot ? t('esimPolicy.mbn.panel.refreshProfiles') : t('esimPolicy.mbn.panel.readProfiles') }}</el-button></header>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" />
-    <el-alert v-if="active" :title="`${mbnStatusLabel[active.status]} · ${mbnStageLabel[active.stage] || active.stage}`" type="info" :closable="false"><p>关闭页面后任务仍会继续。取消时，会先等待当前命令结束。</p><el-button :disabled="active.cancel_requested" @click="cancel">{{ active.cancel_requested ? '正在取消' : '取消任务' }}</el-button></el-alert>
-    <div v-if="!snapshot" class="mbn-empty"><el-icon aria-hidden="true"><Document24Regular /></el-icon><div><strong>尚未读取配置</strong><p>点击“读取配置”查看模组内的 MBN，不会修改设备。</p></div></div>
+    <el-alert v-if="active" :title="`${mbnStatusLabel(active.status)} · ${mbnStageLabel(active.stage)}`" type="info" :closable="false"><p>{{ t('esimPolicy.mbn.panel.activeHint') }}</p><el-button :disabled="active.cancel_requested" @click="cancel">{{ active.cancel_requested ? t('esimPolicy.mbn.status.cancelling') : t('esimPolicy.mbn.panel.cancelTask') }}</el-button></el-alert>
+    <div v-if="!snapshot" class="mbn-empty"><el-icon aria-hidden="true"><Document24Regular /></el-icon><div><strong>{{ t('esimPolicy.mbn.panel.emptyTitle') }}</strong><p>{{ t('esimPolicy.mbn.panel.emptyHint') }}</p></div></div>
     <template v-if="snapshot">
       <div class="mbn-summary">
-        <div class="mbn-summary-current"><span>当前生效配置</span><strong>{{ current }}</strong></div>
-        <div><span>模组与固件</span><strong>{{ snapshot.owner.model }}</strong><small>{{ snapshot.owner.firmware }}</small></div>
-        <div><span>模组自动选择</span><strong>{{ snapshot.autosel ? '已开启' : '已关闭' }}</strong><small>AutoSel</small></div>
+        <div class="mbn-summary-current"><span>{{ t('esimPolicy.mbn.panel.currentProfile') }}</span><strong>{{ current }}</strong></div>
+        <div><span>{{ t('esimPolicy.mbn.panel.moduleFirmware') }}</span><strong>{{ snapshot.owner.model }}</strong><small>{{ snapshot.owner.firmware }}</small></div>
+        <div><span>{{ t('esimPolicy.mbn.panel.autoSelect') }}</span><strong>{{ snapshot.autosel ? t('esimPolicy.panel.on') : t('esimPolicy.panel.off') }}</strong><small>AutoSel</small></div>
       </div>
       <el-tabs>
-        <el-tab-pane label="模组配置">
+        <el-tab-pane :label="t('esimPolicy.mbn.panel.tabProfiles')">
           <el-form label-position="top" class="mbn-controls" :disabled="blocked">
-            <el-form-item label="使用配置"><el-select v-model="selected" filterable placeholder="选择 MBN 配置"><el-option v-for="p in snapshot.profiles" :key="p.name" :label="p.name" :value="p.name" /></el-select><p class="mbn-field-hint">删除正在使用的配置前，请在这里选择替代配置。</p></el-form-item>
-            <el-form-item label="自动选择（AutoSel）"><el-switch v-model="auto" /><span>由模组按 SIM 选择 MBN，不会切换运营商网络。</span></el-form-item>
-            <el-button type="primary" :disabled="!snapshot.capabilities.autosel || (!auto && (!selected || !snapshot.capabilities.select))" :loading="submitting" @click="start({ kind: 'apply', profile: selected, autosel: auto }, '应用配置会重启模组，通话、短信和数据将暂时中断。不会解除飞行模式或射频限制。继续？')">应用并重启</el-button>
+            <el-form-item :label="t('esimPolicy.mbn.panel.useProfile')"><el-select v-model="selected" filterable :placeholder="t('esimPolicy.mbn.selectProfilePlaceholder')"><el-option v-for="p in snapshot.profiles" :key="p.name" :label="p.name" :value="p.name" /></el-select><p class="mbn-field-hint">{{ t('esimPolicy.mbn.panel.replacementHint') }}</p></el-form-item>
+            <el-form-item :label="t('esimPolicy.mbn.panel.autoSelectLabel')"><el-switch v-model="auto" /><span>{{ t('esimPolicy.mbn.panel.autoSelectHint') }}</span></el-form-item>
+            <el-button type="primary" :disabled="!snapshot.capabilities.autosel || (!auto && (!selected || !snapshot.capabilities.select))" :loading="submitting" @click="start({ kind: 'apply', profile: selected, autosel: auto }, t('esimPolicy.mbn.panel.applyConfirm'))">{{ t('esimPolicy.mbn.panel.applyAndRestart') }}</el-button>
           </el-form>
-          <div class="mbn-list-heading"><h4>模组内配置</h4><span>{{ snapshot.profiles.length }} 项</span></div>
-          <ul class="mbn-profiles"><li v-for="p in snapshot.profiles" :key="p.name"><div><strong>{{ p.name }}</strong><small>版本 {{ p.version || '未知' }} · 日期 {{ p.date || '未知' }}</small><div class="mbn-profile-status"><span v-if="p.activated" class="is-current">正在使用</span><span v-if="p.selected">已选择</span><span v-if="!p.selected && !p.activated">未启用</span></div></div><el-button type="danger" plain :disabled="blocked || !snapshot.capabilities.delete" @click="remove(p)">删除</el-button></li></ul>
+          <div class="mbn-list-heading"><h4>{{ t('esimPolicy.mbn.panel.profilesInModule') }}</h4><span>{{ t('esimPolicy.mbn.panel.profileCount', { count: snapshot.profiles.length }) }}</span></div>
+          <ul class="mbn-profiles"><li v-for="p in snapshot.profiles" :key="p.name"><div><strong>{{ p.name }}</strong><small>{{ t('esimPolicy.mbn.panel.version') }} {{ p.version || t('esimPolicy.mbn.panel.unknown') }} · {{ t('esimPolicy.mbn.panel.date') }} {{ p.date || t('esimPolicy.mbn.panel.unknown') }}</small><div class="mbn-profile-status"><span v-if="p.activated" class="is-current">{{ t('esimPolicy.mbn.panel.inUse') }}</span><span v-if="p.selected">{{ t('esimPolicy.mbn.panel.selected') }}</span><span v-if="!p.selected && !p.activated">{{ t('esimPolicy.mbn.panel.notEnabled') }}</span></div></div><el-button type="danger" plain :disabled="blocked || !snapshot.capabilities.delete" @click="remove(p)">{{ t('common.delete') }}</el-button></li></ul>
         </el-tab-pane>
-        <el-tab-pane label="文件库"><MBNFileLibrary :assets="assets" :blocked="blocked" :can-import="snapshot.capabilities.add" @refresh="refreshFiles" @error="report" @import="id => start({ kind: 'import', asset_id: id, accept_unknown_compatibility: true }, '请确认文件适用于此模组和固件。不兼容的 MBN 可能导致无法驻网。导入后不会自动启用，继续？')" /></el-tab-pane>
-        <el-tab-pane label="SIM 绑定"><MBNPolicyEditor :device-id="deviceId" :snapshot="snapshot" :assets="assets" :blocked="blocked" @error="report" /><el-button :disabled="blocked" @click="bindCurrent">绑定当前配置到此卡</el-button></el-tab-pane>
-        <el-tab-pane label="自动试配">
-          <p>按顺序尝试所选配置，找到符合条件的就停止并保留。不自动绑定 SIM；失败或取消会尝试恢复原配置。</p>
+        <el-tab-pane :label="t('esimPolicy.mbn.panel.tabFiles')"><MBNFileLibrary :assets="assets" :blocked="blocked" :can-import="snapshot.capabilities.add" @refresh="refreshFiles" @error="report" @import="id => start({ kind: 'import', asset_id: id, accept_unknown_compatibility: true }, t('esimPolicy.mbn.panel.importConfirm'))" /></el-tab-pane>
+        <el-tab-pane :label="t('esimPolicy.mbn.panel.tabSimBinding')"><MBNPolicyEditor :device-id="deviceId" :snapshot="snapshot" :assets="assets" :blocked="blocked" @error="report" /><el-button :disabled="blocked" @click="bindCurrent">{{ t('esimPolicy.mbn.panel.bindCurrent') }}</el-button></el-tab-pane>
+        <el-tab-pane :label="t('esimPolicy.mbn.panel.tabTrial')">
+          <p>{{ t('esimPolicy.mbn.panel.trialIntro') }}</p>
           <el-form label-position="top" :disabled="blocked">
-            <el-form-item label="待测试配置（按勾选顺序尝试）"><el-checkbox-group v-model="candidates"><el-checkbox v-for="p in snapshot.profiles" :key="p.name" :value="p.name">{{ p.name }}</el-checkbox></el-checkbox-group></el-form-item>
-            <ol class="mbn-order"><li v-for="(name, index) in candidates" :key="name"><span>{{ name }}</span><el-button :disabled="index === 0" @click="move(index, -1)">上移</el-button><el-button :disabled="index === candidates.length - 1" @click="move(index, 1)">下移</el-button></li></ol>
-            <el-form-item label="测试目标"><el-select v-model="goal"><el-option label="稳定驻网" value="registration" /><el-option label="数据连接与网页访问" value="data" /><el-option label="原生 IMS 注册（需处于 VoLTE 模式）" value="ims" /></el-select></el-form-item>
-            <template v-if="goal === 'data'"><el-form-item label="测试网址（使用此卡的蜂窝数据访问）"><el-input v-model="probeURL" placeholder="https://…" /></el-form-item><el-checkbox v-model="allowData">允许使用蜂窝数据测试，会产生流量。</el-checkbox></template>
-            <el-checkbox v-if="goal === 'ims'" v-model="allowNativeIMS">允许测试原生 IMS 注册，不发短信、不拨号。</el-checkbox>
-            <el-form-item label="限定 PLMN（可选，如 46001）"><el-input v-model="target" /></el-form-item>
-            <div class="mbn-times"><el-form-item label="模组恢复（秒）"><el-input-number v-model="recovery" :min="1" /></el-form-item><el-form-item label="驻网等待（秒）"><el-input-number v-model="registration" :min="1" /></el-form-item><el-form-item label="连续稳定（秒）"><el-input-number v-model="stability" :min="1" /></el-form-item></div>
-            <el-button type="primary" :disabled="!candidates.length || (goal === 'data' && (!allowData || !probeURL)) || (goal === 'ims' && !allowNativeIMS)" @click="start({ kind: 'trial', candidates, goal, target_plmn: target, recovery_seconds: recovery, registration_seconds: registration, stability_seconds: stability, probe_url: probeURL, allow_data: allowData, allow_native_ims: allowNativeIMS }, '测试会逐个切换配置并重启模组，期间设备会离线。只验证所选目标，不测试通话和短信。确认开始？')">开始试配</el-button>
+            <el-form-item :label="t('esimPolicy.mbn.panel.trialCandidates')"><el-checkbox-group v-model="candidates"><el-checkbox v-for="p in snapshot.profiles" :key="p.name" :value="p.name">{{ p.name }}</el-checkbox></el-checkbox-group></el-form-item>
+            <ol class="mbn-order"><li v-for="(name, index) in candidates" :key="name"><span>{{ name }}</span><el-button :disabled="index === 0" @click="move(index, -1)">{{ t('esimPolicy.mbn.panel.moveUp') }}</el-button><el-button :disabled="index === candidates.length - 1" @click="move(index, 1)">{{ t('esimPolicy.mbn.panel.moveDown') }}</el-button></li></ol>
+            <el-form-item :label="t('esimPolicy.mbn.panel.trialGoal')"><el-select v-model="goal"><el-option :label="t('esimPolicy.mbn.panel.goalRegistration')" value="registration" /><el-option :label="t('esimPolicy.mbn.panel.goalData')" value="data" /><el-option :label="t('esimPolicy.mbn.panel.goalIms')" value="ims" /></el-select></el-form-item>
+            <template v-if="goal === 'data'"><el-form-item :label="t('esimPolicy.mbn.panel.probeUrlLabel')"><el-input v-model="probeURL" placeholder="https://…" /></el-form-item><el-checkbox v-model="allowData">{{ t('esimPolicy.mbn.panel.allowData') }}</el-checkbox></template>
+            <el-checkbox v-if="goal === 'ims'" v-model="allowNativeIMS">{{ t('esimPolicy.mbn.panel.allowNativeIms') }}</el-checkbox>
+            <el-form-item :label="t('esimPolicy.mbn.panel.targetPlmn')"><el-input v-model="target" /></el-form-item>
+            <div class="mbn-times"><el-form-item :label="t('esimPolicy.mbn.panel.recoverySeconds')"><el-input-number v-model="recovery" :min="1" /></el-form-item><el-form-item :label="t('esimPolicy.mbn.panel.registrationSeconds')"><el-input-number v-model="registration" :min="1" /></el-form-item><el-form-item :label="t('esimPolicy.mbn.panel.stabilitySeconds')"><el-input-number v-model="stability" :min="1" /></el-form-item></div>
+            <el-button type="primary" :disabled="!candidates.length || (goal === 'data' && (!allowData || !probeURL)) || (goal === 'ims' && !allowNativeIMS)" @click="start({ kind: 'trial', candidates, goal, target_plmn: target, recovery_seconds: recovery, registration_seconds: registration, stability_seconds: stability, probe_url: probeURL, allow_data: allowData, allow_native_ims: allowNativeIMS }, t('esimPolicy.mbn.panel.trialConfirm'))">{{ t('esimPolicy.mbn.panel.startTrial') }}</el-button>
           </el-form>
         </el-tab-pane>
       </el-tabs>
     </template>
-    <section class="mbn-history"><header><h4>操作记录</h4><el-button @click="refreshJobs()">刷新记录</el-button></header><p v-if="!operations.length">暂无操作记录</p><article v-for="op in history" :key="op.id"><header><strong>{{ mbnKindLabel[op.request.kind] || op.request.kind }} · {{ mbnStatusLabel[op.status] || op.status }}</strong><time>{{ new Date(op.created_at).toLocaleString() }}</time></header><p>{{ mbnStageLabel[op.stage] || op.stage }}</p><p v-if="op.error" role="alert" class="mbn-error">{{ op.error }}</p><p v-if="op.warning">{{ op.warning }}</p><ul v-if="op.results?.length"><li v-for="result in op.results" :key="result.profile">{{ result.profile }}：{{ result.passed ? '达到目标' : result.error }} {{ result.plmn }}</li></ul><el-button v-if="op.original?.profiles?.length && !['queued', 'running', 'cancelling'].includes(op.status)" :disabled="blocked" @click="start({ kind: 'restore', restore_operation: op.id }, '仅在同一模组、同一 SIM 上恢复此任务之前的 MBN 和 AutoSel。可能需要重启；不能恢复已删除的二进制。继续？')">恢复此任务前配置</el-button></article><el-pagination v-if="operations.length > 8" v-model:current-page="page" :page-size="8" :total="operations.length" layout="prev, pager, next" /></section>
+    <section class="mbn-history"><header><h4>{{ t('esimPolicy.mbn.panel.history') }}</h4><el-button @click="refreshJobs()">{{ t('esimPolicy.mbn.panel.refreshHistory') }}</el-button></header><p v-if="!operations.length">{{ t('esimPolicy.mbn.panel.noHistory') }}</p><article v-for="op in history" :key="op.id"><header><strong>{{ mbnKindLabel(op.request.kind) }} · {{ mbnStatusLabel(op.status) }}</strong><time>{{ new Date(op.created_at).toLocaleString() }}</time></header><p>{{ mbnStageLabel(op.stage) }}</p><p v-if="op.error" role="alert" class="mbn-error">{{ op.error }}</p><p v-if="op.warning">{{ op.warning }}</p><ul v-if="op.results?.length"><li v-for="result in op.results" :key="result.profile">{{ result.profile }}: {{ result.passed ? t('esimPolicy.mbn.panel.goalReached') : result.error }} {{ result.plmn }}</li></ul><el-button v-if="op.original?.profiles?.length && !['queued', 'running', 'cancelling'].includes(op.status)" :disabled="blocked" @click="start({ kind: 'restore', restore_operation: op.id }, t('esimPolicy.mbn.panel.restoreConfirm'))">{{ t('esimPolicy.mbn.panel.restoreButton') }}</el-button></article><el-pagination v-if="operations.length > 8" v-model:current-page="page" :page-size="8" :total="operations.length" layout="prev, pager, next" /></section>
   </section>
 </template>
 

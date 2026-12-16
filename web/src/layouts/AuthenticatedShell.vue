@@ -39,8 +39,8 @@ const debugOpen = ref(false)
 const DebugPanel = defineAsyncComponent(() => import('../components/DebugPanel.vue'))
 
 const { locale, setLocale } = useLocale()
-const localeHint = computed(() => (locale.value === 'en' ? t('locale.switchToZh') : t('locale.switchToEn')))
-const localeMark = computed(() => (locale.value === 'en' ? '中' : 'EN'))
+const localeHint = computed(() => (locale.value === 'en' ? t('locale.switchToKo') : t('locale.switchToEn')))
+const localeMark = computed(() => (locale.value === 'en' ? '한' : 'EN'))
 function toggleLocale() {
   setLocale(nextLocale(locale.value))
 }
@@ -268,7 +268,7 @@ const activeMenuItem = computed(() => menuItems.value.find((item) => item.index 
       <el-main class="app-main px-4 pb-6 sm:px-7 sm:pb-8 overflow-auto">
         <div class="main-inner mx-auto w-full">
           <router-view v-slot="{ Component, route: r }">
-            <ErrorBoundary v-if="Component" title="页面渲染失败">
+            <ErrorBoundary v-if="Component" :title="t('appUi.renderFailed')">
               <component :is="Component" :key="r.fullPath" />
             </ErrorBoundary>
             <LoadingScreen v-else :title="t('common.loadingPage')" :subtitle="t('common.loadingPageHint')" />

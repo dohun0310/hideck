@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { t } from '../../i18n'
 import { ElMessageBox, type InputInstance } from 'element-plus'
 import { mcpService, type McpToken } from '../../services/mcp'
 import type { McpClientId } from '../../services/mcp-clients'
@@ -33,21 +34,21 @@ async function load() {
     const [settings, list] = await Promise.all([mcpService.settings(), mcpService.tokens()])
     enabled.value = settings.enabled
     tokens.value = list
-  } catch (cause) { error.value = errorMessage(cause, 'MCP 设置加载失败') }
+  } catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.mcp.loadFailed')) }
   finally { loading.value = false }
 }
 async function toggle(value: string | number | boolean) {
   saving.value = true
   error.value = ''
   try { enabled.value = (await mcpService.configure(Boolean(value))).enabled }
-  catch (cause) { error.value = errorMessage(cause, 'MCP 设置保存失败') }
+  catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.mcp.saveFailed')) }
   finally { saving.value = false }
 }
 async function create() {
   if (creating.value) return
   const tokenName = name.value.trim()
   if (!tokenName) {
-    nameError.value = '请输入令牌名称。'
+    nameError.value = t('settingsIntegrations.mcp.nameRequired')
     nameInput.value?.focus()
     return
   }
@@ -60,7 +61,7 @@ async function create() {
     secret.value = created.secret
     showSecret.value = true
     name.value = ''
-  } catch (cause) { error.value = errorMessage(cause, '令牌创建失败') }
+  } catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.mcp.createFailed')) }
   finally { creating.value = false }
 }
 async function revoke(id: string) {
@@ -69,19 +70,19 @@ async function revoke(id: string) {
   try {
     await mcpService.revokeToken(id)
     tokens.value = tokens.value.map(token => token.id === id ? { ...token, revoked_at: new Date().toISOString() } : token)
-  } catch (cause) { error.value = errorMessage(cause, '令牌撤销失败') }
+  } catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.mcp.revokeFailed')) }
   finally { revoking.value = '' }
 }
 async function deleteToken(token: McpToken) {
   const message = token.revoked_at
-    ? `删除“${token.name}”的记录？此操作不可恢复。`
-    : `删除“${token.name}”？令牌将失效并解除音频授权，记录不可恢复。`
+    ? t('settingsIntegrations.mcp.deleteRevokedConfirm', { name: token.name })
+    : t('settingsIntegrations.mcp.deleteActiveConfirm', { name: token.name })
   try {
-    await ElMessageBox.confirm(message, '删除 MCP 令牌', {
-      confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning'
+    await ElMessageBox.confirm(message, t('settingsIntegrations.mcp.deleteTitle'), {
+      confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
   } catch (cause) {
-    if (cause !== 'cancel' && cause !== 'close') error.value = errorMessage(cause, '无法确认删除令牌')
+    if (cause !== 'cancel' && cause !== 'close') error.value = errorMessage(cause, t('settingsIntegrations.mcp.deleteConfirmFailed'))
     return
   }
   deleting.value = token.id
@@ -89,12 +90,12 @@ async function deleteToken(token: McpToken) {
   try {
     await mcpService.deleteToken(token.id)
     tokens.value = tokens.value.filter(item => item.id !== token.id)
-  } catch (cause) { error.value = errorMessage(cause, '令牌删除失败') }
+  } catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.mcp.deleteFailed')) }
   finally { deleting.value = '' }
 }
 async function copy(value: string) {
   error.value = ''
-  if (!await copyToClipboard(value)) error.value = '自动复制未完成，请手动选择并复制。'
+  if (!await copyToClipboard(value)) error.value = t('settingsIntegrations.mcp.copyFailed')
 }
 onMounted(load)
 </script>
@@ -102,43 +103,43 @@ onMounted(load)
 <template>
   <section class="mcp-settings" aria-labelledby="mcp-settings-title" :aria-busy="loading">
     <div class="mcp-heading">
-      <div><h3 id="mcp-settings-title">MCP 接入</h3><p>通过 AI 助手管理设备、短信和电话。</p></div>
-      <el-switch :model-value="enabled" :loading="saving" :disabled="loading || saving" aria-label="启用 MCP 服务" @change="toggle" />
+      <div><h3 id="mcp-settings-title">{{ t('settingsIntegrations.mcp.title') }}</h3><p>{{ t('settingsIntegrations.mcp.description') }}</p></div>
+      <el-switch :model-value="enabled" :loading="saving" :disabled="loading || saving" :aria-label="t('settingsIntegrations.mcp.enableAria')" @change="toggle" />
     </div>
-    <p v-if="error" class="mcp-error" role="alert">{{ error }} <el-button v-if="!loading" text @click="load">重新加载</el-button></p>
-    <p v-if="loading" role="status">正在加载 MCP 设置…</p>
+    <p v-if="error" class="mcp-error" role="alert">{{ error }} <el-button v-if="!loading" text @click="load">{{ t('settingsIntegrations.mcp.reload') }}</el-button></p>
+    <p v-if="loading" role="status">{{ t('settingsIntegrations.mcp.loading') }}</p>
     <template v-else>
-      <label class="mcp-label" for="mcp-endpoint">服务地址 · {{ enabled ? '已开启' : '已关闭' }}</label>
-      <div class="mcp-row"><el-input id="mcp-endpoint" :model-value="endpoint" readonly /><el-button @click="copy(endpoint)">复制地址</el-button></div>
-      <p class="mcp-help">令牌拥有全部业务权限，可随时撤销。网页音频需在电话页授权。</p>
+      <label class="mcp-label" for="mcp-endpoint">{{ t('settingsIntegrations.mcp.endpointStatus', { status: enabled ? t('settingsIntegrations.mcp.enabled') : t('settingsIntegrations.mcp.disabled') }) }}</label>
+      <div class="mcp-row"><el-input id="mcp-endpoint" :model-value="endpoint" readonly /><el-button @click="copy(endpoint)">{{ t('settingsIntegrations.mcp.copyEndpoint') }}</el-button></div>
+      <p class="mcp-help">{{ t('settingsIntegrations.mcp.permissionsHelp') }}</p>
       <form @submit.prevent="create">
-        <label class="mcp-label" for="mcp-token-name">令牌名称 <span class="mcp-required">（必填）</span></label>
+        <label class="mcp-label" for="mcp-token-name">{{ t('settingsIntegrations.mcp.tokenName') }} <span class="mcp-required">{{ t('settingsIntegrations.mcp.required') }}</span></label>
         <div class="mcp-row">
-          <el-input id="mcp-token-name" ref="nameInput" v-model="name" aria-label="新令牌名称" aria-required="true" :aria-invalid="!!nameError" :aria-describedby="nameError ? 'mcp-token-name-error' : undefined" placeholder="例如 Codex、Grok Build" :disabled="creating" @input="nameError = ''" />
-          <el-button type="primary" native-type="submit" :loading="creating" :disabled="loading || creating">创建令牌</el-button>
+          <el-input id="mcp-token-name" ref="nameInput" v-model="name" :aria-label="t('settingsIntegrations.mcp.newTokenName')" aria-required="true" :aria-invalid="!!nameError" :aria-describedby="nameError ? 'mcp-token-name-error' : undefined" :placeholder="t('settingsIntegrations.mcp.namePlaceholder')" :disabled="creating" @input="nameError = ''" />
+          <el-button type="primary" native-type="submit" :loading="creating" :disabled="loading || creating">{{ t('settingsIntegrations.mcp.createToken') }}</el-button>
         </div>
         <p v-if="nameError" id="mcp-token-name-error" class="mcp-name-error" role="alert">{{ nameError }}</p>
       </form>
-      <ul class="mcp-token-list" aria-label="MCP 令牌">
+      <ul class="mcp-token-list" :aria-label="t('settingsIntegrations.mcp.tokenList')">
         <li v-for="token in tokens" :key="token.id">
-          <div><strong>{{ token.name }}</strong><code>{{ token.prefix }}…</code><small>{{ formatDeviceDateTime(token.created_at) }} · {{ token.revoked_at ? '已撤销' : '有效' }}</small></div>
+          <div><strong>{{ token.name }}</strong><code>{{ token.prefix }}…</code><small>{{ formatDeviceDateTime(token.created_at) }} · {{ token.revoked_at ? t('settingsIntegrations.mcp.revoked') : t('settingsIntegrations.mcp.active') }}</small></div>
           <div class="mcp-token-actions">
-            <el-button v-if="!token.revoked_at" plain :loading="revoking === token.id" :disabled="!!revoking || !!deleting" :aria-label="`撤销 ${token.name}`" @click="revoke(token.id)">撤销</el-button>
-            <el-button type="danger" plain :loading="deleting === token.id" :disabled="!!revoking || !!deleting" :aria-label="`删除 ${token.name}`" @click="deleteToken(token)">删除</el-button>
+            <el-button v-if="!token.revoked_at" plain :loading="revoking === token.id" :disabled="!!revoking || !!deleting" :aria-label="t('settingsIntegrations.mcp.revokeNamed', { name: token.name })" @click="revoke(token.id)">{{ t('settingsIntegrations.mcp.revoke') }}</el-button>
+            <el-button type="danger" plain :loading="deleting === token.id" :disabled="!!revoking || !!deleting" :aria-label="t('settingsIntegrations.mcp.deleteNamed', { name: token.name })" @click="deleteToken(token)">{{ t('common.delete') }}</el-button>
           </div>
         </li>
       </ul>
-      <p v-if="!tokens.length" class="mcp-help">尚未创建令牌。</p>
+      <p v-if="!tokens.length" class="mcp-help">{{ t('settingsIntegrations.mcp.noTokens') }}</p>
       <McpClientSetup v-model="selectedClient" :endpoint="endpoint" />
       <McpDiagnostics :key="diagnosticsKey" />
     </template>
-    <el-dialog v-model="showSecret" title="保存令牌" width="min(620px, 92vw)" append-to-body :close-on-click-modal="false" @closed="secret = ''">
-      <p>令牌仅显示一次，请妥善保存。</p>
-      <el-input :model-value="secret" readonly aria-label="新 MCP 令牌" />
-      <div class="mcp-row mcp-secret-actions"><el-button @click="copy(secret)">复制令牌</el-button></div>
+    <el-dialog v-model="showSecret" :title="t('settingsIntegrations.mcp.saveToken')" width="min(620px, 92vw)" append-to-body :close-on-click-modal="false" @closed="secret = ''">
+      <p>{{ t('settingsIntegrations.mcp.secretHelp') }}</p>
+      <el-input :model-value="secret" readonly :aria-label="t('settingsIntegrations.mcp.newToken')" />
+      <div class="mcp-row mcp-secret-actions"><el-button @click="copy(secret)">{{ t('settingsIntegrations.mcp.copyToken') }}</el-button></div>
       <p v-if="error" class="mcp-error" role="alert">{{ error }}</p>
       <McpClientSetup v-model="selectedClient" :endpoint="endpoint" :token="secret || undefined" />
-      <template #footer><el-button type="primary" @click="showSecret = false">已保存，关闭</el-button></template>
+      <template #footer><el-button type="primary" @click="showSecret = false">{{ t('settingsIntegrations.mcp.savedClose') }}</el-button></template>
     </el-dialog>
   </section>
 </template>

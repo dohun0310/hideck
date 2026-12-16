@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { api } from '../stores/auth'
 import { callService } from './http'
 import type { ServiceResult } from '../types/domain'
@@ -97,7 +98,7 @@ export const smsService = {
     return reuseInflight('sms:listDevices', async () => {
       const res = await api.get('/devices')
       const list = (res.data?.devices || []) as DeviceMgmtListItem[]
-      // SMS 已是系统不变量（恒开），不再按 sms_enabled 过滤；仅展示运行中设备。
+      // SMS is always enabled; show running devices regardless of sms_enabled.
       return list.filter(d => d.running)
     })
   },
@@ -127,7 +128,7 @@ export const smsService = {
       return {
         partsTotal: Number(res.data?.parts_total || 0),
         destination: res.data.destination,
-        submissionWarning: uncertain ? (message || '短信提交未完全确认，请勿重发整条') : ''
+        submissionWarning: uncertain ? (message || t('messaging.sms.submissionUncertain')) : ''
       }
     })
   },

@@ -1,4 +1,5 @@
 import { api } from '../stores/auth'
+import { t } from '../i18n'
 
 export type MBNProfile = { index: number; name: string; version: string; date: string; selected: boolean; activated: boolean; origin: string }
 export type MBNOwner = { device_id: string; imei: string; iccid: string; model: string; firmware: string; generation: number; identity_generation: number }
@@ -36,12 +37,46 @@ export const mbnService = {
 }
 
 export const mbnRunning = (op: MBNOperation) => ['queued', 'running', 'cancelling'].includes(op.status)
-export const mbnStatusLabel: Record<string, string> = {
-  queued: '排队中', running: '执行中', cancelling: '正在取消', succeeded: '已完成', failed: '失败', cancelled: '已取消', needs_attention: '需要处理'
+// Label maps translate at render time so a locale switch updates existing views.
+export const mbnStatusLabel = (status: string) => {
+  switch (status) {
+    case 'queued': return t('esimPolicy.mbn.status.queued')
+    case 'running': return t('esimPolicy.mbn.status.running')
+    case 'cancelling': return t('esimPolicy.mbn.status.cancelling')
+    case 'succeeded': return t('esimPolicy.mbn.status.succeeded')
+    case 'failed': return t('esimPolicy.mbn.status.failed')
+    case 'cancelled': return t('esimPolicy.mbn.status.cancelled')
+    case 'needs_attention': return t('esimPolicy.mbn.status.needsAttention')
+    default: return status
+  }
 }
-export const mbnKindLabel: Record<string, string> = { apply: '应用配置', import: '导入模组', delete: '删除配置', trial: '自动试配', restore: '恢复配置' }
-export const mbnStageLabel: Record<string, string> = {
-  queued: '等待执行', reading_original: '读取原配置', original_saved: '已记录原配置', preparing: '暂停通话和数据服务', applying: '写入配置', waiting_reboot: '等待模组重启',
-  verifying: '确认配置已生效', uploading_to_modem: '传输文件', importing: '导入配置', deleting: '删除配置', restoring: '恢复原配置',
-  observing_registration: '等待稳定驻网', candidate_complete: '当前配置测试结束', restored: '原配置已恢复', resuming: '恢复通话和数据服务'
+export const mbnKindLabel = (kind: string) => {
+  switch (kind) {
+    case 'apply': return t('esimPolicy.mbn.kind.apply')
+    case 'import': return t('esimPolicy.mbn.kind.import')
+    case 'delete': return t('esimPolicy.mbn.kind.delete')
+    case 'trial': return t('esimPolicy.mbn.kind.trial')
+    case 'restore': return t('esimPolicy.mbn.kind.restore')
+    default: return kind
+  }
+}
+export const mbnStageLabel = (stage: string) => {
+  switch (stage) {
+    case 'queued': return t('esimPolicy.mbn.stage.queued')
+    case 'reading_original': return t('esimPolicy.mbn.stage.readingOriginal')
+    case 'original_saved': return t('esimPolicy.mbn.stage.originalSaved')
+    case 'preparing': return t('esimPolicy.mbn.stage.preparing')
+    case 'applying': return t('esimPolicy.mbn.stage.applying')
+    case 'waiting_reboot': return t('esimPolicy.mbn.stage.waitingReboot')
+    case 'verifying': return t('esimPolicy.mbn.stage.verifying')
+    case 'uploading_to_modem': return t('esimPolicy.mbn.stage.uploadingToModem')
+    case 'importing': return t('esimPolicy.mbn.stage.importing')
+    case 'deleting': return t('esimPolicy.mbn.stage.deleting')
+    case 'restoring': return t('esimPolicy.mbn.stage.restoring')
+    case 'observing_registration': return t('esimPolicy.mbn.stage.observingRegistration')
+    case 'candidate_complete': return t('esimPolicy.mbn.stage.candidateComplete')
+    case 'restored': return t('esimPolicy.mbn.stage.restored')
+    case 'resuming': return t('esimPolicy.mbn.stage.resuming')
+    default: return stage
+  }
 }

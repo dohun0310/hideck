@@ -37,7 +37,7 @@ const { selectedDevice, rememberDevice } = usePhoneDeviceSelection({
   devices: () => phone.devices,
   isReady: isDeviceReady,
   storage: () => window.localStorage,
-  onStorageError: () => ElMessage.warning('无法保存或读取拨号设备，请检查浏览器存储权限')
+  onStorageError: () => ElMessage.warning(t('phoneScreen.storageError'))
 })
 const callee = ref('')
 const action = ref('')
@@ -103,7 +103,7 @@ const statusTimer = window.setInterval(async () => {
     }
   } catch (error) {
     if (!statusAbort.signal.aborted && !modePending.value && revision === modeRevision) {
-      pollError = phoneErrorMessage(error, '通话状态刷新失败')
+      pollError = phoneErrorMessage(error, t('phoneScreen.refreshError'))
       phone.error = pollError
     }
   } finally { statusPending = false }
@@ -124,43 +124,43 @@ function isDeviceBusy(device: PhoneDevice) {
 }
 
 function deviceModeLabel(device?: PhoneDevice) {
-  if (device?.phone_mode === 'modem_voice') return '模组直拨'
+  if (device?.phone_mode === 'modem_voice') return t('phoneScreen.modemVoice')
   if (device?.phone_mode === 'volte') return 'VoLTE'
-  return device?.phone_mode === 'cellular' ? '蜂窝数据' : 'WiFi calling'
+  return device?.phone_mode === 'cellular' ? t('phoneScreen.cellularData') : 'WiFi calling'
 }
 
 function deviceStatus(device?: PhoneDevice) {
-  if (!device) return '未选择设备'
-  if (isDeviceBusy(device)) return '通话占用'
+  if (!device) return t('phoneScreen.noDeviceSelected')
+  if (isDeviceBusy(device)) return t('phoneScreen.deviceBusy')
   if ((device.native_voice_unavailable_reason || device.cellular_ims_unavailable_reason)
     && phoneModeDisabledReason(device, device.phone_mode || 'wifi')) {
-    return '当前通话方式不可用'
+    return t('phoneScreen.modeUnavailable')
   }
   const mode = deviceModeLabel(device)
   if (device.phone_mode === 'modem_voice') {
-    if (device.voice.phase === 'restarting') return `${mode} · 重启模组中`
-    if (device.voice.last_error) return `${mode} · 准备失败`
-    if (device.voice.phase === 'preparing') return `${mode} · 准备音频中`
-    return `${mode} · ${device.voice.ready ? '就绪' : '未就绪'}`
+    if (device.voice.phase === 'restarting') return `${mode} · ${t('phoneScreen.modemRestarting')}`
+    if (device.voice.last_error) return `${mode} · ${t('phoneScreen.preparationFailed')}`
+    if (device.voice.phase === 'preparing') return `${mode} · ${t('phoneScreen.preparingAudio')}`
+    return `${mode} · ${device.voice.ready ? t('phoneScreen.ready') : t('phoneScreen.notReady')}`
   }
   if (device.phone_mode === 'volte' && device.native_volte?.voice_indications_ready === false) {
-    return `${mode} · 通话状态未就绪`
+    return `${mode} · ${t('phoneScreen.callStatusNotReady')}`
   }
-  if (isDeviceReady(device) || device.vowifi_active) return `${mode} · 就绪`
+  if (isDeviceReady(device) || device.vowifi_active) return `${mode} · ${t('phoneScreen.ready')}`
   if (device.phone_mode === 'volte' && device.vowifi_enabled) {
-    if (device.native_volte?.ims_registered || device.native_volte?.phase === 'registered') return `${mode} · IMS 已注册`
-    if (device.native_volte?.phase === 'registering') return `${mode} · IMS 注册中`
-    if (device.native_volte?.phase === 'failed') return `${mode} · 失败`
-    if (device.native_volte?.reboot_required) return `${mode} · 需重启模组`
+    if (device.native_volte?.ims_registered || device.native_volte?.phase === 'registered') return `${mode} · ${t('phoneScreen.imsRegistered')}`
+    if (device.native_volte?.phase === 'registering') return `${mode} · ${t('phoneScreen.imsRegistering')}`
+    if (device.native_volte?.phase === 'failed') return `${mode} · ${t('phoneScreen.failed')}`
+    if (device.native_volte?.reboot_required) return `${mode} · ${t('phoneScreen.modemRestartRequired')}`
     if (device.native_volte?.last_error) return `${mode} · ${device.native_volte.last_error}`
-    return `${mode} · 连接中`
+    return `${mode} · ${t('phoneScreen.connecting')}`
   }
   if (device.phone_mode === 'cellular' && device.vowifi_enabled) {
-    if (!device.network_enabled && device.data_strategy !== 'always') return `${mode} · 驻网（未开流量）`
-    return device.data_strategy === 'always' ? `${mode} · 连接中` : `${mode} · 仅打电话时开`
+    if (!device.network_enabled && device.data_strategy !== 'always') return `${mode} · ${t('phoneScreen.registeredWithoutData')}`
+    return device.data_strategy === 'always' ? `${mode} · ${t('phoneScreen.connecting')}` : `${mode} · ${t('phoneScreen.dataDuringCalls')}`
   }
-  if (device.vowifi_enabled) return `${mode} · 连接中`
-  return `${mode} · 未开启`
+  if (device.vowifi_enabled) return `${mode} · ${t('phoneScreen.connecting')}`
+  return `${mode} · ${t('phoneScreen.notEnabled')}`
 }
 
 const selectedMode = computed(() => {
@@ -171,7 +171,7 @@ const selectedMode = computed(() => {
 const selectedDeviceModeReasons = computed(() => [
   selected.value?.native_voice_unavailable_reason,
   selected.value?.cellular_ims_unavailable_reason
-].filter(Boolean).join('。'))
+].filter(Boolean).join(' · '))
 const selectedModeBlocked = computed(() => selectedDeviceModeReasons.value
   ? phoneModeDisabledReason(selected.value, selectedMode.value)
   : undefined)
@@ -191,11 +191,11 @@ async function retryLebaraIdentity() {
   phone.clearError()
   try {
     const result = await devicesService.recoverLebaraIdentity(selectedDevice.value, iccid)
-    if (!result.ok) throw new Error(result.error?.message || '恢复英国身份失败')
+    if (!result.ok) throw new Error(result.error?.message || t('phoneScreen.ukIdentityRecoveryError'))
     await phone.refresh()
-    ElMessage.success('已开始恢复英国身份')
+    ElMessage.success(t('phoneScreen.ukIdentityRecoveryStarted'))
   } catch (error) {
-    phone.error = phoneErrorMessage(error, '恢复英国身份失败')
+    phone.error = phoneErrorMessage(error, t('phoneScreen.ukIdentityRecoveryError'))
   } finally {
     modePending.value = false
   }
@@ -225,15 +225,15 @@ async function toggleWifiCalling(rawVal: string | number | boolean) {
           data_strategy: selectedStrategy.value
         })
       : await devicesService.disableVoWiFi(selectedDevice.value)
-    if (!result.ok) throw voWiFiChangeError(result, enabled ? '打开 WiFi calling 失败' : '关闭 WiFi calling 失败')
+    if (!result.ok) throw voWiFiChangeError(result, enabled ? t('phoneScreen.wifiEnableError') : t('phoneScreen.wifiDisableError'))
     await phone.refresh()
     if (enabled && typeof result.data === 'object' && result.data.pending) {
-      ElMessage.info('WiFi calling 已打开，正在连接，结果见连接状态')
+      ElMessage.info(t('phoneScreen.wifiEnabledConnecting'))
     } else {
-      ElMessage.success(enabled ? 'WiFi calling 已打开' : 'WiFi calling 已关闭')
+      ElMessage.success(enabled ? t('phoneScreen.wifiEnabled') : t('phoneScreen.wifiDisabled'))
     }
   } catch (error) {
-    phone.error = phoneErrorMessage(error, enabled ? '打开 WiFi calling 失败' : '关闭 WiFi calling 失败')
+    phone.error = phoneErrorMessage(error, enabled ? t('phoneScreen.wifiEnableError') : t('phoneScreen.wifiDisableError'))
   } finally {
     modePending.value = false
   }
@@ -261,34 +261,34 @@ async function changePhoneMode(mode: string | number | boolean | undefined) {
     const changed = await confirmPhoneModeChange({
       target, mode, current: () => selected.value, hasCall: () => !!call.value,
       confirm: ({ title, message }) => ElMessageBox.confirm(message, title, {
-        confirmButtonText: '确认切换', cancelButtonText: '保持当前模式', type: 'warning',
+        confirmButtonText: t('phoneScreen.confirmSwitch'), cancelButtonText: t('phoneScreen.keepCurrentMode'), type: 'warning',
         distinguishCancelAndClose: true, closeOnClickModal: false
       }),
       apply: async () => {
         const result = await devicesService.enableVoWiFi(target.id, { mode, data_strategy: strategy })
-        if (!result.ok) throw voWiFiChangeError(result, '切换通话方式失败')
+        if (!result.ok) throw voWiFiChangeError(result, t('phoneScreen.modeChangeError'))
         connecting = result.data.pending
       }
     })
     if (!changed) return
     await phone.refresh()
     if (mode === 'cellular' && connecting) {
-      ElMessage.info('已切到蜂窝，软件电话正在连接，结果见连接状态')
+      ElMessage.info(t('phoneScreen.cellularSwitchedConnecting'))
     } else if (mode === 'cellular') {
-      ElMessage.success('已切到蜂窝。会正常驻网；要走流量再到卡策略打开「网络」')
+      ElMessage.success(t('phoneScreen.cellularSwitched'))
     } else if (mode === 'modem_voice') {
-      ElMessage.success('已选择模组直拨，正在检查设备并准备音频')
+      ElMessage.success(t('phoneScreen.modemSelected'))
     } else if (mode === 'volte') {
-      ElMessage.success('已切到 VoLTE。会驻网并由模组原生 IMS 打电话；打开「网络」才会走上网流量')
+      ElMessage.success(t('phoneScreen.volteSwitched'))
     } else {
       if (connecting) {
-        ElMessage.info('已切换到 WiFi calling，正在连接，结果见连接状态')
+        ElMessage.info(t('phoneScreen.wifiSwitchedConnecting'))
       } else {
-        ElMessage.success('已切换到 WiFi calling')
+        ElMessage.success(t('phoneScreen.wifiSwitched'))
       }
     }
   } catch (error) {
-    phone.error = phoneErrorMessage(error, '切换通话方式失败')
+    phone.error = phoneErrorMessage(error, t('phoneScreen.modeChangeError'))
   } finally {
     modePending.value = false
   }
@@ -304,18 +304,18 @@ async function changeDataStrategy(strategy: string) {
       mode: 'cellular',
       data_strategy: strategy
     })
-    if (!result.ok) throw voWiFiChangeError(result, '切换数据策略失败')
+    if (!result.ok) throw voWiFiChangeError(result, t('phoneScreen.dataStrategyError'))
     await phone.refresh()
     const notice = strategy === 'always'
-      ? '已改为长时间开启数据。打开「网络」后会一直走流量'
-      : '已改为仅打电话时开数据。打开「网络」后，拨号才会连流量'
+      ? t('phoneScreen.dataAlwaysChanged')
+      : t('phoneScreen.dataOnDemandChanged')
     if (result.data.pending) {
-      ElMessage.info(`${notice}；软件电话正在连接，结果见连接状态`)
+      ElMessage.info(t('phoneScreen.dataStrategyConnecting', { notice }))
     } else {
       ElMessage.success(notice)
     }
   } catch (error) {
-    phone.error = phoneErrorMessage(error, '切换数据策略失败')
+    phone.error = phoneErrorMessage(error, t('phoneScreen.dataStrategyError'))
   } finally {
     modePending.value = false
   }
@@ -343,7 +343,7 @@ function eraseDigit() {
   callee.value = callee.value.slice(0, -1)
 }
 
-async function runAction(name: string, task: () => Promise<unknown>, success?: string) {
+async function runAction(name: string, failure: string, task: () => Promise<unknown>, success?: string) {
   if (action.value) return
   action.value = name
   phone.clearError()
@@ -351,7 +351,7 @@ async function runAction(name: string, task: () => Promise<unknown>, success?: s
     await task()
     if (success) ElMessage.success(success)
   } catch (error) {
-    phone.error = phoneErrorMessage(error, `${name}失败`)
+    phone.error = phoneErrorMessage(error, failure)
   } finally {
     action.value = ''
   }
@@ -363,12 +363,12 @@ async function savePeerContact(number?: string) {
   const deviceId = call.value?.device_id || selectedDevice.value
   const current = identities.identityFor(peer, deviceId)
   try {
-    const { value } = await ElMessageBox.prompt('保存后，来电会显示这个名字', '加到联系人', {
-      confirmButtonText: '保存',
-      cancelButtonText: '取消',
-      inputPlaceholder: '联系人名字',
+    const { value } = await ElMessageBox.prompt(t('phoneScreen.contactPrompt'), t('phoneScreen.addContact'), {
+      confirmButtonText: t('phoneScreen.save'),
+      cancelButtonText: t('phoneScreen.cancel'),
+      inputPlaceholder: t('phoneScreen.contactName'),
       inputValue: current?.name || '',
-      inputValidator: (v) => !!String(v || '').trim() || '请填写名字'
+      inputValidator: (v) => !!String(v || '').trim() || t('phoneScreen.contactNameRequired')
     })
     const ident = await phoneContactsService.save({
       number: peer,
@@ -377,80 +377,86 @@ async function savePeerContact(number?: string) {
       contactId: current?.contact_id
     })
     identities.upsertLocal(ident, peer, deviceId)
-    ElMessage.success('已保存联系人')
+    ElMessage.success(t('phoneScreen.contactSaved'))
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error(error instanceof Error ? error.message : '保存联系人失败')
+    ElMessage.error(error instanceof Error ? error.message : t('phoneScreen.contactSaveError'))
   }
 }
 
 function enableMedia() {
-  return runAction('启用听筒', () => phone.enableMedia(), '听筒和麦克风已启用')
+  return runAction('enable-media', t('phoneScreen.enableMediaError'), () => phone.enableMedia(), t('phoneScreen.mediaEnabled'))
 }
 
 function enableListenOnlyMedia() {
-  return runAction('恢复仅听', () => phone.enableListenOnlyMedia(), '仅听模式已恢复')
+  return runAction('restore-listen-only', t('phoneScreen.restoreListenOnlyError'), () => phone.enableListenOnlyMedia(), t('phoneScreen.listenOnlyRestored'))
 }
 
 function startListenOnlyCall() {
   if (!canPlaceCall.value) return
   if (selected.value?.phone_mode === 'cellular') {
-    return runAction('仅听呼叫', async () => {
+    return runAction('listen-only-call', t('phoneScreen.listenOnlyCallError'), async () => {
       const confirmed = await ElMessageBox.confirm(
         selected.value?.network_enabled
-          ? '当前用蜂窝数据打电话，会消耗少量流量。是否继续？'
-          : '当前未开流量。打这个电话会临时打开数据，挂断后关闭。是否继续？',
-        '数据流量通话提醒',
-        { confirmButtonText: '继续拨号', cancelButtonText: '取消', type: 'warning' }
+          ? t('phoneScreen.cellularDataConfirm')
+          : t('phoneScreen.temporaryDataConfirm'),
+        t('phoneScreen.dataCallWarning'),
+        { confirmButtonText: t('phoneScreen.continueDialing'), cancelButtonText: t('phoneScreen.cancel'), type: 'warning' }
       ).then(() => true).catch(() => false)
       if (!confirmed) return
       return phone.startListenOnlyCall(selectedDevice.value, callee.value)
     })
   }
-  return runAction('仅听呼叫', () => phone.startListenOnlyCall(selectedDevice.value, callee.value))
+  return runAction('listen-only-call', t('phoneScreen.listenOnlyCallError'), () => phone.startListenOnlyCall(selectedDevice.value, callee.value))
 }
 
 function startTwoWayCall() {
   if (!canPlaceCall.value || !phone.secureContext) return
   if (selected.value?.phone_mode === 'cellular') {
-    return runAction('双向呼叫', async () => {
+    return runAction('two-way-call', t('phoneScreen.twoWayCallError'), async () => {
       const confirmed = await ElMessageBox.confirm(
         selected.value?.network_enabled
-          ? '当前用蜂窝数据打电话，会消耗少量流量。是否继续？'
-          : '当前未开流量。打这个电话会临时打开数据，挂断后关闭。是否继续？',
-        '数据流量通话提醒',
-        { confirmButtonText: '继续拨号', cancelButtonText: '取消', type: 'warning' }
+          ? t('phoneScreen.cellularDataConfirm')
+          : t('phoneScreen.temporaryDataConfirm'),
+        t('phoneScreen.dataCallWarning'),
+        { confirmButtonText: t('phoneScreen.continueDialing'), cancelButtonText: t('phoneScreen.cancel'), type: 'warning' }
       ).then(() => true).catch(() => false)
       if (!confirmed) return
       return phone.startCall(selectedDevice.value, callee.value)
     })
   }
-  return runAction('双向呼叫', () => phone.startCall(selectedDevice.value, callee.value))
+  return runAction('two-way-call', t('phoneScreen.twoWayCallError'), () => phone.startCall(selectedDevice.value, callee.value))
 }
 
 function answerCall(current: PhoneCall) {
-  return runAction('麦克风接听', () => phone.answer(current))
+  return runAction('answer-with-microphone', t('phoneScreen.answerWithMicrophoneError'), () => phone.answer(current))
 }
 
 function answerListenOnly(current: PhoneCall) {
-  return runAction('仅听接听', () => phone.answerListenOnly(current))
+  return runAction('answer-listen-only', t('phoneScreen.answerListenOnlyError'), () => phone.answerListenOnly(current))
 }
 
 function rejectCall(current: PhoneCall) {
-  return runAction('拒接', () => phone.reject(current))
+  return runAction('reject', t('phoneScreen.rejectError'), () => phone.reject(current))
 }
 
 function hangup(current: PhoneCall) {
-  return runAction('挂断', () => phone.hangup(current), '已发送挂断请求')
+  return runAction('hangup', t('phoneScreen.hangupError'), () => phone.hangup(current), t('phoneScreen.hangupRequested'))
 }
 
 function toggleHold() {
-  return runAction(call.value?.held ? '恢复通话' : '保持', () => phone.toggleHold())
+  const held = call.value?.held
+  return runAction(held ? 'resume' : 'hold', held ? t('phoneScreen.resumeError') : t('phoneScreen.holdError'), () => phone.toggleHold())
 }
 
 function takeOver(current: PhoneCall, mode: 'listen-only' | 'two-way') {
-  const label = mode === 'listen-only' ? '仅听接管' : '双向接管'
-  return runAction(label, () => phone.takeOver(current, mode), `已${label}这通电话`)
+  const listenOnly = mode === 'listen-only'
+  return runAction(
+    listenOnly ? 'take-over-listen-only' : 'take-over-two-way',
+    listenOnly ? t('phoneScreen.takeOverListenOnlyError') : t('phoneScreen.takeOverTwoWayError'),
+    () => phone.takeOver(current, mode),
+    listenOnly ? t('phoneScreen.takeOverListenOnlySuccess') : t('phoneScreen.takeOverTwoWaySuccess')
+  )
 }
 
 async function sendDTMF(digit: string) {
@@ -459,7 +465,7 @@ async function sendDTMF(digit: string) {
     await phone.sendDTMF(digit)
     lastDTMF.value = digit
   } catch (error) {
-    phone.error = phoneErrorMessage(error, 'DTMF 发送失败')
+    phone.error = phoneErrorMessage(error, t('phoneScreen.dtmfError'))
   }
 }
 </script>
@@ -471,8 +477,8 @@ async function sendDTMF(digit: string) {
         <PhoneMcpConnection />
         <span class="media-state" :class="`is-${phone.mediaState}`">
           <span aria-hidden="true" />{{ phone.mediaReady
-            ? phone.mediaMode === 'listen-only' ? '仅听已连接' : '双向语音已连接'
-            : '听筒未连接' }}
+            ? phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnlyConnected') : t('phoneScreen.twoWayConnected')
+            : t('phoneScreen.audioDisconnected') }}
         </span>
       </template>
     </PageHeader>
@@ -480,14 +486,14 @@ async function sendDTMF(digit: string) {
     <section v-if="!phone.secureContext" class="security-notice" role="alert">
       <div class="notice-icon"><el-icon><LockClosed24Regular /></el-icon></div>
       <div>
-        <strong>麦克风需要受信任的 HTTPS</strong>
-        <p>当前 HTTP 页面可“仅听接听”或“仅听呼叫”，不会申请麦克风，因此对方听不到你。请通过已配置的 Nginx、Caddy 或其他受信任 HTTPS 地址访问后再使用双向通话。</p>
+        <strong>{{ t('phoneScreen.microphoneHttpsTitle') }}</strong>
+        <p>{{ t('phoneScreen.microphoneHttpsDescription') }}</p>
       </div>
     </section>
 
     <div v-if="phone.error || phone.eventError" class="phone-error" role="alert">
       <span>{{ phone.error || phone.eventError }}</span>
-      <button type="button" aria-label="关闭错误提示" @click="phone.clearError(); phone.eventError = ''">×</button>
+      <button type="button" :aria-label="t('phoneScreen.dismissError')" @click="phone.clearError(); phone.eventError = ''">×</button>
     </div>
 
     <section class="phone-workspace ui-card ui-workspace-glow">
@@ -496,20 +502,20 @@ async function sendDTMF(digit: string) {
         <header class="console-header">
           <div>
             <span>WEBRTC HANDSET</span>
-            <h2 id="phone-console-title">{{ call ? '当前电话' : '拨号' }}</h2>
+            <h2 id="phone-console-title">{{ call ? t('phoneScreen.currentCall') : t('phoneScreen.dial') }}</h2>
           </div>
           <div class="device-selector">
-            <label for="phone-device">语音设备</label>
+            <label for="phone-device">{{ t('phoneScreen.voiceDevice') }}</label>
             <el-select
               id="phone-device"
               v-model="selectedDevice"
-              aria-label="语音设备"
-              placeholder="选择语音设备"
+              :aria-label="t('phoneScreen.voiceDevice')"
+              :placeholder="t('phoneScreen.selectVoiceDevice')"
               :disabled="!!call || modePending"
               popper-class="phone-device-dropdown"
               @change="rememberDevice"
             >
-              <el-option v-if="!phone.devices.length" label="无可用设备" value="" />
+              <el-option v-if="!phone.devices.length" :label="t('phoneScreen.noDevices')" value="" />
               <el-option
                 v-for="device in phone.devices"
                 :key="device.id"
@@ -526,9 +532,9 @@ async function sendDTMF(digit: string) {
                 @change="changePhoneMode"
               >
                 <el-radio-button value="wifi" :disabled="!!phoneModeDisabledReason(selected, 'wifi')" :title="phoneModeDisabledReason(selected, 'wifi')">WiFi calling</el-radio-button>
-                <el-radio-button value="cellular" :disabled="!!phoneModeDisabledReason(selected, 'cellular')" :title="phoneModeDisabledReason(selected, 'cellular')">蜂窝数据</el-radio-button>
+                <el-radio-button value="cellular" :disabled="!!phoneModeDisabledReason(selected, 'cellular')" :title="phoneModeDisabledReason(selected, 'cellular')">{{ t('phoneScreen.cellularData') }}</el-radio-button>
                 <el-radio-button value="volte" :disabled="!!phoneModeDisabledReason(selected, 'volte')" :title="phoneModeDisabledReason(selected, 'volte')">VoLTE</el-radio-button>
-                <el-radio-button value="modem_voice" :disabled="!!phoneModeDisabledReason(selected, 'modem_voice')" :title="phoneModeDisabledReason(selected, 'modem_voice')">模组直拨</el-radio-button>
+                <el-radio-button value="modem_voice" :disabled="!!phoneModeDisabledReason(selected, 'modem_voice')" :title="phoneModeDisabledReason(selected, 'modem_voice')">{{ t('phoneScreen.modemVoice') }}</el-radio-button>
               </el-radio-group>
               <el-select
                 v-if="selectedMode === 'cellular' && !selectedModeBlocked"
@@ -538,30 +544,30 @@ async function sendDTMF(digit: string) {
                 :disabled="!!call || modePending"
                 @change="(val: string | number | boolean | undefined) => { if (typeof val === 'string') void changeDataStrategy(val) }"
               >
-                <el-option label="仅打电话时开" value="on_demand" />
-                <el-option label="长时间开启" value="always" />
+                <el-option :label="t('phoneScreen.dataDuringCalls')" value="on_demand" />
+                <el-option :label="t('phoneScreen.dataAlways')" value="always" />
               </el-select>
               <p v-if="selectedDeviceModeReasons" class="phone-mode-hint" role="status">
                 {{ selectedModeBlocked || selectedDeviceModeReasons }}
               </p>
               <p v-if="selectedMode === 'cellular' && !selectedModeBlocked" class="phone-mode-hint">
                 {{ selected?.network_enabled
-                  ? (selectedStrategy === 'always' ? '网络已开，数据会保持连接。' : '网络已开，只有拨号时才连数据，挂断后关闭。')
-                  : '会正常驻网，待机不走流量。打蜂窝电话会临时打开数据。' }}
+                  ? (selectedStrategy === 'always' ? t('phoneScreen.dataEnabledAlwaysHint') : t('phoneScreen.dataEnabledOnDemandHint'))
+                  : t('phoneScreen.dataDisabledHint') }}
               </p>
               <div v-if="selectedMode === 'modem_voice' && !selectedModeBlocked" class="phone-mode-hint" role="status" aria-live="polite">
-                <p>使用 SIM 卡拨打和接听，声音通过网页传输。接通后可用键盘按键。</p>
+                <p>{{ t('phoneScreen.modemVoiceHint') }} {{ t('phoneScreen.keypadAfterConnect') }}</p>
                 <p v-if="selected?.voice.last_error" class="phone-mode-hint is-warn" role="alert">{{ selected.voice.last_error }}</p>
-                <el-button v-if="selected?.voice.phase === 'failed'" :loading="modePending" :disabled="!!call" @click="void changePhoneMode('modem_voice')">重新准备</el-button>
+                <el-button v-if="selected?.voice.phase === 'failed'" :loading="modePending" :disabled="!!call" @click="void changePhoneMode('modem_voice')">{{ t('phoneScreen.retryPreparation') }}</el-button>
               </div>
               <p v-if="selectedMode === 'volte' && !selectedModeBlocked" class="phone-mode-hint">
                 {{ selected?.software_ims_blocked
-                  ? '这张卡需要使用模组驻网通话，可选择 VoLTE 或已适配的模组直拨。打开「网络」才会用上网流量。'
+                  ? t('phoneScreen.volteSimHint')
                   : selected?.native_volte?.uac_unusable
-                    ? '这台模组的 USB 声卡不能开（会把 QMI 打挂）。VoLTE 信令能打，没有模组声音。'
+                    ? t('phoneScreen.volteUacUnusableHint')
                     : selected?.native_volte?.reboot_required
-                      ? '原生 IMS 已写入。UAC 声卡要重启模组后才出现，现在可以试信令，音频可能不可用。'
-                      : '会驻网并用模组原生 IMS 打电话，不走软件 WiFi calling。打开「网络」才会用上网流量。' }}
+                      ? t('phoneScreen.volteUacRebootHint')
+                      : t('phoneScreen.volteHint') }}
               </p>
               <div
                 v-show="selectedMode === 'wifi'"
@@ -569,36 +575,36 @@ async function sendDTMF(digit: string) {
                 :class="{ 'is-on': selected?.vowifi_enabled === true }"
               >
                 <span>
-                  启动
+                  {{ t('phoneScreen.enable') }}
                   <small>{{
                     selected?.vowifi_enabled
-                      ? (selected.vowifi_active || isDeviceReady(selected) ? '已启动，正在走 WiFi calling' : '已打开，正在注册')
-                      : '打开后开始注册。关掉只停服务，仍是 WiFi calling'
+                      ? (selected.vowifi_active || isDeviceReady(selected) ? t('phoneScreen.wifiActiveHint') : t('phoneScreen.wifiRegisteringHint'))
+                      : t('phoneScreen.wifiSwitchHint')
                   }}</small>
                 </span>
                 <el-switch
                   :model-value="selected?.vowifi_enabled === true"
                   :disabled="!!call || modePending || lebaraIdentityBusy(selected) || (!!selectedModeBlocked && !selected?.vowifi_enabled)"
                   :loading="modePending || lebaraIdentityBusy(selected)"
-                  aria-label="启动 WiFi calling"
+                  :aria-label="t('phoneScreen.enableWifiCalling')"
                   @change="toggleWifiCalling"
                 />
               </div>
               <p v-if="lebaraIdentityBusy(selected)" class="phone-mode-hint">
-                {{ selected?.lebara_identity_message || '正在恢复英国身份，完成后会自动打开 WiFi calling' }}
+                {{ selected?.lebara_identity_message || t('phoneScreen.ukIdentityRecovering') }}
               </p>
               <p v-else-if="selected?.lebara_identity_status === 'failed'" class="phone-mode-hint is-warn">
-                {{ selected.lebara_identity_message || '自动恢复英国身份失败，当前仍是荷兰 20404。不要开 WiFi calling。' }}
-                <button type="button" class="phone-lebara-retry" :disabled="modePending" @click="retryLebaraIdentity">再试一次</button>
+                {{ selected.lebara_identity_message || t('phoneScreen.ukIdentityFailed') }}
+                <button type="button" class="phone-lebara-retry" :disabled="modePending" @click="retryLebaraIdentity">{{ t('phoneScreen.retry') }}</button>
               </p>
               <p v-else-if="selected?.rf_lock" class="phone-mode-hint is-warn">
-                这张分享卡不能驻国内网，否则 IMSI 会切到 20404，WiFi calling 会废
+                {{ t('phoneScreen.rfLockWarning') }}
               </p>
             </div>
           </div>
         </header>
 
-        <div v-if="phone.loading" class="console-loading">正在加载电话状态…</div>
+        <div v-if="phone.loading" class="console-loading">{{ t('phoneScreen.loadingCallStatus') }}</div>
 
         <div v-else-if="call" class="active-call">
           <div class="call-identity">
@@ -607,56 +613,56 @@ async function sendDTMF(digit: string) {
             <p v-if="identities.identityFor(call.peer, call.device_id)?.name" class="call-number">{{ identities.identityFor(call.peer, call.device_id)?.display_number }}</p>
             <p v-if="identities.subtitleFor(call.peer, call.device_id)" class="call-attribution">{{ identities.subtitleFor(call.peer, call.device_id) }}</p>
             <p>{{ phoneCallStatusLabel(call, callEnding) }} · {{ formatCallDuration(call, phone.now) }}</p>
-            <p v-if="waitingCall" class="call-waiting-hint">第二路来电 {{ identities.titleFor(waitingCall.peer, waitingCall.device_id) }}（呼叫等待）</p>
+            <p v-if="waitingCall" class="call-waiting-hint">{{ t('phoneScreen.waitingCall', { caller: identities.titleFor(waitingCall.peer, waitingCall.device_id) }) }}</p>
             <button type="button" class="contact-save" :disabled="!call.peer" @click="savePeerContact(call.peer)">
-              <el-icon><PersonAdd24Regular /></el-icon>{{ identities.identityFor(call.peer, call.device_id)?.name ? '改联系人' : '加到联系人' }}
+              <el-icon><PersonAdd24Regular /></el-icon>{{ identities.identityFor(call.peer, call.device_id)?.name ? t('phoneScreen.editContact') : t('phoneScreen.addContact') }}
             </button>
           </div>
 
           <dl class="call-meta">
-            <div><dt>设备</dt><dd>{{ call.device_id }}</dd></div>
-            <div><dt>Codec</dt><dd>{{ call.codec || '协商中' }}</dd></div>
+            <div><dt>{{ t('phoneScreen.device') }}</dt><dd>{{ call.device_id }}</dd></div>
+            <div><dt>Codec</dt><dd>{{ call.codec || t('phoneScreen.negotiating') }}</dd></div>
             <div>
-              <dt>媒体</dt>
+              <dt>{{ t('phoneScreen.media') }}</dt>
               <dd>{{ phone.mediaReady
-                ? phone.mediaMode === 'listen-only' ? '仅听' : '双向'
-                : call.read_only ? '其他浏览器控制' : '等待恢复' }}</dd>
+                ? phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnly') : t('phoneScreen.twoWay')
+                : call.read_only ? t('phoneScreen.controlledElsewhere') : t('phoneScreen.waitingToRestore') }}</dd>
             </div>
           </dl>
 
           <div v-if="incoming" class="incoming-actions">
             <button type="button" class="round-action is-reject" :disabled="!!action" @click="rejectCall(call)">
-              <el-icon><CallDismiss24Regular /></el-icon><span>拒接</span>
+              <el-icon><CallDismiss24Regular /></el-icon><span>{{ t('phoneScreen.reject') }}</span>
             </button>
             <button
               type="button"
               class="round-action is-listen"
               :disabled="!!action"
-              title="只接收对方声音，不申请麦克风"
+              :title="t('phoneScreen.listenOnlyTooltip')"
               @click="answerListenOnly(call)"
             >
-              <el-icon><Speaker224Regular /></el-icon><span>仅听接听</span><small>对方听不到你</small>
+              <el-icon><Speaker224Regular /></el-icon><span>{{ t('phoneScreen.answerListenOnly') }}</span><small>{{ t('phoneScreen.otherPartyCannotHear') }}</small>
             </button>
             <button
               type="button"
               class="round-action is-answer"
               :disabled="!!action || !phone.secureContext"
-              title="需要受信任的 HTTPS 和麦克风权限"
+              :title="t('phoneScreen.microphoneTooltip')"
               @click="answerCall(call)"
             >
-              <el-icon><Call24Regular /></el-icon><span>麦克风接听</span>
+              <el-icon><Call24Regular /></el-icon><span>{{ t('phoneScreen.answerWithMicrophone') }}</span>
             </button>
           </div>
 
           <div v-else-if="call.read_only" class="takeover-panel">
-            <strong>接管这通电话</strong>
-            <p>接管后可在本页控制通话，原浏览器的媒体连接会断开。仅听不申请麦克风权限；双向语音需要受信任的 HTTPS。</p>
+            <strong>{{ t('phoneScreen.takeOverTitle') }}</strong>
+            <p>{{ t('phoneScreen.takeOverDescription') }}</p>
             <div class="restore-actions">
               <button type="button" class="restore-button" :disabled="!!action || callEnding" @click="takeOver(call, 'listen-only')">
-                <el-icon><Speaker224Regular /></el-icon>仅听接管
+                <el-icon><Speaker224Regular /></el-icon>{{ t('phoneScreen.takeOverListenOnly') }}
               </button>
               <button type="button" class="restore-button" :disabled="!!action || callEnding || !phone.secureContext" @click="takeOver(call, 'two-way')">
-                <el-icon><Mic24Regular /></el-icon>双向接管
+                <el-icon><Mic24Regular /></el-icon>{{ t('phoneScreen.takeOverTwoWay') }}
               </button>
             </div>
           </div>
@@ -669,7 +675,7 @@ async function sendDTMF(digit: string) {
                 :disabled="!!action || callEnding"
                 @click="enableListenOnlyMedia"
               >
-                <el-icon><Speaker224Regular /></el-icon>在 15 秒内恢复仅听
+                <el-icon><Speaker224Regular /></el-icon>{{ t('phoneScreen.restoreListenOnlyCountdown') }}
               </button>
               <button
                 type="button"
@@ -677,14 +683,14 @@ async function sendDTMF(digit: string) {
                 :disabled="!!action || callEnding || !phone.secureContext"
                 @click="enableMedia"
               >
-                <el-icon><Mic24Regular /></el-icon>恢复双向语音
+                <el-icon><Mic24Regular /></el-icon>{{ t('phoneScreen.restoreTwoWay') }}
               </button>
             </div>
 
             <div v-else-if="phone.mediaMode === 'listen-only'" class="listen-only-panel" role="status">
               <div>
-                <strong>仅听模式</strong>
-                <p>你能听到对方，对方听不到你；浏览器没有申请麦克风。</p>
+                <strong>{{ t('phoneScreen.listenOnlyMode') }}</strong>
+                <p>{{ t('phoneScreen.listenOnlyDescription') }}</p>
               </div>
               <button
                 type="button"
@@ -692,16 +698,16 @@ async function sendDTMF(digit: string) {
                 :disabled="!!action || callEnding || !phone.secureContext"
                 @click="enableMedia"
               >
-                <el-icon><Mic24Regular /></el-icon>{{ phone.secureContext ? '启用麦克风' : 'HTTPS 下可启用麦克风' }}
+                <el-icon><Mic24Regular /></el-icon>{{ phone.secureContext ? t('phoneScreen.enableMicrophone') : t('phoneScreen.microphoneAvailableOnHttps') }}
               </button>
             </div>
 
             <div v-if="connected && keypadVisible" class="active-keypad">
-              <p aria-live="polite">发送 DTMF{{ lastDTMF ? `：${lastDTMF}` : '' }}</p>
+              <p aria-live="polite">{{ lastDTMF ? t('phoneScreen.sendDtmfDigit', { digit: lastDTMF }) : t('phoneScreen.sendDtmf') }}</p>
               <PhoneDialPad :disabled="!!action || !phone.canSendDTMF" @digit="appendDigit" />
             </div>
 
-            <div class="call-controls" aria-label="通话控制">
+            <div class="call-controls" :aria-label="t('phoneScreen.callControls')">
               <button
                 type="button"
                 class="control-button"
@@ -714,7 +720,7 @@ async function sendDTMF(digit: string) {
                   <MicOff24Regular v-else-if="phone.muted" />
                   <Mic24Regular v-else />
                 </el-icon>
-                <span>{{ phone.mediaMode === 'listen-only' ? '仅听模式' : phone.muted ? '取消静音' : '静音' }}</span>
+                <span>{{ phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnlyMode') : phone.muted ? t('phoneScreen.unmute') : t('phoneScreen.mute') }}</span>
               </button>
               <button
                 type="button"
@@ -727,7 +733,7 @@ async function sendDTMF(digit: string) {
                   <Play24Regular v-if="call.held" />
                   <Pause24Regular v-else />
                 </el-icon>
-                <span>{{ call.held ? '恢复' : '保持' }}</span>
+                <span>{{ call.held ? t('phoneScreen.resume') : t('phoneScreen.hold') }}</span>
               </button>
               <button
                 type="button"
@@ -736,10 +742,10 @@ async function sendDTMF(digit: string) {
                 :aria-pressed="keypadVisible"
                 @click="keypadVisible = !keypadVisible"
               >
-                <el-icon><Dialpad24Regular /></el-icon><span>键盘</span>
+                <el-icon><Dialpad24Regular /></el-icon><span>{{ t('phoneScreen.keypad') }}</span>
               </button>
               <button type="button" class="control-button is-hangup" :disabled="!!action || callEnding" @click="hangup(call)">
-                <el-icon><CallEnd24Regular /></el-icon><span>{{ action === '挂断' || callEnding ? '挂断中…' : '挂断' }}</span>
+                <el-icon><CallEnd24Regular /></el-icon><span>{{ action === 'hangup' || callEnding ? t('phoneScreen.hangingUp') : t('phoneScreen.hangup') }}</span>
               </button>
             </div>
           </template>
@@ -752,14 +758,14 @@ async function sendDTMF(digit: string) {
 
           <div class="number-field">
             <div class="number-field-heading">
-              <label for="callee">电话号码</label>
+              <label for="callee">{{ t('phoneScreen.phoneNumber') }}</label>
               <button
                 v-if="selected?.phone_country_code"
                 type="button"
                 :disabled="!!callee && callee !== '+'"
-                :aria-label="`填入本卡国际区号 +${selected.phone_country_code}`"
+                :aria-label="t('phoneScreen.insertSimCountryCode', { code: selected.phone_country_code })"
                 @click="insertDevicePrefix"
-              >本卡区号 +{{ selected.phone_country_code }}</button>
+              >{{ t('phoneScreen.simCountryCode', { code: selected.phone_country_code }) }}</button>
             </div>
             <div class="number-input">
               <input
@@ -769,11 +775,11 @@ async function sendDTMF(digit: string) {
                 inputmode="tel"
                 maxlength="33"
                 autocomplete="tel"
-                placeholder="输入号码"
+                :placeholder="t('phoneScreen.enterNumber')"
                 :aria-invalid="!!calleeError"
                 :aria-describedby="calleeError ? 'callee-error' : undefined"
               />
-              <button type="button" aria-label="删除末位号码" :disabled="!callee" @click="eraseDigit">
+              <button type="button" :aria-label="t('phoneScreen.removeLastDigit')" :disabled="!callee" @click="eraseDigit">
                 <el-icon><Backspace24Regular /></el-icon>
               </button>
             </div>
@@ -783,30 +789,30 @@ async function sendDTMF(digit: string) {
 
           <PhoneDialPad allow-plus :plus-disabled="!!callee" @digit="appendDigit" />
 
-          <div class="call-mode-actions" aria-label="呼叫模式">
+          <div class="call-mode-actions" :aria-label="t('phoneScreen.callModes')">
             <button
               type="button"
               class="dial-button is-listen"
               :disabled="!canPlaceCall || !!action"
-              title="只接收对方声音，不申请麦克风"
+              :title="t('phoneScreen.listenOnlyTooltip')"
               @click="startListenOnlyCall"
             >
-              <el-icon><Speaker224Regular /></el-icon>{{ action === '仅听呼叫' ? '正在呼叫…' : '仅听呼叫' }}
+              <el-icon><Speaker224Regular /></el-icon>{{ action === 'listen-only-call' ? t('phoneScreen.calling') : t('phoneScreen.listenOnlyCall') }}
             </button>
             <button
               type="button"
               class="dial-button"
               :disabled="!canPlaceCall || !!action || !phone.secureContext"
-              title="需要受信任的 HTTPS 和麦克风权限"
+              :title="t('phoneScreen.microphoneTooltip')"
               @click="startTwoWayCall"
             >
-              <el-icon><Call24Regular /></el-icon>{{ action === '双向呼叫' ? '正在呼叫…' : '双向呼叫' }}
+              <el-icon><Call24Regular /></el-icon>{{ action === 'two-way-call' ? t('phoneScreen.calling') : t('phoneScreen.twoWayCall') }}
             </button>
           </div>
           <p class="call-mode-help">
             {{ phone.secureContext
-              ? '仅听呼叫不会使用麦克风；双向呼叫会请求麦克风权限。'
-              : '当前页面只能仅听呼叫，对方听不到你。' }}
+              ? t('phoneScreen.callModeHelp')
+              : t('phoneScreen.listenOnlyCallHelp') }}
           </p>
         </div>
       </section>

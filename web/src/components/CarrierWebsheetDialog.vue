@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { t } from '../i18n'
 import { api } from '../stores/auth'
 import type { CarrierWebsheetInfo } from '../types/api'
 
@@ -124,14 +125,14 @@ onUnmounted(() => {
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="websheet?.title || 'E911地址'"
+    :title="websheet?.title || t('deviceOps.websheet.e911Title')"
     width="min(390px, 94vw)"
     destroy-on-close
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div class="websheet-frame-shell relative overflow-hidden rounded-[var(--ui-radius-lg)] border border-[var(--ui-border)]">
       <div v-if="!loaded" class="absolute inset-0 z-10 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-surface)_82%,transparent)] text-sm text-[var(--ui-muted)]">
-        加载中...
+        {{ t('common.loading') }}
       </div>
       <iframe
         v-if="iframeSrc"

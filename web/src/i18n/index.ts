@@ -1,12 +1,13 @@
 import { computed, ref } from 'vue'
-import { applyDocumentLocale, persistLocale, readStoredLocale, type AppLocale } from '../utils/locale'
+import { applyDocumentLocale, intlLocale, persistLocale, readStoredLocale, type AppLocale } from '../utils/locale'
 import { en } from './en'
-import { zhCN } from './zh-CN'
+import { ko } from './ko'
+import { featureMessages } from './messages'
 
-const catalogs = {
-  'zh-CN': zhCN,
-  en
-} as const
+const catalogs: Record<AppLocale, unknown> = {
+  ko: { ...ko, ...featureMessages.ko },
+  en: { ...en, ...featureMessages.en }
+}
 
 export const locale = ref<AppLocale>(readStoredLocale())
 applyDocumentLocale(locale.value)
@@ -22,7 +23,7 @@ function lookup(tree: unknown, path: string): string | undefined {
 
 export function t(key: string, params?: Record<string, string | number>): string {
   const table = catalogs[locale.value]
-  let text = lookup(table, key) ?? lookup(zhCN, key) ?? key
+  let text = lookup(table, key) ?? lookup(catalogs.en, key) ?? key
   if (params) {
     for (const [name, value] of Object.entries(params)) {
       text = text.replaceAll(`{${name}}`, String(value))
@@ -35,6 +36,11 @@ export function setLocale(next: AppLocale): void {
   locale.value = next
   persistLocale(next)
   applyDocumentLocale(next)
+}
+
+// Intl tag for the active locale, e.g. for toLocaleString and DateTimeFormat.
+export function currentIntlLocale(): string {
+  return intlLocale(locale.value)
 }
 
 export function useLocale() {

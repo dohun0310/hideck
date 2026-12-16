@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { defineStore } from 'pinia'
 import axios, { type AxiosInstance } from 'axios'
 import { debugCollector } from '../debug/collector'
@@ -56,7 +57,7 @@ export const useAuthStore = defineStore('auth', {
         const res = await api.post<LoginResponse>('/auth/login', { username, password })
         const token = String(res.data?.token || '')
         if (!token || !isCredentialStatus(res.data?.credential)) {
-          throw new Error('登录响应缺少会话或凭证管理状态')
+          throw new Error(t('appUi.loginMalformedResponse'))
         }
         this.applyToken(token)
         return { ok: true, credential: res.data.credential }

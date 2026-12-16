@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { ref } from 'vue'
 import { toAppError } from '../services/http'
 
@@ -61,7 +62,7 @@ function recordApiError(err: unknown) {
     status: parsed.status,
     method: parsed.method,
     url: parsed.url,
-    message: String(parsed.message || 'API 请求失败')
+    message: String(parsed.message || t('appUi.apiFailed'))
   })
 }
 

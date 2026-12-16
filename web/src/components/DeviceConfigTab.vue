@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { t } from '../i18n'
 import {
   ArrowSync24Regular,
   Router24Regular,
@@ -45,52 +46,52 @@ const expandedSettings = ref<string[]>([])
       </div>
       <div>
         <span>DEVICE CONFIGURATION</span>
-        <h2>设备配置</h2>
-        <p>修改设备名称和连接协议，端口由系统自动识别。</p>
+        <h2>{{ t('deviceOps.config.title') }}</h2>
+        <p>{{ t('deviceOps.config.subtitle') }}</p>
       </div>
     </header>
 
     <div v-if="editConfig" class="config-form-surface">
       <div class="config-columns">
         <section>
-          <h3>基本信息</h3>
+          <h3>{{ t('deviceOps.config.basic') }}</h3>
           <div class="config-field">
-            <label>设备名称</label>
-            <el-input v-model="editConfig.name" placeholder="显示名称" />
+            <label>{{ t('deviceOps.config.deviceName') }}</label>
+            <el-input v-model="editConfig.name" :placeholder="t('deviceOps.config.displayName')" />
           </div>
           <div class="config-field">
-            <label>设备 ID</label>
+            <label>{{ t('deviceOps.config.deviceId') }}</label>
             <el-input v-model="editConfig.id" disabled />
           </div>
           <div class="config-field">
-            <label>{{ isPCSCBackend ? '读卡器名称' : 'IMEI 绑定' }}</label>
-            <el-input :model-value="isPCSCBackend ? editConfig.pcsc_reader_name : editConfig.modem_imei" disabled placeholder="自动识别（添加时绑定）" />
+            <label>{{ isPCSCBackend ? t('deviceOps.config.readerName') : t('deviceOps.fields.imeiBinding') }}</label>
+            <el-input :model-value="isPCSCBackend ? editConfig.pcsc_reader_name : editConfig.modem_imei" disabled :placeholder="t('deviceOps.config.autoBound')" />
           </div>
 
-          <h3>自动探测端口（只读）</h3>
+          <h3>{{ t('deviceOps.config.autoPorts') }}</h3>
           <div class="config-field">
-            <label>控制设备</label>
-            <el-input :model-value="activeControlDevice || ''" disabled placeholder="由系统自动探测" />
+            <label>{{ t('deviceOps.fields.controlDevice') }}</label>
+            <el-input :model-value="activeControlDevice || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
           <div v-if="!isPCSCBackend" class="config-field">
-            <label>AT 端口</label>
-            <el-input :model-value="activeATPort || ''" disabled placeholder="由系统自动探测" />
+            <label>{{ t('deviceOps.fields.atPort') }}</label>
+            <el-input :model-value="activeATPort || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
         </section>
 
         <section>
-          <h3>连接协议</h3>
+          <h3>{{ t('deviceOps.config.protocol') }}</h3>
           <div class="config-protocol-field">
           <div>
-              <strong>设备运行模式</strong>
-              <small>切换协议后，设备会重新连接。</small>
+              <strong>{{ t('deviceOps.config.runMode') }}</strong>
+              <small>{{ t('deviceOps.config.runModeHint') }}</small>
           </div>
           <el-radio-group
             v-if="isManagedBackend"
             v-model="editConfig.device_backend"
             size="small"
             :disabled="saving"
-            aria-label="设备运行模式"
+            :aria-label="t('deviceOps.config.runMode')"
           >
             <el-radio-button value="qmi">QMI</el-radio-button>
             <el-radio-button value="mbim">MBIM</el-radio-button>
@@ -102,34 +103,34 @@ const expandedSettings = ref<string[]>([])
         </div>
 
           <div v-if="!isPCSCBackend" class="config-field">
-            <label>网络接口</label>
-            <el-input :model-value="activeInterface || ''" disabled placeholder="由系统自动探测" />
+            <label>{{ t('deviceOps.fields.netIface') }}</label>
+            <el-input :model-value="activeInterface || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
           <div class="config-field">
-            <label>USB 路径</label>
-            <el-input :model-value="activeUsbPath || ''" disabled placeholder="由系统自动探测" />
+            <label>{{ t('deviceOps.fields.usbPath') }}</label>
+            <el-input :model-value="activeUsbPath || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
           <div v-if="isPCSCBackend" class="config-field">
-            <label>SIM PIN 环境变量名</label>
-            <el-input v-model="editConfig.sim_pin_env" placeholder="例如 HIDECK_SIM_PIN_READER1" />
+            <label>{{ t('deviceOps.fields.simPinEnv') }}</label>
+            <el-input v-model="editConfig.sim_pin_env" :placeholder="t('deviceOps.fields.simPinEnvPlaceholder')" />
           </div>
         </section>
       </div>
 
-      <p class="config-notice">更改连接协议后，设备会短暂离线。</p>
+      <p class="config-notice">{{ t('deviceOps.config.notice') }}</p>
       <footer class="config-actions">
         <el-button type="danger" plain :loading="deleting" @click="emit('delete')">
           <el-icon><Delete24Regular /></el-icon>
-          删除设备
+          {{ t('deviceOps.config.delete') }}
         </el-button>
         <div class="config-primary-actions">
           <el-button v-if="isPCSCBackend" type="warning" plain :loading="retryingPin" :disabled="saving" @click="emit('retryPin')">
             <el-icon><ArrowSync24Regular /></el-icon>
-            重新尝试 SIM PIN
+            {{ t('deviceOps.config.retryPin') }}
           </el-button>
           <el-button type="primary" :loading="saving" :disabled="retryingPin" @click="emit('save')" class="!border-0">
             <el-icon><Save24Regular /></el-icon>
-            保存配置
+            {{ t('deviceOps.config.save') }}
           </el-button>
         </div>
       </footer>
@@ -139,10 +140,10 @@ const expandedSettings = ref<string[]>([])
         <template #title>
           <span class="mbn-entry">
             <span class="mbn-entry-copy">
-              <strong>运营商配置（MBN）</strong>
-              <small>切换模组配置、上传文件或绑定 SIM。</small>
+              <strong>{{ t('deviceOps.config.mbnTitle') }}</strong>
+              <small>{{ t('deviceOps.config.mbnHint') }}</small>
             </span>
-            <span class="mbn-entry-action">{{ expandedSettings.includes('mbn') ? '收起' : '展开' }}</span>
+            <span class="mbn-entry-action">{{ expandedSettings.includes('mbn') ? t('deviceOps.config.collapse') : t('deviceOps.config.expand') }}</span>
           </span>
         </template>
         <MBNPanel :device-id="editConfig.id" />

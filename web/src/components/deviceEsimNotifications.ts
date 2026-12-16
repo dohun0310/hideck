@@ -1,4 +1,5 @@
 import type { EsimNotificationItem } from '../types/api'
+import { t } from '../i18n'
 
 export type EsimNotificationDialogState = {
   isOpen: boolean
@@ -21,15 +22,15 @@ export function countEsimNotifications(items: EsimNotificationItem[]) {
 export function formatEsimNotificationEvent(event: string) {
   switch (event) {
     case 'install':
-      return '安装'
+      return t('esimPolicy.notifications.install')
     case 'enable':
-      return '启用'
+      return t('esimPolicy.profile.enable')
     case 'disable':
-      return '禁用'
+      return t('esimPolicy.profile.disable')
     case 'delete':
-      return '删除'
+      return t('esimPolicy.profile.delete')
     case '':
-      return '未知'
+      return t('esimPolicy.notifications.unknown')
     default:
       return event
   }

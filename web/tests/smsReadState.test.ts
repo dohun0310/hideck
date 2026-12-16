@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
+import { locale, setLocale } from '../src/i18n/index.ts'
 import { normalizeThread, resolveSmsThreadKey, smsService } from '../src/services/sms.ts'
 import { api } from '../src/stores/auth.ts'
 
@@ -31,8 +32,8 @@ test('legacy IMSI thread keys resolve only when the ICCID thread is unique', () 
 test('SMS view does not override persistent unread state with browser localStorage', () => {
   const source = fs.readFileSync(new URL('../src/views/Sms.vue', import.meta.url), 'utf8')
   assert.doesNotMatch(source, /sms_thread_last_seen|localStorage/)
-  assert.match(source, /smsStore\.send\(\{ iccid: t\.iccid, phone: t\.peer, message: text \}\)/)
-  assert.doesNotMatch(source, /smsStore\.send\(\{ imsi: t\.imsi/)
+  assert.match(source, /smsStore\.send\(\{ iccid: thread\.iccid, phone: thread\.peer, message: text \}\)/)
+  assert.doesNotMatch(source, /smsStore\.send\(\{ imsi: thread\.imsi/)
   assert.match(source, /const payload = \{ iccid: thread\.iccid, peer: thread\.peer \}/)
 })
 
@@ -74,5 +75,36 @@ test('deleteThread sends ICCID as the exact conversation identity', async () => 
     ]])
   } finally {
     api.delete = originalDelete
+  }
+})
+
+test('uncertain SMS submissions localize the fallback but keep a server warning', async () => {
+  const originalPost = api.post
+  const originalLocale = locale.value
+  let warning: string | undefined
+  api.post = (async () => ({
+    status: 202,
+    data: { destination: '+10086', delivery_state: 'unknown', message: warning }
+  })) as typeof api.post
+
+  try {
+    const payload = { iccid: 'iccid-1', phone: '+10086', message: 'hello' }
+    setLocale('en')
+    const english = await smsService.send(payload)
+    assert.ok(english.ok)
+    assert.equal(english.data.submissionWarning, 'Submission was not fully confirmed. Do not resend the whole message')
+
+    setLocale('ko')
+    const korean = await smsService.send(payload)
+    assert.ok(korean.ok)
+    assert.equal(korean.data.submissionWarning, '문자 제출이 완전히 확인되지 않았습니다. 전체를 다시 보내지 마세요')
+
+    warning = 'Carrier warning'
+    const server = await smsService.send(payload)
+    assert.ok(server.ok)
+    assert.equal(server.data.submissionWarning, warning)
+  } finally {
+    api.post = originalPost
+    setLocale(originalLocale)
   }
 })

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { locale, setLocale } from '../src/i18n'
+import { mcpUi } from '../src/i18n/messages/mcpUi.ts'
 import {
   MCP_CLIENTS, MCP_TOKEN_PLACEHOLDER, buildMcpAgentInstructions, buildMcpClientConfig, getMcpClient, mcpClientConfig
 } from '../src/services/mcp-clients'
@@ -12,9 +14,17 @@ test('all eight requested clients have setup paths, official docs and verificati
   for (const client of MCP_CLIENTS) {
     assert.ok(client.configPath)
     assert.equal(new URL(client.docsUrl).protocol, 'https:')
-    assert.ok(client.verify)
+    assert.ok(mcpUi().clients[client.id as keyof ReturnType<typeof mcpUi>['clients']].verify)
   }
-  assert.throws(() => getMcpClient('unknown' as never), /未知 MCP 客户端/)
+  const previous = locale.value
+  try {
+    setLocale('en')
+    assert.throws(() => getMcpClient('unknown' as never), /Unknown MCP client: unknown/)
+    setLocale('ko')
+    assert.throws(() => getMcpClient('unknown' as never), /알 수 없는 MCP 클라이언트: unknown/)
+  } finally {
+    setLocale(previous)
+  }
 })
 
 test('Claude Code and Cursor receive their respective HTTP definitions', () => {
@@ -106,7 +116,7 @@ test('templates never retain a token from a previous generation', () => {
     assert.ok(!template.includes(token))
     const instructions = buildMcpAgentInstructions(client.id, { endpoint })
     assert.ok(!instructions.includes(token))
-    assert.match(instructions, /占位符/)
+    assert.match(instructions, /<MCP_TOKEN>.*(?:placeholder|자리표시자)/)
   }
 })
 
@@ -117,7 +127,7 @@ test('copy-to-agent instructions identify the client, merge scope and an actual 
     assert.ok(instructions.includes(client.configPath))
     assert.ok(instructions.includes(client.docsUrl))
     assert.ok(instructions.includes(buildMcpClientConfig(client.id, { endpoint, token })))
-    assert.match(instructions, /保留其他配置/)
+    assert.match(instructions, /keep all other settings|다른 설정은 그대로 유지/)
     assert.match(instructions, /hideck_device_list/)
     assert.match(instructions, /audio_connection_id/)
     assert.doesNotMatch(instructions, /npm install|pip install|--dangerously/)
@@ -126,4 +136,33 @@ test('copy-to-agent instructions identify the client, merge scope and an actual 
 
 test('the original generic JSON configuration helper remains compatible', () => {
   assert.equal(mcpClientConfig(endpoint, token), buildMcpClientConfig('claude-code', { endpoint, token }))
+})
+
+test('switching locale translates client guidance without changing the embedded configuration or commands', () => {
+  const previous = locale.value
+  const commands = [
+    ['codex mcp list', '/mcp'], ['claude mcp list', '/mcp'], ['hideck'], ['httpUrl', '/mcp'],
+    ['hermes mcp test hideck', '/reload-mcp'], ['~/.dsh', 'insert', 'mcp__hideck__'],
+    ['pi mcp list', '/reload'], ['GROK_HOME', '/mcps', 'grok mcp doctor hideck', 'grok mcp list']
+  ]
+  try {
+    for (const [index, client] of MCP_CLIENTS.entries()) {
+      const input = { endpoint, token }
+      const config = buildMcpClientConfig(client.id, input)
+      setLocale('en')
+      const englishHint = mcpUi().clients[client.id as keyof ReturnType<typeof mcpUi>['clients']].hint
+      const english = buildMcpAgentInstructions(client.id, input)
+      setLocale('ko')
+      const korean = buildMcpAgentInstructions(client.id, input)
+      assert.notEqual(mcpUi().clients[client.id as keyof ReturnType<typeof mcpUi>['clients']].hint, englishHint)
+      assert.match(english, /^Configure a remote MCP connection named hideck for /)
+      assert.match(korean, /원격 MCP 연결/)
+      for (const text of [english, korean]) {
+        assert.ok(text.includes(`\`\`\`${client.format.toLowerCase()}\n${config}\n\`\`\``))
+        for (const command of commands[index]) assert.ok(text.includes(command), command)
+      }
+    }
+  } finally {
+    setLocale(previous)
+  }
 })

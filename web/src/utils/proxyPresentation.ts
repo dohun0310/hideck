@@ -4,6 +4,7 @@ import type {
   ProxyInstanceStatus,
   UpstreamProxy
 } from '../types/api'
+import { t } from '../i18n'
 import type { UpstreamProxyHealth } from './upstreamProxyHealth'
 import { presentProxyEgress, type ProxyEgressPresentation } from './proxyEgressPresentation'
 
@@ -63,15 +64,15 @@ export function createUpstreamProxyPresentation({
   const healthPresentation = presentUpstreamHealth(proxy.enabled, health)
   return Object.freeze({
     id: proxy.id,
-    name: normalizedText(proxy.name) || normalizedText(proxy.id) || '未命名代理',
-    address: normalizedText(proxy.addr) || '不可用',
+    name: normalizedText(proxy.name) || normalizedText(proxy.id) || t('proxyTraffic.presentation.unnamedProxy'),
+    address: normalizedText(proxy.addr) || t('common.unavailable'),
     enabled: proxy.enabled,
-    enabledLabel: proxy.enabled ? '已启用' : '已禁用',
+    enabledLabel: proxy.enabled ? t('proxyTraffic.status.enabled') : t('proxyTraffic.status.disabled'),
     enabledTone: proxy.enabled ? 'success' : 'neutral',
     healthLabel: healthPresentation.label,
     healthTone: healthPresentation.tone,
     healthDetail: healthPresentation.detail,
-    authenticationLabel: normalizedText(proxy.username) ? '账号认证' : '免认证',
+    authenticationLabel: normalizedText(proxy.username) ? t('proxyTraffic.status.authAccount') : t('proxyTraffic.status.authNone'),
     egress: presentProxyEgress(proxy.enabled, health),
     ruleCountries: [...new Set(ruleCountryCodes)].join(' / '),
     ruleCount: Math.max(0, Math.trunc(ruleCount))
@@ -83,17 +84,17 @@ function presentUpstreamHealth(
   health: UpstreamProxyHealth | undefined
 ): Readonly<{ label: string; tone: ProxyPresentationTone; detail: string }> {
   if (!enabled || health?.state === 'disabled') {
-    return { label: '未启用', tone: 'neutral', detail: health?.detail || '代理未启用' }
+    return { label: t('proxyTraffic.presentation.notEnabled'), tone: 'neutral', detail: health?.detail || t('proxyTraffic.egress.proxyDisabled') }
   }
   if (!health || health.state === 'checking') {
-    return { label: '检测中', tone: 'warning', detail: health?.detail || '正在检测公共 DNS UDP 往返' }
+    return { label: t('proxyTraffic.presentation.checking'), tone: 'warning', detail: health?.detail || t('proxyTraffic.presentation.checkingDetail') }
   }
   if (health.state === 'unhealthy') {
-    return { label: '探测失败', tone: 'danger', detail: health.detail }
+    return { label: t('proxyTraffic.presentation.probeFailed'), tone: 'danger', detail: health.detail }
   }
 
   const duration = health.durationMs == null ? '' : ` · ${health.durationMs} ms`
-  return { label: `DNS UDP 正常${duration}`, tone: 'success', detail: health.detail }
+  return { label: t('proxyTraffic.presentation.dnsUdpOk', { duration }), tone: 'success', detail: health.detail }
 }
 
 export function createOutboundProxyPresentation({
@@ -106,16 +107,18 @@ export function createOutboundProxyPresentation({
 
   return Object.freeze({
     id: instance.id,
-    name: normalizedText(instance.name) || normalizedText(instance.id) || '未命名实例',
+    name: normalizedText(instance.name) || normalizedText(instance.id) || t('proxyTraffic.presentation.unnamedInstance'),
     endpoint: formatEndpoint(instance.listen_addr, instance.listen_port),
     enabled: instance.enabled,
-    enabledLabel: instance.enabled ? '已启用' : '已禁用',
+    enabledLabel: instance.enabled ? t('proxyTraffic.status.enabled') : t('proxyTraffic.status.disabled'),
     enabledTone: instance.enabled ? 'success' : 'neutral',
     running,
-    runningLabel: lastError ? '运行异常' : running ? '运行中' : '已停止',
+    runningLabel: lastError
+      ? t('proxyTraffic.presentation.runError')
+      : running ? t('proxyTraffic.presentation.running') : t('proxyTraffic.presentation.stopped'),
     runningTone: lastError ? 'danger' : running ? 'success' : 'neutral',
     modeLabel: instance.mode === 'http' ? 'HTTP' : 'SOCKS5',
-    authenticationLabel: instance.auth_enabled ? '账号认证' : '免认证',
+    authenticationLabel: instance.auth_enabled ? t('proxyTraffic.status.authAccount') : t('proxyTraffic.status.authNone'),
     deviceLabel: formatDevice(instance.device_id, device),
     lastError
   })
@@ -123,7 +126,7 @@ export function createOutboundProxyPresentation({
 
 function formatEndpoint(address: string | undefined, port: number | undefined): string {
   const normalizedAddress = normalizedText(address)
-  if (!normalizedAddress || !Number.isInteger(port) || Number(port) <= 0) return '不可用'
+  if (!normalizedAddress || !Number.isInteger(port) || Number(port) <= 0) return t('common.unavailable')
   return `${normalizedAddress}:${port}`
 }
 
@@ -131,9 +134,9 @@ function formatDevice(deviceId: string | undefined, device: ProxyDevice | undefi
   if (device) {
     const name = normalizedText(device.name) || normalizedText(device.id)
     const deviceInterface = normalizedText(device.interface)
-    return [name, deviceInterface].filter(Boolean).join(' / ') || '不可用'
+    return [name, deviceInterface].filter(Boolean).join(' / ') || t('common.unavailable')
   }
-  return normalizedText(deviceId) || '未绑定'
+  return normalizedText(deviceId) || t('proxyTraffic.status.unbound')
 }
 
 function normalizedText(value: unknown): string {

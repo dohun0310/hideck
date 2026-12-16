@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { setLocale } from '../src/i18n/index.ts'
 import type { AutomaticTask } from '../src/types/automation'
 import {
   automaticTaskProfileKey,
@@ -9,6 +10,8 @@ import {
   mergeAutomaticTaskProfiles,
   validateAutomaticTaskInput
 } from '../src/utils/automaticTaskEditor'
+
+setLocale('ko')
 
 test('automatic task editor defaults are deterministic for a supplied date and timezone', () => {
   const input = defaultAutomaticTaskInput(new Date(2026, 7, 4), 'Asia/Shanghai')
@@ -39,9 +42,9 @@ test('profile options preserve the exact ICCID and AID identity', () => {
 
 test('automatic task validation keeps required production fields explicit', () => {
   const input = defaultAutomaticTaskInput(new Date(2026, 7, 4), 'UTC')
-  assert.equal(validateAutomaticTaskInput(input), '请输入任务名称')
+  assert.equal(validateAutomaticTaskInput(input), '작업 이름을 입력하세요')
   Object.assign(input, { name: '任务', device_id: 'wwan0', profile_iccid: '8944' })
-  assert.equal(validateAutomaticTaskInput(input), '请填写短信号码和内容')
+  assert.equal(validateAutomaticTaskInput(input), '문자 번호와 내용을 입력하세요')
   Object.assign(input.payload, { phone: '100', message: 'BAL' })
   assert.equal(validateAutomaticTaskInput(input), '')
 })

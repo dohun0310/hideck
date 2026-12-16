@@ -4,24 +4,25 @@ import type {
   WiFiCallingHealthState
 } from '../types/api'
 import { formatDeviceDateTime } from './deviceTime'
+import { t } from '../i18n'
 
 export type WiFiCallingHealthTone = 'neutral' | 'success' | 'warning' | 'danger' | 'stopped'
 
-const stateLabels: Readonly<Record<WiFiCallingHealthState, string>> = Object.freeze({
-  checking: '等待首次连接',
-  pending: '短信接收待验证',
-  healthy: '运行稳定',
-  recovering: '正在恢复',
-  unavailable: '当前不可用',
-  stopped: '已主动关闭'
+const stateLabelKeys: Readonly<Record<WiFiCallingHealthState, string>> = Object.freeze({
+  checking: 'deviceOps.health.state.checking',
+  pending: 'deviceOps.health.state.pending',
+  healthy: 'deviceOps.health.state.healthy',
+  recovering: 'deviceOps.health.state.recovering',
+  unavailable: 'deviceOps.health.state.unavailable',
+  stopped: 'deviceOps.health.state.stopped'
 })
 
-const eventLabels: Readonly<Record<WiFiCallingHealthEvent['kind'], string>> = Object.freeze({
-  started: '开始监测',
-  interrupted: '连接中断',
-  recovered: '连接恢复',
-  failed: '启动失败',
-  stopped: '主动关闭'
+const eventLabelKeys: Readonly<Record<WiFiCallingHealthEvent['kind'], string>> = Object.freeze({
+  started: 'deviceOps.health.event.started',
+  interrupted: 'deviceOps.health.event.interrupted',
+  recovered: 'deviceOps.health.event.recovered',
+  failed: 'deviceOps.health.event.failed',
+  stopped: 'deviceOps.health.event.stopped'
 })
 
 export function wifiCallingHealthTone(state?: WiFiCallingHealthState): WiFiCallingHealthTone {
@@ -35,36 +36,41 @@ export function wifiCallingHealthTone(state?: WiFiCallingHealthState): WiFiCalli
 }
 
 export function wifiCallingHealthLabel(health?: WiFiCallingHealthSnapshot): string {
-  if (!health) return '暂无监测数据'
+  if (!health) return t('deviceOps.health.noData')
   return wifiCallingHealthStateLabel(health.state)
 }
 
 export function wifiCallingHealthStateLabel(state?: WiFiCallingHealthState): string {
-  if (!state) return '状态未知'
-  return stateLabels[state] || '状态未知'
+  if (!state) return t('deviceOps.health.unknown')
+  const key = stateLabelKeys[state]
+  return key ? t(key) : t('deviceOps.health.unknown')
 }
 
 export function wifiCallingHealthDetail(health?: WiFiCallingHealthSnapshot): string {
-  if (!health) return '本次服务启动后尚无 WiFi Calling 运行记录'
-  if (!health.measured && health.state === 'unavailable') return health.last_reason || 'WiFi Calling 启动失败'
-  if (!health.active) return health.last_reason ? `关闭原因：${health.last_reason}` : '当前会话已结束'
-  if (health.state === 'pending') return 'IMS 已注册，尚无短信下行证据；待验证期间不计为正常或中断'
-  if (!health.measured) return 'IMS 注册成功且接收状态可判定后开始统计可用率'
-  if (health.state === 'healthy') return `已稳定 ${formatHealthDuration(health.stable_seconds)}`
-  return health.last_reason || '等待 IMS 连接恢复'
+  if (!health) return t('deviceOps.health.noRecord')
+  if (!health.measured && health.state === 'unavailable') return health.last_reason || t('deviceOps.health.startFailed')
+  if (!health.active) return health.last_reason ? t('deviceOps.health.stopReason', { reason: health.last_reason }) : t('deviceOps.health.sessionEnded')
+  if (health.state === 'pending') return t('deviceOps.health.pendingDetail')
+  if (!health.measured) return t('deviceOps.health.notMeasured')
+  if (health.state === 'healthy') return t('deviceOps.health.stableDetail', { duration: formatHealthDuration(health.stable_seconds) })
+  return health.last_reason || t('deviceOps.health.waitRecover')
 }
 
 export function formatHealthDuration(value: number | undefined): string {
   const seconds = Math.max(0, Math.floor(Number(value) || 0))
-  if (seconds < 60) return `${seconds}秒`
+  if (seconds < 60) return t('deviceOps.health.dur.seconds', { n: seconds })
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}分钟`
+  if (minutes < 60) return t('deviceOps.health.dur.minutes', { n: minutes })
   const hours = Math.floor(minutes / 60)
   const remainderMinutes = minutes % 60
-  if (hours < 24) return remainderMinutes ? `${hours}小时${remainderMinutes}分` : `${hours}小时`
+  if (hours < 24) return remainderMinutes
+    ? t('deviceOps.health.dur.hoursMinutes', { h: hours, m: remainderMinutes })
+    : t('deviceOps.health.dur.hours', { h: hours })
   const days = Math.floor(hours / 24)
   const remainderHours = hours % 24
-  return remainderHours ? `${days}天${remainderHours}小时` : `${days}天`
+  return remainderHours
+    ? t('deviceOps.health.dur.daysHours', { d: days, h: remainderHours })
+    : t('deviceOps.health.dur.days', { d: days })
 }
 
 export function formatHealthAvailability(health?: WiFiCallingHealthSnapshot): string {
@@ -74,7 +80,8 @@ export function formatHealthAvailability(health?: WiFiCallingHealthSnapshot): st
 }
 
 export function wifiCallingHealthEventLabel(event: WiFiCallingHealthEvent): string {
-  return eventLabels[event.kind] || '状态变更'
+  const key = eventLabelKeys[event.kind]
+  return key ? t(key) : t('deviceOps.health.event.changed')
 }
 
 export function formatHealthEventTime(value?: string): string {

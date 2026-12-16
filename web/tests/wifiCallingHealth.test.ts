@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { WiFiCallingHealthSnapshot } from '../src/types/api.ts'
@@ -27,13 +28,15 @@ function health(overrides: Partial<WiFiCallingHealthSnapshot> = {}): WiFiCalling
   }
 }
 
+setLocale('en')
+
 test('formats health states and availability without color-only semantics', () => {
   const snapshot = health()
 
-  assert.equal(wifiCallingHealthLabel(snapshot), '运行稳定')
+  assert.equal(wifiCallingHealthLabel(snapshot), 'Operating normally')
   assert.equal(wifiCallingHealthTone(snapshot.state), 'success')
   assert.equal(formatHealthAvailability(snapshot), '98.3%')
-  assert.equal(wifiCallingHealthDetail(snapshot), '已稳定 30分钟')
+  assert.equal(wifiCallingHealthDetail(snapshot), 'Stable for 30m')
 })
 
 test('distinguishes an intentional stop from an outage', () => {
@@ -44,19 +47,19 @@ test('distinguishes an intentional stop from an outage', () => {
     availability: 100
   })
 
-  assert.equal(wifiCallingHealthLabel(stopped), '已主动关闭')
+  assert.equal(wifiCallingHealthLabel(stopped), 'Stopped by user')
   assert.equal(wifiCallingHealthTone(stopped.state), 'stopped')
-  assert.equal(wifiCallingHealthDetail(stopped), '关闭原因：disable')
+  assert.equal(wifiCallingHealthDetail(stopped), 'Stop reason: disable')
   assert.equal(wifiCallingHealthEventLabel({
     kind: 'stopped', state: 'stopped', at: '2026-09-04T10:00:00Z'
-  }), '主动关闭')
+  }), 'Stopped by user')
 })
 
 test('formats compact durations and validates timeline boundaries', () => {
-  assert.equal(formatHealthDuration(42), '42秒')
-  assert.equal(formatHealthDuration(60), '1分钟')
-  assert.equal(formatHealthDuration(7260), '2小时1分')
-  assert.equal(formatHealthDuration(90000), '1天1小时')
+  assert.equal(formatHealthDuration(42), '42s')
+  assert.equal(formatHealthDuration(60), '1m')
+  assert.equal(formatHealthDuration(7260), '2h 1m')
+  assert.equal(formatHealthDuration(90000), '1d 1h')
   assert.equal(healthSegmentDuration('2026-09-04T10:00:00Z', '2026-09-04T10:02:30Z'), 150)
   assert.equal(healthSegmentDuration('invalid', '2026-09-04T10:02:30Z'), 1)
 })
@@ -65,7 +68,7 @@ test('does not report a percentage before the first IMS registration', () => {
   const checking = health({ state: 'checking', measured: false, availability: 0 })
 
   assert.equal(formatHealthAvailability(checking), '--')
-  assert.equal(wifiCallingHealthDetail(checking), 'IMS 注册成功且接收状态可判定后开始统计可用率')
+  assert.equal(wifiCallingHealthDetail(checking), 'Availability is measured after IMS registration and SMS reception status is known.')
 })
 
 test('shows an explicit startup failure before the first IMS registration', () => {
@@ -80,13 +83,13 @@ test('shows an explicit startup failure before the first IMS registration', () =
   assert.equal(wifiCallingHealthDetail(failed), 'SIM identity unavailable')
   assert.equal(wifiCallingHealthEventLabel({
     kind: 'failed', state: 'unavailable', at: '2026-09-04T10:00:00Z'
-  }), '启动失败')
+  }), 'Startup failed')
 })
 
 test('unverified reception is neither downtime nor verified availability', () => {
   const pending = health({ state: 'pending', measured: false, availability: 0 })
-  assert.equal(wifiCallingHealthLabel(pending), '短信接收待验证')
+  assert.equal(wifiCallingHealthLabel(pending), 'SMS reception awaiting verification')
   assert.equal(wifiCallingHealthTone(pending.state), 'neutral')
   assert.equal(formatHealthAvailability(pending), '--')
-  assert.match(wifiCallingHealthDetail(pending), /不计为正常或中断/)
+  assert.match(wifiCallingHealthDetail(pending), /neither uptime nor downtime/)
 })

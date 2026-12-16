@@ -1,3 +1,4 @@
+import { t as translate } from './i18n'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import router from './router'
@@ -66,13 +67,13 @@ function showBootError(err: unknown, opts: { force?: boolean } = {}) {
       el.style.overflow = 'auto'
       el.innerHTML = `<div style="max-width: 980px; margin: 0 auto;">
   <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 12px;">
-    <div style="font-weight: 800; font-size: 18px;">前端异常（Boot Error）</div>
+    <div style="font-weight: 800; font-size: 18px;">${translate('appUi.bootTitle')}</div>
     <div style="display:flex; gap:10px;">
-      <button data-action="continue" style="cursor:pointer; border:1px solid rgba(148,163,184,0.25); background: rgba(2, 6, 23, 0.25); color:#e2e8f0; padding:8px 12px; border-radius:10px;">继续使用</button>
-      <button data-action="reload" style="cursor:pointer; border:1px solid rgba(148,163,184,0.25); background: rgba(79, 70, 229, 0.25); color:#e2e8f0; padding:8px 12px; border-radius:10px;">刷新页面</button>
+      <button data-action="continue" style="cursor:pointer; border:1px solid rgba(148,163,184,0.25); background: rgba(2, 6, 23, 0.25); color:#e2e8f0; padding:8px 12px; border-radius:10px;">${translate('appUi.bootContinue')}</button>
+      <button data-action="reload" style="cursor:pointer; border:1px solid rgba(148,163,184,0.25); background: rgba(79, 70, 229, 0.25); color:#e2e8f0; padding:8px 12px; border-radius:10px;">${translate('appUi.bootReload')}</button>
     </div>
   </div>
-  <div style="opacity: 0.8; margin-bottom: 14px;">建议先尝试刷新；如果仍失败，请把下面内容截图发我（用于定位原因）</div>
+  <div style="opacity: 0.8; margin-bottom: 14px;">${translate('appUi.bootHint')}</div>
   <pre data-role="error-text" style="white-space: pre-wrap; background: rgba(2, 6, 23, 0.6); padding: 16px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.25);"></pre>
 </div>`
       el.addEventListener('click', (ev) => {
@@ -101,7 +102,7 @@ window.addEventListener('error', (e) => {
   debugCollector.recordJsError(ev.error || ev.message, 'window.error')
   if (isScriptLoadErrorEvent(e)) {
     const t = e.target as HTMLScriptElement
-    showBootError(`脚本加载失败：${String(t?.src || '')}`, { force: true })
+    showBootError(translate('appUi.scriptFailed', { url: String(t?.src || '') }), { force: true })
     return
   }
   if (!bootFinished || isChunkLoadLikeError(ev.error || ev.message)) {

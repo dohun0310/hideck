@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { computed } from 'vue'
+import { locale, setLocale } from '../src/i18n/index.ts'
+
 import type { DeviceMgmtListItem } from '../src/types/api'
 import {
   createSmsConversationContext,
@@ -8,6 +11,8 @@ import {
   smsPeerInitial,
   smsUnreadBadge
 } from '../src/utils/smsPresentation'
+
+setLocale('en')
 
 function device(overrides: Partial<DeviceMgmtListItem> = {}): DeviceMgmtListItem {
   return {
@@ -30,10 +35,10 @@ test('presents device channels with explicit online text and real operator', () 
     device({ id: 'wwan1', name: 'EC25-02', control_online: false })
   ])
 
-  assert.equal(rows[0].statusLabel, '1/2 在线')
-  assert.equal(rows[1].detail, '在线 · giffgaff')
-  assert.equal(rows[1].accessibilityLabel, 'EC25-01，在线，giffgaff')
-  assert.equal(rows[2].statusLabel, '离线')
+  assert.equal(rows[0].statusLabel, '1/2 online')
+  assert.equal(rows[1].detail, 'Online · giffgaff')
+  assert.equal(rows[1].accessibilityLabel, 'EC25-01, Online, giffgaff')
+  assert.equal(rows[2].statusLabel, 'Offline')
 })
 
 test('conversation context exposes only backend readiness facts', () => {
@@ -51,14 +56,14 @@ test('conversation context exposes only backend readiness facts', () => {
   assert.deepEqual(ready, {
     deviceLabel: 'EC25-01',
     operatorLabel: 'giffgaff',
-    smsLabel: 'VoWiFi · SMS 已就绪',
+    smsLabel: 'VoWiFi · SMS ready',
     smsTone: 'success',
-    imsLabel: 'IMS 已注册',
+    imsLabel: 'IMS registered',
     imsTone: 'success'
   })
-  assert.equal(unknown.operatorLabel, '运营商未提供')
-  assert.equal(unknown.smsLabel, 'SMS 状态未提供')
-  assert.equal(unknown.imsLabel, 'IMS 状态未提供')
+  assert.equal(unknown.operatorLabel, 'Carrier not reported')
+  assert.equal(unknown.smsLabel, 'SMS status not reported')
+  assert.equal(unknown.imsLabel, 'IMS status not reported')
 })
 
 test('conversation context reports outbound SMS ready when only the IMS receiver is unavailable', () => {
@@ -74,7 +79,7 @@ test('conversation context reports outbound SMS ready when only the IMS receiver
     devices: [device({ vowifi_runtime: runtime })]
   })
 
-  assert.equal(context.smsLabel, 'VoWiFi · SMS 可发送')
+  assert.equal(context.smsLabel, 'VoWiFi · SMS can send')
   assert.equal(context.smsTone, 'success')
 })
 
@@ -90,4 +95,18 @@ test('normalizes backend unread counts without inventing negative values', () =>
   assert.equal(normalizeSmsUnreadCount(7), 7)
   assert.equal(normalizeSmsUnreadCount(-3), 0)
   assert.equal(normalizeSmsUnreadCount(undefined), 0)
+})
+
+test('device labels react to the active locale', () => {
+  const original = locale.value
+  try {
+    const rows = computed(() => createSmsDeviceChannels([device()]))
+    assert.equal(rows.value[0].label, 'All devices')
+    setLocale('ko')
+    assert.equal(rows.value[0].label, '전체 장치')
+    assert.equal(rows.value[0].statusLabel, '1/1 온라인')
+    assert.equal(rows.value[1].detail, '온라인')
+  } finally {
+    setLocale(original)
+  }
 })

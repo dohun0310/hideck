@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../../i18n'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useNotificationBindingPoll } from '../../composables/useNotificationBindingPoll'
@@ -37,25 +38,25 @@ useNotificationBindingPoll({
 <template>
   <div class="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
     <NotificationQrConnect
-      title="企微机器人扫码"
+      :title="t('notificationUi.wecomScan')"
       :connected="weComBotForm.enabled"
       :session="qr.session.value"
       :busy="qr.loading.value"
       :polling="qr.polling.value"
       :error="qr.error.value"
-      activate-hint="机器人已接入。请打开企业微信，给这个机器人发一条任意消息完成激活，之后通知才会推送给你。"
+      :activate-hint="t('notificationUi.wecomActivate')"
       @start="qr.start()"
       @cancel="qr.cancel()"
     />
 
     <section class="min-w-0" aria-labelledby="wecom-bot-manual-title">
       <div class="mb-5 flex items-center justify-between gap-4">
-        <h4 id="wecom-bot-manual-title" class="text-base font-semibold text-[var(--ui-text)]">企微长连接机器人</h4>
-        <el-switch v-model="weComBotForm.enabled" aria-label="启用企业微信长连接机器人" />
+        <h4 id="wecom-bot-manual-title" class="text-base font-semibold text-[var(--ui-text)]">{{ t('notificationUi.wecomTitle') }}</h4>
+        <el-switch v-model="weComBotForm.enabled" :aria-label="t('notificationUi.wecomEnable')" />
       </div>
       <div class="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3 text-sm text-[var(--ui-text)]" aria-live="polite">
         <span class="min-w-0 break-all">
-          {{ boundUsers.length ? `已绑定通知目标 ${boundUsers.join(', ')}` : '尚未绑定私聊用户。接入后请给这个机器人发一条消息，这里会自动填入用户 ID。' }}
+          {{ boundUsers.length ? t('notificationUi.boundRecipients', { users: boundUsers.join(', ') }) : t('notificationUi.wecomNoRecipients') }}
         </span>
         <RefreshButton :loading="refreshingBinding" @click="refreshBinding" />
       </div>
@@ -63,7 +64,7 @@ useNotificationBindingPoll({
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
             <label class="text-xs font-semibold text-[var(--ui-muted)]">Bot ID</label>
-            <el-input v-model="weComBotForm.bot_id" placeholder="企业微信 Bot ID" />
+            <el-input v-model="weComBotForm.bot_id" :placeholder="t('notificationUi.wecomBotId')" />
           </div>
           <div class="space-y-1">
             <label class="text-xs font-semibold text-[var(--ui-muted)]">Secret</label>
@@ -71,17 +72,17 @@ useNotificationBindingPoll({
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--ui-muted)]">WebSocket 地址</label>
+          <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.websocket') }}</label>
           <el-input v-model="weComBotForm.websocket_url" placeholder="wss://openws.work.weixin.qq.com" />
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">允许私聊用户 ID</label>
-            <el-input v-model="weComBotForm.allowed_user_ids" placeholder="首个私聊用户会自动绑定" />
+            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedUsers') }}</label>
+            <el-input v-model="weComBotForm.allowed_user_ids" :placeholder="t('notificationUi.wecomFirstUser')" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">允许群聊 ID</label>
-            <el-input v-model="weComBotForm.allowed_group_ids" placeholder="多个使用英文逗号分隔" />
+            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedGroups') }}</label>
+            <el-input v-model="weComBotForm.allowed_group_ids" :placeholder="t('notificationUi.commaSeparated')" />
           </div>
         </div>
       </div>

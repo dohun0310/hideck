@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { setLocale } from '../src/i18n/index.ts'
 import { includeSmsTargetThread, parseSmsMessageTargetID } from '../src/utils/smsMessageTarget'
 import type { SmsThreadVM } from '../src/types/view-model'
 
@@ -17,7 +18,8 @@ test('a target missing from the first 200 conversations remains available', () =
 })
 
 test('target IDs reject malformed and unsafe URLs', () => {
-  for (const raw of [undefined, '', '0', '-1', '1junk', '1.5', ['8'], '9007199254740992']) assert.throws(() => parseSmsMessageTargetID(raw))
+  setLocale('en')
+  for (const raw of [undefined, '', '0', '-1', '1junk', '1.5', ['8'], '9007199254740992']) assert.throws(() => parseSmsMessageTargetID(raw), { message: 'Invalid message ID in the alert link' })
   assert.equal(parseSmsMessageTargetID('8'), 8)
 })
 
@@ -26,6 +28,6 @@ test('SMS page keeps target context through polling and offers explicit latest n
   assert.match(source, /fetchSmsMessageTarget\(targetMessageQuery.value\)/)
   assert.match(source, /includeSmsTargetThread\(result.data, messageTarget.value.thread\)/)
   assert.match(source, /threadMessages.value = messageTarget.value.messages/)
-  assert.match(source, /返回最新短信/)
+  assert.match(source, /t\('deviceSmsScreens\.sms\.backToLatest'\)/)
   assert.match(source, /:highlighted-id=/)
 })

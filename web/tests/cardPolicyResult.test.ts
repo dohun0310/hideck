@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { nextTick, ref } from 'vue'
+import { locale, setLocale } from '../src/i18n'
 import { useCardPolicyFields } from '../src/composables/useCardPolicyFields'
 import { useCardPolicyToggles, type PolicyMirror, type ToggleResult } from '../src/composables/useCardPolicyToggles'
 import { policyActionOutcome } from '../src/utils/cardPolicyResult'
@@ -33,6 +34,25 @@ test('a saved policy whose runtime step did not finish asks for a resync', () =>
   assert.equal(policyActionOutcome({ ok: true, data: { status: 'pending', message: '连上后请再点一次' } }).notice?.message,
     '连上后请再点一次', 'the 202 notice dropped the server message')
   assert.deepEqual(policyActionOutcome({ ok: true, data: true }), { ok: true })
+})
+
+test('card policy notices localize only client-side fallback messages', () => {
+  const previous = locale.value
+  try {
+    for (const [language, pending, warning] of [
+      ['ko', '카드 정책을 저장했습니다. VoWiFi 연결 중입니다. 연결 상태에서 결과를 확인하세요.', '카드 정책을 저장했지만 실행 중인 서비스에는 적용되지 않았습니다.'],
+      ['en', 'Card policy saved. VoWiFi is connecting; check the connection status for the result.', 'Card policy saved, but not applied to the running service.']
+    ] as const) {
+      setLocale(language)
+      assert.equal(policyActionOutcome({ ok: true, data: { pending: true } }).notice?.message, pending)
+      assert.equal(policyActionOutcome({ ok: false, error: { code: 'VOWIFI_OLD_TASK_EXITING' } }).notice?.message, warning)
+      const message = '服务端消息 / server message'
+      assert.equal(policyActionOutcome({ ok: true, data: { pending: true, message } }).notice?.message, message)
+      assert.equal(policyActionOutcome({ ok: false, error: { code: 'VOWIFI_OLD_TASK_EXITING', message } }).notice?.message, message)
+    }
+  } finally {
+    setLocale(previous)
+  }
 })
 
 test('a resync result neither writes the requested values nor reverts them, and reloads', async () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import { computed } from 'vue'
 import { formatDeviceDateTime } from '../utils/deviceTime'
 
@@ -23,7 +24,7 @@ const metaText = computed(() => {
   if (method && props.requestUrl) parts.push(`${method} ${props.requestUrl}`)
   else if (props.requestUrl) parts.push(String(props.requestUrl))
   if (props.lastSuccessAt) {
-    parts.push(`最后成功：${formatDeviceDateTime(props.lastSuccessAt, { clientClock: true })}`)
+    parts.push(`${t('appUi.lastSuccess')} ${formatDeviceDateTime(props.lastSuccessAt, { clientClock: true })}`)
   }
   return parts.join(' · ')
 })
@@ -33,7 +34,7 @@ const metaText = computed(() => {
   <div class="error-state p-5 border">
     <div class="flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <div class="text-sm font-extrabold text-red-700 dark:text-red-300">{{ title || '加载失败' }}</div>
+        <div class="text-sm font-extrabold text-red-700 dark:text-red-300">{{ title || t('appUi.loadFailed') }}</div>
         <div class="mt-1 text-xs text-red-700/80 dark:text-red-200/80 break-words">{{ message }}</div>
         <div v-if="metaText" class="mt-2 text-xs text-red-800/60 dark:text-red-100/60 font-mono break-words">
           {{ metaText }}

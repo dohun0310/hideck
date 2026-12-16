@@ -77,7 +77,7 @@ function createFact({ key, label, value, ...options }: IdentityFactInput): Ident
 
 function copyFact(fact: IdentityFact) {
   if (!fact.copyable || fact.value === t('common.unavailable')) return
-  void copyToClipboard(fact.value, `已复制${fact.label}`)
+  void copyToClipboard(fact.value, t('deviceOps.identity.copied', { label: fact.label }))
 }
 </script>
 
@@ -125,7 +125,7 @@ function copyFact(fact: IdentityFact) {
             class="identity-value is-copyable"
             :class="{ 'is-sensitive': fact.sensitive && !showSensitive }"
             :title="fact.sensitive && !showSensitive ? '' : fact.value"
-            :aria-label="`复制${fact.label}`"
+            :aria-label="t('deviceOps.identity.copyAria', { label: fact.label })"
             @click="copyFact(fact)"
           >
             {{ fact.value }}
@@ -137,7 +137,7 @@ function copyFact(fact: IdentityFact) {
       </div>
 
       <div v-if="device?.e911_setup_available" class="identity-fact identity-e911">
-        <dt>E911 地址</dt>
+        <dt>{{ t('deviceOps.identity.e911') }}</dt>
         <dd>
           <el-button
             size="small"
@@ -147,7 +147,7 @@ function copyFact(fact: IdentityFact) {
             class="!border-0"
             @click="emit('setup-e911')"
           >
-            设置地址
+            {{ t('deviceOps.identity.setAddress') }}
           </el-button>
         </dd>
       </div>

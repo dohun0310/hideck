@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import { onErrorCaptured, ref } from 'vue'
 import ErrorState from './ErrorState.vue'
 import { debugCollector } from '../debug/collector'
@@ -43,10 +44,10 @@ onErrorCaptured((err) => {
 <template>
   <ErrorState
     v-if="errorMessage"
-    :title="props.title || '页面渲染失败'"
+    :title="props.title || t('appUi.renderFailed')"
     :message="errorMessage"
     :details="errorDetails || undefined"
-    :retry-text="props.retryText || '重试渲染'"
+    :retry-text="props.retryText || t('appUi.retryRender')"
     @retry="reset"
   />
   <div v-else :key="renderKey">

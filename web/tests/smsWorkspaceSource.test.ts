@@ -37,9 +37,9 @@ test('conversation pane exposes real runtime context and explicit message status
   assert.match(conversationHeader, /context\.operatorLabel/)
   assert.match(conversationHeader, /context\.smsLabel/)
   assert.match(conversationHeader, /context\.imsLabel/)
-  assert.match(messageTimeline, /if \(message\.status === 2\) return '已提交'/)
-  assert.match(messageTimeline, /if \(message\.status === 3\) return '发送失败'/)
-  assert.match(smsView, /号码会原样提交；发送国际号码时请明确输入 \+ 国家码。/)
+  assert.match(messageTimeline, /if \(message\.status === 2\) return t\('messaging\.sms\.timeline\.submitted'\)/)
+  assert.match(messageTimeline, /if \(message\.status === 3\) return t\('messaging\.sms\.timeline\.sendFailed'\)/)
+  assert.match(smsView, /t\('deviceSmsScreens\.sms\.recipientHint'\)/)
   assert.doesNotMatch(smsView, /短信已按本卡地区提交至/)
   assert.match(messageTimeline, /max-width: 64%/)
 })
@@ -50,7 +50,7 @@ test('conversation actions remain wired to production handlers', () => {
   assert.match(smsView, /@load-more="loadMoreHistory"/)
   assert.match(smsView, /@delete="\(message\) => void confirmDeleteMessage\(message\)"/)
   assert.match(smsView, /@send="sendToCurrentThread"/)
-  assert.match(composer, /Shift\+Enter 换行/)
+  assert.match(composer, /messaging\.sms\.composer\.shortcut/)
 })
 
 test('send dialog lays out the recipient input and contact picker without an appended control', () => {
@@ -78,7 +78,7 @@ test('unread presentation and history failures stay explicit', () => {
   assert.match(smsView, /messagesError\.value = result\.error/)
   assert.match(smsView, /messagesError\.value = toAppError\(error\)/)
   assert.doesNotMatch(smsView, /Ignore history load errors/)
-  assert.match(messageTimeline, /当前接口未返回此会话的历史短信/)
+  assert.match(messageTimeline, /messaging\.sms\.timeline\.emptySubtitle/)
 })
 
 test('conversation opens the latest page on demand and follows new messages', () => {
@@ -104,4 +104,17 @@ test('switching conversations clears prior content before requesting the next th
   assert.ok(nextRequest > contentReset)
   assert.match(smsView, /const requestThreadKey = selectedThreadKey\.value/)
   assert.match(smsView, /if \(selectedThreadKey\.value !== requestThreadKey\) return/)
+})
+
+test('SMS components and their helpers contain no hardcoded Chinese text', () => {
+  const sources = [deviceRail, threadList, conversationHeader, messageTimeline, composer, smsService,
+    ...[
+      '../src/components/sms/SmsNotificationCenter.vue',
+      '../src/utils/smsPresentation.ts',
+      '../src/utils/smsReceptionPresentation.ts',
+      '../src/utils/smsMessageTarget.ts',
+      '../src/utils/smsNotifications.ts'
+    ].map(path => readFileSync(new URL(path, import.meta.url), 'utf8'))
+  ]
+  for (const source of sources) assert.doesNotMatch(source, /\p{Script=Han}/u)
 })

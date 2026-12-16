@@ -9,15 +9,18 @@ import {
   weixinFormFromSettings
 } from '../src/stores/notificationChannelForms'
 import { notificationQRPresentation, shouldShowQRActivateHint } from '../src/utils/notificationQrPresentation'
+import { setLocale } from '../src/i18n/index.ts'
+
+setLocale('ko')
 
 test('presents every QR state with explicit text and tone', () => {
-  assert.deepEqual(notificationQRPresentation(null, false), { label: '未连接', tone: 'neutral' })
-  assert.deepEqual(notificationQRPresentation(null, true), { label: '已配置', tone: 'success' })
-  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'wait' }, false), { label: '等待扫码', tone: 'active' })
-  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'scaned' }, false), { label: '已扫码，等待确认', tone: 'active' })
-  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'expired' }, false), { label: '二维码已过期', tone: 'warning' })
-  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'error' }, false), { label: '连接失败', tone: 'danger' })
-  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'confirmed', applied: true }, false), { label: '已连接', tone: 'success' })
+  assert.deepEqual(notificationQRPresentation(null, false), { label: '연결되지 않음', tone: 'neutral' })
+  assert.deepEqual(notificationQRPresentation(null, true), { label: '설정됨', tone: 'success' })
+  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'wait' }, false), { label: 'QR 스캔 대기', tone: 'active' })
+  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'scaned' }, false), { label: 'QR 스캔 완료, 확인 대기', tone: 'active' })
+  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'expired' }, false), { label: 'QR 코드 만료', tone: 'warning' })
+  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'error' }, false), { label: '연결 실패', tone: 'danger' })
+  assert.deepEqual(notificationQRPresentation({ session_id: '1', status: 'confirmed', applied: true }, false), { label: '연결됨', tone: 'success' })
 })
 
 test('shows the first-chat activation hint after scan, after apply, and when already configured', () => {
