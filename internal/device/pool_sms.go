@@ -537,6 +537,13 @@ func (w *Worker) processSMSWithIdentity(identity SMSIdentity, message inboundSMS
 		logger.Info(fmt.Sprintf("[%s] 短信已过滤（运营商 OTA/不可解码二进制包）", w.ID), "sender", message.Sender)
 		return nil
 	}
+	// QMI 入站路径只交付解码后的字符串，原始 PDU/UDH 字节在此不可得，
+	// 无法复用 smscodec 的字节级分类器；对乱码的二进制/WAP push/MMS
+	// 通知载荷做保守的字符串级替换，避免 Web 面板展示原始字节。
+	if summarized := smsnotify.SummarizeBinaryNotification(message.Sender, message.Content); summarized != message.Content {
+		logger.Info(fmt.Sprintf("[%s] 二进制/MMS 通知短信已替换为可读摘要", w.ID), "sender", message.Sender)
+		message.Content = summarized
+	}
 	message.Timestamp = correctSMSCTimestamp(w.ID, identity.IMSI, message.Timestamp, time.Now())
 
 	if err := w.persistReceivedSMS(identity, message); err != nil {
