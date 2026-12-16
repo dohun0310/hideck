@@ -4,7 +4,7 @@
 
 **Self-hosted console for Qualcomm 4G / LTE / 5G modems**
 
-**English** · [简体中文](i18n/README.zh-CN.md) · [日本語](i18n/README.ja.md) · [한국어](i18n/README.ko.md) · [Español](i18n/README.es.md) · [Français](i18n/README.fr.md) · [Deutsch](i18n/README.de.md) · [Português](i18n/README.pt-BR.md) · [Русский](i18n/README.ru.md)
+**English** · [한국어](i18n/README.ko.md)
 
 <p>
   <a href="https://github.com/yibaiba/hideck/releases/latest"><img src="https://img.shields.io/github/v/release/yibaiba/hideck" alt="Release"></a>
@@ -69,7 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | \
   HIDECK_DIR=/opt/hideck sh
 ```
 
-Image: `yibaiba/hideck:latest`. Compose uses `network_mode: host`, `privileged: true`, `/dev`, and persists `config/`, `data/`, `logs/`. See [DOCKERHUB.md](DOCKERHUB.md) and [HTTPS / WebRTC](docs/https-webrtc.md).
+Image: `yibaiba/hideck:latest`. Compose uses `network_mode: host`, `privileged: true`, `/dev`, and mounts a single `./app` directory at `/app`; `config/config.yaml` (with a random password printed in the log), `data/` and `logs/` are created there on first start. See [DOCKERHUB.md](DOCKERHUB.md) and [HTTPS / WebRTC](docs/https-webrtc.md).
 
 For Feiniu fnOS, download `hideck_2.1.35_fnos.fpk` and its checksum from the [release page](https://github.com/yibaiba/hideck/releases/tag/v2.1.35). The package uses a pinned Docker image and provides a desktop entry and persistent app directories. See [installation and validation scope](packaging/fnos/README.md); on-device validation is still required.
 
@@ -144,7 +144,7 @@ On OpenWrt, use `openwrt_*` only. The package-manager archives and binary instal
 
 ## Configuration
 
-Copy [config/config.example.yaml](config/config.example.yaml) to `config/config.yaml`.
+On first start HiDeck writes a minimal `config/config.yaml`. For every option, see [config/config.example.yaml](config/config.example.yaml).
 
 | Key | Default | Notes |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 **Qualcomm 4G / LTE / 5G 모뎀용 셀프 호스팅 콘솔**
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **한국어** · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
+[English](../README.md) · **한국어**
 
 <p>
   <a href="https://github.com/yibaiba/hideck/releases/latest"><img src="https://img.shields.io/github/v/release/yibaiba/hideck" alt="Release"></a>
@@ -69,7 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | \
   HIDECK_DIR=/opt/hideck sh
 ```
 
-이미지: `yibaiba/hideck:latest`. Compose는 `network_mode: host`, `privileged: true`, `/dev`를 사용하고 `config/`, `data/`, `logs/`를 유지합니다. [DOCKERHUB.md](../DOCKERHUB.md)와 [HTTPS / WebRTC](../docs/https-webrtc.md)를 참고하세요.
+이미지: `yibaiba/hideck:latest`. Compose는 `network_mode: host`, `privileged: true`, `/dev`를 사용하고 `./app` 폴더 하나만 `/app`에 마운트합니다. 처음 시작할 때 그 안에 `config/config.yaml`(무작위 비밀번호는 로그에 출력), `data/`, `logs/`가 만들어집니다. [DOCKERHUB.md](../DOCKERHUB.md)와 [HTTPS / WebRTC](../docs/https-webrtc.md)를 참고하세요.
 
 ```bash
 docker compose ps
@@ -116,7 +116,7 @@ OpenWrt에서는 `openwrt_*`만 사용하세요. [packaging/openwrt/README.md](.
 
 ## 설정
 
-[config/config.example.yaml](../config/config.example.yaml)을 `config/config.yaml`로 복사합니다.
+처음 시작할 때 HiDeck이 최소 설정의 `config/config.yaml`을 만듭니다. 전체 옵션은 [config/config.example.yaml](../config/config.example.yaml)을 참고하세요.
 
 | 키 | 기본값 | 설명 |
 | --- | --- | --- |
