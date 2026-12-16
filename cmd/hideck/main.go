@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"github.com/yibaiba/hideck/internal/mms"
 	"log"
 	"log/slog"
 	"net/http"
@@ -287,6 +288,7 @@ func main() {
 		notifyMgr.StartCommandReceivers()
 	}
 	apiServer.SetVoiceRecordingDirectory(voiceRecordingDirectory)
+	apiServer.SetMMSService(mms.NewService("data/mms"))
 	apiServer.SetPhoneService(phoneService)
 	apiServer.SetRealtimeTraffic(realtimeTraffic)
 

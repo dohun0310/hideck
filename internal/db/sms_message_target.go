@@ -16,6 +16,19 @@ type SMSMessageTarget struct {
 	HasMore  bool       `json:"has_more"`
 }
 
+// GetSMSByID loads one stored message.
+func GetSMSByID(ctx context.Context, id uint) (SMS, error) {
+	var message SMS
+	if DB == nil {
+		return message, errors.New("database is not initialized")
+	}
+	err := DB.WithContext(ctx).First(&message, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return message, ErrSMSNotFound
+	}
+	return message, err
+}
+
 // The window ends at the target, regardless of its SMSC timestamp or inbox
 // page. Reading it does not mark messages as read.
 func GetSMSMessageTarget(ctx context.Context, id uint) (SMSMessageTarget, error) {

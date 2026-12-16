@@ -95,6 +95,14 @@ export const ko = {
         aria: '문자 장치 채널',
         devices: '장치'
       },
+      mms: {
+        open: 'MMS 열기',
+        loading: 'MMS를 불러오는 중…',
+        retry: '다시 시도',
+        failed: 'MMS를 불러오지 못했습니다: {message}',
+        empty: '표시할 수 있는 MMS 내용이 없습니다',
+        imageAlt: 'MMS 이미지 {index}'
+      },
       timeline: {
         received: '수신됨',
         submitted: '제출됨',
@@ -330,6 +338,14 @@ export const en: typeof ko = {
       rail: {
         aria: 'SMS device channels',
         devices: 'Devices'
+      },
+      mms: {
+        open: 'Open MMS',
+        loading: 'Loading MMS…',
+        retry: 'Retry',
+        failed: 'Could not load the MMS: {message}',
+        empty: 'This MMS has no displayable content',
+        imageAlt: 'MMS image {index}'
       },
       timeline: {
         received: 'Received',

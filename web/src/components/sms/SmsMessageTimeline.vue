@@ -5,6 +5,8 @@ import { Delete24Regular } from '@vicons/fluent'
 import type { SMSMessage } from '../../types/api'
 import { formatDeviceDateTime } from '../../utils/deviceTime'
 import EmptyState from '../EmptyState.vue'
+import SmsMmsContent from './SmsMmsContent.vue'
+import { isMmsNotification, mmsNotificationText } from '../../utils/smsMms'
 
 defineProps<{
   groups: readonly Readonly<{ date: string; items: SMSMessage[] }>[]
@@ -110,7 +112,11 @@ onUnmounted(clearLongPress)
             <el-icon><Delete24Regular /></el-icon>
           </button>
         </div>
-        <p>{{ message.content }}</p>
+        <template v-if="isMmsNotification(message)">
+          <p>{{ mmsNotificationText(message.content) }}</p>
+          <SmsMmsContent :message-id="message.id" />
+        </template>
+        <p v-else>{{ message.content }}</p>
       </article>
     </section>
   </div>

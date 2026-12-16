@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/yibaiba/hideck/internal/mms"
 	"io"
 	"net/http"
 	"os"
@@ -117,6 +118,7 @@ type Server struct {
 	feishuQRMu              sync.Mutex
 	voiceGW                 *voicehost.Gateway
 	voiceRecordingDirectory string
+	mms                     *mms.Service
 	phone                   *phone.Service
 	phoneCACertificate      string
 	notifyMgr               *notify.Manager
@@ -439,6 +441,7 @@ func (s *Server) newRouter() *gin.Engine {
 		s.registerPhoneRoutes(api)
 		s.registerUtRoutes(api)
 		s.registerMBNRoutes(api)
+		s.registerMMSRoutes(api)
 
 		// ===== 短信 =====
 		api.POST("/sms/send", s.handleSendSMS)                    // 发送短信（自动选择 AT 或 VoWiFi）

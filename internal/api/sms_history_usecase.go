@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -155,6 +156,11 @@ func (s *Server) useDeleteSMSMessage(c businessContext) {
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "删除短信失败: " + err.Error()})
 		return
+	}
+	if s.mms != nil {
+		if err := s.mms.Remove(uint(id64)); err != nil {
+			slog.Warn("removing cached MMS failed", "id", id64, "err", err)
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{
