@@ -32,14 +32,16 @@ test('light tokens follow the d3h1 design system', () => {
   assert.match(rootBlock, /--el-border-radius-base: 8px;/)
 })
 
-test('dark tokens use the #151515 background and an inverted primary', () => {
+test('dark tokens use the #151515 background and a readable accent primary', () => {
   const darkBlock = globalStyles.match(/html\.dark \{[\s\S]*?\n\}/)?.[0] || ''
   assert.match(darkBlock, /color-scheme: dark;/)
   assert.match(darkBlock, /--ui-bg: #151515;/)
   assert.match(darkBlock, /--ui-text: #FFFFFF;/)
   assert.match(darkBlock, /--ui-primary-solid: #FFFFFF;/)
   assert.match(darkBlock, /--ui-accent: var\(--ds-purple-400\);/)
-  assert.match(darkBlock, /--el-color-primary: #FFFFFF;/)
+  // Element Plus fills active radio buttons and switches with this color and
+  // draws white labels on it, so it must not be white in dark mode.
+  assert.match(darkBlock, /--el-color-primary: var\(--ds-purple-400\);/)
   assert.doesNotMatch(globalStyles, /html\.classic/)
 })
 
