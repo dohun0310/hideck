@@ -3,10 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   ArrowClockwise24Regular,
-  CallForward24Regular,
-  EyeOff24Regular,
   Phone24Regular,
-  CallProhibited24Regular,
   Save24Regular
 } from '@vicons/fluent'
 import ErrorState from '../components/ErrorState.vue'
@@ -146,7 +143,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
       </template>
     </PageHeader>
 
-    <section class="ut-workspace ui-card ui-workspace-glow">
+    <section class="ut-workspace">
       <header class="ut-toolbar">
         <div class="ut-device">
           <label for="ut-device">{{ t('messaging.ut.device') }}</label>
@@ -166,10 +163,10 @@ async function save(kind: string, payload: Record<string, unknown>) {
             />
           </el-select>
         </div>
-        <div class="ut-facts">
-          <span class="ut-fact">{{ t('messaging.ut.imsIdentity') }} <strong>{{ identityLabel }}</strong></span>
-          <span class="ut-fact">{{ t('messaging.ut.documentVersion') }} <strong>{{ documentVersion }}</strong></span>
-        </div>
+        <dl class="ut-facts">
+          <div><dt>{{ t('messaging.ut.imsIdentity') }}</dt><dd>{{ identityLabel }}</dd></div>
+          <div><dt>{{ t('messaging.ut.documentVersion') }}</dt><dd>{{ documentVersion }}</dd></div>
+        </dl>
       </header>
 
       <ErrorState
@@ -197,19 +194,16 @@ async function save(kind: string, payload: Record<string, unknown>) {
 
       <p v-else-if="loading && !doc" class="ut-loading">{{ t('messaging.ut.loading') }}</p>
 
-      <div v-show="devices.length" class="ut-panels">
-        <section class="ut-panel" aria-labelledby="ut-cdiv-title">
-          <header class="ut-panel-header">
-            <div class="section-icon section-icon-communication">
-              <el-icon size="22"><CallForward24Regular /></el-icon>
-            </div>
+      <div v-show="devices.length" class="ut-services">
+        <section class="ut-service" aria-labelledby="ut-cdiv-title">
+          <header class="ut-service-header">
             <div>
               <h2 id="ut-cdiv-title">{{ t('messaging.ut.cdivTitle') }}</h2>
               <p>{{ t('messaging.ut.cdivDesc') }}</p>
             </div>
           </header>
           <div class="ut-setting-list">
-            <div class="ut-setting-row" :class="{ 'is-active': diversionActive }">
+            <div class="ut-setting-row">
               <span>
                 <strong>{{ t('messaging.ut.unconditional') }}</strong>
                 <small>{{ t('messaging.ut.unconditionalDesc') }}</small>
@@ -218,7 +212,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
             </div>
             <div class="ut-setting-row">
               <span>
-                <strong>{{ t('messaging.ut.target') }}</strong>
+                <label for="ut-target">{{ t('messaging.ut.target') }}</label>
                 <small>{{ t('messaging.ut.targetDesc') }}</small>
               </span>
               <div class="ut-field-control">
@@ -231,34 +225,31 @@ async function save(kind: string, payload: Record<string, unknown>) {
               </div>
             </div>
           </div>
-          <footer class="ut-panel-footer">
+          <footer class="ut-service-footer">
             <small>{{ t('messaging.ut.appliesByNetwork') }}</small>
-            <el-button type="primary" class="!border-0" :loading="saving === 'cdiv'" :disabled="!canSave" @click="save('cdiv', { communication_diversion: { active: diversionActive, target: diversionTarget } })">
+            <el-button type="primary" :loading="saving === 'cdiv'" :disabled="!canSave" @click="save('cdiv', { communication_diversion: { active: diversionActive, target: diversionTarget } })">
               <el-icon v-if="saving !== 'cdiv'"><Save24Regular /></el-icon>
               {{ t(saving === 'cdiv' ? 'messaging.ut.saving' : 'messaging.ut.saveCdiv') }}
             </el-button>
           </footer>
         </section>
 
-        <section class="ut-panel" aria-labelledby="ut-oir-title">
-          <header class="ut-panel-header">
-            <div class="section-icon section-icon-primary">
-              <el-icon size="22"><EyeOff24Regular /></el-icon>
-            </div>
+        <section class="ut-service" aria-labelledby="ut-oir-title">
+          <header class="ut-service-header">
             <div>
               <h2 id="ut-oir-title">{{ t('messaging.ut.oirTitle') }}</h2>
               <p>{{ t('messaging.ut.oirDesc') }}</p>
             </div>
           </header>
           <div class="ut-setting-list">
-            <div class="ut-setting-row" :class="{ 'is-active': restrictionActive }">
+            <div class="ut-setting-row">
               <span>
                 <strong>{{ t('messaging.ut.restrictionActive') }}</strong>
                 <small>{{ t('messaging.ut.restrictionActiveDesc') }}</small>
               </span>
               <el-switch v-model="restrictionActive" :disabled="!canSave" :aria-label="t('messaging.ut.restrictionActive')" />
             </div>
-            <div class="ut-setting-row" :class="{ 'is-active': restrictionOn }">
+            <div class="ut-setting-row">
               <span>
                 <strong>{{ t('messaging.ut.restrictionOn') }}</strong>
                 <small>{{ t('messaging.ut.restrictionOnDesc') }}</small>
@@ -266,46 +257,43 @@ async function save(kind: string, payload: Record<string, unknown>) {
               <el-switch v-model="restrictionOn" :disabled="!canSave" :aria-label="t('messaging.ut.restrictionOn')" />
             </div>
           </div>
-          <footer class="ut-panel-footer">
+          <footer class="ut-service-footer">
             <small>{{ t('messaging.ut.oneAtATime') }}</small>
-            <el-button type="primary" class="!border-0" :loading="saving === 'oir'" :disabled="!canSave" @click="save('oir', { identity_restriction: { active: restrictionActive, restricted: restrictionOn } })">
+            <el-button type="primary" :loading="saving === 'oir'" :disabled="!canSave" @click="save('oir', { identity_restriction: { active: restrictionActive, restricted: restrictionOn } })">
               <el-icon v-if="saving !== 'oir'"><Save24Regular /></el-icon>
               {{ t(saving === 'oir' ? 'messaging.ut.saving' : 'messaging.ut.saveOir') }}
             </el-button>
           </footer>
         </section>
 
-        <section class="ut-panel" aria-labelledby="ut-barring-title">
-          <header class="ut-panel-header">
-            <div class="section-icon section-icon-success">
-              <el-icon size="22"><CallProhibited24Regular /></el-icon>
-            </div>
+        <section class="ut-service" aria-labelledby="ut-barring-title">
+          <header class="ut-service-header">
             <div>
               <h2 id="ut-barring-title">{{ t('messaging.ut.barringTitle') }}</h2>
               <p>{{ t('messaging.ut.barringDesc') }}</p>
             </div>
           </header>
           <div class="ut-setting-list">
-            <div class="ut-setting-row" :class="{ 'is-active': incomingBarring }">
+            <div class="ut-setting-row">
               <span>
                 <strong>{{ t('messaging.ut.incoming') }}</strong>
                 <small>{{ t('messaging.ut.incomingDesc') }}</small>
               </span>
               <div class="ut-inline-action">
                 <el-switch v-model="incomingBarring" :disabled="!canSave" :aria-label="t('messaging.ut.incoming')" />
-                <el-button type="primary" class="!border-0" :loading="saving === 'icb'" :disabled="!canSave" @click="save('icb', { incoming_barring: { active: incomingBarring } })">
+                <el-button type="primary" :loading="saving === 'icb'" :disabled="!canSave" @click="save('icb', { incoming_barring: { active: incomingBarring } })">
                   {{ t(saving === 'icb' ? 'messaging.ut.saving' : 'messaging.ut.saveIncoming') }}
                 </el-button>
               </div>
             </div>
-            <div class="ut-setting-row" :class="{ 'is-active': outgoingBarring }">
+            <div class="ut-setting-row">
               <span>
                 <strong>{{ t('messaging.ut.outgoing') }}</strong>
                 <small>{{ t('messaging.ut.outgoingDesc') }}</small>
               </span>
               <div class="ut-inline-action">
                 <el-switch v-model="outgoingBarring" :disabled="!canSave" :aria-label="t('messaging.ut.outgoing')" />
-                <el-button type="primary" class="!border-0" :loading="saving === 'ocb'" :disabled="!canSave" @click="save('ocb', { outgoing_barring: { active: outgoingBarring } })">
+                <el-button type="primary" :loading="saving === 'ocb'" :disabled="!canSave" @click="save('ocb', { outgoing_barring: { active: outgoingBarring } })">
                   {{ t(saving === 'ocb' ? 'messaging.ut.saving' : 'messaging.ut.saveOutgoing') }}
                 </el-button>
               </div>
@@ -318,166 +306,48 @@ async function save(kind: string, payload: Record<string, unknown>) {
 </template>
 
 <style scoped>
-.ut-page { min-width: 0; }
-.ut-workspace { min-width: 0; overflow: hidden; }
-.ut-toolbar {
-  min-height: 82px;
-  padding: 16px 18px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid var(--ui-border);
+.ut-workspace { min-width: 0; }
+.ut-toolbar { padding-block: 12px; display: flex; align-items: end; flex-wrap: wrap; gap: 10px 28px; }
+.ut-device { min-width: 0; width: min(280px, 100%); display: grid; gap: 4px; }
+.ut-device label, .ut-facts dt, .ut-service-header p, .ut-service-footer small, .ut-loading {
+  color: var(--ui-muted); font-size: var(--ui-font-body-sm);
 }
-.ut-device {
+.ut-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.ut-facts div { min-width: 0; }
+.ut-facts dd { margin: 2px 0 0; color: var(--ui-text); overflow-wrap: anywhere; }
+.ut-alert, .ut-loading { margin-block: 12px; }
+.ut-services { display: grid; }
+.ut-service {
   min-width: 0;
-  width: min(360px, 100%);
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(156px, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 0 24px;
+  padding-block: 14px;
+  border-top: 1px solid var(--ui-border);
 }
-.ut-device label,
-.ut-fact {
-  color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-.ut-facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.ut-fact {
-  min-height: 34px;
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: color-mix(in srgb, var(--ui-surface-strong) 84%, transparent);
-}
-.ut-fact strong {
-  color: var(--ui-text);
-  font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.ut-alert { margin: 16px 18px 0; }
-.ut-loading {
-  margin: 0;
-  padding: 28px 18px;
-  color: var(--ui-text-muted);
-  font-size: var(--ui-font-body-sm);
-}
-.ut-panels {
-  padding: 16px 18px 18px;
-  display: grid;
-  gap: 12px;
-}
-.ut-panel {
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface-strong);
-  animation: ut-panel-enter 240ms var(--ui-ease-out) both;
-}
-.ut-panel-header {
-  min-height: 82px;
-  padding: 14px 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid var(--ui-border);
-}
-.ut-panel-header h2 {
-  margin: 3px 0 0;
-  color: var(--ui-text);
-  font-size: 20px;
-  font-weight: 650;
-}
-.ut-panel-header p {
-  margin: 3px 0 0;
-  color: var(--ui-text-muted);
-  font-size: var(--ui-font-body-sm);
-}
-.ut-setting-list { padding: 0 16px; }
-.ut-setting-row {
-  min-height: 72px;
-  padding: 13px 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  border-bottom: 1px solid var(--ui-border-muted);
-}
-.ut-setting-row:last-child { border-bottom: 0; }
-.ut-setting-row.is-active {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ui-primary) 5%, transparent));
-}
-.ut-setting-row > span {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.ut-setting-row > span strong { color: var(--ui-text); font-size: 13px; }
-.ut-setting-row > span small {
-  margin-top: 3px;
-  color: var(--ui-text-muted);
-  font-size: var(--ui-font-body-sm);
-}
-.ut-field-control { width: min(360px, 52%); }
-.ut-inline-action {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ut-setting-row :deep(.el-switch) {
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
-}
-.ut-page :deep(.page-actions .el-button),
-.ut-panel-footer :deep(.el-button) {
-  min-height: 40px;
-}
-.ut-panel-footer {
-  min-height: 74px;
-  padding: 13px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: var(--ui-surface-muted);
-}
-.ut-panel-footer small {
-  color: var(--ui-text-muted);
-  font-size: var(--ui-font-caption);
-}
+.ut-service-header { padding-block: 8px; }
+.ut-service-header h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); }
+.ut-service-header p { margin: 4px 0 0; }
+.ut-setting-list { min-width: 0; }
+.ut-setting-row { min-height: 56px; padding-block: 5px; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.ut-setting-row + .ut-setting-row { border-top: 1px solid var(--ui-border-muted); }
+.ut-setting-row > span { min-width: 0; display: grid; gap: 2px; }
+.ut-setting-row strong, .ut-setting-row label { color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 600; }
+.ut-setting-row small { color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
+.ut-field-control { width: min(280px, 50%); }
+.ut-inline-action { display: flex; align-items: center; gap: 6px; }
+.ut-setting-row :deep(.el-switch) { min-width: 44px; min-height: 44px; justify-content: center; }
+.ut-service-footer { grid-column: 2; padding-block-start: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.ut-service-footer :deep(.el-button), .ut-inline-action :deep(.el-button) { min-height: 40px; }
 
-@keyframes ut-panel-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+@media (max-width: 740px) {
+  .ut-service { grid-template-columns: minmax(0, 1fr); }
+  .ut-service-footer { grid-column: auto; }
+  .ut-service-footer :deep(.el-button), .ut-inline-action :deep(.el-button) { min-height: 44px; }
 }
-
-@media (max-width: 820px) {
-  .ut-toolbar,
-  .ut-setting-row,
-  .ut-panel-footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .ut-device,
+@media (max-width: 480px) {
+  .ut-setting-row { flex-wrap: wrap; }
   .ut-field-control { width: 100%; }
-  .ut-facts { justify-content: flex-start; }
-  .ut-inline-action { justify-content: space-between; }
-  .ut-panel-footer small { text-align: left; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ut-panel {
-    animation: none;
-  }
 }
 </style>

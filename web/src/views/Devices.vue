@@ -37,8 +37,7 @@ import { cardsService } from '../services/cards'
 import { createEmptyTrafficAnalysis, trafficService, type TrafficRange } from '../services/traffic'
 import {
   ArrowSync24Regular,
-  Add24Regular,
-  Sim24Regular
+  Add24Regular
 } from '@vicons/fluent'
 
 const router = useRouter()
@@ -68,6 +67,8 @@ const sortDir = ref<'asc' | 'desc'>('asc')
 const selectedId = ref('')
 const selectedDetail = ref<DeviceOverviewItem | null>(null)
 const detailLoading = ref(false)
+const detailWorkspace = ref<HTMLElement | null>(null)
+const loadingWorkspaceHeight = ref(0)
 const detailError = ref<AppError | null>(null)
 const hasAutoSelected = ref(false)
 const deviceTabs = new Set(['overview', 'esim', 'at', 'ussd', 'config', 'card'])
@@ -565,7 +566,15 @@ async function fetchSelectedDetail(id: string): Promise<LoadOutcome> {
     return { status: 'ok' }
   }
 
-  if (selectedDetail.value?.id !== deviceID) clearSelectedDetail()
+  if (selectedDetail.value?.id !== deviceID) {
+    // Keep the scroll range while the next device loads, without leaving stale actions visible.
+    if (detailWorkspace.value) {
+      loadingWorkspaceHeight.value = detailWorkspace.value.getBoundingClientRect().height
+    } else if (!detailLoading.value) {
+      loadingWorkspaceHeight.value = 0
+    }
+    clearSelectedDetail()
+  }
   detailError.value = null
   detailLoading.value = true
   if (detailAbort) detailAbort.abort()
@@ -1367,27 +1376,24 @@ usePollingScheduler(async () => {
 
 <template>
   <div class="app-page devices-page">
-    <div class="device-action-row">
-      <div class="device-page-heading">
-        <span>DEVICE MANAGEMENT</span>
-        <h1>{{ t('devices.title') }}</h1>
-      </div>
+    <header class="device-action-row">
+      <h1>{{ t('devices.title') }}</h1>
       <div class="device-global-actions">
         <RefreshButton :loading="loading" @click="fetchAll" />
-        <el-button @click="rescanDevices" :loading="rescanning" class="ui-glass-border !border-0">
+        <el-button @click="rescanDevices" :loading="rescanning">
           <el-icon><ArrowSync24Regular /></el-icon>
           {{ t('devices.rescan') }}
         </el-button>
-        <el-button type="primary" @click="openAddDialog" class="!border-0">
+        <el-button type="primary" @click="openAddDialog">
           <el-icon><Add24Regular /></el-icon>
           {{ t('devices.add') }}
         </el-button>
       </div>
-    </div>
+    </header>
 
     <ErrorState
       v-if="loadError"
-      class="mb-6"
+      class="mb-3"
       :title="t('devices.loadFailed')"
       :message="loadError.message"
       :status-code="loadError.status"
@@ -1416,24 +1422,23 @@ usePollingScheduler(async () => {
         @select-device="selectDevice"
       />
 
-      <main v-if="selectedDevice" class="device-workspace">
-        <section class="device-workspace-shell ui-card">
-          <DeviceDetailHeader
-            :device="selectedDevice"
-            :rotating="rotating"
-            :rebooting="rebooting"
-            :reconnecting="reconnectingVoWiFi"
-            :sim-operator-display="selectedSimOperatorDisplay"
-            :sim-operator-country-code="selectedSimOperatorCountryCode"
-            @open-sms="openSms"
-            @rotate-ip="rotateIP"
-            @reboot-modem="rebootModem"
-            @reconnect-vowifi="reconnectVoWiFi"
-          />
-          <div class="device-workspace-surface">
-            <el-tabs v-model="activeTab" class="device-detail-tabs">
-              <el-tab-pane :label="t('devices.overview')" name="overview">
-              <div class="space-y-6">
+      <section v-if="selectedDevice" ref="detailWorkspace" class="device-workspace" aria-labelledby="device-workspace-title">
+        <DeviceDetailHeader
+          :device="selectedDevice"
+          :rotating="rotating"
+          :rebooting="rebooting"
+          :reconnecting="reconnectingVoWiFi"
+          :sim-operator-display="selectedSimOperatorDisplay"
+          :sim-operator-country-code="selectedSimOperatorCountryCode"
+          @open-sms="openSms"
+          @rotate-ip="rotateIP"
+          @reboot-modem="rebootModem"
+          @reconnect-vowifi="reconnectVoWiFi"
+        />
+        <div class="device-workspace-surface">
+          <el-tabs v-model="activeTab" class="device-detail-tabs">
+            <el-tab-pane :label="t('devices.overview')" name="overview">
+              <div class="device-overview-content">
                 <DeviceOverviewTab
                   :device="selectedDevice"
                   :sim-operator-display="selectedSimOperatorDisplay"
@@ -1476,7 +1481,7 @@ usePollingScheduler(async () => {
               <DeviceUssdTab :device-id="selectedDevice.id" />
             </el-tab-pane>
             <el-tab-pane :label="t('devices.policy')" name="card" lazy>
-              <div v-if="cardPolicyLoading" class="tab-loading-state ui-panel-muted">
+              <div v-if="cardPolicyLoading" class="tab-loading-state">
                 <el-skeleton :rows="4" animated />
               </div>
               <ErrorState
@@ -1500,7 +1505,7 @@ usePollingScheduler(async () => {
               />
             </el-tab-pane>
             <el-tab-pane :label="t('devices.config')" name="config" lazy>
-              <div v-if="configLoading" class="tab-loading-state ui-panel-muted">
+              <div v-if="configLoading" class="tab-loading-state">
                 <el-skeleton :rows="5" animated />
               </div>
               <ErrorState
@@ -1524,13 +1529,12 @@ usePollingScheduler(async () => {
                 @delete="deleteDevice"
                 @retry-pin="retrySIMPin"
               />
-              </el-tab-pane>
-            </el-tabs>
-          </div>
-        </section>
-      </main>
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </section>
 
-      <main v-else class="device-workspace">
+      <section v-else class="device-workspace" :style="detailLoading ? { minHeight: `${loadingWorkspaceHeight}px` } : undefined">
         <DeviceDetailLoading v-if="loading || detailLoading" />
         <ErrorState
           v-else-if="detailError"
@@ -1542,15 +1546,11 @@ usePollingScheduler(async () => {
           :retry-text="t('common.retry')"
           @retry="retrySelectedDetail"
         />
-        <section v-else class="device-workspace-empty ui-card">
-          <div class="device-workspace-empty-icon" aria-hidden="true">
-            <el-icon><Sim24Regular /></el-icon>
-          </div>
-          <span>DEVICE WORKSPACE</span>
+        <section v-else class="device-workspace-empty">
           <h2>{{ loadError ? t('deviceSmsScreens.devices.dataUnavailable') : t('deviceSmsScreens.devices.waitingForDevice') }}</h2>
           <p>{{ loadError ? t('deviceSmsScreens.devices.retryRequestHint') : t('deviceSmsScreens.devices.workspaceHint') }}</p>
         </section>
-      </main>
+      </section>
     </div>
   </div>
 
@@ -1572,198 +1572,36 @@ usePollingScheduler(async () => {
 </template>
 
 <style scoped>
-.devices-page {
-  container-type: inline-size;
+.devices-page { container-type: inline-size; }
+.device-action-row, .device-global-actions { display: flex; align-items: center; flex-wrap: wrap; }
+.device-action-row { justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--ui-border); }
+.device-action-row h1 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-page-title); font-weight: 650; }
+.device-global-actions { gap: 8px; }
+.device-global-actions :deep(.el-button + .el-button) { margin-left: 0; }
+.device-global-actions :deep(.el-icon) { margin-inline-end: 4px; }
+.devices-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+.device-workspace, .device-workspace-surface { min-width: 0; }
+.device-workspace-empty { padding: 16px 0; border-top: 1px solid var(--ui-border); }
+.device-workspace-empty h2 { margin: 0; font-size: var(--ui-font-section); font-weight: 650; }
+.device-workspace-empty p { margin: 4px 0 0; color: var(--ui-text-muted); }
+.tab-loading-state { padding: 12px 0; }
+.device-detail-tabs :deep(.el-tabs__header) { margin: 0 0 12px; }
+.device-detail-tabs :deep(.el-tabs__nav-wrap::after) { height: 1px; background: var(--ui-border); }
+.device-detail-tabs :deep(.el-tabs__item) { height: 44px; padding-inline: 10px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
+.device-detail-tabs :deep(.el-tabs__item.is-active) { color: var(--ui-text); font-weight: 650; }
+.device-detail-tabs :deep(.el-tabs__active-bar) { background: var(--ui-text); }
+.device-detail-tabs :deep(.el-tabs__nav-prev), .device-detail-tabs :deep(.el-tabs__nav-next) { line-height: 44px; color: var(--ui-text); }
+.devices-page :deep(button:focus-visible), .devices-page :deep(select:focus-visible), .device-detail-tabs :deep([role="tab"]:focus-visible) { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.device-overview-content { display: grid; gap: 14px; }
+.device-overview-content :deep(.traffic-analysis-panel) { padding: 10px 0 0; border: 0; border-top: 1px solid var(--ui-border); border-radius: 0; box-shadow: none; background: transparent; }
+.device-overview-content :deep(.traffic-panel-kicker) { display: none; }
+.device-overview-content :deep(.traffic-panel-heading h2) { font-size: var(--ui-font-title); }
+.device-overview-content :deep(.traffic-summary) { margin: 0; padding: 0; gap: 6px 16px; flex-wrap: wrap; }
+@container (min-width: 850px) {
+  .devices-layout { grid-template-columns: minmax(220px, 26%) minmax(0, 1fr); gap: 20px; }
+  .device-workspace { padding-inline-start: 20px; border-inline-start: 1px solid var(--ui-border); }
 }
-
-.tab-loading-state {
-  min-height: 220px;
-  padding: 28px;
-  border-radius: var(--ui-radius-xl);
-}
-
-.device-action-row,
-.device-global-actions {
-  display: flex;
-  align-items: center;
-}
-
-.device-action-row {
-  min-height: 58px;
-  margin-bottom: 14px;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.device-global-actions {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.device-page-heading span,
-.device-workspace-empty > span {
-  color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .16em;
-}
-
-.device-page-heading h1 {
-  margin: 3px 0 0;
-  color: var(--ui-text);
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -.02em;
-}
-
-.device-global-actions {
-  margin-left: auto;
-  justify-content: flex-end;
-}
-
-.devices-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
-}
-
-@container (min-width: 980px) {
-  .devices-layout {
-    grid-template-columns: 276px minmax(0, 1fr);
-  }
-}
-
-@container (max-width: 760px) {
-  .device-action-row {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .device-global-actions {
-    width: 100%;
-  }
-}
-
-.device-workspace {
-  min-width: 0;
-}
-
-.device-workspace > .device-workspace-shell,
-.device-workspace > .device-workspace-empty {
-  animation: device-workspace-enter 240ms var(--ui-ease-out) both;
-}
-
-.device-workspace-shell {
-  min-width: 0;
-  overflow: hidden;
-}
-
-.device-workspace-surface {
-  min-width: 0;
-  padding: 0 22px 22px;
-  overflow: hidden;
-}
-
-.device-detail-tabs :deep(.el-tabs__content) {
-  overflow: visible;
-}
-
-.device-detail-tabs :deep(.el-tabs__header) {
-  margin: 0 -22px 22px;
-  padding: 0 22px;
-  background: color-mix(in srgb, var(--ui-surface-strong) 72%, var(--ui-surface));
-}
-
-.device-detail-tabs :deep(.el-tabs__nav-wrap::after) {
-  height: 1px;
-  background: var(--ui-border);
-}
-
-.device-detail-tabs :deep(.el-tabs__item) {
-  height: 58px;
-  color: var(--ui-text-muted);
-  font-size: 13px;
-}
-
-.device-detail-tabs :deep(.el-tabs__item.is-active) {
-  color: var(--ui-primary);
-  font-weight: 650;
-}
-
-.device-workspace-empty {
-  min-height: 440px;
-  padding: 48px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  text-align: center;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--ui-primary) 5%, transparent), transparent 42%),
-    var(--ui-surface);
-}
-
-.device-workspace-empty-icon {
-  width: 50px;
-  height: 50px;
-  margin-bottom: 18px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface-strong);
-  color: var(--ui-primary);
-  font-size: 24px;
-}
-
-.device-workspace-empty h2 {
-  margin: 8px 0 0;
-  color: var(--ui-text);
-  font-size: 20px;
-  font-weight: 650;
-}
-
-.device-workspace-empty p {
-  max-width: 360px;
-  margin: 6px 0 0;
-  color: var(--ui-text-muted);
-  font-size: 12px;
-}
-
-.device-detail-tabs :deep(.el-tab-pane) {
-  padding-bottom: 0.25rem;
-}
-
-@keyframes device-workspace-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .device-workspace > .device-workspace-shell,
-  .device-workspace > .device-workspace-empty {
-    animation-name: device-workspace-fade;
-  }
-
-  @keyframes device-workspace-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-}
-
-@media (max-width: 760px) {
-  .device-workspace-surface {
-    padding: 0 14px 14px;
-  }
-
-  .device-workspace-empty {
-    min-height: 300px;
-  }
-
-  .device-detail-tabs :deep(.el-tabs__header) {
-    margin-right: -14px;
-    margin-left: -14px;
-    padding: 0 14px;
-  }
+@media (max-width: 600px) {
+  .device-global-actions :deep(.el-button) { min-height: 44px; }
 }
 </style>

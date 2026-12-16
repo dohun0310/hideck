@@ -97,6 +97,8 @@ onUnmounted(clearLongPress)
         @pointerup="clearLongPress"
         @pointercancel="clearLongPress"
       >
+        <SmsMmsContent v-if="isMmsNotification(message)" :message-id="message.id" :summary="mmsNotificationText(message.content)" />
+        <p v-else class="sms-message-body">{{ message.content }}</p>
         <div class="sms-message-meta">
           <strong>{{ message.type === 1 ? (message.sender || t('messaging.sms.timeline.incoming')) : (message.device_name || t('messaging.sms.timeline.outgoing')) }}</strong>
           <time>{{ formatDeviceDateTime(message.timestamp) }}</time>
@@ -107,78 +109,72 @@ onUnmounted(clearLongPress)
             :disabled="deletingId === message.id"
             :aria-label="t('messaging.sms.timeline.deleteAria', { id: message.id })"
             :title="t('messaging.sms.deleteMessage')"
-            @click="emit('delete', message)"
+            @pointerdown.stop @click="emit('delete', message)"
           >
             <el-icon><Delete24Regular /></el-icon>
           </button>
         </div>
-        <SmsMmsContent v-if="isMmsNotification(message)" :message-id="message.id" :summary="mmsNotificationText(message.content)" />
-        <p v-else>{{ message.content }}</p>
       </article>
     </section>
   </div>
 </template>
 
 <style scoped>
-.sms-timeline { padding: 18px 22px 28px; }
+.sms-timeline { padding: 16px clamp(12px, 3vw, 28px); }
 .sms-timeline-notice,
-.sms-timeline-empty { min-height: 240px; display: grid; place-items: center; color: var(--ui-text-muted); font-size: 12px; }
-.sms-load-more { display: flex; justify-content: center; margin-bottom: 12px; }
-.sms-day-group + .sms-day-group { margin-top: 22px; }
-.sms-day-label { width: max-content; margin: 0 auto 18px; padding: 4px 10px; display: block; border: 1px solid var(--ui-border); border-radius: 999px; color: var(--ui-text-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sms-timeline-empty { min-height: 150px; display: grid; place-items: center; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
+.sms-load-more { display: flex; justify-content: center; }
+.sms-load-more :deep(.el-button) { min-height: 44px; }
+.sms-day-group + .sms-day-group { margin-top: 18px; }
+.sms-day-label { display: block; color: var(--ui-text-muted); text-align: center; font-size: var(--ui-font-caption); }
 
-.sms-message { width: fit-content; max-width: 64%; margin-top: 16px; }
-.sms-message.is-outgoing { margin-left: auto; }
-.sms-message.is-highlighted p,
-.sms-message.is-highlighted .sms-mms-bubble { border-color: var(--ui-primary); outline: 2px solid var(--ui-primary); outline-offset: 2px; }
-.sms-message-meta { min-height: 22px; margin-bottom: 5px; display: flex; align-items: center; gap: 7px; color: var(--ui-text-muted); }
-.sms-message.is-outgoing .sms-message-meta { justify-content: flex-end; }
-.sms-message-meta strong { max-width: 150px; overflow: hidden; color: var(--ui-text); font-size: var(--ui-font-body-sm); text-overflow: ellipsis; white-space: nowrap; }
-.sms-message-meta time { font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
-.sms-message-meta span { font-size: var(--ui-font-caption); white-space: nowrap; }
-.sms-message-meta .is-success { color: var(--ui-success); }
-.sms-message-meta .is-danger { color: var(--ui-danger); }
-
-.sms-message p,
+.sms-message { width: fit-content; max-width: min(86%, 65ch); margin-top: 12px; }
+.sms-message.is-outgoing { margin-inline-start: auto; }
+.sms-message.is-highlighted .sms-message-body,
+.sms-message.is-highlighted .sms-mms-bubble { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.sms-message-body,
 .sms-message .sms-mms-bubble {
-  min-width: 82px;
   margin: 0;
-  padding: 10px 13px;
+  padding: 9px 12px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm) var(--ui-radius-lg) var(--ui-radius-lg);
-  background: var(--ui-surface-strong);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
   color: var(--ui-text);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: var(--ui-font-body);
+  line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-
-.sms-message.is-outgoing p {
-  border-color: color-mix(in srgb, var(--ui-primary) 38%, var(--ui-border));
-  border-radius: var(--ui-radius-lg) var(--ui-radius-sm) var(--ui-radius-lg) var(--ui-radius-lg);
-  background: color-mix(in srgb, var(--ui-primary) 12%, var(--ui-surface));
+.sms-message.is-outgoing .sms-message-body { background: var(--ui-surface-muted); }
+.sms-message-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-caption);
 }
-
-.sms-message-delete { width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-danger); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 140ms var(--ui-ease-out); }
-.sms-message:hover .sms-message-delete,
-.sms-message:focus-within .sms-message-delete { opacity: 1; pointer-events: auto; }
-
-@media (hover: none), (pointer: coarse) {
-  .sms-message-delete { display: none; }
+.sms-message.is-outgoing .sms-message-meta { justify-content: flex-end; }
+.sms-message-meta strong { overflow-wrap: anywhere; font-weight: 600; }
+.sms-message-meta time { font-variant-numeric: tabular-nums; }
+.sms-message-meta .is-success { color: var(--ui-success); }
+.sms-message-meta .is-danger { color: var(--ui-danger); }
+.sms-message-delete {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--ui-text-muted);
+  cursor: pointer;
 }
-
-@media (max-width: 820px) {
-  .sms-timeline { padding: 14px 12px 22px; }
-  .sms-message { max-width: 82%; }
-}
+.sms-message-delete:hover { color: var(--ui-danger); }
+.sms-message-delete:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.sms-message-delete:disabled { opacity: .55; cursor: wait; }
 
 @media (max-width: 520px) {
-  .sms-message { max-width: 94%; }
-  .sms-message-meta { flex-wrap: wrap; gap: 5px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sms-message-delete { transition: none; }
+  .sms-message { max-width: 96%; }
 }
 </style>

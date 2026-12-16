@@ -166,7 +166,7 @@ function audioAttachments(event: CommandEvent) {
 </script>
 
 <template>
-  <section class="timeline" :aria-label="t('commandCenter.timeline.aria')">
+  <div class="timeline">
     <div ref="timelineScroll" class="timeline-scroll" aria-live="polite" @scroll.passive="handleTimelineScroll">
       <div v-if="loading && !timelineItems.length" class="empty-line">
         <span class="empty-icon" aria-hidden="true"><el-icon><Clock24Regular /></el-icon></span>
@@ -230,7 +230,7 @@ function audioAttachments(event: CommandEvent) {
     >
       {{ t('commandCenter.timeline.newRecords', { count: pendingRecordCount }) }}
     </el-button>
-  </section>
+  </div>
 </template>
 
 <style scoped>
@@ -239,47 +239,18 @@ function audioAttachments(event: CommandEvent) {
   position: relative;
   min-height: 0;
   overflow: auto;
-  padding: 16px 20px 18px;
+  padding-inline: 12px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.timeline-track { position: relative; display: grid; gap: 8px; padding-left: 54px; }
-.timeline-track::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 20px;
-  width: 1px;
-  background: color-mix(in srgb, var(--ui-primary) 26%, var(--ui-border));
-}
-.timeline-event { position: relative; min-width: 0; color: var(--ui-success); animation: event-enter 180ms ease-out both; }
-.event-marker {
-  position: absolute;
-  top: 8px;
-  left: -54px;
-  z-index: 1;
-  width: 40px;
-  height: 40px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  background: var(--ui-surface);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 0 0 5px var(--ui-surface), 0 0 18px color-mix(in srgb, currentColor 10%, transparent);
-}
-.event-marker .el-icon { font-size: 19px; }
-.event-card {
-  min-width: 0;
-  min-height: 58px;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: color-mix(in srgb, var(--ui-surface-strong) 76%, transparent);
-}
+.timeline-track { display: grid; }
+.timeline-event { position: relative; min-width: 0; padding-inline-start: 25px; border-bottom: 1px solid var(--ui-border-muted); color: var(--ui-success); }
+.event-marker { position: absolute; top: 12px; inset-inline-start: 1px; display: grid; place-items: center; }
+.event-marker .el-icon { font-size: 16px; }
+.event-card { min-width: 0; padding: 9px 0; }
 .event-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .event-card header strong { color: currentColor; font-size: 13px; font-weight: 700; }
-.event-heading { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.event-heading { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .event-source { color: var(--ui-muted); font-size: var(--ui-font-caption); }
 .event-card time { flex: 0 0 auto; color: var(--ui-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
 .event-card pre {
@@ -297,7 +268,7 @@ function audioAttachments(event: CommandEvent) {
 .tone-success { color: var(--ui-success); }
 .tone-danger { color: var(--ui-danger); }
 .empty-state, .empty-line {
-  min-height: 300px;
+  min-height: 140px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -326,23 +297,12 @@ function audioAttachments(event: CommandEvent) {
   bottom: 12px;
   min-height: 36px;
   transform: translateX(-50%);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-bg) 52%, transparent);
-}
-@keyframes event-enter {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 @media (max-width: 640px) {
-  .timeline-scroll { padding: 14px 10px 18px; }
-  .timeline-track { padding-left: 48px; }
-  .timeline-track::before { left: 18px; }
-  .event-marker { left: -48px; width: 36px; height: 36px; }
-  .event-card { padding: 10px 12px; }
   .event-card header { align-items: flex-start; flex-direction: column; gap: 2px; }
   .new-records { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .timeline-event { animation-name: event-fade; animation-duration: 120ms; }
-  @keyframes event-fade { from { opacity: .72; } to { opacity: 1; } }
+  .timeline-scroll { scroll-behavior: auto; }
 }
 </style>

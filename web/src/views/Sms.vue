@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Loading } from '@element-plus/icons-vue'
 import { useSMSStore } from '../stores/sms'
 import { usePollingScheduler } from '../composables/usePollingScheduler'
 import { toAppError } from '../services/http'
@@ -61,14 +60,16 @@ const messagesError = ref<{ message: string; status?: number; method?: string; u
 
 const selectedDevice = ref<string>(typeof route.query.device === 'string' ? route.query.device : 'all')
 const selectedThreadKey = ref<string>(typeof route.query.contact === 'string' ? route.query.contact : '')
-const targetMessageQuery = ref<unknown>(route.query.message)
+const targetMessageQuery = ref<unknown>(route.query.latest === '1' ? undefined : route.query.message)
 const messageTarget = ref<SmsMessageTarget | null>(null)
 const viewingTarget = computed(() => !!messageTarget.value && route.query.latest !== '1')
 const searchQuery = ref('')
 
 const smsPageRef = ref<HTMLElement | null>(null)
 const smsPageWidth = ref(0)
-const SMS_NARROW_BREAKPOINT = 980
+const threadsPane = ref<HTMLElement | null>(null)
+const conversationPane = ref<HTMLElement | null>(null)
+const SMS_NARROW_BREAKPOINT = 720
 let smsPageResizeObserver: ResizeObserver | null = null
 
 function syncSmsPageWidth() {
@@ -130,7 +131,16 @@ const deletingMessageId = ref<number | null>(null)
 const deletingThreadKey = ref<string | null>(null)
 const showActionSheet = ref(false)
 const actionSheetTarget = ref<{ type: 'thread'; thread: SmsThread } | { type: 'message'; message: SMSMessage } | null>(null)
-const composer = ref('')
+const drafts = ref(new Map<string, string>())
+const composer = computed({
+  get: () => drafts.value.get(selectedThreadKey.value) ?? '',
+  set(text: string) {
+    const key = selectedThreadKey.value
+    if (!key) return
+    if (text) drafts.value.set(key, text)
+    else drafts.value.delete(key)
+  }
+})
 const GSM7_BASIC_CHARS = new Set(Array.from(`@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ !"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà`))
 const GSM7_EXT_CHARS = new Set(Array.from(`^{}\\[~]|€`))
 
@@ -489,6 +499,20 @@ async function ensureThreadSelection(options: { syncRoute?: boolean; silent?: bo
   await selectThread(filteredThreads.value[0].key, { syncRoute, silent, scrollToBottom })
 }
 
+async function openThread(key: string) {
+  // Selection changes synchronously; move focus without waiting for the history request.
+  void selectThread(key)
+  if (!isNarrowLayout.value) return
+  await nextTick()
+  conversationPane.value?.focus({ preventScroll: true })
+}
+
+async function returnToThreads() {
+  clearSelectedThread(true)
+  await nextTick()
+  threadsPane.value?.focus({ preventScroll: true })
+}
+
 async function selectThread(key: string, options: { syncRoute?: boolean; silent?: boolean; scrollToBottom?: boolean } = {}) {
   if (!key) return
   if (selectedThreadKey.value === key && threadMessages.value.length > 0) return
@@ -555,12 +579,17 @@ async function refreshAll() {
   await fetchMessagesAndThread()
 }
 
-async function showLatestMessages() {
+async function showLatestMessages(moveFocus = false) {
   followingLatest.value = true
   if (viewingTarget.value) {
+    const contact = selectedThreadKey.value
     targetMessageQuery.value = undefined
     messageTarget.value = null
-    void router.replace({ query: { ...route.query, latest: '1' } })
+    void router.replace({ query: { ...route.query, contact, latest: '1' } })
+    if (moveFocus) {
+      await nextTick()
+      conversationPane.value?.focus({ preventScroll: true })
+    }
     const ok = await fetchThreadLatest(false)
     if (ok) scrollThreadToBottom()
     return
@@ -581,6 +610,27 @@ usePollingScheduler(pollRefresh, 5000, {
   maxIntervalMs: 60000,
   backgroundIntervalMs: 15000
 })
+
+watch(
+  () => [route.query.device, route.query.contact, route.query.latest === '1' ? undefined : route.query.message] as const,
+  async ([device, contact, target], [, previousContact]) => {
+    if (route.path !== '/sms') return
+    const nextDevice = typeof device === 'string' ? device : 'all'
+    const nextContact = typeof contact === 'string' ? contact : ''
+    const deviceChanged = nextDevice !== selectedDevice.value
+    const targetChanged = target !== targetMessageQuery.value
+    const contactChanged = contact !== previousContact && nextContact !== selectedThreadKey.value
+    if (!deviceChanged && !targetChanged && !contactChanged) return
+
+    selectedDevice.value = nextDevice
+    clearSelectedThread(false)
+    selectedThreadKey.value = nextContact
+    targetMessageQuery.value = target
+    if (await fetchMessages()) {
+      await ensureThreadSelection({ syncRoute: false, scrollToBottom: !viewingTarget.value })
+    }
+  }
+)
 
 watch(
   () => isNarrowLayout.value,
@@ -669,7 +719,7 @@ async function handleSendModal() {
 
 async function sendToCurrentThread() {
   const thread = selectedThread.value
-  if (!thread) return
+  if (sending.value || !thread) return
   const text = String(composer.value || '').trim()
   if (!text) return
   if (!thread.iccid) {
@@ -683,7 +733,7 @@ async function sendToCurrentThread() {
     if (result.data.submissionWarning) {
       ElMessage.warning(result.data.submissionWarning)
     }
-    composer.value = ''
+    drafts.value.delete(thread.key)
     if (viewingTarget.value && selectedThreadKey.value === thread.key) {
       showLatestMessages()
       return
@@ -778,7 +828,7 @@ async function confirmDeleteThread(thread: SmsThread) {
 </script>
 
 <template>
-  <div ref="smsPageRef" class="app-page sms-page h-[calc(100vh-144px)] flex flex-col">
+  <div ref="smsPageRef" class="app-page sms-page">
     <ErrorState
       v-if="devicesError"
       class="mb-4"
@@ -805,92 +855,98 @@ async function confirmDeleteThread(thread: SmsThread) {
       @retry="refreshAll"
     />
 
-    <div class="flex-1 sms-workspace ui-card ui-workspace-glow overflow-hidden relative">
-      <div v-if="loading && threads.length === 0" class="absolute inset-0 z-20 flex items-center justify-center bg-white/70 dark:bg-black/40">
-        <el-icon class="is-loading" size="28"><Loading /></el-icon>
-      </div>
-
-      <div class="sms-main-layout">
+    <div class="sms-workspace" :class="{ 'is-narrow': isNarrowLayout }">
+      <aside
+        v-show="!isNarrowLayout || !selectedThread"
+        ref="threadsPane"
+        class="sms-navigation"
+        :aria-label="t('messaging.sms.threads.aria')"
+        tabindex="-1"
+      >
+        <h2 class="sms-navigation-title">{{ t('nav.sms') }}</h2>
         <SmsDeviceRail
           :items="deviceSidebarItems"
           :selected-id="selectedDevice"
           @select="(deviceId) => void handleSelectDevice(deviceId)"
         />
-
         <SmsThreadListPane
           v-model="searchQuery"
           :items="presentedThreads"
           :selected-key="selectedThreadKey"
           :loading="loading"
           :deleting-key="deletingThreadKey"
-          @select="(key) => void selectThread(key)"
+          @select="openThread"
           @delete="(thread) => void confirmDeleteThread(thread)"
           @open-actions="showThreadActionSheet"
           @new-message="openSendModal"
         />
+      </aside>
 
-        <section class="sms-conversation-pane flex flex-col min-w-0 min-h-0">
-          <SmsConversationHeader
-            :peer="selectedThread?.peer || ''"
-            :context="conversationContext"
+      <section
+        v-show="!isNarrowLayout || selectedThread"
+        ref="conversationPane"
+        class="sms-conversation-pane"
+        aria-labelledby="sms-conversation-title"
+        tabindex="-1"
+      >
+        <SmsConversationHeader
+          :peer="selectedThread?.peer || ''"
+          :context="conversationContext"
+          :loading="threadLoading"
+          :show-back="isNarrowLayout"
+          @back="returnToThreads"
+          @refresh="() => void fetchMessagesAndThread(false)"
+          @latest="() => void showLatestMessages()"
+          @delete="selectedThread && void confirmDeleteThread(selectedThread)"
+        />
+
+        <div v-if="viewingTarget" class="sms-target-notice" role="status">
+          <span>{{ t('deviceSmsScreens.sms.viewingAlert') }}</span>
+          <el-button text type="primary" @click="showLatestMessages(true)">{{ t('deviceSmsScreens.sms.backToLatest') }}</el-button>
+        </div>
+
+        <div v-if="!selectedThread" class="flex-1 flex items-center justify-center p-6">
+          <EmptyState :title="t('deviceSmsScreens.sms.selectConversation')" :subtitle="t('deviceSmsScreens.sms.selectConversationHint')" />
+        </div>
+
+        <div v-else ref="detailScrollbar" class="sms-detail-scroll" tabindex="0" role="region" aria-labelledby="sms-conversation-title" @scroll="onDetailScroll">
+          <SmsMessageTimeline
+            :groups="selectedThreadGroups"
             :loading="threadLoading"
-            :show-back="false"
-            @refresh="() => void fetchMessagesAndThread(false)"
-            @latest="() => void showLatestMessages()"
-            @delete="selectedThread && void confirmDeleteThread(selectedThread)"
+            :can-load-more="canLoadMoreHistory"
+            :loading-more="loadingHistoryMore"
+            :deleting-id="deletingMessageId"
+            :highlighted-id="viewingTarget ? messageTarget?.message.id : undefined"
+            @load-more="loadMoreHistory"
+            @delete="(message) => void confirmDeleteMessage(message)"
+            @open-actions="showMessageActionSheet"
           />
+        </div>
 
-          <div v-if="viewingTarget" class="sms-target-notice" role="status">
-            <span>{{ t('deviceSmsScreens.sms.viewingAlert') }}</span>
-            <el-button text type="primary" @click="showLatestMessages">{{ t('deviceSmsScreens.sms.backToLatest') }}</el-button>
-          </div>
-
-          <div v-if="!selectedThread" class="flex-1 flex items-center justify-center p-6">
-            <EmptyState :title="t('deviceSmsScreens.sms.selectConversation')" :subtitle="t('deviceSmsScreens.sms.selectConversationHint')" />
-          </div>
-
-          <div v-else ref="detailScrollbar" class="flex-1 min-h-0 overflow-y-auto sms-detail-scroll" @scroll="onDetailScroll">
-            <SmsMessageTimeline
-              :groups="selectedThreadGroups"
-              :loading="threadLoading"
-              :can-load-more="canLoadMoreHistory"
-              :loading-more="loadingHistoryMore"
-              :deleting-id="deletingMessageId"
-              :highlighted-id="viewingTarget ? messageTarget?.message.id : undefined"
-              @load-more="loadMoreHistory"
-              @delete="(message) => void confirmDeleteMessage(message)"
-              @open-actions="showMessageActionSheet"
-            />
-          </div>
-
-          <SmsComposer
-            v-if="selectedThread"
-            v-model="composer"
-            :encoding="composerEstimate.encoding"
-            :parts="composerEstimate.parts"
-            :length="composerLen"
-            :sending="sending"
-            @send="sendToCurrentThread"
-          />
-        </section>
-      </div>
+        <SmsComposer
+          v-if="selectedThread"
+          v-model="composer"
+          :encoding="composerEstimate.encoding"
+          :parts="composerEstimate.parts"
+          :length="composerLen"
+          :sending="sending"
+          @send="sendToCurrentThread"
+        />
+      </section>
     </div>
 
-    <transition name="sms-sheet-fade">
-      <div v-if="showActionSheet && isNarrowLayout" class="sms-action-sheet-mask" @click="closeActionSheet">
-        <div class="sms-action-sheet" @click.stop>
-          <div class="sms-action-sheet-title">{{ t('deviceSmsScreens.sms.actions') }}</div>
-          <el-button class="sms-danger-ghost-btn !w-full !justify-center" @click="void onActionSheetDelete()">
-            <el-icon><Delete24Regular /></el-icon>
-            {{ actionSheetTarget?.type === 'thread' ? t('deviceSmsScreens.sms.deleteConversation') : t('deviceSmsScreens.sms.deleteMessage') }}
-          </el-button>
-          <el-button class="!w-full !justify-center" @click="closeActionSheet">{{ t('common.cancel') }}</el-button>
-        </div>
-      </div>
-    </transition>
+    <el-dialog v-model="showActionSheet" :title="t('deviceSmsScreens.sms.actions')" width="min(400px, 92vw)">
+      <template #footer>
+        <el-button @click="closeActionSheet">{{ t('common.cancel') }}</el-button>
+        <el-button type="danger" plain @click="void onActionSheetDelete()">
+          <el-icon><Delete24Regular /></el-icon>
+          {{ actionSheetTarget?.type === 'thread' ? t('deviceSmsScreens.sms.deleteConversation') : t('deviceSmsScreens.sms.deleteMessage') }}
+        </el-button>
+      </template>
+    </el-dialog>
 
     <!-- Send Modal -->
-    <el-dialog v-model="showSendModal" :title="t('deviceSmsScreens.sms.sendTitle')" width="min(520px, 92vw)" class="glass-modal">
+    <el-dialog v-model="showSendModal" :title="t('deviceSmsScreens.sms.sendTitle')" width="min(520px, 92vw)">
       <el-form label-position="top" class="mt-2">
         <el-form-item :label="t('deviceSmsScreens.sms.sendingDevice')">
           <el-select v-model="selectedSendDeviceId" :placeholder="t('deviceSmsScreens.sms.selectDevice')">
@@ -941,11 +997,53 @@ async function confirmDeleteThread(thread: SmsThread) {
 </template>
 
 <style scoped>
-.sms-target-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; border-bottom: 1px solid var(--ui-border); background: var(--ui-selected); color: var(--ui-text); font-size: 13px; }
-.sms-target-notice :deep(.el-button) { min-height: 44px; flex-shrink: 0; }
-.sms-page {
-  container-type: inline-size;
+.sms-workspace {
+  display: grid;
+  grid-template-columns: clamp(260px, 30%, 340px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: max(420px, calc(100dvh - 150px));
+  min-width: 0;
+  border-block: 1px solid var(--ui-border);
+  background: var(--ui-surface);
 }
+
+.sms-navigation,
+.sms-conversation-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sms-navigation { border-inline-end: 1px solid var(--ui-border); }
+.sms-navigation-title { margin: 0; padding: 12px 14px 0; color: var(--ui-text); font-size: var(--ui-font-section); font-weight: 650; }
+.sms-workspace.is-narrow { grid-template-columns: minmax(0, 1fr); }
+.sms-workspace.is-narrow .sms-navigation { border-inline-end: 0; }
+.sms-navigation:focus-visible,
+.sms-conversation-pane:focus-visible,
+.sms-detail-scroll:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+
+.sms-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
+.sms-target-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding-inline: 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-muted);
+  color: var(--ui-text);
+  font-size: var(--ui-font-body-sm);
+}
+.sms-target-notice :deep(.el-button) { min-height: 44px; }
 
 .sms-recipient-field {
   display: grid;
@@ -953,182 +1051,10 @@ async function confirmDeleteThread(thread: SmsThread) {
   gap: 8px;
   width: 100%;
 }
+.sms-recipient-field :deep(.el-input) { min-width: 0; }
+.sms-contact-picker-button { min-width: 88px; margin: 0; }
 
-.sms-recipient-field :deep(.el-input) {
-  min-width: 0;
-}
-
-.sms-contact-picker-button {
-  min-width: 88px;
-  margin: 0;
-}
-
-.sms-workspace {
-  min-height: 0;
-  animation: sms-workspace-enter 220ms var(--ui-ease-out) both;
-}
-
-.sms-main-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  height: 100%;
-  min-height: 0;
-}
-
-.sms-conversation-pane {
-  overflow: hidden;
-  background: transparent;
-}
-
-.sms-workspace :deep(.sms-device-rail),
-.sms-workspace :deep(.sms-thread-list),
-.sms-workspace :deep(.sms-conversation-header) {
-  background: transparent;
-}
-
-.sms-workspace :deep(.sms-composer) {
-  background: color-mix(in srgb, var(--ui-surface) 82%, transparent);
-}
-
-@keyframes sms-workspace-enter {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sms-workspace { animation-name: sms-workspace-fade; }
-  @keyframes sms-workspace-fade { from { opacity: 0; } to { opacity: 1; } }
-}
-
-.sms-action-sheet-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 2200;
-  background: color-mix(in srgb, var(--ui-primary-solid) 36%, transparent);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.sms-action-sheet {
-  width: min(520px, 100%);
-  background: var(--ui-surface);
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
-  border: 1px solid var(--ui-border);
-  border-bottom: none;
-  box-shadow: var(--ui-shadow-lg);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sms-action-sheet-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ui-text-muted);
-  text-align: center;
-  letter-spacing: 0.03em;
-}
-
-.sms-sheet-fade-enter-active,
-.sms-sheet-fade-leave-active {
-  transition: opacity 0.18s ease;
-}
-
-.sms-sheet-fade-enter-from,
-.sms-sheet-fade-leave-to {
-  opacity: 0;
-}
-
-:deep(.sms-danger-ghost-btn.el-button) {
-  color: var(--ui-danger);
-  border-color: color-mix(in srgb, var(--ui-danger) 24%, var(--ui-border));
-  background: color-mix(in srgb, var(--ui-danger) 9%, transparent);
-}
-
-:deep(.sms-danger-ghost-btn.el-button:hover) {
-  color: var(--ui-danger);
-  border-color: color-mix(in srgb, var(--ui-danger) 38%, var(--ui-border));
-  background: color-mix(in srgb, var(--ui-danger) 15%, transparent);
-}
-
-:deep(.sms-danger-ghost-btn.el-button:focus-visible) {
-  outline: 2px solid color-mix(in srgb, var(--ui-danger) 25%, transparent);
-  outline-offset: 2px;
-}
-
-@container (min-width: 980px) {
-  .sms-main-layout {
-    grid-template-columns: 218px 310px minmax(0, 1fr);
-  }
-}
-
-@container (max-width: 979px) {
-  .sms-workspace {
-    flex: none;
-    min-height: 870px;
-    overflow: hidden;
-  }
-
-  .sms-main-layout {
-    min-height: 870px;
-    grid-template-columns: 64px minmax(0, 1fr);
-    grid-template-rows: 250px minmax(620px, 1fr);
-  }
-
-  .sms-main-layout > :deep(.sms-device-rail) {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-
-  .sms-main-layout > :deep(.sms-thread-list) {
-    grid-column: 2;
-    grid-row: 1;
-    border-right: 0;
-    border-bottom: 1px solid var(--ui-border);
-  }
-
-  .sms-conversation-pane {
-    min-height: 620px;
-    grid-column: 2;
-    grid-row: 2;
-  }
-}
-
-@media (max-width: 1180px) {
-  .sms-page {
-    height: auto !important;
-    min-height: calc(100dvh - 104px);
-  }
-}
-
-@container (max-width: 560px) {
-  .sms-main-layout {
-    grid-template-columns: 52px minmax(0, 1fr);
-  }
-
-}
-
-/* 消息详情区域原生滚动条样式 */
-.sms-detail-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.sms-detail-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.sms-detail-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--ui-text-muted) 30%, transparent);
-  border-radius: 3px;
-}
-.sms-detail-scroll::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--ui-text-muted) 50%, transparent);
-}
-/* Firefox */
-.sms-detail-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 30%, transparent) transparent;
+@media (max-width: 820px) {
+  .sms-workspace { height: max(360px, calc(100dvh - 164px - env(safe-area-inset-bottom))); }
 }
 </style>

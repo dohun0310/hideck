@@ -153,49 +153,49 @@ const expandedSettings = ref<string[]>([])
 </template>
 
 <style scoped>
-.config-workspace-header { min-height: 82px; display: flex; align-items: center; gap: 12px; }
+.config-workspace { container-type: inline-size; }
+.config-workspace-header { padding-bottom: 8px; display: flex; align-items: center; gap: 12px; }
 .config-heading-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 22px; }
 .config-workspace-header span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .15em; }
 .config-workspace-header h2 { margin: 3px 0 0; color: var(--ui-text); font-size: 20px; font-weight: 650; }
 .config-workspace-header p { margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 
-.config-form-surface { overflow: hidden; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-xl); background: var(--ui-surface-strong); }
-.config-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.config-columns > section { min-width: 0; padding: 22px; }
-.config-columns > section + section { border-left: 1px solid var(--ui-border); }
+.config-form-surface { min-width: 0; border-top: 1px solid var(--ui-border); }
+.config-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.config-columns > section { min-width: 0; padding: 10px 0; }
 .config-columns h3 { margin: 0 0 14px; color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 650; }
-.config-columns h3:not(:first-child) { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--ui-border-muted); }
+.config-columns h3:not(:first-child) { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--ui-border-muted); }
 .config-field { margin-top: 13px; }
 .config-field label { display: block; margin-bottom: 5px; color: var(--ui-text-muted); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
 .config-protocol-field { min-height: 62px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface-muted); }
 .config-protocol-field strong { display: block; color: var(--ui-text); font-size: var(--ui-font-body-sm); }
 .config-protocol-field small { display: block; margin-top: 2px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
-.config-notice { margin: 0; padding: 11px 22px; border-top: 1px solid var(--ui-border); border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-warning) 6%, var(--ui-surface)); color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
-.mbn-settings { margin-top: 18px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-xl); overflow: hidden; background: var(--ui-surface-strong); }
-.mbn-settings :deep(.el-collapse-item__header) { height: auto; min-height: 76px; padding: 18px 22px; line-height: 1.5; border: 0; background: var(--ui-surface-strong); color: var(--ui-text); }
+.config-notice { margin: 0; padding: 8px; border-top: 1px solid var(--ui-border); border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-warning) 6%, var(--ui-surface)); color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
+.mbn-settings { margin-top: 10px; border-block: 1px solid var(--ui-border); }
+.mbn-settings :deep(.el-collapse-item__header) { height: auto; min-height: 48px; padding: 8px 0; line-height: 1.5; border: 0; background: transparent; color: var(--ui-text); }
 .mbn-settings :deep(.el-collapse-item__header:hover) { background: var(--ui-surface-muted); }
 .mbn-settings :deep(.el-collapse-item__header:focus-visible) { outline: 2px solid var(--ui-accent); outline-offset: -3px; }
 .mbn-settings :deep(.el-collapse-item__title) { min-width: 0; flex: 1; }
-.mbn-settings :deep(.el-collapse-item__wrap) { border: 0; background: var(--ui-surface-strong); }
-.mbn-settings :deep(.el-collapse-item__content) { padding: 22px; border-top: 1px solid var(--ui-border); }
+.mbn-settings :deep(.el-collapse-item__wrap) { border: 0; background: transparent; }
+.mbn-settings :deep(.el-collapse-item__content) { padding: 10px 0; border-top: 1px solid var(--ui-border); }
 .mbn-entry { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; text-align: left; }
 .mbn-entry-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .mbn-entry-copy strong { color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 650; }
 .mbn-entry-copy small { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-weight: 400; }
 .mbn-entry-action { margin: 0 12px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-weight: 400; }
-.config-actions { min-height: 76px; padding: 16px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--ui-border); }
+.config-actions { padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--ui-border); }
 .config-actions :deep(.el-button) { min-height: 44px; }
 .config-actions :deep(.el-icon) { margin-right: 6px; }
 .config-primary-actions { display: flex; align-items: center; gap: 10px; }
 
-@media (max-width: 760px) {
+@container (max-width: 660px) {
   .config-columns { grid-template-columns: minmax(0, 1fr); }
-  .config-columns > section { padding: 18px 16px; }
+  .config-columns > section { padding: 8px 0; }
   .config-columns > section + section { border-top: 1px solid var(--ui-border); border-left: 0; }
-  .mbn-settings :deep(.el-collapse-item__header), .mbn-settings :deep(.el-collapse-item__content) { padding: 18px 16px; }
+  .mbn-settings :deep(.el-collapse-item__header), .mbn-settings :deep(.el-collapse-item__content) { padding: 8px 0; }
 }
 
-@media (max-width: 520px) {
+@container (max-width: 520px) {
   .config-workspace-header { align-items: flex-start; }
   .config-protocol-field { align-items: stretch; flex-direction: column; }
   .config-actions { align-items: stretch; flex-direction: column-reverse; }

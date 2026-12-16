@@ -131,7 +131,6 @@ watch(scanState, (next) => {
     @update:model-value="handleDialogModelUpdate"
     :title="t('deviceOps.operator.title')"
     width="min(500px, 92vw)"
-    class="glass-modal"
   >
     <div class="mt-2 text-sm text-[var(--ui-muted)]">
       <!-- 当前状态 -->

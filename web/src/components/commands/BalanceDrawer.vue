@@ -73,11 +73,11 @@ watch(() => props.modelValue, async (open) => {
   min-height: 0;
   overflow: hidden;
   border-left: 1px solid var(--ui-border);
-  background: color-mix(in srgb, var(--ui-surface-strong) 72%, var(--ui-surface));
+  background: var(--ui-surface);
   outline: none;
 }
 .balance-rail:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-primary) 34%, transparent); }
 @media (max-width: 1023px) {
-  .balance-rail { min-height: 560px; border-top: 1px solid var(--ui-border); border-left: 0; }
+  .balance-rail { border-top: 1px solid var(--ui-border); border-left: 0; }
 }
 </style>

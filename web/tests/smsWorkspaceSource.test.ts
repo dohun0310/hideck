@@ -10,18 +10,36 @@ const messageTimeline = readFileSync(new URL('../src/components/sms/SmsMessageTi
 const composer = readFileSync(new URL('../src/components/sms/SmsComposer.vue', import.meta.url), 'utf8')
 const smsService = readFileSync(new URL('../src/services/sms.ts', import.meta.url), 'utf8')
 
-test('SMS workspace uses one continuous shell with dedicated navigation panes', () => {
-  assert.match(smsView, /<SmsDeviceRail/)
-  assert.match(smsView, /<SmsThreadListPane/)
-  assert.match(smsView, /grid-template-columns:\s*218px 310px minmax\(0, 1fr\)/)
-  assert.doesNotMatch(smsView, /class="sms-action-row"/)
-  assert.match(smsView, /class="[^"]*sms-workspace/)
+test('on narrow screens opening a thread replaces the list and Back restores list navigation', () => {
+  assert.match(smsView, /v-show="!isNarrowLayout \|\| !selectedThread"[\s\S]*?<SmsDeviceRail[\s\S]*?<SmsThreadListPane/)
+  assert.match(smsView, /<section\s+v-show="!isNarrowLayout \|\| selectedThread"[\s\S]*?:show-back="isNarrowLayout"[\s\S]*?@back="returnToThreads"/)
+  assert.match(smsView, /function returnToThreads\(\) \{[\s\S]*?clearSelectedThread\(true\)[\s\S]*?await nextTick\(\)[\s\S]*?\.focus\(/)
+  assert.match(smsView, /async function openThread[\s\S]*?selectThread\(key\)[\s\S]*?await nextTick\(\)[\s\S]*?\.focus\(/)
 })
 
-test('device rail exposes textual online state and accessible selection', () => {
-  assert.match(deviceRail, /:aria-label="item\.accessibilityLabel"/)
-  assert.match(deviceRail, /<small>\{\{ item\.detail \}\}<\/small>/)
-  assert.match(deviceRail, /:aria-pressed="selectedId === item\.id"/)
+test('SMS history scrolls independently of a persistent, solid composer', () => {
+  assert.match(smsView, /class="sms-conversation-pane"[\s\S]*?ref="detailScrollbar"[\s\S]*?<SmsMessageTimeline[\s\S]*?<SmsComposer/)
+  assert.match(smsView, /\.sms-detail-scroll\s*\{[^}]*overflow-y:\s*auto/)
+  assert.match(composer, /\.sms-composer\s*\{[^}]*background:\s*var\(--ui-surface\)/)
+  assert.doesNotMatch(smsView, /ui-workspace-glow|bg-white\/70/)
+  assert.match(messageTimeline, /<SmsMmsContent v-if="isMmsNotification\(message\)"/)
+})
+
+test('IME confirmation never sends a draft while Enter remains a shortcut', () => {
+  assert.match(composer, /@keydown\.enter\.exact="sendOnEnter"/)
+  assert.match(composer, /function sendOnEnter\(event: Event\) \{\s*if \([^\n]*event\.isComposing[^\n]+\) return\s*event\.preventDefault\(\)\s*emit\('send'\)/)
+})
+
+test('SMS workspace gives conversation details more room than navigation on wide screens', () => {
+  assert.match(smsView, /grid-template-columns:\s*clamp\(260px, 30%, 340px\) minmax\(0, 1fr\)/)
+  assert.match(smsView, /\.sms-workspace\.is-narrow\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/)
+})
+
+test('device filter exposes textual status and accessible keyboard selection', () => {
+  assert.match(deviceRail, /<label for="sms-device"/)
+  assert.match(deviceRail, /<select\s+id="sms-device"\s+:value="selectedId"/)
+  assert.match(deviceRail, /@change="emit\('select',/)
+  assert.match(deviceRail, /<option[^>]*:value="item.id"[^>]*>\s*\{\{ item.label \}\} · \{\{ item.detail \}\}/)
 })
 
 test('thread pane preserves virtual scrolling and all production entries', () => {
@@ -41,7 +59,7 @@ test('conversation pane exposes real runtime context and explicit message status
   assert.match(messageTimeline, /if \(message\.status === 3\) return t\('messaging\.sms\.timeline\.sendFailed'\)/)
   assert.match(smsView, /t\('deviceSmsScreens\.sms\.recipientHint'\)/)
   assert.doesNotMatch(smsView, /短信已按本卡地区提交至/)
-  assert.match(messageTimeline, /max-width: 64%/)
+  assert.match(messageTimeline, /max-width: min\(86%, 65ch\)/)
 })
 
 test('conversation actions remain wired to production handlers', () => {
@@ -60,14 +78,10 @@ test('send dialog lays out the recipient input and contact picker without an app
   assert.doesNotMatch(smsView, /template #append/)
 })
 
-test('narrow SMS workspace keeps all three panes visible in the prototype composition', () => {
-  assert.doesNotMatch(smsView, /v-if="showDeviceSidebar"/)
-  assert.doesNotMatch(smsView, /v-if="showListPane"/)
-  assert.doesNotMatch(smsView, /v-if="showDetailPane"/)
-  assert.match(smsView, /grid-template-columns:\s*64px minmax\(0, 1fr\)/)
-  assert.match(smsView, /grid-template-rows:\s*250px minmax\(620px, 1fr\)/)
-  assert.match(smsView, /grid-template-columns:\s*52px minmax\(0, 1fr\)/)
-  assert.match(smsView, /@media \(prefers-reduced-motion: reduce\)/)
+test('narrow layout uses the same available-width signal for view selection and Back', () => {
+  assert.match(smsView, /new ResizeObserver\(\(\) => \{\s*syncSmsPageWidth\(\)/)
+  assert.match(smsView, /:class="\{ 'is-narrow': isNarrowLayout \}"/)
+  assert.match(conversationHeader, /v-if="showBack"[^>]*@click="emit\('back'\)"/)
 })
 
 test('unread presentation and history failures stay explicit', () => {

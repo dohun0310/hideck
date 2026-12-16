@@ -85,7 +85,6 @@ function copyFact(fact: IdentityFact) {
   <section class="device-overview-identity">
     <header class="identity-header">
       <div>
-        <span>DEVICE IDENTITY</span>
         <h3>{{ t('devices.identity') }}</h3>
         <p>{{ t('devices.identityHint') }}</p>
       </div>
@@ -144,7 +143,6 @@ function copyFact(fact: IdentityFact) {
             type="primary"
             plain
             :loading="e911Starting"
-            class="!border-0"
             @click="emit('setup-e911')"
           >
             {{ t('deviceOps.identity.setAddress') }}
@@ -156,49 +154,24 @@ function copyFact(fact: IdentityFact) {
 </template>
 
 <style scoped>
-.device-overview-identity {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface-strong);
-}
-
+.device-overview-identity { min-width: 0; padding-top: 8px; border-top: 1px solid var(--ui-border); }
 .device-overview-identity.is-wide { grid-column: 1 / -1; }
-.identity-header { min-height: 78px; padding: 15px 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-primary) 4%, var(--ui-surface)); }
-.identity-header span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
-.identity-header h3 { margin: 4px 0 0; color: var(--ui-text); font-size: 17px; font-weight: 650; }
-.identity-header p { margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
-.identity-visibility { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface-strong); color: var(--ui-text-muted); cursor: pointer; transition: border-color 160ms var(--ui-ease-out), color 160ms var(--ui-ease-out), background-color 160ms var(--ui-ease-out); }
-.identity-visibility:hover,
-.identity-visibility:focus-visible { border-color: var(--ui-primary); color: var(--ui-primary); }
-.identity-visibility:focus-visible { outline: 2px solid color-mix(in srgb, var(--ui-primary) 35%, transparent); outline-offset: 2px; }
+.identity-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; }
+.identity-header h3 { margin: 0; font-size: var(--ui-font-title); font-weight: 650; }
+.identity-header p { margin: 2px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
+.identity-visibility { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; color: var(--ui-text-muted); cursor: pointer; }
 .identity-visibility svg { width: 18px; height: 18px; }
-
-.identity-grid { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.identity-fact { min-width: 0; min-height: 66px; padding: 12px 16px; display: grid; align-content: center; gap: 6px; border-bottom: 1px solid var(--ui-border-muted); }
-.identity-fact:nth-child(odd) { border-right: 1px solid var(--ui-border-muted); }
-.identity-fact dt { color: var(--ui-text-muted); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .07em; }
-.identity-fact dd { min-width: 0; margin: 0; color: var(--ui-text); }
-.identity-value,
-.identity-operator { min-width: 0; max-width: 100%; color: var(--ui-text); font: var(--ui-font-body-sm)/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
-.identity-value.is-copyable,
-.identity-operator button { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: copy; }
-.identity-value.is-copyable:hover,
-.identity-operator button:hover { color: var(--ui-primary); text-decoration: underline; text-underline-offset: 3px; }
+.identity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 16px; margin: 0; }
+.identity-fact { display: grid; grid-template-columns: minmax(76px, .8fr) minmax(0, 1.2fr); align-items: baseline; gap: 4px 8px; min-width: 0; padding: 5px 0; border-bottom: 1px solid var(--ui-border-muted); }
+.identity-fact dt { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
+.identity-fact dd { min-width: 0; margin: 0; }
+.identity-value, .identity-operator { color: var(--ui-text); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.identity-value.is-copyable, .identity-operator button { min-width: 0; max-width: 100%; text-align: start; cursor: copy; }
+.identity-value.is-copyable:hover, .identity-operator button:hover, .identity-visibility:hover { color: var(--ui-primary); text-decoration: underline; text-underline-offset: 3px; }
 .identity-value.is-sensitive { filter: blur(5px); user-select: none; }
-.identity-value.is-status { width: fit-content; padding: 3px 8px; border: 1px solid color-mix(in srgb, var(--ui-primary) 28%, var(--ui-border)); border-radius: 999px; background: color-mix(in srgb, var(--ui-primary) 7%, transparent); color: var(--ui-primary); font-size: var(--ui-font-caption); }
-.identity-operator { display: inline-flex; align-items: center; gap: 8px; }
-.identity-flag { width: 20px; height: 14px; flex: 0 0 20px; overflow: hidden; border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-text) 12%, transparent); }
-.identity-e911 dd { display: flex; justify-content: flex-start; }
-
-@media (max-width: 520px) {
-  .identity-header { align-items: flex-start; padding: 14px; }
-  .identity-header p { max-width: 220px; }
-  .identity-visibility { width: 44px; height: 44px; flex-basis: 44px; }
-  .identity-grid { grid-template-columns: minmax(0, 1fr); }
-  .identity-fact { min-height: 62px; padding: 11px 14px; border-right: 0 !important; }
-  .identity-value.is-copyable,
-  .identity-operator button { min-height: 44px; }
+.identity-operator { display: inline-flex; align-items: center; gap: 6px; }
+.identity-flag { flex: 0 0 18px; height: 12px; }
+@media (max-width: 600px) {
+  .identity-value.is-copyable, .identity-operator button { min-height: 44px; }
 }
 </style>

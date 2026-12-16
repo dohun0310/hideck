@@ -475,7 +475,7 @@ async function sendDTMF(digit: string) {
     <PageHeader :title="t('phone.title')" :subtitle="t('phone.subtitle')">
       <template #actions>
         <PhoneMcpConnection />
-        <span class="media-state" :class="`is-${phone.mediaState}`">
+        <span class="media-state" :class="`is-${phone.mediaState}`" role="status">
           <span aria-hidden="true" />{{ phone.mediaReady
             ? phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnlyConnected') : t('phoneScreen.twoWayConnected')
             : t('phoneScreen.audioDisconnected') }}
@@ -496,14 +496,10 @@ async function sendDTMF(digit: string) {
       <button type="button" :aria-label="t('phoneScreen.dismissError')" @click="phone.clearError(); phone.eventError = ''">×</button>
     </div>
 
-    <section class="phone-workspace ui-card ui-workspace-glow">
-      <div class="phone-grid">
+    <div class="phone-grid">
       <section class="phone-console" aria-labelledby="phone-console-title">
         <header class="console-header">
-          <div>
-            <span>WEBRTC HANDSET</span>
-            <h2 id="phone-console-title">{{ call ? t('phoneScreen.currentCall') : t('phoneScreen.dial') }}</h2>
-          </div>
+          <h2 id="phone-console-title">{{ call ? t('phoneScreen.currentCall') : t('phoneScreen.dial') }}</h2>
           <div class="device-selector">
             <label for="phone-device">{{ t('phoneScreen.voiceDevice') }}</label>
             <el-select
@@ -524,119 +520,28 @@ async function sendDTMF(digit: string) {
                 :disabled="isDeviceBusy(device)"
               />
             </el-select>
-            <div v-if="selectedDevice" class="phone-mode-bar">
-              <el-radio-group
-                :model-value="selectedMode"
-                size="small"
-                :disabled="!!call || modePending"
-                @change="changePhoneMode"
-              >
-                <el-radio-button value="wifi" :disabled="!!phoneModeDisabledReason(selected, 'wifi')" :title="phoneModeDisabledReason(selected, 'wifi')">WiFi calling</el-radio-button>
-                <el-radio-button value="cellular" :disabled="!!phoneModeDisabledReason(selected, 'cellular')" :title="phoneModeDisabledReason(selected, 'cellular')">{{ t('phoneScreen.cellularData') }}</el-radio-button>
-                <el-radio-button value="volte" :disabled="!!phoneModeDisabledReason(selected, 'volte')" :title="phoneModeDisabledReason(selected, 'volte')">VoLTE</el-radio-button>
-                <el-radio-button value="modem_voice" :disabled="!!phoneModeDisabledReason(selected, 'modem_voice')" :title="phoneModeDisabledReason(selected, 'modem_voice')">{{ t('phoneScreen.modemVoice') }}</el-radio-button>
-              </el-radio-group>
-              <el-select
-                v-if="selectedMode === 'cellular' && !selectedModeBlocked"
-                :model-value="selectedStrategy"
-                size="small"
-                style="width: 160px"
-                :disabled="!!call || modePending"
-                @change="(val: string | number | boolean | undefined) => { if (typeof val === 'string') void changeDataStrategy(val) }"
-              >
-                <el-option :label="t('phoneScreen.dataDuringCalls')" value="on_demand" />
-                <el-option :label="t('phoneScreen.dataAlways')" value="always" />
-              </el-select>
-              <p v-if="selectedDeviceModeReasons" class="phone-mode-hint" role="status">
-                {{ selectedModeBlocked || selectedDeviceModeReasons }}
-              </p>
-              <p v-if="selectedMode === 'cellular' && !selectedModeBlocked" class="phone-mode-hint">
-                {{ selected?.network_enabled
-                  ? (selectedStrategy === 'always' ? t('phoneScreen.dataEnabledAlwaysHint') : t('phoneScreen.dataEnabledOnDemandHint'))
-                  : t('phoneScreen.dataDisabledHint') }}
-              </p>
-              <div v-if="selectedMode === 'modem_voice' && !selectedModeBlocked" class="phone-mode-hint" role="status" aria-live="polite">
-                <p>{{ t('phoneScreen.modemVoiceHint') }} {{ t('phoneScreen.keypadAfterConnect') }}</p>
-                <p v-if="selected?.voice.last_error" class="phone-mode-hint is-warn" role="alert">{{ selected.voice.last_error }}</p>
-                <el-button v-if="selected?.voice.phase === 'failed'" :loading="modePending" :disabled="!!call" @click="void changePhoneMode('modem_voice')">{{ t('phoneScreen.retryPreparation') }}</el-button>
-              </div>
-              <p v-if="selectedMode === 'volte' && !selectedModeBlocked" class="phone-mode-hint">
-                {{ selected?.software_ims_blocked
-                  ? t('phoneScreen.volteSimHint')
-                  : selected?.native_volte?.uac_unusable
-                    ? t('phoneScreen.volteUacUnusableHint')
-                    : selected?.native_volte?.reboot_required
-                      ? t('phoneScreen.volteUacRebootHint')
-                      : t('phoneScreen.volteHint') }}
-              </p>
-              <div
-                v-show="selectedMode === 'wifi'"
-                class="phone-wifi-calling-switch"
-                :class="{ 'is-on': selected?.vowifi_enabled === true }"
-              >
-                <span>
-                  {{ t('phoneScreen.enable') }}
-                  <small>{{
-                    selected?.vowifi_enabled
-                      ? (selected.vowifi_active || isDeviceReady(selected) ? t('phoneScreen.wifiActiveHint') : t('phoneScreen.wifiRegisteringHint'))
-                      : t('phoneScreen.wifiSwitchHint')
-                  }}</small>
-                </span>
-                <el-switch
-                  :model-value="selected?.vowifi_enabled === true"
-                  :disabled="!!call || modePending || lebaraIdentityBusy(selected) || (!!selectedModeBlocked && !selected?.vowifi_enabled)"
-                  :loading="modePending || lebaraIdentityBusy(selected)"
-                  :aria-label="t('phoneScreen.enableWifiCalling')"
-                  @change="toggleWifiCalling"
-                />
-              </div>
-              <p v-if="lebaraIdentityBusy(selected)" class="phone-mode-hint">
-                {{ selected?.lebara_identity_message || t('phoneScreen.ukIdentityRecovering') }}
-              </p>
-              <p v-else-if="selected?.lebara_identity_status === 'failed'" class="phone-mode-hint is-warn">
-                {{ selected.lebara_identity_message || t('phoneScreen.ukIdentityFailed') }}
-                <button type="button" class="phone-lebara-retry" :disabled="modePending" @click="retryLebaraIdentity">{{ t('phoneScreen.retry') }}</button>
-              </p>
-              <p v-else-if="selected?.rf_lock" class="phone-mode-hint is-warn">
-                {{ t('phoneScreen.rfLockWarning') }}
-              </p>
-            </div>
           </div>
         </header>
 
-        <div v-if="phone.loading" class="console-loading">{{ t('phoneScreen.loadingCallStatus') }}</div>
+        <div v-if="phone.loading" class="console-loading" role="status">{{ t('phoneScreen.loadingCallStatus') }}</div>
 
         <div v-else-if="call" class="active-call">
           <div class="call-identity">
-            <span>{{ call.direction === 'inbound' ? 'INCOMING' : 'OUTGOING' }}</span>
-            <strong :class="{ 'is-named': !!identities.identityFor(call.peer, call.device_id)?.name }">{{ identities.titleFor(call.peer, call.device_id) }}</strong>
+            <strong>{{ identities.titleFor(call.peer, call.device_id) }}</strong>
             <p v-if="identities.identityFor(call.peer, call.device_id)?.name" class="call-number">{{ identities.identityFor(call.peer, call.device_id)?.display_number }}</p>
             <p v-if="identities.subtitleFor(call.peer, call.device_id)" class="call-attribution">{{ identities.subtitleFor(call.peer, call.device_id) }}</p>
             <p>{{ phoneCallStatusLabel(call, callEnding) }} · {{ formatCallDuration(call, phone.now) }}</p>
             <p v-if="waitingCall" class="call-waiting-hint">{{ t('phoneScreen.waitingCall', { caller: identities.titleFor(waitingCall.peer, waitingCall.device_id) }) }}</p>
-            <button type="button" class="contact-save" :disabled="!call.peer" @click="savePeerContact(call.peer)">
-              <el-icon><PersonAdd24Regular /></el-icon>{{ identities.identityFor(call.peer, call.device_id)?.name ? t('phoneScreen.editContact') : t('phoneScreen.addContact') }}
-            </button>
           </div>
 
-          <dl class="call-meta">
-            <div><dt>{{ t('phoneScreen.device') }}</dt><dd>{{ call.device_id }}</dd></div>
-            <div><dt>Codec</dt><dd>{{ call.codec || t('phoneScreen.negotiating') }}</dd></div>
-            <div>
-              <dt>{{ t('phoneScreen.media') }}</dt>
-              <dd>{{ phone.mediaReady
-                ? phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnly') : t('phoneScreen.twoWay')
-                : call.read_only ? t('phoneScreen.controlledElsewhere') : t('phoneScreen.waitingToRestore') }}</dd>
-            </div>
-          </dl>
-
           <div v-if="incoming" class="incoming-actions">
-            <button type="button" class="round-action is-reject" :disabled="!!action" @click="rejectCall(call)">
+            <button type="button" class="incoming-button is-reject" :disabled="!!action" @click="rejectCall(call)">
               <el-icon><CallDismiss24Regular /></el-icon><span>{{ t('phoneScreen.reject') }}</span>
             </button>
             <button
               type="button"
-              class="round-action is-listen"
+              class="incoming-button"
+              :class="{ 'is-primary': !phone.secureContext }"
               :disabled="!!action"
               :title="t('phoneScreen.listenOnlyTooltip')"
               @click="answerListenOnly(call)"
@@ -645,7 +550,7 @@ async function sendDTMF(digit: string) {
             </button>
             <button
               type="button"
-              class="round-action is-answer"
+              class="incoming-button is-primary"
               :disabled="!!action || !phone.secureContext"
               :title="t('phoneScreen.microphoneTooltip')"
               @click="answerCall(call)"
@@ -668,46 +573,7 @@ async function sendDTMF(digit: string) {
           </div>
 
           <template v-else>
-            <div v-if="!phone.mediaReady" class="restore-actions">
-              <button
-                type="button"
-                class="restore-button"
-                :disabled="!!action || callEnding"
-                @click="enableListenOnlyMedia"
-              >
-                <el-icon><Speaker224Regular /></el-icon>{{ t('phoneScreen.restoreListenOnlyCountdown') }}
-              </button>
-              <button
-                type="button"
-                class="restore-button"
-                :disabled="!!action || callEnding || !phone.secureContext"
-                @click="enableMedia"
-              >
-                <el-icon><Mic24Regular /></el-icon>{{ t('phoneScreen.restoreTwoWay') }}
-              </button>
-            </div>
-
-            <div v-else-if="phone.mediaMode === 'listen-only'" class="listen-only-panel" role="status">
-              <div>
-                <strong>{{ t('phoneScreen.listenOnlyMode') }}</strong>
-                <p>{{ t('phoneScreen.listenOnlyDescription') }}</p>
-              </div>
-              <button
-                type="button"
-                class="secondary-button"
-                :disabled="!!action || callEnding || !phone.secureContext"
-                @click="enableMedia"
-              >
-                <el-icon><Mic24Regular /></el-icon>{{ phone.secureContext ? t('phoneScreen.enableMicrophone') : t('phoneScreen.microphoneAvailableOnHttps') }}
-              </button>
-            </div>
-
-            <div v-if="connected && keypadVisible" class="active-keypad">
-              <p aria-live="polite">{{ lastDTMF ? t('phoneScreen.sendDtmfDigit', { digit: lastDTMF }) : t('phoneScreen.sendDtmf') }}</p>
-              <PhoneDialPad :disabled="!!action || !phone.canSendDTMF" @digit="appendDigit" />
-            </div>
-
-            <div class="call-controls" :aria-label="t('phoneScreen.callControls')">
+            <div class="call-controls" role="group" :aria-label="t('phoneScreen.callControls')">
               <button
                 type="button"
                 class="control-button"
@@ -748,12 +614,65 @@ async function sendDTMF(digit: string) {
                 <el-icon><CallEnd24Regular /></el-icon><span>{{ action === 'hangup' || callEnding ? t('phoneScreen.hangingUp') : t('phoneScreen.hangup') }}</span>
               </button>
             </div>
+
+            <div v-if="!phone.mediaReady" class="restore-actions">
+              <button
+                type="button"
+                class="restore-button"
+                :disabled="!!action || callEnding"
+                @click="enableListenOnlyMedia"
+              >
+                <el-icon><Speaker224Regular /></el-icon>{{ t('phoneScreen.restoreListenOnlyCountdown') }}
+              </button>
+              <button
+                type="button"
+                class="restore-button"
+                :disabled="!!action || callEnding || !phone.secureContext"
+                @click="enableMedia"
+              >
+                <el-icon><Mic24Regular /></el-icon>{{ t('phoneScreen.restoreTwoWay') }}
+              </button>
+            </div>
+
+            <div v-else-if="phone.mediaMode === 'listen-only'" class="listen-only-panel" role="status">
+              <div>
+                <strong>{{ t('phoneScreen.listenOnlyMode') }}</strong>
+                <p>{{ t('phoneScreen.listenOnlyDescription') }}</p>
+              </div>
+              <button
+                type="button"
+                class="secondary-button"
+                :disabled="!!action || callEnding || !phone.secureContext"
+                @click="enableMedia"
+              >
+                <el-icon><Mic24Regular /></el-icon>{{ phone.secureContext ? t('phoneScreen.enableMicrophone') : t('phoneScreen.microphoneAvailableOnHttps') }}
+              </button>
+            </div>
+
+            <div v-if="connected && keypadVisible" class="active-keypad">
+              <p aria-live="polite">{{ lastDTMF ? t('phoneScreen.sendDtmfDigit', { digit: lastDTMF }) : t('phoneScreen.sendDtmf') }}</p>
+              <PhoneDialPad :disabled="!!action || !phone.canSendDTMF" @digit="appendDigit" />
+            </div>
           </template>
+
+          <dl class="call-meta">
+            <div><dt>{{ t('phoneScreen.device') }}</dt><dd>{{ call.device_id }}</dd></div>
+            <div><dt>Codec</dt><dd>{{ call.codec || t('phoneScreen.negotiating') }}</dd></div>
+            <div>
+              <dt>{{ t('phoneScreen.media') }}</dt>
+              <dd>{{ phone.mediaReady
+                ? phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnly') : t('phoneScreen.twoWay')
+                : call.read_only ? t('phoneScreen.controlledElsewhere') : t('phoneScreen.waitingToRestore') }}</dd>
+            </div>
+          </dl>
+          <button type="button" class="contact-save" :disabled="!call.peer" @click="savePeerContact(call.peer)">
+            <el-icon><PersonAdd24Regular /></el-icon>{{ identities.identityFor(call.peer, call.device_id)?.name ? t('phoneScreen.editContact') : t('phoneScreen.addContact') }}
+          </button>
         </div>
 
         <div v-else class="dialer">
           <div class="selected-device-status" :class="{ 'is-ready': selected && isDeviceReady(selected) }">
-            <span aria-hidden="true" />{{ deviceStatus(selected) }}
+            {{ deviceStatus(selected) }}
           </div>
 
           <div class="number-field">
@@ -789,10 +708,11 @@ async function sendDTMF(digit: string) {
 
           <PhoneDialPad allow-plus :plus-disabled="!!callee" @digit="appendDigit" />
 
-          <div class="call-mode-actions" :aria-label="t('phoneScreen.callModes')">
+          <div class="call-mode-actions" role="group" :aria-label="t('phoneScreen.callModes')">
             <button
               type="button"
-              class="dial-button is-listen"
+              class="dial-button"
+              :class="{ 'is-primary': !phone.secureContext }"
               :disabled="!canPlaceCall || !!action"
               :title="t('phoneScreen.listenOnlyTooltip')"
               @click="startListenOnlyCall"
@@ -801,7 +721,7 @@ async function sendDTMF(digit: string) {
             </button>
             <button
               type="button"
-              class="dial-button"
+              class="dial-button is-primary"
               :disabled="!canPlaceCall || !!action || !phone.secureContext"
               :title="t('phoneScreen.microphoneTooltip')"
               @click="startTwoWayCall"
@@ -815,14 +735,90 @@ async function sendDTMF(digit: string) {
               : t('phoneScreen.listenOnlyCallHelp') }}
           </p>
         </div>
+
+        <section v-if="selectedDevice" class="phone-mode-settings" :aria-label="t('phoneScreen.voiceDevice')">
+          <el-radio-group
+            :model-value="selectedMode"
+            :aria-label="t('phoneScreen.voiceDevice')"
+            :disabled="!!call || modePending"
+            @change="changePhoneMode"
+          >
+            <el-radio-button value="wifi" :disabled="!!phoneModeDisabledReason(selected, 'wifi')" :title="phoneModeDisabledReason(selected, 'wifi')">{{ t('dashboard.wifiCalling') }}</el-radio-button>
+            <el-radio-button value="cellular" :disabled="!!phoneModeDisabledReason(selected, 'cellular')" :title="phoneModeDisabledReason(selected, 'cellular')">{{ t('phoneScreen.cellularData') }}</el-radio-button>
+            <el-radio-button value="volte" :disabled="!!phoneModeDisabledReason(selected, 'volte')" :title="phoneModeDisabledReason(selected, 'volte')">VoLTE</el-radio-button>
+            <el-radio-button value="modem_voice" :disabled="!!phoneModeDisabledReason(selected, 'modem_voice')" :title="phoneModeDisabledReason(selected, 'modem_voice')">{{ t('phoneScreen.modemVoice') }}</el-radio-button>
+          </el-radio-group>
+          <el-select
+            v-if="selectedMode === 'cellular' && !selectedModeBlocked"
+            :model-value="selectedStrategy"
+            class="phone-data-strategy"
+            :aria-label="t('phoneScreen.cellularData')"
+            :disabled="!!call || modePending"
+            @change="(val: string | number | boolean | undefined) => { if (typeof val === 'string') void changeDataStrategy(val) }"
+          >
+            <el-option :label="t('phoneScreen.dataDuringCalls')" value="on_demand" />
+            <el-option :label="t('phoneScreen.dataAlways')" value="always" />
+          </el-select>
+          <p v-if="selectedDeviceModeReasons" class="phone-mode-hint" role="status">
+            {{ selectedModeBlocked || selectedDeviceModeReasons }}
+          </p>
+          <p v-if="selectedMode === 'cellular' && !selectedModeBlocked" class="phone-mode-hint">
+            {{ selected?.network_enabled
+              ? (selectedStrategy === 'always' ? t('phoneScreen.dataEnabledAlwaysHint') : t('phoneScreen.dataEnabledOnDemandHint'))
+              : t('phoneScreen.dataDisabledHint') }}
+          </p>
+          <div v-if="selectedMode === 'modem_voice' && !selectedModeBlocked" class="phone-mode-hint" role="status" aria-live="polite">
+            <p>{{ t('phoneScreen.modemVoiceHint') }} {{ t('phoneScreen.keypadAfterConnect') }}</p>
+            <p v-if="selected?.voice.last_error" class="phone-mode-hint is-warn" role="alert">{{ selected.voice.last_error }}</p>
+            <el-button v-if="selected?.voice.phase === 'failed'" :loading="modePending" :disabled="!!call" @click="void changePhoneMode('modem_voice')">{{ t('phoneScreen.retryPreparation') }}</el-button>
+          </div>
+          <p v-if="selectedMode === 'volte' && !selectedModeBlocked" class="phone-mode-hint">
+            {{ selected?.software_ims_blocked
+              ? t('phoneScreen.volteSimHint')
+              : selected?.native_volte?.uac_unusable
+                ? t('phoneScreen.volteUacUnusableHint')
+                : selected?.native_volte?.reboot_required
+                  ? t('phoneScreen.volteUacRebootHint')
+                  : t('phoneScreen.volteHint') }}
+          </p>
+          <div
+            v-show="selectedMode === 'wifi'"
+            class="phone-wifi-calling-switch"
+          >
+            <span>
+              {{ t('phoneScreen.enable') }}
+              <small>{{
+                selected?.vowifi_enabled
+                  ? (selected.vowifi_active || isDeviceReady(selected) ? t('phoneScreen.wifiActiveHint') : t('phoneScreen.wifiRegisteringHint'))
+                  : t('phoneScreen.wifiSwitchHint')
+              }}</small>
+            </span>
+            <el-switch
+              :model-value="selected?.vowifi_enabled === true"
+              :disabled="!!call || modePending || lebaraIdentityBusy(selected) || (!!selectedModeBlocked && !selected?.vowifi_enabled)"
+              :loading="modePending || lebaraIdentityBusy(selected)"
+              :aria-label="t('phoneScreen.enableWifiCalling')"
+              @change="toggleWifiCalling"
+            />
+          </div>
+          <p v-if="lebaraIdentityBusy(selected)" class="phone-mode-hint">
+            {{ selected?.lebara_identity_message || t('phoneScreen.ukIdentityRecovering') }}
+          </p>
+          <p v-else-if="selected?.lebara_identity_status === 'failed'" class="phone-mode-hint is-warn">
+            {{ selected.lebara_identity_message || t('phoneScreen.ukIdentityFailed') }}
+            <button type="button" class="phone-lebara-retry" :disabled="modePending" @click="retryLebaraIdentity">{{ t('phoneScreen.retry') }}</button>
+          </p>
+          <p v-else-if="selected?.rf_lock" class="phone-mode-hint is-warn">
+            {{ t('phoneScreen.rfLockWarning') }}
+          </p>
+        </section>
       </section>
 
-        <div class="phone-side">
-          <PhoneContactsPanel :device-id="selectedDevice" @dial="callee = $event" />
-          <PhoneCallHistory :records="phone.history" />
-        </div>
+      <div class="phone-side">
+        <PhoneContactsPanel :device-id="selectedDevice" @dial="callee = $event" />
+        <PhoneCallHistory :records="phone.history" />
       </div>
-    </section>
+    </div>
   </div>
 </template>
 

@@ -23,15 +23,18 @@ const ruleEditor = source('../src/components/commands/RuleEditorDrawer.vue')
 const taskList = source('../src/components/automation/AutomaticTaskList.vue')
 const taskDetail = source('../src/components/automation/AutomaticTaskDetail.vue')
 
-test('migrated business workspaces use one continuous device-style surface', () => {
-  assert.match(proxy, /class="proxy-workspace ui-card ui-workspace-glow"/)
-  assert.match(sms, /class="flex-1 sms-workspace ui-card ui-workspace-glow overflow-hidden relative"/)
-  assert.match(commands, /class="commands-layout ui-card ui-workspace-glow"/)
-  assert.match(automation, /class="automation-shell ui-card ui-workspace-glow"/)
-  assert.match(phone, /class="phone-workspace ui-card ui-workspace-glow"/)
-  assert.match(logs, /class="logs-workspace ui-card ui-workspace-glow"/)
-  assert.match(settings, /class="settings-workspace-shell ui-card ui-workspace-glow"/)
-  assert.match(utServices, /class="ut-workspace ui-card ui-workspace-glow"/)
+test('secondary operations use the app canvas instead of a workspace card', () => {
+  for (const view of [proxy, commands, automation, logs, settings, utServices]) {
+    assert.doesNotMatch(view, /ui-workspace-glow|WorkspaceStage|backdrop-filter/)
+  }
+})
+
+test('communications workspaces avoid decorative card wrappers', () => {
+  assert.match(sms, /class="sms-workspace"/)
+  assert.match(phone, /class="phone-console" aria-labelledby="phone-console-title"/)
+  for (const view of [sms, phone]) {
+    assert.doesNotMatch(view, /ui-workspace-glow|WorkspaceStage|backdrop-filter/)
+  }
 })
 
 test('continuous workspace content does not repeat the outer card layer', () => {
@@ -49,21 +52,15 @@ test('continuous workspace content does not repeat the outer card layer', () => 
   assert.doesNotMatch(utServices, /class="ut-panel ui-card/)
 })
 
-test('continuous workspaces share the semantic primary glow', () => {
-  assert.match(globalStyles, /\.ui-workspace-glow::before\s*\{[^}]*var\(--ui-primary\)/s)
-  assert.match(globalStyles, /html\.dark \.ui-workspace-glow::before/)
+test('the legacy workspace wrapper is retained without a decorative layer', () => {
+  assert.match(globalStyles, /\.ui-workspace-glow\s*\{[^}]*position: relative;/s)
+  assert.doesNotMatch(globalStyles, /\.ui-workspace-glow::(?:before|after)/)
 })
 
-test('SMS and command content let the workspace glow remain visible', () => {
-  assert.match(sms, /\.sms-workspace :deep\(\.sms-device-rail\),[\s\S]*background: transparent;/)
-  assert.match(commands, /\.commands-layout :deep\(\.chat-shell\) \{[^}]*background: transparent;/)
-  assert.match(commands, /\.commands-layout :deep\(\.balance-rail\) \{[^}]*transparent/)
-})
-
-test('settings stage stacks its statistics from the available content width', () => {
-  assert.match(settings, /\.settings-workspace-shell\s*\{[^}]*container-type: inline-size;/s)
-  assert.match(settings, /@container \(max-width: 980px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/)
-  assert.match(settings, /\.settings-workspace-stage :deep\(\.workspace-stage-aside\)[^}]*border-left: 0;/s)
+test('SMS panes use a shared themed surface separated by a border', () => {
+  assert.match(sms, /\.sms-workspace\s*\{[^}]*background: var\(--ui-surface\);/)
+  assert.match(sms, /\.sms-navigation\s*\{[^}]*border-inline-end: 1px solid var\(--ui-border\);/)
+  assert.doesNotMatch(sms, /\.(?:sms-conversation-pane|sms-navigation)\s*\{[^}]*background:/)
 })
 
 test('route-specific shells do not hardcode their own app canvas backgrounds', () => {

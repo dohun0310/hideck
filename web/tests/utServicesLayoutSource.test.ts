@@ -21,9 +21,9 @@ test('Ut services reads callService payloads from data, not value', () => {
   assert.doesNotMatch(utServices, /result\.value/)
 })
 
-test('Ut services uses the shared workspace, Element Plus controls, and error surface', () => {
+test('Ut services uses the operational workspace, Element Plus controls, and error surface', () => {
   assert.match(utServices, /<PageHeader :title="t\('ut.title'\)"/)
-  assert.match(utServices, /class="ut-workspace ui-card ui-workspace-glow"/)
+  assert.match(utServices, /class="ut-workspace"/)
   assert.match(utServices, /<ErrorState/)
   assert.match(utServices, /:title="t\('messaging\.ut\.unavailable'\)"/)
   assert.match(utServices, /<el-select/)
@@ -47,10 +47,10 @@ test('Ut services only lists software IMS WiFi calling devices', () => {
   assert.match(utServices, /all\.filter\(deviceSupportsUt\)/)
 })
 
-test('Ut setting rows stay touch-safe and reduced-motion compatible', () => {
-  assert.match(utServices, /\.ut-setting-row \{[^}]*min-height: 72px/)
+test('Ut form sections preserve touch targets and semantic tokens', () => {
+  assert.match(utServices, /\.ut-setting-row \{[^}]*min-height: 56px/)
   assert.match(utServices, /\.ut-setting-row :deep\(\.el-switch\) \{[^}]*min-width: 44px;[^}]*min-height: 44px/)
-  assert.match(utServices, /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none/)
+  assert.doesNotMatch(utServices, /@keyframes|animation:/)
   assert.match(utServices, /var\(--ui-text\)/)
-  assert.match(utServices, /var\(--ui-surface-strong\)/)
+  assert.match(utServices, /var\(--ui-border\)/)
 })

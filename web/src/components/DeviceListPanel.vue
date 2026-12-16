@@ -83,34 +83,30 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
 </script>
 
 <template>
-  <aside class="device-list-panel ui-card">
+  <aside class="device-list-panel" aria-labelledby="device-rail-title">
     <header class="device-rail-header">
-      <div>
-        <span>DEVICE RAIL</span>
-        <h2>{{ t('devices.railTitle') }}</h2>
-      </div>
-      <strong>{{ filteredDevices.length }}<small> / {{ deviceCount }}</small></strong>
+      <h2 id="device-rail-title">{{ t('devices.title') }}</h2>
+      <span>{{ filteredDevices.length }} / {{ deviceCount }}</span>
     </header>
 
     <div class="device-rail-search">
-      <el-input v-model="modelQuery" :placeholder="t('devices.searchPlaceholder')" clearable />
+      <el-input v-model="modelQuery" :aria-label="t('devices.searchPlaceholder')" :placeholder="t('devices.searchPlaceholder')" clearable />
     </div>
 
     <div class="device-rail-filters">
-      <el-select v-model="modelStatusFilter" size="small" :placeholder="t('deviceOps.list.statusPlaceholder')">
-        <el-option :label="t('devices.allStatus')" value="all" />
-        <el-option :label="t('devices.onlineOnly')" value="online" />
-        <el-option :label="t('devices.offlineOnly')" value="offline" />
-      </el-select>
-
-      <el-select v-model="modelSortKey" size="small" :placeholder="t('deviceOps.list.sortPlaceholder')">
-        <el-option :label="t('devices.sortName')" value="name" />
-        <el-option :label="t('devices.sortSignal')" value="signal" />
-      </el-select>
-      <el-select v-model="modelSortDir" size="small" :placeholder="t('deviceOps.list.directionPlaceholder')" class="device-sort-direction">
-        <el-option :label="t('devices.sortAsc')" value="asc" />
-        <el-option :label="t('devices.sortDesc')" value="desc" />
-      </el-select>
+      <select v-model="modelStatusFilter" :aria-label="t('deviceOps.list.statusPlaceholder')">
+        <option value="all">{{ t('devices.allStatus') }}</option>
+        <option value="online">{{ t('devices.onlineOnly') }}</option>
+        <option value="offline">{{ t('devices.offlineOnly') }}</option>
+      </select>
+      <select v-model="modelSortKey" :aria-label="t('deviceOps.list.sortPlaceholder')">
+        <option value="name">{{ t('devices.sortName') }}</option>
+        <option value="signal">{{ t('devices.sortSignal') }}</option>
+      </select>
+      <select v-model="modelSortDir" :aria-label="t('deviceOps.list.directionPlaceholder')">
+        <option value="asc">{{ t('devices.sortAsc') }}</option>
+        <option value="desc">{{ t('devices.sortDesc') }}</option>
+      </select>
     </div>
 
     <div v-if="deviceLimit > 0" class="device-quota" :class="{ 'is-full': deviceCount >= deviceLimit }">
@@ -123,201 +119,52 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
 
       <EmptyState v-else-if="filteredDevices.length === 0" :title="t('devices.empty')" :subtitle="t('devices.emptyHint')" />
 
-      <div v-else class="device-list-scroll">
-        <div class="device-list-grid">
-          <div v-for="d in filteredDevices" :key="d.id" class="device-list-item">
-          <button
-            type="button"
-            class="device-list-button w-full h-full text-left"
-            :class="selectedId === d.id
-              ? 'device-list-button-active'
-              : 'device-list-button-idle'"
-            @click="emit('select-device', d.id)"
-          >
-            <div class="device-list-button-main">
-              <div class="min-w-0">
-                <div class="font-bold text-[var(--ui-text)] truncate">{{ d.name || d.id }}</div>
-                <div class="text-xs text-[var(--ui-muted)] mt-0.5 truncate">
-                  {{ d.id }} · {{ d?.interface || '--' }}
-                </div>
-                <div class="text-xs text-[var(--ui-muted)] mt-1 truncate">
-                  {{ secondaryStatus(d) }}
-                </div>
-              </div>
-              <div class="device-list-status">
-                <StatusLight :tone="primaryStatus(d).tone" size="sm" :animated="primaryStatus(d).animated" />
+      <ol v-else class="device-list-scroll" role="list" :aria-label="t('devices.railTitle')">
+        <li v-for="d in filteredDevices" :key="d.id">
+          <button type="button" class="device-list-button" :aria-current="selectedId === d.id ? 'true' : undefined" @click="emit('select-device', d.id)">
+            <span class="device-list-row-heading">
+              <strong>{{ d.name || d.id }}</strong>
+              <span class="device-list-status">
+                <StatusLight :tone="primaryStatus(d).tone" size="sm" />
                 <span>{{ primaryStatus(d).label }}</span>
-              </div>
-            </div>
+              </span>
+            </span>
+            <small>{{ d.id }} · {{ d.interface || '--' }}</small>
+            <small>{{ secondaryStatus(d) }}</small>
           </button>
-          </div>
-        </div>
-      </div>
+        </li>
+      </ol>
     </div>
   </aside>
 </template>
 
 <style scoped>
-.device-list-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
+.device-list-panel { min-width: 0; align-self: start; border-bottom: 1px solid var(--ui-border); }
+.device-rail-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 0 8px; }
+.device-rail-header h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: 650; }
+.device-rail-header > span, .device-quota { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-variant-numeric: tabular-nums; }
+.device-rail-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 6px 0; }
+.device-rail-filters select { min-width: 0; min-height: 34px; padding: 4px 6px; background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-control-border); border-radius: var(--ui-radius-sm); font: inherit; font-size: var(--ui-font-body-sm); }
+.device-rail-filters select:first-child { grid-column: 1 / -1; }
+.device-quota { display: flex; justify-content: space-between; gap: 4px 8px; padding: 3px 0 8px; }
+.device-quota.is-full strong { color: var(--ui-warning); }
+.device-list-scroll { max-height: 20rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
+.device-list-scroll > li { border-top: 1px solid var(--ui-border); }
+.device-list-button { display: block; width: 100%; min-height: 52px; padding: 7px 8px; text-align: start; border-inline-start: 2px solid transparent; cursor: pointer; }
+.device-list-button[aria-current] { border-inline-start-color: var(--ui-text); background: var(--ui-surface-muted); }
+.device-list-button:hover { background: var(--ui-surface-muted); }
+.device-list-button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.device-list-row-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; }
+.device-list-row-heading > strong { color: var(--ui-text); font-weight: 650; overflow-wrap: anywhere; }
+.device-list-status { display: flex; align-items: center; gap: 5px; }
+.device-list-button small, .device-list-status { color: var(--ui-text-muted); font-size: var(--ui-font-caption); overflow-wrap: anywhere; }
+.device-list-button small { display: block; margin-top: 2px; }
+@container (min-width: 850px) {
+  .device-list-scroll { max-height: max(16rem, calc(100dvh - 260px)); }
 }
-
-.device-list-item {
-  min-width: 0;
-}
-
-.device-list-panel {
-  position: sticky;
-  top: 16px;
-  align-self: start;
-  max-height: calc(100dvh - 112px);
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--ui-surface);
-}
-
-.device-rail-header {
-  min-height: 74px;
-  padding: 15px 16px;
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--ui-border);
-}
-
-.device-rail-header span {
-  color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .14em;
-}
-
-.device-rail-header h2 {
-  margin: 4px 0 0;
-  color: var(--ui-text);
-  font-size: 18px;
-  font-weight: 650;
-}
-
-.device-rail-header > strong {
-  color: var(--ui-text);
-  font: 22px ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.device-rail-header small {
-  color: var(--ui-text-muted);
-  font-size: var(--ui-font-caption);
-}
-
-.device-rail-search {
-  padding: 12px 12px 8px;
-}
-
-.device-rail-filters {
-  padding: 0 12px 11px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 62px;
-  gap: 6px;
-}
-
-.device-quota {
-  margin: 0 12px 9px;
-  padding: 8px 10px;
-  display: flex;
-  justify-content: space-between;
-  border: 1px solid var(--ui-border-muted);
-  border-radius: var(--ui-radius-md);
-  color: var(--ui-text-muted);
-  font-size: var(--ui-font-caption);
-}
-
-.device-quota.is-full strong {
-  color: var(--ui-warning);
-}
-
-.device-rail-list {
-  min-height: 180px;
-  padding: 4px 8px 9px;
-  overflow: hidden;
-}
-
-.device-list-scroll {
-  max-height: calc(100dvh - 350px);
-  overflow-y: auto;
-  padding: 0 2px;
-}
-
-.device-list-button {
-  min-height: 82px;
-  padding: 11px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--ui-radius-lg);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease-out;
-}
-
-.device-list-button:active {
-  transform: scale(.985);
-}
-
-.device-list-button-main {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.device-list-status {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--ui-text-muted);
-  font-size: var(--ui-font-caption);
-  white-space: nowrap;
-}
-
-.device-list-button-active {
-  border-color: color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border));
-  background: color-mix(in srgb, var(--ui-primary) 8%, var(--ui-surface));
-  box-shadow: inset 2px 0 0 var(--ui-primary);
-}
-
-.device-list-button-active::after {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ui-primary);
-  box-shadow: 0 0 12px var(--ui-primary);
-  content: "";
-  transform: translateY(-50%);
-}
-
-.device-list-button-idle {
-  background: var(--ui-surface);
-}
-
-.device-list-button {
-  position: relative;
-}
-
-.device-list-button-idle:hover {
-  border-color: var(--ui-border);
-  background: var(--ui-surface-muted);
-}
-
-@media (max-width: 979px) {
-  .device-list-panel {
-    position: static;
-    max-height: none;
-  }
-
-  .device-list-scroll {
-    max-height: 330px;
-  }
+@media (max-width: 600px) {
+  .device-rail-filters select { min-height: 44px; }
+  .device-rail-filters :first-child { grid-column: 1 / -1; }
+  .device-list-scroll { max-height: 15rem; }
 }
 </style>

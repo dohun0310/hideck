@@ -30,7 +30,7 @@ const upstreamEditor = await readFile(
 
 test('proxy page uses the compact production inventory workspace', () => {
   assert.match(proxyView, /<PageHeader :title="t\('proxy.title'\)"/)
-  assert.match(proxyView, /<section class="proxy-workspace ui-card ui-workspace-glow">/)
+  assert.match(proxyView, /<section class="proxy-workspace">/)
   assert.match(proxyView, /<ProxyModeSwitch/)
   assert.match(proxyView, /<ProxyUpstreamInventory/)
   assert.match(proxyView, /<ProxyOutboundInventory/)
@@ -41,18 +41,9 @@ test('proxy page uses the compact production inventory workspace', () => {
   assert.doesNotMatch(proxyView, /uk\.proxy|爱尔兰代理|日本代理节点/)
 })
 
-test('proxy mode change is transform-opacity only and reduced-motion safe', () => {
-  assert.match(proxyView, /transition: transform 180ms[^;]+, opacity 180ms/)
-  assert.match(proxyView, /transition: transform 120ms[^;]+, opacity 120ms/)
-  assert.match(proxyView, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.match(proxyView, /transition-property: opacity/)
-  assert.match(proxyView, /transform: none/)
-  assert.doesNotMatch(proxyView, /transition:\s*all/)
-})
-
 test('proxy controls retain real runtime facts and accessible actions', () => {
   assert.match(modeSwitch, /aria-current/)
-  assert.match(modeSwitch, /min-height: 58px/)
+  assert.match(modeSwitch, /min-height: 44px/)
   assert.match(upstreamInventory, /<el-checkbox v-model="autoProbe">/)
   assert.doesNotMatch(upstreamInventory, /<input[^>]+type="checkbox"/)
   assert.match(outboundInventory, /row\.lastError/)
@@ -74,7 +65,7 @@ test('proxy inventories and upstream editor have no hardcoded Chinese copy', () 
 test('both proxy modes share one compact inventory shell', () => {
   assert.match(upstreamInventory, /<ProxyInventoryShell/)
   assert.match(outboundInventory, /<ProxyInventoryShell/)
-  assert.match(inventoryShell, /min-height: 76px/)
+  assert.match(inventoryShell, /class="proxy-inventory-actions"/)
   assert.match(inventoryShell, /<EmptyState[\s\S]*compact/)
   assert.match(emptyState, /min-height: 156px/)
   assert.doesNotMatch(modeSwitch, /class="proxy-mode-switch ui-card"/)

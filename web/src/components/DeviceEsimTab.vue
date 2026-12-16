@@ -591,57 +591,31 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="esim-workspace space-y-5">
+  <div class="esim-workspace space-y-3">
     <header class="esim-workspace-header">
       <div>
-        <span>ESIM PROFILES</span>
         <h2>{{ t('esimPolicy.profile.title') }}</h2>
         <p>{{ t('esimPolicy.profile.summary') }}</p>
       </div>
       <div class="esim-workspace-actions">
-        <el-button :loading="profilesRefreshing" @click="fetchOverview(true)" class="ui-glass-border !border-0">
+        <el-button :loading="profilesRefreshing" @click="fetchOverview(true)">
           <el-icon v-if="shouldShowEsimRefreshIcon(profilesRefreshing)"><ArrowSync24Regular /></el-icon>
           {{ t('esimPolicy.profile.refresh') }}
         </el-button>
-        <el-button :loading="notificationsLoading" @click="openNotificationsDialog" class="ui-glass-border !border-0">
+        <el-button :loading="notificationsLoading" @click="openNotificationsDialog">
           <el-icon v-if="shouldShowEsimNotificationIcon(notificationsLoading)"><Alert24Regular /></el-icon>
           {{ t('esimPolicy.profile.currentNotifications') }}
         </el-button>
       </div>
     </header>
 
-    <div v-if="loading" class="space-y-4">
-      <div class="ui-panel-muted p-4 relative overflow-hidden esim-loading-hero">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-[var(--ui-radius-md)] esim-orbit flex items-center justify-center text-white text-xs font-bold">
-            ESIM
-          </div>
-          <div class="space-y-2 flex-1">
-            <div class="h-4 w-44 rounded-[var(--ui-radius-sm)] esim-skeleton-line" />
-            <div class="h-3 w-64 rounded-[var(--ui-radius-sm)] esim-skeleton-line esim-skeleton-line-soft" />
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span class="esim-dot" />
-            <span class="esim-dot" />
-            <span class="esim-dot" />
-          </div>
-        </div>
-        <div class="esim-skeleton-shimmer" />
-      </div>
-
-      <div class="ui-panel-muted p-4 space-y-3">
-        <div class="h-3 w-28 rounded-[var(--ui-radius-sm)] esim-skeleton-line" />
-        <div class="space-y-2">
-          <div class="h-10 rounded-[var(--ui-radius-lg)] esim-skeleton-line" />
-          <div class="h-10 rounded-[var(--ui-radius-lg)] esim-skeleton-line esim-skeleton-line-soft" />
-          <div class="h-10 rounded-[var(--ui-radius-lg)] esim-skeleton-line" />
-        </div>
-      </div>
+    <div v-if="loading" role="status" :aria-label="t('deviceOps.loadingDevice')">
+      <el-skeleton aria-hidden="true" :rows="4" />
     </div>
 
     <template v-else>
       <!-- 芯片信息 -->
-      <section v-if="chipInfo" class="esim-chip-strip ui-panel-muted p-4 relative">
+      <section v-if="chipInfo" class="esim-chip-strip">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <div class="section-icon section-icon-success text-xs font-bold">
@@ -674,10 +648,10 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 按 eUICC 分组的 Profiles -->
-      <section v-for="(group, gi) in profiles" :key="group.aid_hex || group.eid || ('group-' + gi)" class="esim-profile-group ui-panel-muted overflow-hidden">
+      <section v-for="(group, gi) in profiles" :key="group.aid_hex || group.eid || ('group-' + gi)" class="esim-profile-group">
       <!-- eUICC 头部 -->
-      <div class="px-4 py-3 border-b border-[var(--ui-border)]">
-        <div class="flex items-center justify-between">
+      <div class="px-1 py-2 border-b border-[var(--ui-border)]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span class="text-sm font-bold text-[var(--ui-text)]">eUICC #{{ gi + 1 }}</span>
             <span class="text-xs text-[var(--ui-muted)] font-mono ml-2 transition-all" :class="{ 'blur-sm select-none': !showSensitive }">
@@ -731,7 +705,7 @@ onBeforeUnmount(() => {
       </div>
       <div v-else class="divide-y divide-[var(--ui-border)]">
         <template v-for="p in group.profiles" :key="p.iccid">
-        <div class="esim-profile-row px-4 py-3 hover:bg-[var(--ui-selected)] transition-colors">
+        <div class="esim-profile-row px-1 py-2 hover:bg-[var(--ui-selected)] transition-colors">
           <div class="min-w-0 flex-1">
             <!-- 正常显示模式 -->
             <template v-if="renaming !== p.iccid">
@@ -749,7 +723,7 @@ onBeforeUnmount(() => {
             </template>
             <!-- 编辑名称模式 -->
             <template v-else>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <el-input
                   v-model="renameValue"
                   size="small"
@@ -821,7 +795,6 @@ onBeforeUnmount(() => {
         v-model="notificationsDialogOpen"
         :title="t('esimPolicy.profile.notificationList')"
         :width="notificationDialogWidth()"
-        class="glass-modal"
       >
         <div v-if="notificationsLoading" class="py-10 text-sm text-center text-[var(--ui-muted)]">{{ t('esimPolicy.profile.notificationLoading') }}</div>
         <div v-else-if="notifications.length === 0" class="py-10 text-sm text-center text-[var(--ui-muted)]">{{ t('esimPolicy.profile.noNotifications') }}</div>
@@ -866,7 +839,7 @@ onBeforeUnmount(() => {
       </el-dialog>
 
       <!-- 下载新 Profile -->
-      <section v-if="chipInfo" class="esim-install-panel ui-panel-muted p-4">
+      <section v-if="chipInfo" class="esim-install-panel">
       <div class="flex items-center gap-2 mb-3">
         <div class="w-7 h-7 rounded-[var(--ui-radius-sm)] bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
           <el-icon size="16"><Add24Regular /></el-icon>
@@ -988,18 +961,17 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .esim-workspace-header {
-  min-height: 74px;
+  padding-bottom: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.esim-workspace-header > div:first-child > span,
 .esim-panel-eyebrow {
-  color: var(--ui-primary);
-  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .15em;
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-caption);
 }
 
 .esim-workspace-header h2 {
@@ -1024,7 +996,8 @@ onBeforeUnmount(() => {
 
 .esim-workspace-actions,
 .esim-profile-actions {
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .esim-workspace-actions :deep(.el-button + .el-button),
@@ -1032,10 +1005,7 @@ onBeforeUnmount(() => {
   margin-left: 0;
 }
 
-.esim-chip-strip {
-  border-color: color-mix(in srgb, var(--ui-primary) 28%, var(--ui-border));
-  background: color-mix(in srgb, var(--ui-primary) 6%, var(--ui-surface-muted));
-}
+.esim-chip-strip { padding: 8px 0; border-block: 1px solid var(--ui-border); }
 
 .esim-ready-status {
   gap: 6px;
@@ -1052,9 +1022,8 @@ onBeforeUnmount(() => {
 }
 
 .esim-profile-group,
-.esim-install-panel {
-  border-radius: var(--ui-radius-xl);
-}
+.esim-install-panel { border-top: 1px solid var(--ui-border); }
+.esim-profile-group { overflow-wrap: anywhere; }
 
 .esim-profile-row {
   display: flex;
@@ -1069,12 +1038,7 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
 }
 
-.esim-install-panel {
-  position: relative;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--ui-primary) 4%, transparent), transparent 48%),
-    var(--ui-surface-muted);
-}
+.esim-install-panel { padding: 10px 0 0; }
 
 .esim-install-copy {
   margin: 0 0 12px;
@@ -1124,72 +1088,6 @@ onBeforeUnmount(() => {
   font-size: var(--ui-font-body-sm);
 }
 
-.esim-loading-hero {
-  min-height: 88px;
-}
-
-.esim-orbit {
-  background: linear-gradient(135deg, var(--ui-success), var(--ui-accent));
-  animation: esim-orbit 2.2s ease-in-out infinite;
-}
-
-.esim-skeleton-line {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ui-text-muted) 18%, transparent), color-mix(in srgb, var(--ui-text-muted) 34%, transparent), color-mix(in srgb, var(--ui-text-muted) 18%, transparent));
-  background-size: 200% 100%;
-  animation: esim-shimmer 1.4s linear infinite;
-}
-
-.esim-skeleton-line-soft {
-  opacity: 0.8;
-  animation-duration: 1.9s;
-}
-
-.esim-skeleton-shimmer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.24) 45%, transparent 75%);
-  transform: translateX(-130%);
-  animation: esim-sweep 2.1s ease-in-out infinite;
-}
-
-.esim-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: var(--ui-accent);
-  opacity: 0.3;
-  animation: esim-dot-bounce 1.1s ease-in-out infinite;
-}
-
-.esim-dot:nth-child(2) {
-  animation-delay: 0.16s;
-}
-
-.esim-dot:nth-child(3) {
-  animation-delay: 0.32s;
-}
-
-@keyframes esim-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-@keyframes esim-sweep {
-  0% { transform: translateX(-130%); }
-  100% { transform: translateX(130%); }
-}
-
-@keyframes esim-dot-bounce {
-  0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-2px); }
-}
-
-@keyframes esim-orbit {
-  0%, 100% { transform: scale(1); box-shadow: 0 8px 18px color-mix(in srgb, var(--ui-success) 25%, transparent); }
-  50% { transform: scale(1.04); box-shadow: 0 10px 22px color-mix(in srgb, var(--ui-accent) 35%, transparent); }
-}
-
 @media (max-width: 720px) {
   .esim-workspace-header,
   .esim-profile-row {
@@ -1208,12 +1106,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .esim-orbit,
-  .esim-skeleton-line,
-  .esim-skeleton-shimmer,
-  .esim-dot {
-    animation: none;
-  }
+@media (max-width: 600px) {
+  .esim-workspace-actions :deep(.el-button), .esim-profile-actions :deep(.el-button) { min-height: 44px; }
 }
 </style>

@@ -537,7 +537,7 @@ usePollingScheduler(() => fetchUpstream({ silent: true }), upstreamProbeInterval
   <div class="app-page proxy-page">
     <PageHeader :title="t('proxy.title')" :subtitle="t('proxy.subtitle')" />
 
-    <section class="proxy-workspace ui-card ui-workspace-glow">
+    <section class="proxy-workspace">
       <ProxyModeSwitch
         v-model="activeTab"
         :enabled-upstream-count="enabledUpstreamCount"
@@ -547,56 +547,54 @@ usePollingScheduler(() => fetchUpstream({ silent: true }), upstreamProbeInterval
         :upstream-count="upstreamStore.proxies.length"
       />
 
-      <Transition name="proxy-mode" mode="out-in">
-        <div v-if="activeTab === 'upstream'" key="upstream" class="proxy-workspace-content">
-          <ErrorState
-            v-if="upstreamError"
-            class="m-4"
-            :title="t('proxyTraffic.page.loadUpstreamFailed')"
-            :message="upstreamError.message"
-            :status-code="upstreamError.status"
-            :retry-text="t('common.retry')"
-            @retry="fetchUpstream"
-          />
+      <div v-if="activeTab === 'upstream'" key="upstream" class="proxy-workspace-content">
+        <ErrorState
+          v-if="upstreamError"
+          class="proxy-error"
+          :title="t('proxyTraffic.page.loadUpstreamFailed')"
+          :message="upstreamError.message"
+          :status-code="upstreamError.status"
+          :retry-text="t('common.retry')"
+          @retry="fetchUpstream"
+        />
 
-          <ProxyUpstreamInventory
-            v-model:auto-probe="autoProbe"
-            :loading="upstreamLoading"
-            :refreshing="upstreamRefreshing"
-            :rows="upstreamRows"
-            @add="openUpstreamDrawer()"
-            @delete="removeUpstreamProxy"
-            @edit="editUpstreamProxy"
-            @refresh="fetchUpstream"
-            @rules="manageUpstreamRules"
-          />
-        </div>
+        <ProxyUpstreamInventory
+          v-model:auto-probe="autoProbe"
+          :loading="upstreamLoading"
+          :refreshing="upstreamRefreshing"
+          :rows="upstreamRows"
+          @add="openUpstreamDrawer()"
+          @delete="removeUpstreamProxy"
+          @edit="editUpstreamProxy"
+          @refresh="fetchUpstream"
+          @rules="manageUpstreamRules"
+        />
+      </div>
 
-        <div v-else key="outbound" class="proxy-workspace-content">
-          <ErrorState
-            v-if="loadError"
-            class="m-4"
-            :title="t('proxyTraffic.page.loadConfigFailed')"
-            :message="loadError.message"
-            :status-code="loadError.status"
-            :retry-text="t('common.retry')"
-            @retry="fetchOverview"
-          />
+      <div v-else key="outbound" class="proxy-workspace-content">
+        <ErrorState
+          v-if="loadError"
+          class="proxy-error"
+          :title="t('proxyTraffic.page.loadConfigFailed')"
+          :message="loadError.message"
+          :status-code="loadError.status"
+          :retry-text="t('common.retry')"
+          @retry="fetchOverview"
+        />
 
-          <ProxyOutboundInventory
-            :loading="initialLoading"
-            :refreshing="refreshing"
-            :rows="outboundRows"
-            @add="openDrawer()"
-            @delete="deleteInstance"
-            @edit="editOutboundInstance"
-            @refresh="fetchOverview"
-            @restart="restartInstance"
-            @start="startInstance"
-            @stop="stopInstance"
-          />
-        </div>
-      </Transition>
+        <ProxyOutboundInventory
+          :loading="initialLoading"
+          :refreshing="refreshing"
+          :rows="outboundRows"
+          @add="openDrawer()"
+          @delete="deleteInstance"
+          @edit="editOutboundInstance"
+          @refresh="fetchOverview"
+          @restart="restartInstance"
+          @start="startInstance"
+          @stop="stopInstance"
+        />
+      </div>
     </section>
 
     <ProxyInstanceEditorDrawer
@@ -629,40 +627,6 @@ usePollingScheduler(() => fetchUpstream({ silent: true }), upstreamProbeInterval
 </template>
 
 <style scoped>
-.proxy-workspace { min-width: 0; overflow: hidden; }
-.proxy-workspace-content { min-width: 0; }
-
-.proxy-page :deep(.ui-panel-muted) {
-  border-radius: var(--ui-radius-xl);
-}
-
-.proxy-mode-enter-active {
-  transition: transform 180ms var(--ui-ease-out), opacity 180ms var(--ui-ease-out);
-}
-
-.proxy-mode-leave-active {
-  transition: transform 120ms var(--ui-ease-out), opacity 120ms var(--ui-ease-out);
-}
-
-.proxy-mode-enter-from {
-  opacity: 0;
-  transform: translateY(4px);
-}
-
-.proxy-mode-leave-to {
-  opacity: 0;
-  transform: translateY(-2px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .proxy-mode-enter-active,
-  .proxy-mode-leave-active {
-    transition-property: opacity;
-  }
-
-  .proxy-mode-enter-from,
-  .proxy-mode-leave-to {
-    transform: none;
-  }
-}
+.proxy-workspace, .proxy-workspace-content { min-width: 0; }
+.proxy-error { margin-block: 12px; }
 </style>

@@ -17,6 +17,16 @@ const shell = await readFile(new URL('../src/layouts/AuthenticatedShell.vue', im
 const router = await readFile(new URL('../src/router/index.ts', import.meta.url), 'utf8')
 const koCatalog = await readFile(new URL('../src/i18n/ko.ts', import.meta.url), 'utf8')
 
+test('dial and in-call actions precede secondary configuration and call metadata', () => {
+  const template = phoneView.slice(phoneView.indexOf('<template>'))
+  assert.match(template, /class="dialer"[\s\S]*?id="callee"[\s\S]*?@click="startTwoWayCall"[\s\S]*?class="phone-mode-settings"[\s\S]*?@change="changePhoneMode"/)
+  assert.match(template, /class="active-call"[\s\S]*?class="incoming-actions"[\s\S]*?@click="hangup\(call\)"[\s\S]*?<dl class="call-meta"/)
+  assert.match(template, /<PhoneContactsPanel[^>]+@dial="callee = \$event"[\s\S]*?<PhoneCallHistory :records="phone.history"/)
+  assert.doesNotMatch(template, /ui-workspace-glow|WEBRTC HANDSET/)
+  assert.doesNotMatch(callHistory, /CALL LOG|backdrop-filter/)
+  assert.doesNotMatch(contactsPanel, /<span>CONTACTS<\/span>/)
+})
+
 test('dialer remembers explicit device choices and keeps modem help concise', () => {
   assert.match(phoneView, /usePhoneDeviceSelection\(\{/)
   assert.match(phoneView, /@change="rememberDevice"/)
@@ -53,7 +63,7 @@ test('phone route and navigation remain available outside the phone page', () =>
 test('dial pad is an explicit fixed 3 by 4 control with accessible buttons', () => {
   assert.match(dialPad, /grid-template-columns: repeat\(3, 1fr\)/)
   assert.match(dialPad, /width: 276px/)
-  assert.match(dialPad, /height: 62px/)
+  assert.match(dialPad, /min-height: 52px/)
   assert.match(dialPad, /:aria-label=/)
   for (const digit of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '#']) {
     assert.match(dialPad, new RegExp(`digit: '${digit.replace('*', '\\*')}'`))
@@ -161,12 +171,12 @@ test('phone device picker uses the themed select without changing availability r
   assert.match(phoneCSS, /\.device-selector :deep\(\.el-select__wrapper\) \{ min-height: 44px;/)
 })
 
-test('phone layout has responsive single-column and 44px touch targets', () => {
-  assert.match(phoneCSS, /@media \(max-width: 900px\)[\s\S]*grid-template-columns: 1fr/)
+test('phone layout collapses by available workspace width and keeps 44px touch targets', () => {
+  assert.match(phoneCSS, /@container \(max-width: 720px\)[\s\S]*grid-template-columns: 1fr/)
   assert.match(phoneCSS, /min-height: 48px/)
   assert.match(phoneCSS, /\.call-mode-actions \{[\s\S]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
+  assert.match(phoneCSS, /\.number-input button \{[^}]*flex: 0 0 44px/)
   assert.match(callBar, /width: 44px; height: 44px/)
-  assert.match(shell, /repeat\(5, minmax\(44px, 1fr\)\)/)
 })
 
 test('phone identities stay scoped to the device region and invalidate every cached alias', () => {

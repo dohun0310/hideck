@@ -126,7 +126,6 @@ function exportATHistory() {
           <el-icon><Code24Regular /></el-icon>
         </div>
         <div>
-          <span>AT TERMINAL</span>
           <h2>{{ atPort || t('deviceOps.at.portUnavailable') }}</h2>
           <p>
             <StatusLight :tone="canUseATTerminal ? 'success' : 'danger'" size="sm" :animated="canUseATTerminal" />
@@ -135,11 +134,11 @@ function exportATHistory() {
         </div>
       </div>
       <div class="at-header-actions">
-        <el-button :disabled="atHistory.length === 0" @click="exportATHistory" class="ui-glass-border !border-0">
+        <el-button :disabled="atHistory.length === 0" @click="exportATHistory">
           <el-icon><ArrowDownload24Regular /></el-icon>
           {{ t('deviceOps.at.export') }}
         </el-button>
-        <el-button :disabled="atHistory.length === 0" @click="clearATHistory" class="ui-glass-border !border-0">{{ t('deviceOps.at.clear') }}</el-button>
+        <el-button :disabled="atHistory.length === 0" @click="clearATHistory">{{ t('deviceOps.at.clear') }}</el-button>
       </div>
     </header>
 
@@ -219,12 +218,7 @@ function exportATHistory() {
 </template>
 
 <style scoped>
-.at-workspace {
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface-strong);
-}
+.at-workspace { min-width: 0; container-type: inline-size; }
 
 .at-workspace-header,
 .at-terminal-status,
@@ -236,21 +230,23 @@ function exportATHistory() {
 }
 
 .at-workspace-header {
-  min-height: 82px;
-  padding: 16px 18px;
+  padding: 0 0 8px;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 18px;
   border-bottom: 1px solid var(--ui-border);
 }
 
-.at-terminal-status { gap: 12px; }
+.at-terminal-status { gap: 8px; }
+.at-header-actions { flex-wrap: wrap; gap: 6px; }
+.at-header-actions :deep(.el-button + .el-button) { margin-inline-start: 0; }
 .at-terminal-icon { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 21px; }
 .at-terminal-status span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .at-terminal-status h2 { margin: 3px 0 0; color: var(--ui-text); font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .at-terminal-status p { margin: 4px 0 0; gap: 6px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 
 .at-session-notice {
-  margin: 14px 16px 0;
+  margin: 8px 0 0;
   padding: 9px 11px;
   border: 1px solid color-mix(in srgb, var(--ui-primary) 22%, var(--ui-border));
   border-radius: var(--ui-radius-md);
@@ -259,12 +255,12 @@ function exportATHistory() {
   font-size: var(--ui-font-body-sm);
 }
 
-.at-unavailable-state { margin: 16px; padding: 42px 24px; display: flex; align-items: center; justify-content: center; flex-direction: column; border: 1px solid color-mix(in srgb, var(--ui-warning) 30%, var(--ui-border)); border-radius: var(--ui-radius-lg); background: color-mix(in srgb, var(--ui-warning) 6%, var(--ui-surface)); }
+.at-unavailable-state { margin: 8px 0; padding: 14px 8px; display: flex; align-items: center; justify-content: center; flex-direction: column; border: 1px solid color-mix(in srgb, var(--ui-warning) 30%, var(--ui-border)); border-radius: var(--ui-radius-lg); background: color-mix(in srgb, var(--ui-warning) 6%, var(--ui-surface)); }
 
 .at-terminal-output {
   position: relative;
   height: 360px;
-  margin: 14px 16px 0;
+  margin: 8px 0 0;
   padding: 16px;
   overflow: auto;
   border: 1px solid var(--ui-border);
@@ -288,22 +284,22 @@ function exportATHistory() {
 .at-terminal-pending > span:nth-child(3) { animation-delay: 240ms; }
 .at-terminal-pending small { margin-left: 5px; color: var(--ui-console-muted); }
 
-.at-command-composer { padding: 14px 16px 16px; display: grid; grid-template-columns: 200px minmax(180px, 1fr) 110px auto; gap: 12px; }
+.at-command-composer { padding: 8px 0; display: grid; grid-template-columns: 200px minmax(180px, 1fr) 110px auto; gap: 12px; }
 .at-quick-command-row { grid-column: 1 / -1; flex-wrap: wrap; gap: 7px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .at-quick-command-row button { min-height: 28px; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); color: var(--ui-text-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
 
 @keyframes at-pending { 0%, 100% { opacity: .35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
 
-@media (max-width: 840px) {
+@container (max-width: 660px) {
   .at-command-composer { grid-template-columns: minmax(0, 1fr) 110px; }
   .at-command-composer > div:first-child { grid-column: 1 / -1; }
 }
 
-@media (max-width: 520px) {
+@container (max-width: 520px) {
   .at-workspace-header { align-items: flex-start; flex-direction: column; }
-  .at-terminal-output { height: 300px; margin: 12px 10px 0; padding: 12px; }
-  .at-session-notice { margin: 12px 10px 0; }
-  .at-command-composer { padding: 12px 10px 14px; grid-template-columns: minmax(0, 1fr); }
+  .at-terminal-output { height: 300px; margin: 8px 0 0; padding: 12px; }
+  .at-session-notice { margin: 8px 0 0; }
+  .at-command-composer { padding: 8px 0; grid-template-columns: minmax(0, 1fr); }
   .at-command-composer > div:first-child,
   .at-quick-command-row { grid-column: auto; }
   .at-send-action :deep(.el-button) { width: 100%; min-height: 44px; }

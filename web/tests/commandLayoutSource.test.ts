@@ -68,8 +68,8 @@ test('VoWiFi command results render authenticated MP3 playback', () => {
   assert.match(commandAudioPlayer, /loadRecording\(attachment\.recording\)/)
 })
 
-test('command conversation uses the Studio event rail instead of chat bubbles', () => {
-  assert.match(commandChat, /class="chat-title-icon"/)
+test('command history uses separated rows with visible event status', () => {
+  assert.match(commandChat, /aria-labelledby="command-history-title"/)
   assert.match(commandChat, /t\('commandCenter\.chat\.streamLive'\)/)
   assert.match(commandChat, /class="device-target"/)
   assert.match(commandTimeline, /class="timeline-track"/)
@@ -96,9 +96,9 @@ test('command composer source stays visible above the mobile safe area', () => {
 
 test('command workspace stacks cleanly at the application mobile boundary', () => {
   assert.match(commandsView, /@media \(max-width: 1023px\)[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\)/)
-  assert.match(commandsView, /height:\s*690px;\s*min-height:\s*690px/)
+  assert.match(commandsView, /height:\s*max\(34rem, 76dvh\)/)
   assert.match(balanceDrawer, /@media \(max-width: 1023px\)[\s\S]*border-top:[^;]+;\s*border-left:\s*0;/)
-  assert.match(commandChat, /@media \(max-width: 640px\)[\s\S]*grid-template-areas:\s*"heading" "device" "actions"/)
+  assert.match(commandChat, /@media \(max-width: 680px\)[\s\S]*\.chat-actions :deep\(\.el-button\) \{ min-height: 44px/)
   assert.match(commandTimeline, /@media \(prefers-reduced-motion: reduce\)/)
 })
 

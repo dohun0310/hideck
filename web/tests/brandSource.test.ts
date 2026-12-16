@@ -25,10 +25,8 @@ test('production Vue surfaces present the HiDeck brand consistently', async () =
   for (const content of visibleSources) {
     assert.doesNotMatch(content, /VoHive|VOHIVE/)
   }
-  assert.match(shell, /sidebar-brand-icon">H</)
+  assert.match(shell, /class="sidebar-brand" aria-label="HiDeck"/)
   assert.match(shell, /sidebar-brand-title">HiDeck</)
-  assert.match(shell, /topbar-product">HIDECK</)
-  assert.match(login, /identity-mark">H</)
   assert.match(login, /t\('login\.title'\)/)
   assert.match(koCatalog, /login:\s*\{[\s\S]*?title:\s*'HiDeck 로그인'/)
   assert.match(app, /t\('disclaimer\.title'\)/)
@@ -39,7 +37,7 @@ test('production Vue surfaces present the HiDeck brand consistently', async () =
   assert.match(commands, /t\('commandCenter\.chat\.title'\)/)
   assert.match(commandCatalog, /chat:\s*\{\s*title: 'HiDeck 명령 세션'/)
   assert.match(commandCatalog, /chat:\s*\{\s*title: 'HiDeck command session'/)
-  assert.match(settings, /title="HiDeck Gateway"/)
+  assert.match(settings, /<h1 class="settings-title">\{\{ t\('nav\.settings'\) \}\}<\/h1>/)
 })
 
 test('frontend integration identifiers use the HiDeck namespace', async () => {

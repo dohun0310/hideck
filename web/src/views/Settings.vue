@@ -6,7 +6,6 @@ import { useSettingsStore } from '../stores/settings'
 import { useAuthStore } from '../stores/auth'
 import { useDevicesStore } from '../stores/devices'
 import type { PasswordCredentialStatus } from '../types/credentials'
-import WorkspaceStage from '../components/WorkspaceStage.vue'
 import FieldRow from '../components/FieldRow.vue'
 import QQNotificationTab from '../components/settings/QQNotificationTab.vue'
 import TelegramNotificationTab from '../components/settings/TelegramNotificationTab.vue'
@@ -17,9 +16,7 @@ import AutoAnswerSettings from '../components/settings/AutoAnswerSettings.vue'
 import McpSettings from '../components/settings/McpSettings.vue'
 import WebDAVArchiveSettings from '../components/settings/WebDAVArchiveSettings.vue'
 import { 
-  Key24Regular, 
   Save24Regular,
-  Server24Regular,
   Alert24Regular,
   Add20Regular,
   Delete20Regular,
@@ -58,20 +55,20 @@ const passwordStatus = ref<PasswordCredentialStatus | null>(null)
 const loadingPasswordStatus = ref(false)
 const passwordManagedByEnvironment = computed(() => passwordStatus.value?.management === 'environment')
 
-const enabledNotificationCount = computed(() => [
-  telegramForm.value.enabled,
-  feishuForm.value.enabled,
-  qqForm.value.enabled,
-  weixinForm.value.enabled,
-  weComBotForm.value.enabled,
-  webhookSettings.value.enabled,
-  barkSettings.value.enabled,
-  emailForm.value.enabled,
-  pushplusForm.value.enabled,
-  weComSettings.value.enabled
-].filter(Boolean).length)
+const sections = [
+  { id: 'password-settings', title: 'settingsMain.security.title' },
+  { id: 'system-settings', title: 'settingsMain.system.title' },
+  { id: 'mcp-settings', title: 'settingsIntegrations.mcp.title' },
+  { id: 'archive-settings', title: 'settingsIntegrations.webdavArchive.title' },
+  { id: 'notification-settings', title: 'settingsMain.notify.title' },
+] as const
 
-
+// Bare hash links would leave the settings route in hash-history mode.
+function goToSection(id: string) {
+  const section = document.getElementById(id)
+  section?.focus({ preventScroll: true })
+  section?.scrollIntoView({ block: 'start' })
+}
 
 const hasValidWebhookURLs = computed(() => {
   if (!Array.isArray(webhookSettings.value.urls)) {
@@ -440,46 +437,30 @@ onMounted(() => {
 
 <template>
   <div class="app-page settings-page max-w-[1440px] mx-auto">
-    <section class="settings-workspace-shell ui-card ui-workspace-glow">
-    <WorkspaceStage
-      class="settings-workspace-stage"
-      compact
-      kicker="GATEWAY CONTROL"
-      title="HiDeck Gateway"
-      :subtitle="t('settingsMain.stage.subtitle')"
-      :status="t('settingsMain.stage.status')"
-      tone="success"
-    >
-      <div class="workspace-stage-pills">
-        <span class="workspace-stage-pill">{{ t('settingsMain.stage.channels') }} <strong>{{ enabledNotificationCount }} / 10</strong></span>
-        <span class="workspace-stage-pill">{{ t('settingsMain.stage.interfaceMapping') }} <strong>{{ openWRTDynamicInterfaces ? 'OPENWRT' : 'OFF' }}</strong></span>
-        <span class="workspace-stage-pill">{{ t('settingsMain.stage.config') }} <strong>{{ systemInfo.config ? 'LOADED' : 'WAITING' }}</strong></span>
-      </div>
-
-      <template #aside>
-        <dl class="workspace-stage-stats">
-          <div><dt>{{ t('settingsMain.stage.version') }}</dt><dd>{{ systemInfo.version || '--' }}</dd></div>
-          <div><dt>{{ t('settingsMain.stage.buildTime') }}</dt><dd>{{ formatDeviceDateTime(systemInfo.build_time, { fallback: '--' }) }}</dd></div>
-          <div><dt>{{ t('settingsMain.stage.notifyServices') }}</dt><dd>{{ enabledNotificationCount }} ENABLED</dd></div>
-        </dl>
-      </template>
-    </WorkspaceStage>
+    <h1 class="settings-title">{{ t('nav.settings') }}</h1>
+    <div class="settings-workspace-shell">
+      <nav class="settings-navigation" :aria-label="t('nav.settings')">
+        <button
+          v-for="section in sections"
+          :key="section.id"
+          type="button"
+          :aria-controls="section.id"
+          @click="goToSection(section.id)"
+        >{{ t(section.title) }}</button>
+      </nav>
 
     <div class="settings-workspace">
-      <!-- Security Card -->
-      <section id="password-settings" class="settings-security-card p-5 sm:p-6 relative overflow-hidden group">
+      <!-- Access credentials -->
+      <section id="password-settings" class="settings-section" aria-labelledby="settings-security-title" tabindex="-1">
          
-         <div class="flex items-center gap-3 mb-6 relative z-10">
-            <div class="section-icon section-icon-primary">
-               <el-icon size="24"><Key24Regular /></el-icon>
-            </div>
+         <div class="settings-section-heading">
             <div>
-               <h3 class="text-lg font-bold text-[var(--ui-text)]">{{ t('settingsMain.security.title') }}</h3>
+               <h2 id="settings-security-title" class="settings-section-title">{{ t('settingsMain.security.title') }}</h2>
                <p class="text-xs text-[var(--ui-muted)]">{{ t('settingsMain.security.subtitle') }}</p>
             </div>
          </div>
 
-         <div class="space-y-4 relative z-10">
+         <div class="password-fields">
              <div v-if="loadingPasswordStatus" class="rounded-[var(--ui-radius-lg)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-4 py-3 text-sm text-[var(--ui-muted)]">
                {{ t('settingsMain.security.loadingStatus') }}
              </div>
@@ -492,20 +473,20 @@ onMounted(() => {
              <div v-else-if="passwordStatus.change_required" class="rounded-[var(--ui-radius-lg)] border border-amber-300/60 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-800 dark:text-amber-200">
                {{ t('settingsMain.security.changeRequired') }}
              </div>
-             <div class="space-y-1">
-                <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.security.currentPassword') }}</label>
-                <el-input v-model="passwordForm.old_password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password placeholder="••••••••" size="large" />
+             <div class="settings-row">
+                <label for="settings-current-password">{{ t('settingsMain.security.currentPassword') }}</label>
+                <el-input id="settings-current-password" v-model="passwordForm.old_password" autocomplete="current-password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password placeholder="••••••••" size="large" />
              </div>
-             <div class="space-y-1">
-                <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.security.newPassword') }}</label>
-                <el-input v-model="passwordForm.new_password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password :placeholder="t('settingsMain.security.newPasswordPlaceholder')" size="large" />
+             <div class="settings-row">
+                <label for="settings-new-password">{{ t('settingsMain.security.newPassword') }}</label>
+                <el-input id="settings-new-password" v-model="passwordForm.new_password" autocomplete="new-password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password :placeholder="t('settingsMain.security.newPasswordPlaceholder')" size="large" />
              </div>
-             <div class="space-y-1">
-                <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.security.confirmPassword') }}</label>
-                <el-input v-model="passwordForm.confirm_password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password :placeholder="t('settingsMain.security.confirmPasswordPlaceholder')" size="large" />
+             <div class="settings-row">
+                <label for="settings-confirm-password">{{ t('settingsMain.security.confirmPassword') }}</label>
+                <el-input id="settings-confirm-password" v-model="passwordForm.confirm_password" autocomplete="new-password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password :placeholder="t('settingsMain.security.confirmPasswordPlaceholder')" size="large" />
              </div>
              
-             <div class="pt-4">
+             <div class="settings-form-actions">
                  <el-button type="primary" :loading="changingPassword" :disabled="!passwordStatus || passwordManagedByEnvironment" @click="changePassword" size="large" class="w-full !border-0">
                    <el-icon><Save24Regular /></el-icon>
                    {{ t('settingsMain.security.submit') }}
@@ -514,21 +495,18 @@ onMounted(() => {
          </div>
       </section>
 
-      <!-- System Info Card -->
-      <section class="settings-system-card p-5 sm:p-6 relative overflow-hidden group">
+      <!-- System preferences -->
+      <section id="system-settings" class="settings-section" aria-labelledby="settings-system-title" tabindex="-1">
 
-         <div class="flex items-center gap-3 mb-6 relative z-10">
-            <div class="section-icon section-icon-success">
-               <el-icon size="24"><Server24Regular /></el-icon>
-            </div>
+         <div class="settings-section-heading">
             <div>
-               <h3 class="text-lg font-bold text-[var(--ui-text)]">{{ t('settingsMain.system.title') }}</h3>
+               <h2 id="settings-system-title" class="settings-section-title">{{ t('settingsMain.system.title') }}</h2>
                <p class="text-xs text-[var(--ui-muted)]">{{ t('settingsMain.system.subtitle') }}</p>
             </div>
          </div>
 
-         <div class="space-y-4 text-sm relative z-10">
-            <div class="p-3 bg-[var(--ui-surface-muted)] rounded-[var(--ui-radius-lg)]">
+         <div class="system-fields">
+            <div class="system-row">
               <FieldRow :label="t('settingsMain.system.version')" :value="systemInfo.version" monospace>
                 <div class="flex items-center justify-end gap-3">
                   <el-button size="small" type="primary" class="!border-0" :loading="checkingUpdate" @click.stop="doCheckUpdate">
@@ -550,26 +528,23 @@ onMounted(() => {
                  {{ updateInfo.is_docker ? t('settingsMain.system.viewDockerUpdate') : t('settingsMain.system.viewUpdate') }}
                </el-button>
             </div>
-            <div class="p-3 bg-[var(--ui-surface-muted)] rounded-[var(--ui-radius-lg)]">
+            <div class="system-row">
               <FieldRow
                 :label="t('settingsMain.system.buildTime')"
                 :value="formatDeviceDateTime(systemInfo.build_time, { fallback: systemInfo.build_time })"
                 monospace
               />
             </div>
-            <div class="p-3 bg-[var(--ui-surface-muted)] rounded-[var(--ui-radius-lg)]">
+            <div class="system-row">
               <FieldRow :label="t('settingsMain.system.configPath')" :value="systemInfo.config" monospace copyable />
             </div>
-            <div class="p-3 bg-[var(--ui-surface-muted)] rounded-[var(--ui-radius-lg)]">
+            <div class="system-row">
               <FieldRow :label="t('settingsMain.system.homepage')" value="https://github.com/yibaiba/hideck" monospace copyable />
             </div>
-            <div class="ui-panel-muted px-4 py-4">
+            <div class="system-row">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="min-w-0">
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-[var(--ui-radius-md)] bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                      <el-icon size="18"><DocumentText24Regular /></el-icon>
-                    </div>
                     <div>
                       <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('settingsMain.system.apiDocs') }}</div>
                       <div class="text-xs text-[var(--ui-muted)]">{{ t('settingsMain.system.apiDocsHint') }}</div>
@@ -588,7 +563,7 @@ onMounted(() => {
                 </el-button>
               </div>
             </div>
-            <div class="border-t border-[var(--ui-border)] pt-4 flex items-center justify-between gap-4">
+            <div class="settings-row system-row">
               <div class="min-w-0">
                 <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('theme.label') }}</div>
                 <div class="text-xs text-[var(--ui-muted)]">{{ t('theme.hint') }}</div>
@@ -599,7 +574,7 @@ onMounted(() => {
                 @change="(value: string | number | boolean) => setThemePreference(value as ThemePreference)"
               />
             </div>
-            <div class="border-t border-[var(--ui-border)] pt-4 flex items-center justify-between gap-4">
+            <div class="settings-row system-row">
               <div class="min-w-0">
                 <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('locale.label') }}</div>
                 <div class="text-xs text-[var(--ui-muted)]">{{ t('locale.hint') }}</div>
@@ -613,7 +588,7 @@ onMounted(() => {
                 @change="(value: string | number | boolean) => setLocale(String(value) as AppLocale)"
               />
             </div>
-            <div class="border-t border-[var(--ui-border)] pt-4 flex items-center justify-between gap-4">
+            <div class="settings-row system-row">
               <div class="min-w-0">
                 <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('settingsMain.openwrt.title') }}</div>
                 <div class="text-xs text-[var(--ui-muted)]">netifd</div>
@@ -625,24 +600,25 @@ onMounted(() => {
                 @change="updateOpenWRTDynamicInterfaces"
               />
             </div>
-            <div class="border-t border-[var(--ui-border)] pt-4">
+            <div class="system-row">
               <AutoAnswerSettings />
             </div>
          </div>
       </section>
 
-      <McpSettings />
+      <section id="mcp-settings" class="settings-section" aria-labelledby="mcp-settings-title" tabindex="-1">
+        <McpSettings />
+      </section>
 
-      <WebDAVArchiveSettings />
+      <section id="archive-settings" class="settings-section" aria-labelledby="webdav-archive-title" tabindex="-1">
+        <WebDAVArchiveSettings />
+      </section>
 
-      <section class="notify-card p-4 sm:p-6 lg:p-8">
-         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <section id="notification-settings" class="settings-section notify-card" aria-labelledby="settings-notifications-title" tabindex="-1">
+         <div class="settings-section-heading settings-notify-heading">
             <div class="flex items-center gap-3">
-               <div class="w-12 h-12 rounded-[var(--ui-radius-md)] bg-[var(--ui-selected)] flex items-center justify-center text-[var(--ui-accent)]">
-                  <el-icon size="24"><Alert24Regular /></el-icon>
-               </div>
                <div>
-                  <h3 class="text-lg font-bold text-[var(--ui-text)]">{{ t('settingsMain.notify.title') }}</h3>
+                  <h2 id="settings-notifications-title" class="settings-section-title">{{ t('settingsMain.notify.title') }}</h2>
                   <p class="text-xs text-[var(--ui-muted)]">{{ t('settingsMain.notify.subtitle') }}</p>
                </div>
             </div>
@@ -1056,161 +1032,61 @@ onMounted(() => {
          </div>
       </section>
     </div>
-    </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-:deep(.notify-card .el-input-number) {
-  width: 100%;
+.settings-title {
+  margin: 0 0 18px;
+  color: var(--ui-text);
+  font-size: var(--ui-font-page-title);
+  font-weight: var(--ui-font-weight-title);
 }
-:deep(.wecom-template-input textarea) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-}
-:deep(.settings-notify-tabs) {
-  border: none;
-  background: transparent;
-}
-:deep(.settings-notify-tabs .el-tabs__header) {
-  margin-bottom: 24px;
-  background-color: var(--el-fill-color-light);
-  border-radius: var(--ui-radius-md);
-  border-bottom: none;
-  display: block;
-  width: 100%;
-  padding: 4px;
-}
-:deep(.settings-notify-tabs .el-tabs__nav-wrap::after) {
-  display: none;
-}
-:deep(.settings-notify-tabs .el-tabs__active-bar) {
-  display: none;
-}
-:deep(.settings-notify-tabs .el-tabs__item) {
-  height: 38px;
-  line-height: 38px;
-  padding: 0 14px !important;
-  border-radius: var(--ui-radius-sm);
-  margin-right: 4px;
-  color: var(--el-text-color-regular);
-  transition: background-color 160ms ease, color 160ms ease;
-  font-weight: 500;
-}
-:deep(.settings-notify-tabs .el-tabs__item:last-child) {
-  margin-right: 0;
-}
-:deep(.settings-notify-tabs .el-tabs__item:hover) {
-  color: var(--el-color-primary);
-}
-:deep(.settings-notify-tabs .el-tabs__item.is-active) {
-  background-color: var(--el-bg-color);
-  color: var(--el-color-primary);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--ui-border);
-}
-
-.settings-page :deep(.el-form-item__label),
-.settings-page label {
-  color: var(--ui-text-muted);
-  letter-spacing: 0;
-}
-
 .settings-workspace-shell {
-  min-width: 0;
-  overflow: hidden;
-  container-type: inline-size;
-  animation: settings-panel-enter 240ms var(--ui-ease-out) both;
-}
-
-.settings-workspace-stage {
-  margin-bottom: 0;
-  border: 0;
-  border-bottom: 1px solid var(--ui-border);
-  border-radius: 0;
-  animation: none;
-}
-
-.settings-workspace {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  grid-template-columns: 180px minmax(0, 1fr);
   align-items: start;
+  gap: 24px;
 }
-
-.settings-workspace > section {
-  min-width: 0;
-  background: transparent;
-  animation: settings-panel-enter 240ms var(--ui-ease-out) both;
+.settings-navigation {
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--ui-border);
+  padding-inline-end: 12px;
 }
-
-.settings-security-card {
-  border-right: 1px solid var(--ui-border);
+.settings-navigation button {
+  min-height: 44px;
+  padding: 6px 12px;
+  text-align: start;
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
 }
+.settings-navigation button:hover { background: var(--ui-surface-muted); }
+.settings-navigation button:focus-visible,
+.settings-section:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.settings-section { min-width: 0; padding: 18px 0 24px; scroll-margin-block-start: 16px; border-top: 1px solid var(--ui-border); }
+.settings-section-heading { margin-bottom: 12px; }
+.settings-section-title { margin: 0 0 4px; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); }
+.settings-notify-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.password-fields { display: grid; gap: 10px; max-width: 660px; }
+.settings-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 20px; }
+.settings-row > :deep(.el-segmented), .settings-row > :deep(.el-switch) { justify-self: end; }
+.settings-form-actions { display: flex; justify-content: flex-end; padding-block-start: 4px; }
+.system-row { padding-block: 10px; border-bottom: 1px solid var(--ui-border-muted); }
+.system-row:last-child { border: 0; }
+.system-row :deep(.field-row) { min-width: 0; }
+.settings-page :deep(.el-form-item__label), .settings-page label { color: var(--ui-text-muted); letter-spacing: 0; }
+.notify-card :deep(.el-input-number) { width: 100%; }
+:deep(.wecom-template-input textarea) { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+:deep(.settings-notify-tabs .el-tabs__item) { min-height: 44px; }
 
-.settings-system-card {
-  animation-delay: 40ms !important;
+@media (max-width: 760px) {
+  .settings-workspace-shell { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .settings-navigation { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; padding: 0; }
 }
-
-.settings-page .notify-card {
-  grid-column: 1 / -1;
-  border-top: 1px solid var(--ui-border);
-  background: transparent;
-  animation-delay: 80ms;
-}
-
-@media (max-width: 640px) {
-  :deep(.settings-notify-tabs .el-tabs__item) {
-    height: 44px;
-    line-height: 44px;
-    padding: 0 12px !important;
-  }
-}
-
-@keyframes settings-panel-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (max-width: 960px) {
-  .settings-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .settings-page .notify-card {
-    grid-column: auto;
-  }
-
-  .settings-security-card {
-    border-right: 0;
-    border-bottom: 1px solid var(--ui-border);
-  }
-}
-
-@container (max-width: 980px) {
-  .settings-workspace-stage {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .settings-workspace-stage :deep(.workspace-stage-aside) {
-    padding: 12px 24px 16px;
-    border-top: 1px solid var(--ui-border);
-    border-left: 0;
-  }
-
-  .settings-workspace-stage :deep(.workspace-stage-stats) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-workspace-shell,
-  .settings-workspace > section {
-    animation-name: settings-panel-fade;
-  }
-
-  @keyframes settings-panel-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
+@media (max-width: 540px) {
+  .settings-row { grid-template-columns: minmax(0, 1fr); }
+  .settings-row > :deep(.el-segmented), .settings-row > :deep(.el-switch) { justify-self: start; }
 }
 </style>

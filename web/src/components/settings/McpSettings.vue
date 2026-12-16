@@ -103,7 +103,7 @@ onMounted(load)
 <template>
   <section class="mcp-settings" aria-labelledby="mcp-settings-title" :aria-busy="loading">
     <div class="mcp-heading">
-      <div><h3 id="mcp-settings-title">{{ t('settingsIntegrations.mcp.title') }}</h3><p>{{ t('settingsIntegrations.mcp.description') }}</p></div>
+      <div><h2 id="mcp-settings-title">{{ t('settingsIntegrations.mcp.title') }}</h2><p>{{ t('settingsIntegrations.mcp.description') }}</p></div>
       <el-switch :model-value="enabled" :loading="saving" :disabled="loading || saving" :aria-label="t('settingsIntegrations.mcp.enableAria')" @change="toggle" />
     </div>
     <p v-if="error" class="mcp-error" role="alert">{{ error }} <el-button v-if="!loading" text @click="load">{{ t('settingsIntegrations.mcp.reload') }}</el-button></p>
@@ -145,9 +145,10 @@ onMounted(load)
 </template>
 
 <style scoped>
-.mcp-settings { grid-column: 1 / -1; min-width: 0; padding: 24px; border-top: 1px solid var(--ui-border); }
+.mcp-settings { min-width: 0; }
 .mcp-heading, .mcp-row, .mcp-token-list li { display: flex; align-items: center; gap: 12px; }
 .mcp-heading { justify-content: space-between; margin-bottom: 16px; }
+.mcp-heading h2 { color: var(--ui-text); font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); }
 .mcp-heading > div { min-width: 0; }
 .mcp-heading :deep(.el-switch) { flex-shrink: 0; }
 h3 { color: var(--ui-text); font-size: 18px; font-weight: 700; }
@@ -164,5 +165,5 @@ p, small { color: var(--ui-text-muted); }
 .mcp-token-actions :deep(.el-button + .el-button) { margin-left: 0; }
 code { font-family: var(--font-mono, monospace); }
 .mcp-secret-actions { margin-top: 12px; flex-wrap: wrap; }
-@media (max-width: 640px) { .mcp-settings { padding: 16px; } .mcp-row { flex-wrap: wrap; } .mcp-row > .el-input { flex-basis: 100%; } .mcp-settings :deep(.el-button) { min-height: 44px; } }
+@media (max-width: 640px) { .mcp-row { flex-wrap: wrap; } .mcp-row > .el-input { flex-basis: 100%; } .mcp-settings :deep(.el-button) { min-height: 44px; } }
 </style>

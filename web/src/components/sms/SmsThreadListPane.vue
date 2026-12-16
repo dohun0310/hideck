@@ -5,7 +5,7 @@ import { Add24Regular, Delete24Regular, Mail24Regular, Search24Regular } from '@
 import { RecycleScroller } from 'vue-virtual-scroller'
 import type { SmsThreadVM } from '../../types/view-model'
 import { formatDeviceTime } from '../../utils/deviceTime'
-import { smsPeerInitial, smsUnreadBadge } from '../../utils/smsPresentation'
+import { smsUnreadBadge } from '../../utils/smsPresentation'
 import EmptyState from '../EmptyState.vue'
 import ListSkeleton from '../ListSkeleton.vue'
 
@@ -32,6 +32,7 @@ const emit = defineEmits<{
 const LONG_PRESS_MS = 450
 const LONG_PRESS_MOVE_PX = 10
 let longPressTimer: ReturnType<typeof setTimeout> | null = null
+let lastLongPressedKey = ''
 let longPressStartX = 0
 let longPressStartY = 0
 
@@ -42,12 +43,14 @@ function clearLongPress() {
 }
 
 function startLongPress(thread: SmsThreadListItem, event: PointerEvent) {
+  lastLongPressedKey = ''
   if (event.pointerType === 'mouse') return
   clearLongPress()
   longPressStartX = event.clientX
   longPressStartY = event.clientY
   longPressTimer = setTimeout(() => {
     longPressTimer = null
+    lastLongPressedKey = thread.key
     emit('openActions', thread)
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(20)
@@ -87,7 +90,7 @@ onUnmounted(clearLongPress)
       </el-button>
     </header>
 
-    <ListSkeleton v-if="loading && items.length === 0" :rows="8" />
+    <ListSkeleton v-if="loading && items.length === 0" class="sms-thread-skeleton" :rows="6" />
 
     <div v-else-if="items.length === 0" class="sms-thread-empty">
       <EmptyState :title="t('messaging.sms.threads.emptyTitle')" :subtitle="t('messaging.sms.threads.emptySubtitle')">
@@ -98,7 +101,7 @@ onUnmounted(clearLongPress)
     <RecycleScroller
       v-else
       :items="scrollerItems"
-      :item-size="82"
+      :item-size="76"
       key-field="key"
       class="sms-thread-scroll"
     >
@@ -115,19 +118,18 @@ onUnmounted(clearLongPress)
             type="button"
             class="sms-thread-select"
             :aria-current="selectedKey === thread.key ? 'true' : undefined"
-            @click="emit('select', thread.key)"
+            @click="(event) => { if (!event.detail || lastLongPressedKey !== thread.key) emit('select', thread.key) }"
           >
-            <span class="sms-thread-avatar" aria-hidden="true">{{ smsPeerInitial(thread.peer) }}</span>
             <span class="sms-thread-copy">
               <strong>{{ thread.peer || t('messaging.sms.threads.unknownContact') }}</strong>
               <small>{{ thread.lastMessage || t('messaging.sms.threads.noContent') }}</small>
+              <small>{{ thread.localPhone || thread.lastDeviceName || t('messaging.sms.threads.noDevice') }}</small>
             </span>
             <span class="sms-thread-meta">
               <time>{{ formatDeviceTime(thread.lastTs, { fallback: t('messaging.sms.threads.unknownTime') }) }}</time>
-              <small>{{ thread.localPhone || thread.lastDeviceName || t('messaging.sms.threads.noDevice') }}</small>
-              <i v-if="smsUnreadBadge(thread.unreadCount || 0)" :aria-label="t('messaging.sms.threads.unread')">
+              <strong v-if="smsUnreadBadge(thread.unreadCount || 0)" class="sms-unread-count" :aria-label="`${smsUnreadBadge(thread.unreadCount || 0)} · ${t('messaging.sms.threads.unread')}`">
                 {{ Math.min(smsUnreadBadge(thread.unreadCount || 0), 99) }}
-              </i>
+              </strong>
             </span>
           </button>
           <button
@@ -137,7 +139,7 @@ onUnmounted(clearLongPress)
             :disabled="deletingKey === thread.key"
             :aria-label="t('messaging.sms.threads.deleteAria', { peer: thread.peer })"
             :title="t('messaging.sms.deleteThread')"
-            @click.stop="emit('delete', thread)"
+            @pointerdown.stop @click.stop="emit('delete', thread)"
           >
             <el-icon><Delete24Regular /></el-icon>
           </button>
@@ -148,155 +150,71 @@ onUnmounted(clearLongPress)
 </template>
 
 <style scoped>
-.sms-thread-list {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-right: 1px solid var(--ui-border);
-  background: var(--ui-surface);
-}
-
+.sms-thread-list { min-height: 0; flex: 1; display: flex; flex-direction: column; }
 .sms-thread-toolbar {
-  min-height: 64px;
-  padding: 10px 12px;
+  padding: 10px 14px 12px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   gap: 8px;
   border-bottom: 1px solid var(--ui-border);
 }
-
-.sms-new-message { min-width: 74px; }
-.sms-thread-scroll { min-height: 0; flex: 1; overflow: auto; }
-.sms-thread-empty { min-height: 190px; flex: 1; display: grid; place-items: center; padding: 18px; }
+.sms-thread-toolbar :deep(.el-input__wrapper),
+.sms-new-message { min-height: 44px; }
+.sms-thread-scroll { min-height: 0; flex: 1; overflow: auto; scrollbar-width: thin; }
+.sms-thread-skeleton { overflow: hidden; }
+.sms-thread-empty { min-height: 0; flex: 1; display: grid; place-items: center; padding: 14px; overflow: auto; }
 
 .sms-thread-row {
-  position: relative;
-  height: 82px;
-  border-bottom: 1px solid var(--ui-border-muted);
-  background: transparent;
-  transition: background-color 150ms var(--ui-ease-out), box-shadow 150ms var(--ui-ease-out);
-}
-
-.sms-thread-row.is-active {
-  background: color-mix(in srgb, var(--ui-primary) 11%, var(--ui-surface));
-  box-shadow: 2px 0 0 var(--ui-primary) inset;
-}
-
-.sms-thread-select {
-  width: 100%;
-  height: 100%;
-  padding: 11px 12px;
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 66px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 10px;
+  height: 76px;
+  border-bottom: 1px solid var(--ui-border-muted);
+}
+.sms-thread-row.is-active { background: var(--ui-surface-muted); box-shadow: inset 2px 0 var(--ui-text); }
+.sms-thread-select {
+  min-width: 0;
+  height: 100%;
+  padding: 6px 2px 6px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  align-content: center;
+  gap: 8px;
   border: 0;
-  background: transparent;
+  background: none;
   color: var(--ui-text);
   cursor: pointer;
   text-align: left;
 }
-
-.sms-thread-avatar {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--ui-border);
-  border-radius: 50%;
-  background: var(--ui-surface-strong);
-  color: var(--ui-text);
-  font-size: 13px;
-}
-
-.sms-thread-copy,
-.sms-thread-meta { min-width: 0; }
-
 .sms-thread-copy strong,
-.sms-thread-copy small,
-.sms-thread-meta small {
+.sms-thread-copy small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.sms-thread-copy strong { font-size: 13px; }
-.sms-thread-copy small { margin-top: 5px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
-
-.sms-thread-meta {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  color: var(--ui-text-muted);
-  text-align: right;
-}
-
-.sms-thread-meta time { font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
-.sms-thread-meta small { max-width: 66px; margin-top: 4px; font-size: var(--ui-font-caption); }
-
-.sms-thread-meta i {
-  position: absolute;
-  right: 10px;
-  bottom: 9px;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 5px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-primary);
-  color: var(--ui-surface-subtle);
-  font-size: var(--ui-font-caption);
-  font-style: normal;
-  font-weight: 700;
-}
-
+.sms-thread-copy strong { font-size: var(--ui-font-body); }
+.sms-thread-copy small { color: var(--ui-text-muted); font-size: var(--ui-font-caption); line-height: 1.4; }
+.sms-thread-meta { display: grid; justify-items: end; gap: 3px; }
+.sms-thread-meta time { color: var(--ui-text-muted); font-size: var(--ui-font-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sms-unread-count { color: var(--ui-text); font-size: var(--ui-font-caption); }
 .sms-thread-delete {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  right: 10px;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--ui-danger) 30%, var(--ui-border));
-  border-radius: var(--ui-radius-md);
-  background: color-mix(in srgb, var(--ui-danger) 8%, var(--ui-surface));
-  color: var(--ui-danger);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--ui-text-muted);
   cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(7px, -50%);
-  transition: opacity 140ms var(--ui-ease-out), transform 140ms var(--ui-ease-out);
 }
-
+.sms-thread-delete:hover { color: var(--ui-danger); }
 .sms-thread-delete.is-loading { cursor: wait; opacity: .55; }
+.sms-thread-select:focus-visible, .sms-thread-delete:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .sms-thread-row:hover:not(.is-active) { background: var(--ui-surface-muted); }
-  .sms-thread-row:hover .sms-thread-delete,
-  .sms-thread-row:focus-within .sms-thread-delete { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
-  .sms-thread-row:hover .sms-thread-meta,
-  .sms-thread-row:focus-within .sms-thread-meta { opacity: 0; }
-}
-
-@media (max-width: 820px) {
-  .sms-thread-toolbar { min-height: 64px; padding: 10px; }
-  .sms-new-message { width: 44px; min-width: 44px; height: 44px; padding: 0; }
-  .sms-new-message span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .sms-thread-row { height: 82px; }
-  .sms-thread-select { min-height: 82px; padding-inline: 10px; grid-template-columns: 38px minmax(0, 1fr) 58px; }
-  .sms-thread-delete { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sms-thread-row { transition: background-color 120ms linear; }
-  .sms-thread-delete { transition: opacity 120ms linear; transform: translateY(-50%); }
+  .sms-thread-row:hover { background: var(--ui-surface-muted); }
 }
 </style>

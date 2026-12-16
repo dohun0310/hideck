@@ -447,7 +447,7 @@ function updateRulesOpen(open: boolean) {
 
 <template>
   <div class="app-page commands-page">
-    <div class="commands-layout ui-card ui-workspace-glow">
+    <div class="commands-layout">
       <CommandChat
         v-model:selected-device="selectedDevice"
         :events="events"
@@ -557,19 +557,15 @@ function updateRulesOpen(open: boolean) {
   min-width: 0;
   height: calc(100dvh - 112px);
   min-height: 540px;
-  overflow: hidden;
+  border-block: 1px solid var(--ui-border);
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 360px);
 }
-.commands-layout :deep(.chat-shell) { border: 0; border-radius: 0; background: transparent; }
-.commands-layout :deep(.balance-rail) { background: color-mix(in srgb, var(--ui-surface-strong) 64%, transparent); }
-.commands-layout :deep(.composer) { background: color-mix(in srgb, var(--ui-surface) 82%, transparent); }
 @media (max-width: 1023px) {
   .commands-layout { height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); overflow: visible; }
-  .commands-layout :deep(.chat-shell) { height: 690px; min-height: 690px; }
+  .commands-layout :deep(.chat-shell) { height: max(34rem, 76dvh); }
 }
 @media (max-width: 640px) {
-  .commands-layout { margin: 0 -4px; }
-  .commands-layout :deep(.chat-shell) { height: 720px; min-height: 720px; }
+  .commands-layout :deep(.chat-shell) { height: max(38rem, 78dvh); }
 }
 </style>

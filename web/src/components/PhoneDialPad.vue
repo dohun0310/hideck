@@ -15,7 +15,7 @@ const keys = [
 
 <template>
   <div class="dial-pad-group">
-    <div class="dial-pad" :aria-label="t('calls.dialPad.label')">
+    <div class="dial-pad" role="group" :aria-label="t('calls.dialPad.label')">
       <button
         v-for="key in keys"
         :key="key.digit"
@@ -26,7 +26,7 @@ const keys = [
         @click="$emit('digit', key.digit)"
       >
         <span>{{ key.digit }}</span>
-        <small>{{ key.letters || '&nbsp;' }}</small>
+        <small>{{ key.letters }}</small>
       </button>
     </div>
     <button
@@ -48,48 +48,43 @@ const keys = [
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 6px;
 }
 
 .dial-key {
-  height: 62px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-surface-muted);
   color: var(--ui-text);
   cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
 }
 
 .dial-key:hover:not(:disabled) {
-  border-color: var(--ui-primary);
-  background: color-mix(in srgb, var(--ui-primary) 9%, var(--ui-surface));
+  background: var(--ui-border-muted);
 }
 
-.dial-key:active:not(:disabled) { transform: scale(.96); }
+.dial-key:active:not(:disabled) { background: var(--ui-surface-strong); }
 .dial-key:disabled { cursor: not-allowed; opacity: .45; }
-.dial-key span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; line-height: 1; }
-.dial-key small { min-height: 12px; margin-top: 4px; color: var(--ui-text-muted); font-size: 9px; letter-spacing: .12em; }
+.dial-key span { font-variant-numeric: tabular-nums; font-size: 22px; line-height: 1; }
+.dial-key small { min-height: 12px; margin-top: 4px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); letter-spacing: .05em; }
 .dial-plus {
   min-height: 44px;
   width: 100%;
-  margin-top: 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: transparent;
+  margin-top: 6px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
   color: var(--ui-text-muted);
   cursor: pointer;
 }
 .dial-plus span { font-size: 20px; vertical-align: -1px; }
-.dial-plus:hover:not(:disabled) { color: var(--ui-primary); border-color: var(--ui-primary); }
-.dial-plus:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.dial-plus:hover:not(:disabled) { color: var(--ui-text); background: var(--ui-surface-muted); }
+.dial-key:focus-visible, .dial-plus:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .dial-plus:disabled { cursor: not-allowed; opacity: .45; }
 
-@media (prefers-reduced-motion: reduce) {
-  .dial-key { transition: none; }
-}
 </style>

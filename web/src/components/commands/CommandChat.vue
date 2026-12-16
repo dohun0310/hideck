@@ -7,11 +7,9 @@ import type { DeviceMgmtListItem } from '../../types/api'
 import type { BalanceQuery, CommandDefinition, CommandEvent } from '../../types/commands'
 import { commandTargetDevice } from '../../utils/commandInput'
 import {
-  Chat24Regular,
   Delete24Regular,
   History24Regular,
   Phone24Regular,
-  PlugConnected24Regular,
   ArrowSync24Regular,
   ErrorCircle24Regular,
   Wallet24Regular
@@ -68,18 +66,29 @@ const emit = defineEmits<{
   <section class="chat-shell" :aria-label="t('commandCenter.chat.title')">
     <header class="chat-header">
       <div class="chat-heading">
-        <span class="chat-title-icon" aria-hidden="true"><el-icon><Chat24Regular /></el-icon></span>
         <div>
           <div class="chat-title-row">
-            <h2>{{ t('commandCenter.chat.title') }}</h2>
+            <h1>{{ t('commandCenter.chat.title') }}</h1>
             <span class="stream-state" :class="{ online: streamConnected }" aria-live="polite">
-              <el-icon><PlugConnected24Regular /></el-icon>
               {{ streamConnected ? t('commandCenter.chat.streamLive') : streamStarted ? t('commandCenter.chat.streamReconnecting') : t('commandCenter.chat.streamPaused') }}
             </span>
           </div>
           <span class="record-count">{{ t('commandCenter.chat.recordSummary', { count: visibleRecordCount, sync: syncLabel }) }}</span>
         </div>
       </div>
+
+      <label class="device-target">
+        <span class="device-label">{{ t('commandCenter.chat.targetDevice') }}</span>
+        <el-select
+          :model-value="selectedDevice"
+          :placeholder="t('commandCenter.chat.selectDevice')"
+          :aria-label="t('commandCenter.chat.targetAria')"
+          @update:model-value="emit('update:selectedDevice', String($event || ''))"
+        >
+          <template #prefix><el-icon><Phone24Regular /></el-icon></template>
+          <el-option v-for="device in devices" :key="device.id" :label="device.name || device.id" :value="device.id" />
+        </el-select>
+      </label>
 
       <div class="chat-actions">
         <el-tooltip :content="t('commandCenter.chat.refreshTooltip')" placement="bottom">
@@ -109,26 +118,14 @@ const emit = defineEmits<{
         </el-tooltip>
       </div>
 
-      <label class="device-target">
-        <span class="device-label">{{ t('commandCenter.chat.targetDevice') }}</span>
-        <el-select
-          :model-value="selectedDevice"
-          :placeholder="t('commandCenter.chat.selectDevice')"
-          :aria-label="t('commandCenter.chat.targetAria')"
-          @update:model-value="emit('update:selectedDevice', String($event || ''))"
-        >
-          <template #prefix><el-icon><Phone24Regular /></el-icon></template>
-          <el-option v-for="device in devices" :key="device.id" :label="device.name || device.id" :value="device.id" />
-        </el-select>
-      </label>
-
       <p v-if="syncWarning" class="sync-warning" role="status">
         <el-icon aria-hidden="true"><ErrorCircle24Regular /></el-icon>
         <span>{{ syncWarning }}</span>
       </p>
     </header>
 
-    <main class="chat-conversation">
+    <section class="command-history" aria-labelledby="command-history-title">
+      <h3 id="command-history-title">{{ t('commandCenter.timeline.aria') }}</h3>
       <CommandTimeline
         :events="visibleEvents"
         :balance-queries="visibleBalanceQueries"
@@ -136,7 +133,8 @@ const emit = defineEmits<{
         :context-key="`${selectedDevice}:${refreshVersion}`"
         :history-version="historyVersion"
       />
-      <CommandComposer
+    </section>
+    <CommandComposer
         :definitions="definitions"
         :busy="busy"
         :selected-device="selectedDevice"
@@ -144,84 +142,42 @@ const emit = defineEmits<{
         @submit="emit('submit', $event)"
         @dangerous="emit('dangerous', $event)"
       />
-    </main>
   </section>
 </template>
 
 <style scoped>
-.chat-shell {
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: var(--ui-surface);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
+.chat-shell { min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .chat-header {
-  padding: 16px 18px 14px;
-  border-bottom: 1px solid var(--ui-border);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "heading actions" "device actions" "warning warning";
-  align-items: start;
-  gap: 12px 18px;
-}
-.chat-heading { min-width: 0; grid-area: heading; display: flex; align-items: center; gap: 11px; }
-.chat-title-icon {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  border: 1px solid color-mix(in srgb, var(--ui-info) 55%, var(--ui-border));
-  border-radius: var(--ui-radius-md);
-  color: var(--ui-info);
-  display: grid;
-  place-items: center;
-}
-.chat-title-icon .el-icon { font-size: 19px; }
-.chat-title-row, .stream-state { display: flex; align-items: center; }
-.chat-title-row { min-width: 0; flex-wrap: wrap; gap: 8px 12px; }
-.chat-title-row h2 { margin: 0; color: var(--ui-text); font-size: 19px; font-weight: 700; }
-.stream-state { gap: 5px; color: var(--ui-warning); font-size: var(--ui-font-caption); }
-.stream-state.online { color: var(--ui-success); }
-.record-count { display: block; margin-top: 3px; color: var(--ui-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
-.chat-actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.chat-actions :deep(.el-button) { min-height: 36px; margin: 0; border-radius: var(--ui-radius-md); }
-.chat-actions :deep(.el-button + .el-button) { margin-left: 0; }
-.chat-actions :deep(.el-button span) { display: inline-flex; align-items: center; gap: 6px; }
-.device-target { width: 220px; min-width: 0; grid-area: device; display: grid; gap: 5px; }
-.device-label { color: var(--ui-muted); font-size: var(--ui-font-caption); }
-.device-target :deep(.el-input__wrapper) { min-height: 36px; border-radius: var(--ui-radius-md); }
-.sync-warning {
-  min-width: 0;
-  margin: 0;
-  grid-area: warning;
-  color: var(--ui-danger);
-  font-size: var(--ui-font-body-sm);
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--ui-border);
 }
-.sync-warning .el-icon { flex: 0 0 auto; margin-top: 1px; }
-.sync-warning span { overflow-wrap: anywhere; }
-.chat-conversation { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-@media (max-width: 900px) {
-  .chat-header { grid-template-columns: minmax(0, 1fr) auto; }
-  .chat-actions :deep(.el-button) { width: 40px; padding: 0; }
+.chat-heading { flex: 1 1 190px; min-width: 0; }
+.chat-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.chat-title-row h1 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); font-weight: var(--ui-font-weight-title); }
+.stream-state { color: var(--ui-warning); font-size: var(--ui-font-caption); }
+.stream-state.online { color: var(--ui-success); }
+.record-count { color: var(--ui-muted); font-size: var(--ui-font-caption); }
+.chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chat-actions :deep(.el-button) { min-height: 36px; margin: 0; }
+.chat-actions :deep(.el-button span) { display: inline-flex; align-items: center; gap: 5px; }
+.device-target { flex: 0 1 180px; min-width: 0; display: grid; gap: 2px; }
+.device-label { color: var(--ui-muted); font-size: var(--ui-font-caption); }
+.device-target :deep(.el-select__wrapper) { min-height: 36px; }
+.sync-warning { flex-basis: 100%; margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--ui-danger); font-size: var(--ui-font-body-sm); overflow-wrap: anywhere; }
+.sync-warning .el-icon { flex-shrink: 0; }
+.command-history { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.command-history > h3 { margin: 0; padding: 10px 12px 6px; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); }
+
+@media (max-width: 680px) {
+  .chat-header { align-items: start; }
+  .chat-heading { flex-basis: 100%; }
+  .device-target { flex: 1 1 180px; }
+  .chat-actions :deep(.el-button) { min-height: 44px; min-width: 44px; padding-inline: 6px; }
   .chat-actions :deep(.el-button span span) { display: none; }
-}
-@media (max-width: 640px) {
-  .chat-header {
-    padding: 14px 12px 12px;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "heading" "device" "actions" "warning";
-    gap: 11px;
-  }
-  .chat-title-row h2 { font-size: 17px; }
-  .device-target { width: 100%; }
-  .chat-actions { justify-content: flex-start; }
-  .chat-actions :deep(.el-button) { min-height: 44px; width: 44px; }
+  .device-target :deep(.el-select__wrapper) { min-height: 44px; }
 }
 </style>

@@ -185,7 +185,6 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
   <div class="app-page automation-page">
     <header class="page-heading">
       <div>
-        <span>HIDECK / AUTOMATION</span>
         <h1>{{ t('tasks.title') }}</h1>
         <p>{{ t('automation.page.subtitle') }}</p>
       </div>
@@ -199,7 +198,7 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
       </div>
     </header>
 
-    <section class="automation-shell ui-card ui-workspace-glow" :class="{ 'detail-open': selectedTask }">
+    <section class="automation-shell" :class="{ 'detail-open': selectedTask }" :aria-label="t('tasks.title')">
       <AutomaticTaskList
         :tasks="tasks"
         :selected-task-id="selectedTaskId"
@@ -217,16 +216,14 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
         @delete="removeTask"
         @refresh="loadTasks()"
       />
-      <Transition name="task-detail">
-        <AutomaticTaskDetail
-          v-if="selectedTask"
-          :key="selectedTask.id"
-          :task="selectedTask"
-          @close="closeDetail"
-          @edit="openEdit"
-          @history="openHistory"
-        />
-      </Transition>
+      <AutomaticTaskDetail
+        v-if="selectedTask"
+        :key="selectedTask.id"
+        :task="selectedTask"
+        @close="closeDetail"
+        @edit="openEdit"
+        @history="openHistory"
+      />
     </section>
 
     <AutomaticTaskDialog
@@ -241,34 +238,18 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
 </template>
 
 <style scoped>
-.automation-page { min-width: 0; padding-top: 22px; }
-.page-heading { margin-bottom: 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
-.page-heading > div:first-child > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; }
-.page-heading h1 { margin: 6px 0 2px; color: var(--ui-text); font-size: 24px; line-height: 1.2; }
-.page-heading p { margin: 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
-.heading-actions { display: flex; align-items: center; gap: 8px; }
+.automation-page { min-width: 0; container-type: inline-size; }
+.page-heading { margin-bottom: 12px; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.page-heading h1 { margin: 0 0 3px; color: var(--ui-text); font-size: var(--ui-font-page-title); font-weight: var(--ui-font-weight-title); }
+.page-heading p { margin: 0; color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
+.heading-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .heading-actions :deep(.el-button) { min-height: 40px; margin: 0; }
-.automation-shell { min-width: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); }
-.automation-shell.detail-open { grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 400px); }
-.task-list-region { overflow-x: auto; }
-.task-detail-enter-active { transition: opacity 220ms var(--ui-ease-out), transform 220ms var(--ui-ease-out); }
-.task-detail-leave-active { transition: opacity 120ms var(--ui-ease-out), transform 120ms var(--ui-ease-out); }
-.task-detail-enter-from, .task-detail-leave-to { opacity: 0; transform: translateX(12px); }
-@media (max-width: 1180px) {
-  .automation-shell, .automation-shell.detail-open { display: grid; grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 820px) {
-  .automation-page { padding-inline: 12px; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.automation-shell { min-width: 0; display: grid; border-top: 1px solid var(--ui-border); }
+.automation-shell.detail-open { grid-template-columns: minmax(620px, 2.4fr) minmax(270px, 1fr); }
+@container (max-width: 930px) {
+  .automation-shell.detail-open { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .page-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
-  .page-heading h1 { font-size: 20px; }
-  .heading-actions { width: 100%; justify-content: flex-start; }
   .heading-actions :deep(.el-button) { min-height: 44px; }
-  .task-list-region { overflow: visible; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .task-detail-enter-active, .task-detail-leave-active { transition: opacity 120ms ease; }
-  .task-detail-enter-from, .task-detail-leave-to { transform: none; }
 }
 </style>

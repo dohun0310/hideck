@@ -177,14 +177,13 @@ const airplaneHint = computed(() => {
         <el-icon><Sim24Regular /></el-icon>
       </div>
       <div>
-        <span>SIM POLICY</span>
         <h2>{{ t('esimPolicy.panel.title') }}</h2>
         <p>{{ t('esimPolicy.panel.summary') }}</p>
       </div>
     </header>
 
     <!-- 无 ICCID 提示 -->
-    <div v-show="!iccid" class="policy-empty-state ui-panel-muted">
+    <div v-show="!iccid" class="policy-empty-state">
       <el-icon><Sim24Regular /></el-icon>
       <strong>{{ t('esimPolicy.panel.simNotReady') }}</strong>
       <span>{{ t('esimPolicy.panel.noIccid') }}</span>
@@ -426,21 +425,20 @@ const airplaneHint = computed(() => {
 </template>
 
 <style scoped>
-.policy-workspace-header { min-height: 82px; display: flex; align-items: center; gap: 12px; }
+.policy-workspace-header { margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
 .policy-heading-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 22px; }
-.policy-workspace-header span,
 .policy-card-status > div > span,
-.policy-projection span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; }
+.policy-projection span { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .policy-workspace-header h2 { margin: 3px 0 0; color: var(--ui-text); font-size: 20px; font-weight: 650; }
 .policy-workspace-header p { margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 
-.policy-empty-state { min-height: 220px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 7px; color: var(--ui-text-muted); }
+.policy-empty-state { min-height: 112px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 7px; color: var(--ui-text-muted); }
 .policy-empty-state .el-icon { color: var(--ui-primary); font-size: 28px; }
 .policy-empty-state strong { color: var(--ui-text); }
 .policy-empty-state span { font-size: var(--ui-font-caption); }
 
-.policy-card { overflow: hidden; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-xl); background: var(--ui-surface-strong); }
-.policy-card-status { min-height: 72px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-primary) 5%, var(--ui-surface)); }
+.policy-card { min-width: 0; border-block: 1px solid var(--ui-border); }
+.policy-card-status { padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--ui-border); }
 .policy-card-status strong { display: block; margin-top: 4px; color: var(--ui-text); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 .policy-status-meta,
 .policy-sync-state { display: flex; align-items: center; }
@@ -451,9 +449,9 @@ const airplaneHint = computed(() => {
 .policy-sync-state.is-pending { color: var(--ui-warning); }
 .policy-sync-state.is-error { color: var(--ui-danger); }
 
-.policy-setting-list { padding: 0 16px; }
-.policy-setting-row { min-height: 72px; padding: 13px 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ui-border-muted); }
-.policy-setting-row.is-active { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ui-primary) 5%, transparent)); }
+.policy-setting-list { padding: 0; }
+.policy-setting-row { min-height: 48px; padding: 7px 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ui-border-muted); }
+.policy-setting-row.is-active { background: var(--ui-surface-muted); }
 .policy-setting-row > span { min-width: 0; display: flex; flex-direction: column; }
 .policy-setting-row > span strong { color: var(--ui-text); font-size: 13px; }
 .policy-setting-row > span small { margin-top: 3px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
@@ -464,7 +462,7 @@ const airplaneHint = computed(() => {
 .policy-notice.is-info { background: color-mix(in srgb, var(--ui-primary) 8%, var(--ui-surface)); color: var(--ui-text); }
 .policy-field-control > small { color: var(--ui-warning); font-size: var(--ui-font-caption); }
 
-.policy-projection { min-height: 74px; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--ui-surface-muted); }
+.policy-projection { padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .policy-projection strong { display: block; margin-top: 4px; color: var(--ui-text); font-size: var(--ui-font-body-sm); }
 .policy-projection > small { max-width: 280px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); text-align: right; }
 

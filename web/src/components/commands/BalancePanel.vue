@@ -20,7 +20,6 @@ import {
   Edit24Regular,
   ErrorCircle24Regular,
   Phone24Regular,
-  Wallet24Regular
 } from '@vicons/fluent'
 
 const props = defineProps<{
@@ -75,7 +74,6 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
 <template>
   <section class="balance-panel" :aria-label="t('commandCenter.balancePanel.aria')">
     <header class="panel-heading">
-      <span class="panel-icon" aria-hidden="true"><el-icon><Wallet24Regular /></el-icon></span>
       <div>
         <h2>{{ t('commandCenter.balancePanel.title') }}</h2>
         <span>{{ t('commandCenter.balancePanel.subtitle') }}</span>
@@ -201,10 +199,8 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
 </template>
 
 <style scoped>
-.balance-panel { min-width: 0; min-height: 0; height: 100%; padding: 18px; overflow: auto; }
-.panel-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.panel-icon { width: 36px; height: 36px; border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 12%, transparent); color: var(--ui-primary); display: grid; place-items: center; }
-.panel-icon .el-icon { font-size: 19px; }
+.balance-panel { min-width: 0; min-height: 0; height: 100%; padding: 12px; overflow: auto; }
+.panel-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .panel-heading h2 { margin: 0; color: var(--ui-text); font-size: 18px; }
 .panel-heading div > span { color: var(--ui-muted); font-size: var(--ui-font-caption); }
 .manage-rules-button { min-height: 36px; padding-inline: 8px; color: var(--ui-primary); }
@@ -217,7 +213,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
 .query-row :deep(.el-input__wrapper) { min-height: 40px; border-radius: var(--ui-radius-md); }
 .query-actions :deep(.el-button) { min-height: 40px; }
 .latest-result { display: flex; flex-direction: column; gap: 6px; padding: 15px 0; border-block: 1px solid var(--ui-border); }
-.latest-result > strong { color: var(--ui-primary); font-size: clamp(25px, 2.4vw, 36px); font-weight: 550; overflow-wrap: anywhere; }
+.latest-result > strong { color: var(--ui-primary); font-size: var(--ui-font-section); font-weight: 550; overflow-wrap: anywhere; }
 .latest-meta { color: var(--ui-muted); display: flex; align-items: center; gap: 5px; font-size: var(--ui-font-caption); }
 .latest-empty { min-height: 42px; color: var(--ui-muted); display: flex; align-items: center; font-size: var(--ui-font-body-sm); }
 .balance-panel h3 { margin: 17px 0 7px; color: var(--ui-text); font-size: 13px; }

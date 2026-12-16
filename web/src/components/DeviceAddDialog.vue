@@ -98,7 +98,7 @@ watch(
     @update:model-value="handleDialogModelUpdate"
     :title="t('deviceOps.add.title')"
     width="min(720px, 92vw)"
-    class="glass-modal add-device-dialog"
+    class="add-device-dialog"
   >
     <p class="add-device-hint">{{ t('deviceOps.add.hint') }}</p>
     <div class="add-device-list">

@@ -239,13 +239,13 @@ function selectHistory(command: string) {
 </template>
 
 <style scoped>
-.ussd-workspace { overflow: hidden; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-xl); background: var(--ui-surface-strong); }
+.ussd-workspace { min-width: 0; container-type: inline-size; }
 .ussd-workspace-header,
 .ussd-heading,
 .ussd-header-state,
 .ussd-composer,
 .ussd-pending { display: flex; align-items: center; }
-.ussd-workspace-header { min-height: 90px; padding: 18px 20px; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ui-border); }
+.ussd-workspace-header { padding: 0 0 8px; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ui-border); }
 .ussd-heading { gap: 12px; }
 .ussd-heading-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 22px; }
 .ussd-heading span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .15em; }
@@ -253,15 +253,15 @@ function selectHistory(command: string) {
 .ussd-heading p { margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 .ussd-header-state { gap: 6px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 
-.ussd-composer { padding: 14px 16px; gap: 10px; border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-primary) 4%, var(--ui-surface)); }
+.ussd-composer { padding: 8px 0; gap: 8px; border-bottom: 1px solid var(--ui-border); }
 .ussd-command-field { min-width: 180px; flex: 1 1 auto; }
 .ussd-timeout-field { width: 118px; flex: 0 0 auto; }
 .ussd-composer label { display: block; margin-bottom: 4px; color: var(--ui-text-muted); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
 .ussd-composer :deep(.el-button + .el-button) { margin-left: 0; }
 .ussd-composer > .el-button { align-self: flex-end; }
 
-.ussd-content-layout { min-height: 390px; display: grid; grid-template-columns: minmax(0, 1fr) 210px; }
-.ussd-thread { position: relative; max-height: 460px; padding: 18px; overflow: auto; border-right: 1px solid var(--ui-border); }
+.ussd-content-layout { min-height: 250px; display: grid; grid-template-columns: minmax(0, 1fr) 210px; }
+.ussd-thread { position: relative; max-height: 360px; padding: 10px 8px 10px 0; overflow: auto; border-right: 1px solid var(--ui-border); }
 .ussd-thread-empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; color: var(--ui-text-muted); text-align: center; }
 .ussd-thread-empty small { font-size: var(--ui-font-caption); }
 .ussd-message { padding: 12px 0; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; border-bottom: 1px solid var(--ui-border-muted); }
@@ -292,18 +292,16 @@ function selectHistory(command: string) {
 
 @keyframes ussd-pending { 0%, 100% { opacity: .35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
 
-@media (max-width: 760px) {
+@container (max-width: 690px) {
   .ussd-workspace-header { align-items: flex-start; flex-direction: column; }
   .ussd-composer { align-items: stretch; flex-wrap: wrap; }
   .ussd-command-field { flex-basis: 100%; }
   .ussd-content-layout { grid-template-columns: minmax(0, 1fr); }
-  .ussd-thread { min-height: 340px; border-right: 0; border-bottom: 1px solid var(--ui-border); }
-  .ussd-history-rail { min-height: 120px; }
+  .ussd-thread { min-height: 220px; border-right: 0; border-bottom: 1px solid var(--ui-border); }
+  .ussd-history-rail { min-height: 70px; }
 }
 
-@media (max-width: 520px) {
-  .ussd-workspace-header { padding: 16px; }
-  .ussd-composer { padding: 12px; }
+@container (max-width: 520px) {
   .ussd-timeout-field { width: 100%; }
   .ussd-composer > .el-button { min-height: 44px; flex: 1 1 calc(50% - 5px); }
 }

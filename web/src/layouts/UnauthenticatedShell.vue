@@ -2,37 +2,55 @@
 import LoadingScreen from '../components/LoadingScreen.vue'
 import SwitchDark from '../components/SwitchDark.vue'
 import SwitchLocale from '../components/SwitchLocale.vue'
-
 </script>
 
 <template>
-  <div class="unauthenticated-shell h-screen flex items-center justify-center transition-colors duration-300">
-    <div class="absolute top-4 right-4 z-50 flex items-center gap-2">
+  <div class="unauthenticated-shell">
+    <header class="session-tools">
       <SwitchLocale />
       <SwitchDark />
+    </header>
+    <div class="session-content">
+      <router-view v-slot="{ Component }">
+        <Suspense>
+          <template #default>
+            <component :is="Component" />
+          </template>
+          <template #fallback>
+            <LoadingScreen />
+          </template>
+        </Suspense>
+      </router-view>
     </div>
-    <router-view v-slot="{ Component }">
-      <Suspense>
-        <template #default>
-          <component :is="Component" />
-        </template>
-        <template #fallback>
-          <LoadingScreen />
-        </template>
-      </Suspense>
-    </router-view>
   </div>
 </template>
 
 <style scoped>
 .unauthenticated-shell {
-  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: 100dvh;
+  overflow: auto;
   background: var(--ui-bg);
 }
 
-@media (max-width: 640px) {
-  .unauthenticated-shell {
-    padding: 12px;
-  }
+.session-tools {
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 52px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-inline: var(--ui-shell-gutter);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.session-content {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(24px, 7vh, 72px) var(--ui-shell-gutter);
 }
 </style>

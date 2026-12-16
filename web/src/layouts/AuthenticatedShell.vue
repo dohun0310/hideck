@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { usePhoneStore } from '../stores/phone'
 import { Expand, Fold } from '@element-plus/icons-vue'
@@ -30,10 +30,12 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const phone = usePhoneStore()
+const mobileQuery = window.matchMedia('(max-width: 820px)')
 const collapsed = ref(localStorage.getItem('sidebar_collapsed') === '1')
-const isMobile = ref(false)
-const viewportCompact = ref(false)
-const viewportNarrow = ref(false)
+const isMobile = ref(mobileQuery.matches)
+const mainContent = ref<HTMLElement | null>(null)
+const navToggle = ref<HTMLButtonElement | null>(null)
+let focusPageAfterDrawer = false
 const drawerOpen = ref(false)
 const debugOpen = ref(false)
 const DebugPanel = defineAsyncComponent(() => import('../components/DebugPanel.vue'))
@@ -56,8 +58,9 @@ const menuItems = computed(() => [
   { index: '/settings', label: t('nav.settings'), icon: Settings24Regular }
 ])
 const mobileMenuItems = computed(() => menuItems.value.filter((item) => ['/', '/phone', '/devices', '/sms', '/commands'].includes(item.index)))
-const effectiveCollapsed = computed(() => collapsed.value || viewportCompact.value)
-const expandedSidebarWidth = computed(() => viewportNarrow.value ? '190px' : '218px')
+const activeMenuItem = computed(() => menuItems.value.find((item) => item.index === route.path))
+const navToggleLabel = computed(() => isMobile.value ? t('nav.openNav') : collapsed.value ? t('nav.expandSidebar') : t('nav.collapseSidebar'))
+const skipLinkLabel = computed(() => locale.value === 'en' ? 'Skip to main content' : '본문으로 건너뛰기')
 
 async function handleLogout() {
   const { ElMessageBox } = await import('element-plus')
@@ -74,22 +77,34 @@ async function handleLogout() {
 }
 
 function syncIsMobile() {
-  if (typeof window === 'undefined') return
-  isMobile.value = window.matchMedia('(max-width: 820px)').matches
-  viewportCompact.value = !isMobile.value && window.matchMedia('(max-width: 1180px)').matches
-  viewportNarrow.value = window.matchMedia('(max-width: 1480px)').matches
-  if (!isMobile.value) {
-    drawerOpen.value = false
-  }
+  isMobile.value = mobileQuery.matches
+  if (!isMobile.value) drawerOpen.value = false
 }
 
 function handleNavToggle() {
   if (isMobile.value) {
+    focusPageAfterDrawer = false
     drawerOpen.value = true
     return
   }
   collapsed.value = !collapsed.value
   localStorage.setItem('sidebar_collapsed', collapsed.value ? '1' : '0')
+}
+
+function restoreDrawerFocus() {
+  const target = focusPageAfterDrawer ? mainContent.value : navToggle.value
+  focusPageAfterDrawer = false
+  target?.focus({ preventScroll: true })
+}
+
+function closeCurrentDrawerLink(event: MouseEvent, target: string) {
+  if (route.path === target && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    drawerOpen.value = false
+  }
+}
+
+function focusMain() {
+  mainContent.value?.focus({ preventScroll: true })
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -102,7 +117,7 @@ function onKeydown(e: KeyboardEvent) {
 
 onMounted(() => {
   syncIsMobile()
-  window.addEventListener('resize', syncIsMobile, { passive: true })
+  mobileQuery.addEventListener('change', syncIsMobile)
 
   const saved = localStorage.getItem('debug_panel_open')
   debugOpen.value = saved === '1'
@@ -112,15 +127,20 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', syncIsMobile)
+  mobileQuery.removeEventListener('change', syncIsMobile)
   window.removeEventListener('keydown', onKeydown)
   phone.dispose()
 })
 
 watch(
-  () => route.fullPath,
-  () => {
-    drawerOpen.value = false
+  () => route.path,
+  async () => {
+    if (drawerOpen.value) {
+      focusPageAfterDrawer = true
+      drawerOpen.value = false
+    }
+    await nextTick()
+    if (mainContent.value) mainContent.value.scrollTop = 0
   }
 )
 
@@ -139,590 +159,355 @@ watch(
   }
 )
 
-const activePath = computed(() => route.path)
-const activeMenuItem = computed(() => menuItems.value.find((item) => item.index === route.path) || menuItems.value[0])
 </script>
 
 <template>
-  <el-container v-if="auth.isAuthenticated && route.name !== 'Login'" class="h-full flow-shell">
-    <el-aside
-      v-if="!isMobile"
-      :width="effectiveCollapsed ? '78px' : expandedSidebarWidth"
-      class="h-full transition-[width] duration-200 relative sidebar-shell app-sidebar"
-    >
-      <div class="h-16 px-4 flex items-center sidebar-brand" :class="effectiveCollapsed ? 'justify-center px-0' : ''">
-        <div class="sidebar-brand-icon">H</div>
-        <div v-if="!effectiveCollapsed" class="ml-3 min-w-0">
-          <div class="sidebar-brand-title">HiDeck</div>
-          <div class="sidebar-brand-subtitle">MODEM CONTROL</div>
-        </div>
+  <div v-if="auth.isAuthenticated && route.name !== 'Login'" class="flow-shell" :class="{ 'is-collapsed': collapsed }">
+    <a class="skip-link" href="#hideck-main" @click.prevent="focusMain">{{ skipLinkLabel }}</a>
+
+    <aside v-if="!isMobile" class="app-sidebar">
+      <div class="sidebar-brand" aria-label="HiDeck">
+        <span class="sidebar-brand-icon" aria-hidden="true">H</span>
+        <span class="sidebar-brand-title">HiDeck</span>
       </div>
-
-      <el-menu
-        :collapse="effectiveCollapsed"
-        :collapse-transition="false"
-        :default-active="activePath"
-        class="sidebar-menu !border-0 !border-r-0 !bg-transparent mt-2"
-        router
-      >
-        <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
-          <el-icon><component :is="item.icon" /></el-icon>
-          <template #title><span class="sidebar-menu-label">{{ item.label }}</span></template>
-        </el-menu-item>
-      </el-menu>
-
-      <div v-if="effectiveCollapsed" class="sidebar-account-compact">
-        <el-tooltip :content="localeHint" placement="right">
-          <button type="button" :aria-label="localeHint" @click="toggleLocale">
-            <span class="sidebar-locale-mark">{{ localeMark }}</span>
-          </button>
-        </el-tooltip>
-        <el-tooltip :content="t('nav.logout')" placement="right">
-          <button type="button" :aria-label="t('nav.logout')" @click="handleLogout">
-            <el-icon><SignOut24Regular /></el-icon>
-          </button>
-        </el-tooltip>
-      </div>
-      <div v-else class="sidebar-account-expanded">
-        <div class="sidebar-account flex items-center gap-3">
-          <button type="button" class="sidebar-account-icon" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">
-            <span class="sidebar-locale-mark">{{ localeMark }}</span>
-          </button>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-semibold truncate text-[var(--ui-nav-text)]">{{ t('nav.admin') }}</div>
-            <div class="text-xs truncate sidebar-account-role">{{ t('nav.administrator') }}</div>
-          </div>
-          <el-button text type="danger" :aria-label="t('nav.logout')" @click="handleLogout">
-            <el-icon><SignOut24Regular /></el-icon>
-          </el-button>
-        </div>
-      </div>
-    </el-aside>
-
-    <el-drawer v-model="drawerOpen" direction="ltr" size="256px" :with-header="false" class="mobile-drawer">
-      <div class="h-full relative sidebar-shell app-sidebar">
-        <div class="h-16 px-4 flex items-center">
-          <div class="sidebar-brand-icon">H</div>
-          <div class="ml-3 min-w-0">
-            <div class="sidebar-brand-title">HiDeck</div>
-            <div class="sidebar-brand-subtitle">MODEM CONTROL</div>
-          </div>
-        </div>
-
-        <el-menu
-          :collapse="false"
-          :collapse-transition="false"
-          :default-active="activePath"
-          class="sidebar-menu !border-0 !border-r-0 !bg-transparent mt-2"
-          router
+      <nav id="hideck-side-nav" class="sidebar-nav" aria-label="HiDeck">
+        <RouterLink
+          v-for="item in menuItems"
+          :key="item.index"
+          :to="item.index"
+          class="nav-link"
+          :aria-label="item.label"
+          :title="collapsed ? item.label : undefined"
         >
-          <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
-            <el-icon><component :is="item.icon" /></el-icon>
-            <template #title><span class="sidebar-menu-label">{{ item.label }}</span></template>
-          </el-menu-item>
-        </el-menu>
+          <component :is="item.icon" aria-hidden="true" />
+          <span class="nav-label">{{ item.label }}</span>
+        </RouterLink>
+      </nav>
+      <footer class="sidebar-tools">
+        <span class="sidebar-account" :title="t('nav.administrator')">{{ t('nav.admin') }}</span>
+        <button type="button" class="icon-control locale-control" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">{{ localeMark }}</button>
+        <button type="button" class="icon-control" :aria-label="t('nav.logout')" :title="t('nav.logout')" @click="handleLogout">
+          <SignOut24Regular aria-hidden="true" />
+        </button>
+      </footer>
+    </aside>
 
-        <div class="absolute bottom-3 w-full px-3">
-          <div class="sidebar-account flex items-center gap-3">
-            <button type="button" class="sidebar-account-icon" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">
-              <span class="sidebar-locale-mark">{{ localeMark }}</span>
-            </button>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold truncate text-[var(--ui-nav-text)]">{{ t('nav.admin') }}</div>
-              <div class="text-xs truncate sidebar-account-role">{{ t('nav.administrator') }}</div>
-            </div>
-            <el-button text type="danger" @click="handleLogout">
-              <el-icon><SignOut24Regular /></el-icon>
-            </el-button>
-          </div>
-        </div>
-      </div>
+    <el-drawer
+      v-model="drawerOpen"
+      :title="t('nav.mobileNav')"
+      direction="ltr"
+      size="min(280px, calc(100vw - 32px))"
+      class="mobile-drawer"
+      append-to-body
+      @closed="restoreDrawerFocus"
+    >
+      <nav class="sidebar-nav" aria-label="HiDeck">
+        <RouterLink
+          v-for="item in menuItems"
+          :key="item.index"
+          :to="item.index"
+          class="nav-link"
+          @click="closeCurrentDrawerLink($event, item.index)"
+        >
+          <component :is="item.icon" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </RouterLink>
+      </nav>
+      <footer class="sidebar-tools">
+        <span class="sidebar-account" :title="t('nav.administrator')">{{ t('nav.admin') }}</span>
+        <button type="button" class="icon-control locale-control" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">{{ localeMark }}</button>
+        <button type="button" class="icon-control" :aria-label="t('nav.logout')" :title="t('nav.logout')" @click="handleLogout">
+          <SignOut24Regular aria-hidden="true" />
+        </button>
+      </footer>
     </el-drawer>
 
-    <el-container class="h-full">
-      <el-header class="app-topbar h-16 px-3 sm:px-5 flex items-center justify-between sticky top-0 z-10">
-        <div class="topbar-side topbar-side-left">
-          <el-button text :aria-label="isMobile ? t('nav.openNav') : collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')" @click="handleNavToggle" class="nav-toggle !px-2">
-            <el-icon>
-              <Expand v-if="isMobile || collapsed" />
-              <Fold v-else />
-            </el-icon>
-          </el-button>
-          <span class="topbar-product">HIDECK</span>
+    <div class="app-content">
+      <header class="app-topbar">
+        <div class="topbar-location">
+          <button
+            ref="navToggle"
+            type="button"
+            class="icon-control"
+            :aria-label="navToggleLabel"
+            :title="navToggleLabel"
+            :aria-expanded="isMobile ? drawerOpen : !collapsed"
+            :aria-controls="isMobile ? undefined : 'hideck-side-nav'"
+            :aria-haspopup="isMobile ? 'dialog' : undefined"
+            @click="handleNavToggle"
+          >
+            <Expand v-if="isMobile || collapsed" aria-hidden="true" />
+            <Fold v-else aria-hidden="true" />
+          </button>
+          <span>{{ activeMenuItem?.label ?? 'HiDeck' }}</span>
         </div>
-
-        <div class="topbar-route"><strong>{{ activeMenuItem.label }}</strong></div>
-
-        <div class="topbar-side topbar-side-right">
-          <div class="hidden sm:flex service-state" :aria-label="t('nav.live')">
-            <span class="service-state-dot" />
-            <span>{{ t('nav.live') }}</span>
-          </div>
+        <div class="topbar-tools">
+          <span class="service-state">{{ t('nav.live') }}</span>
           <SmsNotificationCenter />
           <SwitchDark />
         </div>
-      </el-header>
+      </header>
 
       <PhoneCallBar />
 
-      <el-main class="app-main px-4 pb-6 sm:px-7 sm:pb-8 overflow-auto">
-        <div class="main-inner mx-auto w-full">
+      <main id="hideck-main" ref="mainContent" class="app-main" tabindex="-1">
+        <div class="main-inner">
           <router-view v-slot="{ Component, route: r }">
-            <ErrorBoundary v-if="Component" :title="t('appUi.renderFailed')">
-              <component :is="Component" :key="r.fullPath" />
+            <ErrorBoundary v-if="Component" :key="r.path" :title="t('appUi.renderFailed')">
+              <component :is="Component" />
             </ErrorBoundary>
             <LoadingScreen v-else :title="t('common.loadingPage')" :subtitle="t('common.loadingPageHint')" />
           </router-view>
         </div>
-      </el-main>
-    </el-container>
+      </main>
 
-    <nav v-if="isMobile" class="mobile-bottom-nav" :aria-label="t('nav.mobileNav')">
-      <button
-        v-for="item in mobileMenuItems"
-        :key="item.index"
-        type="button"
-        :class="{ 'is-active': activePath === item.index }"
-        :aria-label="item.label"
-        :aria-current="activePath === item.index ? 'page' : undefined"
-        @click="router.push(item.index)"
-      >
-        <el-icon><component :is="item.icon" /></el-icon>
-      </button>
-    </nav>
-
+      <nav v-if="isMobile" class="mobile-bottom-nav" :aria-label="t('nav.mobileNav')">
+        <RouterLink
+          v-for="item in mobileMenuItems"
+          :key="item.index"
+          :to="item.index"
+          class="nav-link"
+          :aria-label="item.label"
+          :title="item.label"
+        >
+          <component :is="item.icon" aria-hidden="true" />
+        </RouterLink>
+      </nav>
+    </div>
     <DebugPanel v-model="debugOpen" />
-  </el-container>
+  </div>
 </template>
 
 <style scoped>
-.sidebar-shell {
-  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  --sidebar-menu-text: var(--ui-nav-text);
-  --sidebar-menu-hover-bg: color-mix(in srgb, var(--ui-selected) 42%, transparent);
-  --sidebar-menu-active-bg: var(--ui-selected);
-  --sidebar-menu-active-color: var(--ui-nav-active);
-  --sidebar-menu-active-ring: color-mix(in srgb, var(--ui-accent) 24%, transparent);
-}
-
-:deep(.sidebar-menu) {
-  margin-top: 0 !important;
-  padding: 18px 12px;
-  border-right: 0 !important;
-  --el-menu-hover-bg-color: var(--sidebar-menu-hover-bg);
-  --el-menu-active-color: var(--sidebar-menu-active-color);
-  --el-menu-text-color: var(--sidebar-menu-text);
-}
-
-:deep(.sidebar-menu .el-menu-item) {
-  height: 46px;
-  min-height: 46px;
-  line-height: 46px;
-  margin: 0 0 5px;
-  border-radius: var(--ui-radius-md);
-  padding-left: 14px !important;
-  padding-right: 14px !important;
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--sidebar-menu-text);
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-}
-
-:deep(.sidebar-menu .el-menu-item .el-icon) {
-  margin-right: 14px !important;
-  font-size: 20px;
-}
-
-:deep(.sidebar-menu .el-menu-item .el-icon svg) {
-  width: 1.18rem;
-  height: 1.18rem;
-}
-
-:deep(.sidebar-menu .el-menu-item:hover) {
-  background: var(--sidebar-menu-hover-bg);
-}
-
-:deep(.sidebar-menu .el-menu-item.is-active) {
-  position: relative;
-  background: var(--sidebar-menu-active-bg);
-  color: var(--sidebar-menu-active-color);
-  box-shadow: none;
-}
-
-:deep(.sidebar-menu .el-menu-item.is-active::before) {
-  position: absolute;
-  left: 0;
-  width: 3px;
-  height: 30px;
-  border-radius: 0 2px 2px 0;
-  background: var(--ui-accent);
-  box-shadow: none;
-  content: "";
-}
-
-:deep(.sidebar-menu .el-menu-item.is-active .el-icon),
-:deep(.sidebar-menu .el-menu-item.is-active .sidebar-menu-label) {
-  color: inherit;
-}
-
-:deep(.sidebar-menu .el-menu-item::after) {
-  display: none !important;
-}
-
-:deep(.sidebar-menu.el-menu--collapse) {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-:deep(.sidebar-menu.el-menu--collapse .el-menu-item) {
-  width: 46px;
-  height: 46px;
-  min-height: 46px;
-  line-height: 46px;
-  margin: 0 auto 5px;
-  border-radius: var(--ui-radius-md);
+.flow-shell {
   display: grid;
-  place-items: center;
-  padding: 0 !important;
-}
-
-:deep(.sidebar-menu.el-menu--collapse .el-menu-item .el-icon) {
-  width: 1.18rem;
-  height: 1.18rem;
-  margin: 0 !important;
-  font-size: 1.18rem;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-}
-
-:deep(.sidebar-menu.el-menu--collapse .el-menu-item .el-icon svg) {
-  width: 1.18rem;
-  height: 1.18rem;
-  display: block;
-}
-
-:deep(.sidebar-menu.el-menu--collapse .el-menu-item .el-menu-tooltip__trigger) {
-  position: static;
-  inset: auto;
-  width: 100%;
+  grid-template-columns: 184px minmax(0, 1fr);
   height: 100%;
-  padding: 0 !important;
-  display: grid;
-  place-items: center;
+  height: 100dvh;
+  max-height: 100%;
+  min-height: 0;
 }
 
-:deep(.sidebar-menu.el-menu--collapse > .el-menu-item [class^=el-icon]) {
-  width: 1.18rem !important;
+.flow-shell.is-collapsed {
+  grid-template-columns: 60px minmax(0, 1fr);
 }
 
-:deep(.sidebar-menu.el-menu--collapse .el-tooltip) {
-  width: 36px;
-  display: grid;
-  place-items: center;
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  inset: 8px auto auto 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  color: var(--ui-text);
 }
 
-:deep(.sidebar-menu.el-menu--collapse .el-tooltip__trigger) {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-}
-
-.main-inner {
-  max-width: 100%;
-}
-
-@media (min-width: 768px) {
-  .main-inner {
-    max-width: clamp(0px, calc(100vw - 240px - 48px), 80rem);
-  }
-}
-
-:deep(.mobile-drawer .el-drawer__body) {
-  padding: 0 !important;
-}
+.skip-link:not(:focus) { clip-path: inset(50%); }
 
 .app-sidebar {
-  border: 0;
-  border-right: 1px solid var(--ui-border);
-  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--ui-border);
   background: var(--ui-nav-surface);
-  background-color: var(--ui-nav-surface);
-  box-shadow: none;
   color: var(--ui-nav-text);
 }
 
 .sidebar-brand {
-  height: 78px !important;
-  flex: 0 0 78px;
-  border-bottom: 1px solid color-mix(in srgb, var(--ui-nav-text) 8%, transparent);
-}
-
-.sidebar-brand-title {
-  min-height: auto;
-  padding: 0;
-  background: none;
-  color: var(--ui-nav-text);
-  filter: none;
-  -webkit-text-fill-color: currentColor;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.1;
-}
-
-.sidebar-brand-subtitle {
-  margin-top: 3px;
-  color: var(--ui-nav-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--ui-font-caption);
-  font-weight: 600;
-  letter-spacing: 0;
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 52px;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 14px;
+  border-bottom: 1px solid var(--ui-border);
+  font-weight: 750;
 }
 
 .sidebar-brand-icon {
-  width: 44px;
-  height: 44px;
   display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--ui-accent) 34%, var(--ui-border));
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-accent);
-  color: #fff;
-  box-shadow: none;
-  font-size: 20px;
-  font-weight: 800;
+  border-radius: 4px;
+  background: var(--ui-primary-solid);
+  color: var(--ui-on-primary);
+  font-size: var(--ui-font-caption);
 }
 
-.sidebar-menu-label {
-  font-weight: 500;
-  letter-spacing: 0;
+.sidebar-nav {
+  display: grid;
+  gap: 3px;
+  padding: 10px 8px;
+}
+
+.nav-link, .icon-control {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-nav-text);
+}
+
+.nav-link {
+  min-height: 38px;
+  padding-inline: 10px;
+  border-inline-start: 3px solid transparent;
+  font-size: var(--ui-font-body-sm);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.nav-link svg, .icon-control svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.nav-link:hover, .icon-control:hover { background: var(--ui-surface-muted); }
+
+.nav-link[aria-current="page"] {
+  border-inline-start-color: var(--ui-accent);
+  background: var(--ui-selected);
+  color: var(--ui-nav-active);
+  font-weight: 700;
+}
+
+.icon-control {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sidebar-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: auto;
+  padding: 8px;
+  border-top: 1px solid var(--ui-border);
 }
 
 .sidebar-account {
-  min-height: 52px;
-  padding: 8px;
-  border: 1px solid color-mix(in srgb, var(--ui-nav-text) 10%, transparent);
-  border-radius: var(--ui-radius-md);
-  background: color-mix(in srgb, var(--ui-nav-text) 4%, transparent);
-}
-
-.sidebar-account-compact {
-  position: absolute;
-  bottom: 20px;
-  left: 0;
-  width: 100%;
-  display: grid;
-  gap: 8px;
-  place-items: center;
-}
-
-.sidebar-account-expanded {
-  position: absolute;
-  right: 12px;
-  bottom: 16px;
-  left: 12px;
-}
-
-.sidebar-account-compact button {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--ui-nav-text) 10%, transparent);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ui-nav-text) 3.5%, transparent);
-  color: var(--sidebar-menu-text);
-  cursor: pointer;
-}
-
-.sidebar-account-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-radius-sm);
-  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
-  color: var(--ui-accent);
-  cursor: pointer;
-}
-
-.sidebar-account-icon:hover,
-.sidebar-account-icon:focus-visible {
-  color: var(--ui-nav-active);
-  background: color-mix(in srgb, var(--ui-accent) 20%, transparent);
-}
-
-.sidebar-locale-mark {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
-.sidebar-account-compact .sidebar-locale-mark {
-  font-size: 13px;
-}
-
-.sidebar-account-role {
+  min-width: 0;
+  flex: 1;
+  padding-inline-start: 6px;
+  overflow: hidden;
   color: var(--ui-nav-muted);
+  font-size: var(--ui-font-caption);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.locale-control { font-size: var(--ui-font-caption); font-weight: 700; }
+.is-collapsed .app-sidebar :is(.sidebar-brand, .nav-link) { justify-content: center; padding-inline: 0; }
+.is-collapsed .app-sidebar .nav-link { border-inline-end: 3px solid transparent; }
+.is-collapsed .app-sidebar :is(.sidebar-brand-title, .nav-label, .sidebar-account) { display: none; }
+.is-collapsed .app-sidebar .sidebar-tools { flex-direction: column; }
+
+.app-content {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .app-topbar {
-  width: calc(100% - 36px);
-  margin: 18px 18px 0 !important;
-  padding: 0 22px !important;
-  flex: 0 0 64px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: color-mix(in srgb, var(--ui-surface-subtle) 92%, transparent);
-  box-shadow: var(--ui-shadow-sm);
-  backdrop-filter: blur(18px);
-}
-
-.nav-toggle {
-  width: 40px;
-  color: var(--ui-text-muted);
-}
-
-.topbar-route {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.topbar-route strong {
-  color: var(--ui-text);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.topbar-side {
-  min-width: 180px;
+  z-index: 10;
   display: flex;
+  flex: 0 0 auto;
+  min-height: 52px;
   align-items: center;
-  gap: 12px;
-}
-
-.topbar-side-right { justify-content: flex-end; }
-
-.topbar-product {
-  color: var(--ui-text-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--ui-font-caption);
-  letter-spacing: 0.16em;
-}
-
-.service-state {
-  min-height: 32px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 10px;
-  border: 0;
-  color: var(--ui-success);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.service-state-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ui-success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-success) 16%, transparent);
-}
-
-.app-main {
-  padding-top: 34px !important;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: var(--ui-shell-gutter);
+  border-bottom: 1px solid var(--ui-border);
   background: var(--ui-bg);
 }
 
-.mobile-bottom-nav { display: none; }
+.topbar-location, .topbar-tools { display: flex; align-items: center; gap: 8px; }
+.topbar-location { min-width: 0; font-size: var(--ui-font-body-sm); font-weight: 650; }
+.topbar-location span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-tools { flex: 0 0 auto; }
 
-.main-inner {
-  max-width: 1600px;
+.service-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-success);
+  font-size: var(--ui-font-caption);
+  font-weight: 650;
 }
 
-@media (min-width: 768px) {
-  .main-inner {
-    max-width: 1680px;
-  }
+.service-state::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
 }
 
-@media (max-width: 1480px) and (min-width: 821px) {
-  .app-main { padding-right: 14px !important; padding-left: 22px !important; }
+.app-main {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: var(--ui-shell-gutter);
 }
 
-@media (max-width: 1180px) and (min-width: 821px) {
-  .app-main { padding: 24px 8px 48px 16px !important; }
-  .app-topbar {
-    width: calc(100% - 24px);
-    margin-right: 12px !important;
-    margin-left: 12px !important;
-    padding-right: 14px !important;
-    padding-left: 14px !important;
-  }
+.app-main:focus-visible { outline-offset: -2px; }
+.main-inner { max-width: 1680px; min-width: 0; margin-inline: auto; }
+
+:global(.el-drawer.mobile-drawer) {
+  border: 0;
+  border-inline-end: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: var(--ui-nav-surface);
+  box-shadow: none;
 }
+
+:global(.mobile-drawer .el-drawer__header) {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  font-weight: 700;
+}
+
+:global(.mobile-drawer .el-drawer__body) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.mobile-bottom-nav {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+}
+
+.mobile-bottom-nav .nav-link {
+  justify-content: center;
+  padding-inline: 0;
+  border-inline: 0;
+  border-bottom: 3px solid transparent;
+  border-top: 3px solid transparent;
+}
+
+.mobile-bottom-nav .nav-link[aria-current="page"] { border-bottom-color: var(--ui-accent); }
 
 @media (max-width: 820px) {
-  .app-topbar {
-    width: 100%;
-    height: 56px !important;
-    margin: 0 !important;
-    padding: 0 14px !important;
-    flex-basis: 56px;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background: color-mix(in srgb, var(--ui-surface-subtle) 88%, transparent);
-  }
+  .flow-shell, .flow-shell.is-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .nav-link, .icon-control { min-height: 44px; }
+  .icon-control { width: 44px; }
+}
 
-  .topbar-side { min-width: auto; }
-  .topbar-product { display: none; }
-
-  .app-main {
-    padding: 20px 12px calc(86px + env(safe-area-inset-bottom)) !important;
-  }
-
-  .mobile-bottom-nav {
-    position: fixed;
-    z-index: 40;
-    right: 12px;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    left: 12px;
-    height: 58px;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(44px, 1fr));
-    border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent);
-    border-radius: var(--ui-radius-lg);
-    background: color-mix(in srgb, var(--ui-surface) 88%, transparent);
-    box-shadow: 0 1px 0 color-mix(in srgb, var(--ui-text) 7%, transparent) inset, 0 22px 64px color-mix(in srgb, var(--ui-text) 16%, transparent);
-    backdrop-filter: blur(22px) saturate(1.2);
-    overflow: hidden;
-  }
-
-  .mobile-bottom-nav button {
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ui-text-muted);
-    cursor: pointer;
-  }
-
-  .mobile-bottom-nav button.is-active {
-    background: color-mix(in srgb, var(--ui-primary) 12%, transparent);
-    color: var(--ui-primary);
-    box-shadow: 2px 0 0 var(--ui-primary) inset;
-  }
-
-  .mobile-bottom-nav .el-icon { font-size: 19px; }
+@media (max-width: 480px) {
+  .service-state { display: none; }
 }
 </style>

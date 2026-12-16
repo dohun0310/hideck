@@ -31,10 +31,10 @@
 
   --ui-bg: #FFFFFF;
   --ui-nav: #FFFFFF;
-  --ui-nav-surface: #FFFFFF;
+  --ui-nav-surface: var(--ds-gray-50);
   --ui-nav-text: #151515;
-  --ui-nav-muted: var(--ds-gray-600);
-  --ui-nav-active: #151515;
+  --ui-nav-muted: var(--ds-gray-700);
+  --ui-nav-active: var(--ds-purple-700);
   --ui-console: var(--ds-gray-900);
   --ui-console-text: #FFFFFF;
   --ui-console-muted: var(--ds-gray-400);
@@ -44,23 +44,26 @@
   --ui-surface-subtle: var(--ds-gray-50);
   --ui-border: var(--ds-gray-100);
   --ui-border-muted: var(--ds-gray-100);
+  --ui-control-border: var(--ds-gray-600);
   --ui-text: #151515;
-  --ui-muted: var(--ds-gray-600);
-  --ui-text-muted: var(--ds-gray-600);
+  --ui-muted: var(--ds-gray-700);
+  --ui-text-muted: var(--ds-gray-700);
   --ui-accent: var(--ds-purple-600);
   --ui-selected: var(--ds-purple-100);
   --ui-primary: var(--ds-purple-600);
-  --ui-primary-solid: var(--ds-gray-900);
+  --ui-primary-solid: var(--ui-text);
   --ui-primary-hover: var(--ds-gray-800);
   --ui-on-primary: #FFFFFF;
-  --ui-communication: #407DEB;
-  --ui-info: #407DEB;
-  --ui-success: #299344;
+  --ui-communication: #2D63C9;
+  --ui-info: #2D63C9;
+  --ui-success: #1D6C32;
   --ui-success-surface: #E1F9E7;
-  --ui-warning: #D47622;
+  --ui-warning: #A85A18;
   --ui-warning-surface: #FFEFD9;
-  --ui-danger: #E23C3C;
+  --ui-danger: #A92020;
   --ui-danger-surface: #FFE3E3;
+  --ui-shell-gutter: clamp(14px, 2.2vw, 32px);
+  --ui-section-gap: clamp(16px, 2vw, 24px);
   --ui-font-caption: 12px;
   --ui-font-body-sm: 13px;
   --ui-font-body: 14px;
@@ -78,9 +81,9 @@
   --ui-radius-pill: 999px;
   --ui-shadow-sm: none;
   --ui-shadow-md: none;
-  --ui-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --ui-shadow-lg: none;
   --ui-backdrop: none;
-  --ui-focus: 0 0 0 2px var(--ds-purple-600);
+  --ui-focus: 0 0 0 2px var(--ui-accent);
   --ui-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ui-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ui-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -114,7 +117,8 @@
   --el-color-danger-light-8: #FFE3E3;
   --el-color-danger-light-9: #FFF5F5;
   --el-color-danger-dark-2: #A92020;
-  --el-color-info: var(--ds-gray-600);
+  --el-color-info: var(--ui-text-muted);
+  --el-text-color-placeholder: var(--ui-text-muted);
   --el-border-radius-base: 8px;
   --el-border-radius-small: 6px;
   --el-border-radius-round: 999px;
@@ -134,10 +138,10 @@ html.dark {
   color-scheme: dark;
   --ui-bg: #151515;
   --ui-nav: #151515;
-  --ui-nav-surface: #151515;
+  --ui-nav-surface: var(--ds-gray-900);
   --ui-nav-text: #FFFFFF;
   --ui-nav-muted: var(--ds-gray-400);
-  --ui-nav-active: #FFFFFF;
+  --ui-nav-active: var(--ds-purple-300);
   --ui-console: #000000;
   --ui-console-text: #FFFFFF;
   --ui-console-muted: var(--ds-gray-400);
@@ -164,8 +168,6 @@ html.dark {
   --ui-warning-surface: #6F3A0E;
   --ui-danger: #FF6E6E;
   --ui-danger-surface: #6D1313;
-  --ui-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
-  --ui-focus: 0 0 0 2px var(--ds-purple-400);
   --el-color-primary: var(--ds-purple-400);
   --el-color-primary-light-3: var(--ds-purple-300);
   --el-color-primary-light-5: var(--ds-purple-400);
@@ -217,11 +219,6 @@ h1, h2, h3, h4 {
   font-weight: 700;
 }
 
-html.dark body {
-  background: var(--ui-bg);
-}
-
-
 button,
 input,
 textarea,
@@ -239,8 +236,9 @@ button,
   touch-action: manipulation;
 }
 
-*:focus-visible {
-  outline: 2px solid var(--ui-primary);
+*:focus-visible,
+.el-button:focus-visible {
+  outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
 }
 
@@ -302,32 +300,9 @@ html.dark .ui-panel {
 }
 
 
+/* Legacy layout hook; workspaces no longer paint a decorative layer. */
 .ui-workspace-glow {
   position: relative;
-  isolation: isolate;
-}
-
-.ui-workspace-glow::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--ui-primary) 6%, transparent), transparent 31%),
-    linear-gradient(112deg, color-mix(in srgb, var(--ui-primary) 3%, transparent), transparent 42%);
-  content: "";
-}
-
-html.dark .ui-workspace-glow::before {
-  background:
-    radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--ui-accent) 8%, transparent), transparent 28%),
-    linear-gradient(112deg, color-mix(in srgb, var(--ui-accent) 4%, transparent), transparent 42%);
-}
-
-
-.ui-workspace-glow > * {
-  position: relative;
-  z-index: 1;
 }
 
 .ui-card-hover {
@@ -354,20 +329,46 @@ html.dark .ui-workspace-glow::before {
   padding-bottom: 20px;
 }
 
-html.dark .el-input__wrapper,
-html.dark .el-select__wrapper,
-html.dark .el-textarea__inner,
-html.dark .el-dialog,
-html.dark .el-drawer,
-html.dark .el-message-box {
-  border-color: var(--ui-border);
-  background: color-mix(in srgb, var(--ui-surface) 94%, transparent);
-  box-shadow: none;
+.ui-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px var(--ui-section-gap);
 }
 
-html.dark .el-input__wrapper:hover,
-html.dark .el-select__wrapper:hover {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-primary) 45%, var(--ui-border)) inset;
+.ui-heading-row > * { min-width: 0; }
+
+.ui-page-title {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: var(--ui-font-page-title);
+  font-weight: var(--ui-font-weight-title);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ui-page-description {
+  max-width: 72ch;
+  margin: 4px 0 0;
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-body-sm);
+}
+
+.ui-heading-actions {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ui-heading-actions > * { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+
+html.dark .el-input__wrapper,
+html.dark .el-select__wrapper,
+html.dark .el-textarea__inner {
+  background: var(--ui-surface);
 }
 
 html.dark .el-tabs__nav-wrap::after,
@@ -483,12 +484,12 @@ html.dark .el-table td.el-table__cell {
 .el-input-number,
 .el-date-editor {
   border-radius: var(--ui-radius-input) !important;
-  box-shadow: 0 0 0 1px var(--ui-border) inset !important;
+  box-shadow: 0 0 0 1px var(--ui-control-border) inset !important;
 }
 
 .el-textarea__inner {
   border-radius: var(--ui-radius-input) !important;
-  box-shadow: 0 0 0 1px var(--ui-border) inset !important;
+  box-shadow: 0 0 0 1px var(--ui-control-border) inset !important;
 }
 
 .el-input__wrapper.is-focus,
@@ -584,6 +585,10 @@ html.dark .el-table td.el-table__cell {
   --el-menu-hover-bg-color: color-mix(in srgb, var(--ui-nav-text) 7%, transparent);
   --el-menu-active-color: var(--ui-nav-active);
   --el-menu-text-color: var(--ui-nav-text);
+}
+
+html.dark .el-radio-button {
+  --el-radio-button-checked-text-color: var(--ui-bg);
 }
 
 .el-radio-button__inner {

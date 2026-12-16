@@ -9,8 +9,8 @@ const taskEditor = await readFile(new URL('../src/components/AutomaticTaskDialog
 const taskRuns = await readFile(new URL('../src/components/AutomaticTaskRunsDialog.vue', import.meta.url), 'utf8')
 const service = await readFile(new URL('../src/services/automation.ts', import.meta.url), 'utf8')
 
-test('automatic tasks use the Studio workspace with real task selection and summary', () => {
-  assert.match(view, /HIDECK \/ AUTOMATION/)
+test('automatic tasks use the operational workspace with real task selection and summary', () => {
+  assert.doesNotMatch(view, /HIDECK \/ AUTOMATION/)
   assert.match(view, /<AutomaticTaskList/)
   assert.match(view, /<AutomaticTaskDetail/)
   assert.match(view, /const selectedTask = computed/)
@@ -57,8 +57,7 @@ test('task detail consumes selected API facts and keeps history and editing reac
   assert.match(taskDetail, /:aria-label="t\('automation\.detail\.closeAria'\)"/)
 })
 
-test('automatic task workspace uses touch-safe cards and reduced motion', () => {
-  assert.match(taskList, /@media \(max-width: 640px\)[\s\S]*\.task-item \{[\s\S]*grid-template-columns: minmax\(0, 1fr\) auto/)
+test('automatic task workspace uses touch-safe row controls', () => {
   assert.match(taskList, /\.task-actions :deep\(\.el-button\) \{ width: 44px; height: 44px; \}/)
   assert.match(taskList, /\.task-toggle :deep\(\.el-switch\) \{ min-width: 44px; min-height: 44px;/)
   assert.match(taskDetail, /\.task-detail > header :deep\(\.el-button\) \{ width: 44px; height: 44px; flex: 0 0 44px; \}/)
@@ -67,10 +66,6 @@ test('automatic task workspace uses touch-safe cards and reduced motion', () => 
   assert.match(taskEditor, /\.el-input-number \.el-input__wrapper\) \{ padding-inline: 44px; \}/)
   assert.match(taskRuns, /:pager-count="5"/)
   assert.match(taskRuns, /\.runs-pagination :deep\(\.el-pager li\) \{ min-width: 44px; height: 44px; \}/)
-  assert.match(taskList, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.match(view, /task-detail-enter-active[\s\S]*opacity 220ms[\s\S]*transform 220ms/)
-  assert.match(view, /task-detail-leave-active[\s\S]*opacity 120ms[\s\S]*transform 120ms/)
-  assert.match(view, /@media \(prefers-reduced-motion: reduce\)[\s\S]*transform: none/)
 })
 
 test('automatic task editor is a guarded right-side management tray', () => {
@@ -125,27 +120,23 @@ test('automatic task runs use the real paginated polling contract in a timeline 
   assert.match(taskRuns, /white-space: pre-wrap; overflow-wrap: anywhere/)
 })
 
-test('automatic task workspace keeps the responsive theme and safe-area contract', () => {
-  assert.match(view, /@media \(max-width: 1180px\)[\s\S]*\.automation-shell\.detail-open \{ display: grid; grid-template-columns: minmax\(0, 1fr\); \}/)
-  assert.match(view, /@media \(max-width: 820px\)[\s\S]*env\(safe-area-inset-bottom\)/)
-  assert.match(view, /@media \(max-width: 640px\)[\s\S]*\.page-heading \{[\s\S]*flex-direction: column/)
-  assert.match(taskList, /@media \(max-width: 640px\)[\s\S]*\.task-table \{ min-width: 0/)
-  assert.match(taskList, /\.task-cell b, \.task-cell small \{ white-space: normal; overflow-wrap: anywhere; \}/)
-  assert.match(taskDetail, /@media \(max-width: 1180px\)[\s\S]*\.task-detail \{[^}]*display: grid;[^}]*grid-template-columns: 1fr 1fr;/)
-  assert.match(taskDetail, /@media \(max-width: 640px\)[\s\S]*grid-template-columns: 1fr/)
+test('automatic task layout adapts to the workspace and list widths', () => {
+  assert.match(view, /@container \(max-width: 930px\)[\s\S]*\.automation-shell\.detail-open \{ grid-template-columns: minmax\(0, 1fr\); \}/)
+  assert.match(taskList, /@container \(max-width: 520px\)[\s\S]*\.task-item \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/)
+  assert.match(taskList, /\.task-cell b, \.task-cell small \{[^}]*overflow-wrap: anywhere;/)
+  assert.match(taskDetail, /@container \(max-width: 510px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/)
   assert.match(taskEditor, /@media \(max-width: 640px\)[\s\S]*safe-area-inset-bottom/)
   assert.match(taskRuns, /@media \(max-width: 640px\)[\s\S]*safe-area-inset-bottom/)
   assert.match(view + taskList + taskDetail + taskEditor + taskRuns, /var\(--ui-text\)/)
-  assert.match(view + taskList + taskDetail + taskEditor + taskRuns, /prefers-reduced-motion: reduce/)
 })
 
-test('automatic task backgrounds follow the device management canvas and surface hierarchy', () => {
+test('automatic tasks separate their data rows without decorative cards', () => {
   assert.doesNotMatch(view, /class="ui-panel automation-shell"/)
-  assert.match(view, /class="automation-shell ui-card ui-workspace-glow"/)
-  assert.match(view, /\.automation-shell \{[^}]*overflow: hidden;[^}]*display: grid;/)
+  assert.doesNotMatch(view, /class="automation-shell [^"]*(?:ui-card|ui-workspace-glow)/)
+  assert.match(view, /\.automation-shell \{[^}]*display: grid;[^}]*border-top:/)
   assert.match(taskList, /class="task-list-region"/)
   assert.doesNotMatch(taskList, /class="task-list-region ui-card"/)
-  assert.match(taskList, /\.task-state \{[^}]*var\(--ui-primary\)[^}]*var\(--ui-surface\);/)
+  assert.doesNotMatch(taskList + taskDetail, /linear-gradient|backdrop-filter/)
   assert.match(taskDetail, /class="task-detail"/)
   assert.doesNotMatch(taskDetail, /class="task-detail ui-card"/)
   assert.match(taskEditor, /\.automatic-task-editor\) \{[^}]*background: var\(--ui-surface\);/)

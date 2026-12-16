@@ -143,108 +143,68 @@ const networkPanelMessage = computed(() => {
 
     <div class="device-overview-facts">
 
-    <!-- ===== 蜂窝运行状态面板；VoWiFi 诊断已合并到主舞台 ===== -->
-    <section v-if="!isWifiPath" class="overview-fact-panel ui-panel-muted p-4">
-      <div class="overview-panel-title">{{ t('deviceOps.overview.cellularRuntime') }}</div>
-        <!-- 运营商 hero（与 VoWiFi pill 统一样式） -->
-        <div class="flex items-center gap-2.5 rounded-[var(--ui-radius-lg)] px-3.5 py-2.5 mb-3 border"
-          :class="isRegistered
-            ? 'bg-[var(--ui-success-surface)] border-[color-mix(in_srgb,var(--ui-success)_28%,var(--ui-border))]'
-            : controlOnline
-              ? 'bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/25'
-              : 'bg-[var(--ui-surface-muted)] border-[var(--ui-border)]'"
-        >
-          <StatusLight :tone="cellularStatusTone" size="sm" :animated="isRegistered" />
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-bold leading-tight"
-              :class="isRegistered
-                ? 'text-[var(--ui-success)]'
-                : controlOnline
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : 'text-[var(--ui-muted)]'"
-            >
-              <template v-if="isRegistered">
-                {{ device?.modem?.operator || '--' }}
-                <span v-if="device?.modem?.network_mode" class="opacity-70">· {{ [device?.modem?.network_duplex, device?.modem?.network_mode].filter(Boolean).join(' ') }}</span>
-              </template>
-              <template v-else>
-                {{ cellularStatusText }}
-              </template>
-            </div>
-          </div>
-          <button @click="showOperatorSelection = true" class="p-1 rounded hover:bg-[var(--ui-selected)] transition-colors" :title="t('deviceOps.overview.networkSelection')">
-            <Settings24Regular class="w-5 h-5 text-[var(--ui-muted)]" />
+      <section v-if="!isWifiPath" class="overview-fact-panel">
+        <h3 class="overview-panel-title">{{ t('deviceOps.overview.cellularRuntime') }}</h3>
+        <div class="cellular-runtime">
+          <StatusLight :tone="cellularStatusTone" size="sm" />
+          <span class="cellular-status">
+            <template v-if="isRegistered">
+              {{ device?.modem?.operator || '--' }}<template v-if="device?.modem?.network_mode"> · {{ [device?.modem?.network_duplex, device?.modem?.network_mode].filter(Boolean).join(' ') }}</template>
+            </template>
+            <template v-else>{{ cellularStatusText }}</template>
+          </span>
+          <button type="button" class="network-selection" @click="showOperatorSelection = true">
+            <Settings24Regular aria-hidden="true" />{{ t('deviceOps.overview.networkSelection') }}
           </button>
         </div>
-
-        <!-- 信号大字 -->
-        <div class="rounded-[var(--ui-radius-lg)] border border-[var(--ui-border)] px-3.5 py-3 mb-3">
-          <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider mb-1.5">{{ t('deviceOps.overview.signalStrength') }}</div>
-          <div class="flex items-center gap-3">
-            <div>
-              <div class="flex items-baseline gap-1">
-                <span class="text-2xl font-extrabold tabular-nums leading-none" :class="signalColorClass">
-                  {{ signalDbmDisplay }}
-                </span>
-                <span class="text-xs text-[var(--ui-muted)]">dBm</span>
-              </div>
-              <div class="text-xs text-[var(--ui-muted)] mt-1">
-                RSRP {{ signalMetricDisplay(device?.modem?.signal_rsrp) }}
-                &nbsp;·&nbsp;
-                RSRQ {{ signalMetricDisplay(device?.modem?.signal_rsrq) }}
-                &nbsp;·&nbsp;
-                SINR {{ signalMetricDisplay(device?.modem?.signal_sinr) }}
-                <template v-if="device?.modem?.nr5g_signal_sinr !== undefined">
-                  &nbsp;·&nbsp;NR5G SINR {{ signalMetricDisplay(device?.modem?.nr5g_signal_sinr) }}
-                </template>
-              </div>
-            </div>
-            <!-- 信号格 -->
-            <div class="flex items-end gap-0.5 ml-auto" style="height: 28px">
-              <div v-for="i in 5" :key="i"
-                class="w-1.5 rounded-sm"
-                :style="{ height: (i * 18 + 10) + '%' }"
-                :class="i <= signalLevel ? signalBarColor : 'bg-[var(--ui-border)]'"
-              />
-            </div>
+        <div class="cellular-signal">
+          <div>
+            <strong>{{ t('deviceOps.overview.signalStrength') }}</strong>
+            <span class="signal-reading" :class="signalColorClass">{{ signalDbmDisplay }} dBm</span>
+          </div>
+          <div class="signal-secondary">
+            <span>RSRP {{ signalMetricDisplay(device?.modem?.signal_rsrp) }}</span>
+            <span>RSRQ {{ signalMetricDisplay(device?.modem?.signal_rsrq) }}</span>
+            <span>SINR {{ signalMetricDisplay(device?.modem?.signal_sinr) }}</span>
+            <span v-if="device?.modem?.nr5g_signal_sinr !== undefined">NR5G SINR {{ signalMetricDisplay(device?.modem?.nr5g_signal_sinr) }}</span>
+          </div>
+          <div class="signal-bars" aria-hidden="true">
+            <i v-for="i in 5" :key="i" :style="{ height: (i * 18 + 10) + '%' }" :class="i <= signalLevel ? signalBarColor : 'bg-[var(--ui-border)]'" />
           </div>
         </div>
-
-        <!-- 次要字段 -->
         <div class="space-y-1.5 text-sm text-[var(--ui-text)]">
           <FieldRow :label="t('deviceOps.overview.networkMode')"  :value="[device?.modem?.network_duplex, device?.modem?.network_mode].filter(Boolean).join(' ') || '--'" monospace />
           <FieldRow :label="t('deviceOps.overview.band')"  :value="device?.modem?.radio_band || '--'" monospace />
           <FieldRow :label="t('deviceOps.overview.channel')"  :value="device?.modem?.radio_channel ? String(device.modem.radio_channel) : '--'" monospace />
           <FieldRow :label="t('deviceOps.overview.regStatus')"  :value="device?.modem?.reg_status_text || '--'" monospace />
         </div>
-    </section>
+      </section>
 
-    <DeviceOverviewIdentityPanel
-      :class="{ 'is-wide': isWifiPath }"
-      :device="device"
-      :sim-operator-display="simOperatorDisplay"
-      :sim-operator-country-code="simOperatorCountryCode"
-      :e911-starting="e911Starting"
-      @setup-e911="emit('setup-e911')"
-    />
+      <DeviceOverviewIdentityPanel
+        :class="{ 'is-wide': isWifiPath }"
+        :device="device"
+        :sim-operator-display="simOperatorDisplay"
+        :sim-operator-country-code="simOperatorCountryCode"
+        :e911-starting="e911Starting"
+        @setup-e911="emit('setup-e911')"
+      />
 
-    <!-- ===== 流量面板（不变）===== -->
-    <section class="overview-fact-panel overview-network-panel ui-panel-muted p-4">
-      <div class="overview-panel-title mb-2">{{ t('deviceOps.overview.addressNetwork') }}</div>
-      <div v-if="networkPanelMessage" class="flex items-center justify-center p-6 text-sm text-[var(--ui-muted)]">
-        {{ networkPanelMessage }}
-      </div>
-      <div v-else class="text-sm space-y-1.5 text-[var(--ui-text)]">
-        <FieldRow :label="t('deviceOps.overview.privateV4')"     :value="device?.private_ip"           monospace copyable />
-        <FieldRow :label="t('deviceOps.overview.privateV6')"   :value="device?.private_ipv6"         monospace copyable wrap />
-        <FieldRow :label="t('dashboard.publicV4')"     :value="device?.public_ip"            monospace copyable />
-        <FieldRow :label="t('dashboard.publicV6')"   :value="device?.public_ipv6"          monospace copyable wrap />
-        <FieldRow :label="t('deviceOps.overview.upload1m')" :value="trafficTxDisplay"             monospace />
-        <FieldRow :label="t('deviceOps.overview.download1m')" :value="trafficRxDisplay"             monospace />
-        <FieldRow :label="t('deviceOps.overview.downloadRate')"    :value="trafficDownloadRateDisplay"   monospace />
-        <FieldRow :label="t('deviceOps.overview.uploadRate')"    :value="trafficUploadRateDisplay"     monospace />
-      </div>
-    </section>
+      <section class="overview-fact-panel overview-network-panel">
+        <h3 class="overview-panel-title">{{ t('deviceOps.overview.addressNetwork') }}</h3>
+        <div v-if="networkPanelMessage" class="network-empty">
+          {{ networkPanelMessage }}
+        </div>
+        <div v-else class="network-facts">
+          <FieldRow :label="t('deviceOps.overview.privateV4')"     :value="device?.private_ip"           monospace copyable />
+          <FieldRow :label="t('deviceOps.overview.privateV6')"   :value="device?.private_ipv6"         monospace copyable wrap />
+          <FieldRow :label="t('dashboard.publicV4')"     :value="device?.public_ip"            monospace copyable />
+          <FieldRow :label="t('dashboard.publicV6')"   :value="device?.public_ipv6"          monospace copyable wrap />
+          <FieldRow :label="t('deviceOps.overview.upload1m')" :value="trafficTxDisplay"             monospace />
+          <FieldRow :label="t('deviceOps.overview.download1m')" :value="trafficRxDisplay"             monospace />
+          <FieldRow :label="t('deviceOps.overview.downloadRate')"    :value="trafficDownloadRateDisplay"   monospace />
+          <FieldRow :label="t('deviceOps.overview.uploadRate')"    :value="trafficUploadRateDisplay"     monospace />
+        </div>
+      </section>
     </div>
 
     <!-- 运营商选择弹窗 -->
@@ -258,56 +218,24 @@ const networkPanelMessage = computed(() => {
 </template>
 
 <style scoped>
-.device-overview-stack {
-  display: grid;
-  gap: 16px;
-}
-
-.device-overview-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.overview-fact-panel {
-  min-width: 0;
-  border-radius: var(--ui-radius-xl);
-}
-
-.overview-network-panel {
-  grid-column: 1 / -1;
-}
-
-.overview-panel-title {
-  color: var(--ui-text-muted);
-  font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.overview-network-panel > div:last-child {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 28px;
-}
-
-.overview-network-panel :deep(.font-mono) {
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 880px) {
-  .device-overview-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .overview-network-panel {
-    grid-column: auto;
-  }
-}
-
-@media (max-width: 520px) {
-  .overview-network-panel > div:last-child {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+.device-overview-stack { display: grid; gap: 12px; }
+.device-overview-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px 20px; }
+.overview-fact-panel { min-width: 0; padding-top: 8px; border-top: 1px solid var(--ui-border); }
+.overview-network-panel { grid-column: 1 / -1; }
+.overview-panel-title { margin: 0 0 6px; font-size: var(--ui-font-title); font-weight: 650; }
+.cellular-runtime { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }
+.cellular-status { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); overflow-wrap: anywhere; }
+.network-selection { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; margin-inline-start: auto; padding: 0 6px; font-size: var(--ui-font-body-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.network-selection svg { width: 16px; height: 16px; }
+.network-selection:hover { color: var(--ui-primary); }
+.cellular-signal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 7px 0; margin: 0 0 6px; border-block: 1px solid var(--ui-border-muted); font-size: var(--ui-font-body-sm); }
+.cellular-signal strong { font-weight: 600; margin-inline-end: 8px; }
+.signal-reading, .signal-secondary { font-variant-numeric: tabular-nums; }
+.signal-secondary { display: flex; flex-wrap: wrap; gap: 0 8px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
+.signal-bars { grid-column: 2; grid-row: 1 / 3; height: 20px; display: flex; align-items: end; gap: 2px; }
+.signal-bars i { width: 3px; border-radius: 1px; }
+.network-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 20px; font-size: var(--ui-font-body-sm); }
+.network-facts :deep(.font-mono) { overflow-wrap: anywhere; }
+.network-empty { color: var(--ui-text-muted); }
+.device-overview-stack :deep(.wifi-health--detail) { padding: 8px 0; border: 0; border-radius: 0; background: transparent; }
 </style>

@@ -42,70 +42,42 @@ onMounted(() => {
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
-    <button type="button" class="contacts-open" aria-labelledby="phone-contacts-title" @click="drawerOpen = true">
-      <div class="contacts-icon" aria-hidden="true"><el-icon><Person24Regular /></el-icon></div>
-      <div>
-        <span>CONTACTS</span>
-        <h2 id="phone-contacts-title">{{ t('calls.contacts.title') }}</h2>
-      </div>
-      <strong>{{ identities.contactsTotal }}</strong>
-      <em>{{ dropActive ? t('calls.contacts.dropToImport') : (importing ? t('calls.contacts.importing') : t('calls.contacts.viewAll')) }}</em>
+    <h2 id="phone-contacts-title">
+      {{ t('calls.contacts.title') }} <span>{{ identities.contactsTotal }}</span>
+    </h2>
+    <button type="button" class="contacts-open" aria-describedby="phone-contacts-title" @click="drawerOpen = true">
+      <el-icon aria-hidden="true"><Person24Regular /></el-icon>
+      {{ dropActive ? t('calls.contacts.dropToImport') : (importing ? t('calls.contacts.importing') : t('calls.contacts.viewAll')) }}
     </button>
     <PhoneContactsDrawer v-model="drawerOpen" :device-id="props.deviceId" kind="dial" @select="emit('dial', $event)" />
   </section>
 </template>
 
 <style scoped>
-.contacts-bar { border-bottom: 1px solid var(--ui-border); }
-.contacts-bar.is-drop {
-  background: color-mix(in srgb, var(--ui-primary) 8%, var(--ui-surface));
-  outline: 1px dashed color-mix(in srgb, var(--ui-primary) 55%, var(--ui-border));
-  outline-offset: -1px;
-}
-.contacts-open {
-  width: 100%;
-  min-height: 68px;
-  padding: 12px 16px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+.contacts-bar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 4px 10px;
+  border-bottom: 1px solid var(--ui-border);
 }
-.contacts-icon {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border));
-  border-radius: var(--ui-radius-md);
-  background: color-mix(in srgb, var(--ui-primary) 9%, transparent);
-  color: var(--ui-primary);
-}
-.contacts-open span { color: var(--ui-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; letter-spacing: 0; }
-.contacts-open h2 { margin: 2px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 650; }
-.contacts-open strong { min-width: 28px; padding: 3px 8px; border-radius: var(--ui-radius-pill); background: var(--ui-surface-muted); color: var(--ui-text-muted); text-align: center; font-size: 12px; }
-.contacts-open em {
-  min-height: 36px;
-  padding: 0 12px;
+.contacts-bar.is-drop { outline: 1px dashed var(--ui-text); outline-offset: 4px; }
+.contacts-bar h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-title); }
+.contacts-bar h2 span { margin-inline-start: 3px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
+.contacts-open {
+  min-height: 44px;
+  padding-inline: 10px;
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-pill);
-  font-style: normal;
-  font-size: 12px;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
   color: var(--ui-text);
+  cursor: pointer;
 }
-.contacts-bar.is-drop .contacts-open em {
-  border-color: color-mix(in srgb, var(--ui-primary) 45%, var(--ui-border));
-  color: var(--ui-primary);
-}
-.contacts-open:active { background: var(--ui-surface-muted); }
-@media (hover: hover) and (pointer: fine) {
-  .contacts-open:hover { background: color-mix(in srgb, var(--ui-primary) 5%, var(--ui-surface)); }
-}
+.contacts-open:hover { background: var(--ui-surface-muted); }
+.contacts-open:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 </style>

@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { t } from '../../i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete20Regular, Save24Regular, Server24Regular } from '@vicons/fluent'
+import { Delete20Regular, Save24Regular } from '@vicons/fluent'
 import {
   systemService,
   type ArchiveCleanupPreview,
@@ -170,12 +170,11 @@ onMounted(loadSettings)
 </script>
 
 <template>
-  <section class="archive-card p-5 sm:p-6" aria-labelledby="webdav-archive-title">
+  <section class="archive-card" aria-labelledby="webdav-archive-title">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex min-w-0 items-center gap-3">
-        <div class="archive-icon"><el-icon size="24"><Server24Regular /></el-icon></div>
         <div class="min-w-0">
-          <h3 id="webdav-archive-title" class="text-lg font-bold text-[var(--ui-text)]">{{ t('settingsIntegrations.webdavArchive.title') }}</h3>
+          <h2 id="webdav-archive-title" class="archive-title">{{ t('settingsIntegrations.webdavArchive.title') }}</h2>
           <p class="text-xs text-[var(--ui-muted)]">{{ t('settingsIntegrations.webdavArchive.description') }}</p>
         </div>
       </div>
@@ -287,15 +286,15 @@ onMounted(loadSettings)
 </template>
 
 <style scoped>
-.archive-card { grid-column: 1 / -1; border-top: 1px solid var(--ui-border); }
-.archive-icon { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: var(--ui-radius-md); color: var(--ui-accent); background: var(--ui-selected); }
+.archive-card { min-width: 0; }
+.archive-title { font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); color: var(--ui-text); }
 .archive-field { display: grid; min-width: 0; gap: 8px; color: var(--ui-text-muted); font-size: 12px; font-weight: 700; }
 .archive-options { min-width: 0; padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); }
 .archive-options legend { padding: 0 6px; color: var(--ui-text-muted); font-size: 12px; font-weight: 700; }
 .archive-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .archive-actions :deep(.el-button) { min-height: 44px; margin-left: 0; }
 .archive-side { display: grid; align-content: start; gap: 16px; min-width: 0; }
-.archive-status, .archive-cleanup { padding: 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); background: var(--ui-surface-muted); font-size: 13px; }
+.archive-status, .archive-cleanup { padding: 12px 0; border-top: 1px solid var(--ui-border); font-size: 13px; }
 .archive-status-error { border-color: color-mix(in srgb, var(--el-color-danger) 42%, var(--ui-border)); }
 .cleanup-preview { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
 .cleanup-preview dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

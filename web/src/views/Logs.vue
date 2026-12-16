@@ -159,300 +159,129 @@ watch(levelFilter, () => {
 
 <template>
   <div class="app-page logs-page">
-    <div class="logs-workspace ui-card ui-workspace-glow">
-      <aside class="logs-control-rail">
-        <div class="logs-rail-status">
-          <span class="logs-connection-dot" :class="connected ? 'is-connected' : 'is-disconnected'" />
+    <section class="logs-workspace" aria-labelledby="logs-output-title">
+      <header class="logs-toolbar">
+        <div class="logs-toolbar-top">
           <div>
-            <small>LIVE STREAM</small>
-            <strong>{{ t(connected ? 'messaging.logs.live' : 'messaging.logs.disconnected') }}</strong>
+            <h1 id="logs-output-title">{{ t('messaging.logs.runtimeOutput') }}</h1>
+            <p class="logs-meta">
+              <span class="logs-status" :class="{ 'is-live': connected }" role="status">
+                {{ t(connected ? 'messaging.logs.live' : 'messaging.logs.disconnected') }}
+              </span>
+              <span>{{ t('messaging.logs.showing', { shown: filteredLogs.length, total: logs.length }) }}</span>
+            </p>
           </div>
-        </div>
-        <div class="logs-rail-count">
-          <span>{{ t('messaging.logs.cached') }}</span>
-          <strong>{{ logs.length }}</strong>
-          <small>{{ t('messaging.logs.entries') }}</small>
-        </div>
-        <span v-if="!connected && lastConnectError" class="logs-rail-error" :title="lastConnectError">{{ lastConnectError }}</span>
-        <div class="logs-rail-filters">
-          <label>{{ t('messaging.logs.level') }}</label>
-        <el-select v-model="levelFilter" :placeholder="t('messaging.logs.level')" class="w-32">
-          <el-option :label="t('common.all')" value="all" />
-          <el-option label="DEBUG" value="debug" />
-          <el-option label="INFO" value="info" />
-          <el-option label="WARN" value="warn" />
-          <el-option label="ERROR" value="error" />
-        </el-select>
-        <el-input
-          v-model="searchQuery"
-          :placeholder="t('messaging.logs.searchPlaceholder')"
-          clearable
-          class="w-full"
-        />
-          <div class="logs-rail-filter-count">{{ t('messaging.logs.showing', { shown: filteredLogs.length, total: logs.length }) }}</div>
-          <el-checkbox v-model="autoScroll" :label="t('messaging.logs.autoScroll')" />
-        </div>
-      </aside>
-
-      <section class="log-frame overflow-hidden">
-        <header class="log-console-header">
-          <div><span>SYSTEM OUTPUT</span><strong>{{ t('messaging.logs.runtimeOutput') }}</strong></div>
-          <div class="log-console-actions">
-            <small>{{ paused ? 'PAUSED' : 'FOLLOWING' }}</small>
-            <el-button size="small" @click="togglePause" :type="paused ? 'success' : 'warning'" class="!border-0">
-              <el-icon><component :is="paused ? Play24Regular : Pause24Regular" /></el-icon>
+          <div class="logs-actions">
+            <el-button @click="togglePause">
+              <el-icon aria-hidden="true"><component :is="paused ? Play24Regular : Pause24Regular" /></el-icon>
               {{ t(paused ? 'messaging.logs.resume' : 'messaging.logs.pause') }}
             </el-button>
-            <el-button size="small" @click="exportLogs" type="primary" class="!border-0">
-              <el-icon><ArrowDownload24Regular /></el-icon>
+            <el-button @click="exportLogs">
+              <el-icon aria-hidden="true"><ArrowDownload24Regular /></el-icon>
               {{ t('messaging.logs.export') }}
             </el-button>
-            <el-button size="small" @click="clearLogs" class="log-console-btn-ghost !border-0">
-              <el-icon><Delete24Regular /></el-icon>
+            <el-button @click="clearLogs">
+              <el-icon aria-hidden="true"><Delete24Regular /></el-icon>
               {{ t('messaging.logs.clear') }}
             </el-button>
           </div>
-        </header>
-      <div
-        ref="logContainer"
-        class="log-console h-[calc(100dvh-150px)] min-h-[470px] overflow-auto font-mono text-sm p-4"
-      >
-        <div v-if="filteredLogs.length === 0" class="log-empty text-center py-8">
-          {{ t(connected ? 'messaging.logs.waiting' : 'messaging.logs.notConnected') }}
         </div>
-        <div
-          v-for="(log, idx) in filteredLogs"
-          :key="idx"
-          class="log-row py-0.5 px-2 -mx-2 whitespace-nowrap"
-        >
-          <span class="log-time">[{{ formatDateTime(log.time) }}]</span>
-          <span class="font-bold ml-1 inline-block w-14" :class="getLevelClass(log.level)">{{ log.level.toUpperCase().padEnd(5) }}</span>
-          <span class="log-caller inline-block w-48 truncate align-bottom" :title="log.caller">{{ log.caller }}</span>
-          <span class="log-message ml-1">{{ log.message }}</span>
-          <span v-if="log.fields" class="log-fields ml-1">{{ log.fields }}</span>
+        <div class="logs-filters">
+          <el-select
+            v-model="levelFilter"
+            :aria-label="t('messaging.logs.level')"
+            :placeholder="t('messaging.logs.level')"
+          >
+            <el-option :label="t('common.all')" value="all" />
+            <el-option label="DEBUG" value="debug" />
+            <el-option label="INFO" value="info" />
+            <el-option label="WARN" value="warn" />
+            <el-option label="ERROR" value="error" />
+          </el-select>
+          <el-input
+            v-model="searchQuery"
+            :aria-label="t('messaging.logs.searchPlaceholder')"
+            :placeholder="t('messaging.logs.searchPlaceholder')"
+            clearable
+          />
+          <el-checkbox v-model="autoScroll" :label="t('messaging.logs.autoScroll')" />
+        </div>
+        <p v-if="!connected && lastConnectError" class="logs-error" role="status">{{ lastConnectError }}</p>
+      </header>
+
+      <div ref="logContainer" class="log-console" role="region" aria-labelledby="logs-output-title" tabindex="0">
+        <p v-if="filteredLogs.length === 0" class="log-empty">
+          {{ t(connected ? 'messaging.logs.waiting' : 'messaging.logs.notConnected') }}
+        </p>
+        <div v-for="(log, idx) in filteredLogs" :key="idx" class="log-row">
+          <time class="log-time">{{ formatDateTime(log.time) }}</time>
+          <strong :class="getLevelClass(log.level)">{{ log.level.toUpperCase() }}</strong>
+          <span class="log-caller">{{ log.caller }}</span>
+          <div class="log-detail">
+            <div class="log-message">{{ log.message }}</div>
+            <div v-if="log.fields" class="log-fields">{{ log.fields }}</div>
+          </div>
         </div>
       </div>
-      </section>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .logs-workspace {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  align-items: stretch;
-  overflow: hidden;
-  animation: logs-workspace-enter 240ms var(--ui-ease-out) both;
-}
-
-.logs-control-rail {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-right: 1px solid var(--ui-border);
-}
-
-.logs-rail-status {
-  min-height: 86px;
-  padding: 18px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  border-bottom: 1px solid var(--ui-border);
-}
-
-.logs-rail-status div,
-.log-console-header div {
-  display: grid;
-  gap: 3px;
-}
-
-.logs-rail-status small {
-  color: var(--ui-primary);
-  font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .13em;
-}
-
-.logs-rail-status strong {
-  color: var(--ui-text);
-  font-size: 15px;
-}
-
-.logs-rail-count {
-  padding: 20px 18px;
-  display: grid;
-  gap: 2px;
-  border-bottom: 1px solid var(--ui-border);
-  color: var(--ui-text-muted);
-  font-size: 10px;
-}
-
-.logs-rail-count strong {
-  color: var(--ui-text);
-  font: 32px ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.logs-rail-error {
-  margin: 12px;
-  overflow: hidden;
-  color: var(--ui-danger);
-  font-size: 11px;
-  text-overflow: ellipsis;
-}
-
-.logs-rail-filters {
-  padding: 15px;
-  display: grid;
-  gap: 10px;
-}
-
-.logs-rail-filters label,
-.logs-rail-filter-count {
-  color: var(--ui-text-muted);
-  font-size: 10px;
-}
-
-.log-console-header {
-  height: 60px;
-  padding: 0 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid color-mix(in srgb, var(--ui-console-text) 12%, transparent);
-  background: var(--ui-console);
-  color: var(--ui-console-text);
-}
-
-.log-console-header span {
-  color: var(--ui-console-muted);
-  font: 700 12px ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .12em;
-}
-
-.log-console-header strong {
-  color: var(--ui-console-text);
-  font-size: 15px;
-}
-
-.log-console-header small {
-  color: var(--ui-console-muted);
-  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .08em;
-}
-
-.log-console-actions {
-  display: flex !important;
-  align-items: center;
-  gap: 7px !important;
-}
-
-.log-console-actions :deep(.log-console-btn-ghost) {
-  --el-button-text-color: var(--ui-console-text);
-  --el-button-bg-color: color-mix(in srgb, var(--ui-console-text) 14%, transparent);
-  --el-button-hover-text-color: var(--ui-console-text);
-  --el-button-hover-bg-color: color-mix(in srgb, var(--ui-console-text) 22%, transparent);
-  --el-button-hover-border-color: transparent;
-  --el-button-border-color: transparent;
-}
-
-.logs-connection-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.logs-connection-dot.is-connected {
-  background: var(--ui-success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-success) 14%, transparent);
-}
-
-.logs-connection-dot.is-disconnected {
-  background: var(--ui-danger);
-}
-
-.logs-toolbar {
-  box-shadow: none;
-  border-radius: var(--ui-radius-lg);
-}
-
-.log-frame {
   min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(18rem, 1fr);
+  min-height: 32rem;
+  height: calc(100dvh - 112px);
 }
-
+.logs-toolbar { padding-block-end: 12px; display: grid; gap: 8px; }
+.logs-toolbar-top, .logs-meta, .logs-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.logs-toolbar-top { justify-content: space-between; }
+.logs-toolbar h1 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); font-weight: var(--ui-font-weight-title); }
+.logs-meta { margin: 4px 0 0; color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
+.logs-status { color: var(--ui-warning); }
+.logs-status.is-live { color: var(--ui-success); }
+.logs-actions { gap: 6px; }
+.logs-actions :deep(.el-button) { margin: 0; min-height: 36px; }
+.logs-error { margin: 0; color: var(--ui-danger); font-size: var(--ui-font-body-sm); overflow-wrap: anywhere; }
+.logs-filters { display: grid; grid-template-columns: minmax(100px, 140px) minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
+.logs-filters :deep(.el-checkbox) { margin: 0; }
 .log-console {
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 6%, transparent) 1px, transparent 1px),
-    var(--ui-console);
-  background-size: 36px 100%;
-  color: var(--ui-console-text);
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: var(--ui-font-body-sm)/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
+  scrollbar-gutter: stable;
 }
-
-.log-empty,
-.log-time {
-  color: var(--ui-console-muted);
-}
-
-.log-caller {
-  color: var(--ui-accent);
-}
-
-.log-message {
-  color: var(--ui-console-text);
-}
-
-.log-fields {
-  color: color-mix(in srgb, var(--ui-warning) 70%, var(--ui-console-text));
-}
-
-.log-level-debug { color: var(--ui-console-muted); }
-.log-level-info { color: var(--ui-communication); }
-.log-level-warn { color: var(--ui-warning); }
-.log-level-error,
-.log-level-fatal { color: var(--ui-danger); }
-
+.log-console:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.log-empty { margin: 0; padding: 24px 12px; }
 .log-row {
-  border-left: 2px solid transparent;
-  border-radius: 2px;
+  display: grid;
+  grid-template-columns: minmax(10ch, 22ch) minmax(5ch, auto) minmax(0, 22ch) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--ui-border-muted);
 }
+.log-empty, .log-time, .log-caller, .log-fields, .log-level-debug { color: var(--ui-muted); }
+.log-caller, .log-time { overflow-wrap: anywhere; }
+.log-message, .log-fields { white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-level-info { color: var(--ui-info); }
+.log-level-warn { color: var(--ui-warning); }
+.log-level-error, .log-level-fatal { color: var(--ui-danger); }
 
-.log-row:hover {
-  border-left-color: var(--ui-accent);
-  background: color-mix(in srgb, var(--ui-console-text) 4.5%, transparent);
+@media (max-width: 740px) {
+  .logs-workspace { height: auto; grid-template-rows: auto minmax(20rem, 60dvh); }
+  .log-row { grid-template-columns: auto minmax(5ch, 1fr); }
+  .log-caller, .log-detail { grid-column: 1 / -1; }
+  .logs-actions :deep(.el-button), .logs-filters :deep(.el-checkbox) { min-height: 44px; }
 }
-
-@keyframes logs-workspace-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .logs-workspace {
-    animation-name: logs-workspace-fade;
-  }
-
-  @keyframes logs-workspace-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-}
-
-@media (max-width: 640px) {
-  .logs-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .logs-control-rail {
-    min-height: 0;
-    border-right: 0;
-    border-bottom: 1px solid var(--ui-border);
-  }
-
-  .log-console {
-    height: calc(100dvh - 360px);
-    min-height: 360px;
-  }
+@media (max-width: 460px) {
+  .logs-filters { grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr); }
+  .logs-filters :deep(.el-checkbox) { grid-column: 1 / -1; }
 }
 </style>

@@ -9,7 +9,6 @@ import {
   CheckboxChecked24Regular,
   Delete24Regular,
   Dismiss24Regular,
-  Person24Regular,
   PersonEdit24Regular,
   Search24Regular,
   SelectAllOn24Regular
@@ -424,12 +423,8 @@ async function reload() {
   >
     <template #header>
       <div class="picker-header">
-        <div class="picker-icon" aria-hidden="true"><el-icon><Person24Regular /></el-icon></div>
-        <div>
-          <span>CONTACTS</span>
-          <h2>{{ t('calls.drawer.title') }} · {{ peopleCount }}{{ identities.contactsHasMore ? '+' : '' }}</h2>
-        </div>
-        <el-button circle :aria-label="t('calls.drawer.close')" @click="handleOpenChange(false)">
+        <h2>{{ t('calls.drawer.title') }} · {{ peopleCount }}{{ identities.contactsHasMore ? '+' : '' }}</h2>
+        <el-button text :aria-label="t('calls.drawer.close')" @click="handleOpenChange(false)">
           <el-icon><Dismiss24Regular /></el-icon>
         </el-button>
       </div>
@@ -634,16 +629,14 @@ async function reload() {
   place-items: center;
   border: 2px dashed var(--ui-primary);
   border-radius: var(--ui-radius-md);
-  background: color-mix(in srgb, var(--ui-surface) 88%, transparent);
+  background: var(--ui-surface);
   color: var(--ui-primary);
   font-size: 16px;
   font-weight: 650;
   pointer-events: none;
 }
-.picker-header { width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.picker-icon { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 9%, transparent); color: var(--ui-primary); }
-.picker-header div > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; }
-.picker-header h2 { margin: 4px 0 0; color: var(--ui-text); font-size: 18px; }
+.picker-header { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.picker-header h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); }
 .picker-header :deep(.el-button) { width: 44px; height: 44px; }
 .picker-toolbar { padding: 14px 18px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .picker-actions {

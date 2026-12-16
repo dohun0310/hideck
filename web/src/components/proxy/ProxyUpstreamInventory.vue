@@ -2,7 +2,6 @@
 import {
   Delete24Regular,
   Edit24Regular,
-  Earth24Regular,
   Link24Regular
 } from '@vicons/fluent'
 import { t } from '../../i18n'
@@ -33,25 +32,24 @@ defineEmits<{
     :empty="rows.length === 0"
     :empty-subtitle="t('proxyTraffic.upstream.emptySubtitle')"
     :empty-title="t('proxyTraffic.upstream.emptyTitle')"
-    kicker="ROAMING PROXY INVENTORY"
     :loading="loading"
     :refreshing="refreshing"
     :subtitle="t('proxyTraffic.upstream.subtitle')"
     :title="t('proxyTraffic.upstream.title')"
     title-id="upstream-inventory-title"
-    tone="communication"
     @add="$emit('add')"
     @refresh="$emit('refresh')"
   >
-    <template #icon><el-icon><Earth24Regular /></el-icon></template>
 
-    <div class="proxy-probe-toolbar">
-      <el-checkbox v-model="autoProbe">{{ t('proxyTraffic.upstream.autoProbe') }}</el-checkbox>
-      <span>{{ autoProbe ? t('proxyTraffic.upstream.autoProbeOn') : t('proxyTraffic.upstream.autoProbeOff') }}</span>
-    </div>
+    <template #tools>
+      <div class="proxy-probe-toolbar">
+        <el-checkbox v-model="autoProbe">{{ t('proxyTraffic.upstream.autoProbe') }}</el-checkbox>
+        <span>{{ autoProbe ? t('proxyTraffic.upstream.autoProbeOn') : t('proxyTraffic.upstream.autoProbeOff') }}</span>
+      </div>
+    </template>
 
     <div class="proxy-table-wrap">
-      <table class="proxy-inventory-table">
+      <table class="proxy-inventory-table" aria-labelledby="upstream-inventory-title">
         <thead>
           <tr>
             <th scope="col">{{ t('proxyTraffic.upstream.proxyName') }}</th>
@@ -139,16 +137,16 @@ defineEmits<{
 </template>
 
 <style scoped>
-.proxy-table-wrap { min-width: 0; }
-.proxy-probe-toolbar { padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
+.proxy-table-wrap { min-width: 0; container-type: inline-size; }
+.proxy-probe-toolbar { padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 .proxy-probe-toolbar :deep(.el-checkbox) { min-height: 44px; margin-right: 0; }
 .proxy-probe-toolbar :deep(.el-checkbox__label) { color: var(--ui-text); }
 .proxy-observation-meta { display: block; margin-top: 5px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); line-height: 1.5; }
 .proxy-egress-ip { display: block; margin-top: 6px; }
 .proxy-egress-warning { display: block; margin-top: 6px; color: var(--ui-warning); font-size: var(--ui-font-caption); line-height: 1.5; }
 .proxy-inventory-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.proxy-inventory-table th { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: var(--ui-font-caption); font-weight: 600; text-align: left; }
-.proxy-inventory-table td { min-width: 0; min-height: 58px; padding: 11px 12px; border-bottom: 1px solid var(--ui-border-muted); color: var(--ui-text); font-size: var(--ui-font-body-sm); vertical-align: middle; overflow-wrap: anywhere; }
+.proxy-inventory-table th { height: 34px; padding: 0 12px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: var(--ui-font-caption); font-weight: 600; text-align: left; }
+.proxy-inventory-table td { min-width: 0; min-height: 48px; padding: 8px 12px; border-bottom: 1px solid var(--ui-border-muted); color: var(--ui-text); font-size: var(--ui-font-body-sm); vertical-align: middle; overflow-wrap: anywhere; }
 .proxy-inventory-table tr:last-child td { border-bottom: 0; }
 .proxy-inventory-table th:nth-child(1) { width: 12%; }
 .proxy-inventory-table th:nth-child(2) { width: 18%; }
@@ -159,7 +157,7 @@ defineEmits<{
 .proxy-inventory-table th:nth-child(7) { width: 96px; }
 .proxy-inventory-table strong { display: block; font-weight: 650; }
 .proxy-row-id { display: block; margin-top: 3px; color: var(--ui-text-muted); font: var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; }
-.proxy-health-detail { max-width: 100%; margin-top: 5px; display: -webkit-box; overflow: hidden; color: var(--ui-danger); font-size: var(--ui-font-caption); line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.proxy-health-detail { max-width: 100%; margin-top: 5px; display: block; overflow-wrap: anywhere; color: var(--ui-danger); font-size: var(--ui-font-caption); line-height: 1.35; }
 .proxy-inventory-table code { color: var(--ui-text); font: var(--ui-font-body-sm)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .proxy-rule-button { min-height: 34px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-communication); cursor: pointer; }
 .proxy-rule-button:hover,
@@ -174,26 +172,16 @@ defineEmits<{
 .proxy-row-actions button.is-danger:focus-visible { color: var(--ui-danger); }
 .proxy-row-actions svg { width: 17px; height: 17px; }
 
-@media (max-width: 900px) {
-  .proxy-inventory-table thead { display: none; }
+@container (max-width: 850px) {
+  .proxy-inventory-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .proxy-inventory-table,
-  .proxy-inventory-table tbody { display: grid; gap: 10px; }
-  .proxy-inventory-table tr { margin: 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); overflow: hidden; background: var(--ui-surface-strong); }
-  .proxy-inventory-table tr:first-child { margin-top: 12px; }
-  .proxy-inventory-table tr:last-child { margin-bottom: 12px; }
-  .proxy-inventory-table td { min-height: 66px; padding: 11px 12px; display: grid; align-content: center; gap: 6px; border-bottom: 1px solid var(--ui-border-muted) !important; }
-  .proxy-inventory-table td:nth-child(odd) { border-right: 1px solid var(--ui-border-muted); }
-  .proxy-inventory-table td::before { content: attr(data-label); color: var(--ui-text-muted); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
-  .proxy-inventory-table td:nth-last-child(-n+2) { border-bottom: 0 !important; }
-  .proxy-inventory-table td:last-child { border-right: 0; }
+  .proxy-inventory-table tbody { display: grid; }
+  .proxy-inventory-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 6px; border-bottom: 1px solid var(--ui-border); }
+  .proxy-inventory-table td { min-height: 42px; padding: 4px 6px; display: grid; align-content: center; gap: 3px; border: 0; }
+  .proxy-inventory-table td::before { content: attr(data-label); color: var(--ui-muted); font-size: var(--ui-font-caption); }
+  .proxy-inventory-table td:last-child { grid-column: 1 / -1; }
   .proxy-rule-button { min-height: 44px; width: fit-content; padding-inline: 0; }
-  .proxy-row-actions { justify-content: flex-start; }
+  .proxy-row-actions { justify-content: flex-start; flex-wrap: wrap; }
   .proxy-row-actions button { width: 44px; height: 44px; }
-}
-
-@media (max-width: 460px) {
-  .proxy-inventory-table tr { grid-template-columns: minmax(0, 1fr); }
-  .proxy-inventory-table td:nth-child(odd) { border-right: 0; }
-  .proxy-inventory-table td:nth-last-child(2) { border-bottom: 1px solid var(--ui-border-muted) !important; }
 }
 </style>

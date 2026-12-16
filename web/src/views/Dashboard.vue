@@ -4,7 +4,6 @@ import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import DeviceCard from '../components/DeviceCard.vue'
 import ConnectionFocusStage from '../components/ConnectionFocusStage.vue'
-import PageHeader from '../components/PageHeader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ListSkeleton from '../components/ListSkeleton.vue'
 import ErrorState from '../components/ErrorState.vue'
@@ -18,7 +17,6 @@ import { formatDeviceTime } from '../utils/deviceTime'
 import { filterDashboardDevices } from '../utils/dashboardPresentation'
 import { formatPlmnOperatorLabel, getMccMncIndex, type MccMncRow } from '../utils/mcc-mnc'
 import { Search } from '@element-plus/icons-vue'
-import { Add24Regular, ArrowRight24Regular } from '@vicons/fluent'
 import { t, useLocale } from '../i18n'
 
 useLocale()
@@ -49,16 +47,12 @@ const labeledDevices = computed(() => devices.value.map((device) => {
 }))
 const totalCount = computed(() => devices.value.length)
 const onlineCount = computed(() => devices.value.filter(d => d?.healthy).length)
-const offlineCount = computed(() => Math.max(0, totalCount.value - onlineCount.value))
+
 const filteredDevices = computed(() => filterDashboardDevices(labeledDevices.value, {
   query: searchQuery.value,
   status: statusFilter.value
 }))
-const deviceGridKey = computed(() => [
-  statusFilter.value,
-  searchQuery.value.trim().toLocaleLowerCase(),
-  filteredDevices.value.map(device => device.id).join(',')
-].join(':'))
+
 const selectedDevice = computed(() => {
   return labeledDevices.value.find((device) => device.id === selectedDeviceID.value)
     || labeledDevices.value.find((device) => device.healthy)
@@ -126,51 +120,17 @@ onMounted(() => {
 
 <template>
   <div class="app-page dashboard-page">
-    <PageHeader :title="t('dashboard.title')" :subtitle="t('dashboard.subtitle')">
-      <template #actions>
+    <header class="dashboard-heading">
+      <h1>{{ t('dashboard.title') }}</h1>
+      <div class="dashboard-actions">
         <RefreshButton :loading="loading" @click="fetchDevices" />
-      </template>
-    </PageHeader>
-
-    <Transition name="focus-swap" mode="out-in">
-      <ConnectionFocusStage
-        :key="selectedDevice?.id || 'empty'"
-        :device="selectedDevice"
-        @open="openDeviceOverview"
-      />
-    </Transition>
-
-    <section class="fleet-summary" :aria-label="t('dashboard.fleetSummary')">
-      <div class="fleet-summary-copy">
-        <span class="section-kicker">FLEET SUMMARY</span>
-        <strong>{{ onlineCount }} / {{ totalCount }}</strong>
-        <span>{{ t('dashboard.devicesOnline') }}</span>
+        <el-button @click="openDeviceOverview()">{{ t('dashboard.manageDevices') }}</el-button>
       </div>
-      <div class="fleet-metrics">
-        <div class="fleet-metric">
-          <span>{{ t('dashboard.all') }}</span>
-          <strong>{{ totalCount }}</strong>
-        </div>
-        <div class="fleet-metric">
-          <span>{{ t('dashboard.online') }}</span>
-          <strong>{{ onlineCount }}</strong>
-        </div>
-        <div class="fleet-metric">
-          <span>{{ t('dashboard.offline') }}</span>
-          <strong>{{ offlineCount }}</strong>
-        </div>
-        <div class="fleet-metric fleet-metric-time">
-          <span>{{ t('dashboard.updated') }}</span>
-          <strong>
-            {{ devicesLastOkAt ? formatDeviceTime(devicesLastOkAt, { clientClock: true }) : '--:--:--' }}
-          </strong>
-        </div>
-      </div>
-    </section>
+    </header>
 
     <ErrorState
       v-if="devicesError"
-      class="mb-6"
+      class="mb-3"
       :title="t('dashboard.loadFailed')"
       :message="devicesError.message"
       :status-code="devicesError.status"
@@ -183,61 +143,45 @@ onMounted(() => {
 
     <section class="device-overview-toolbar" :aria-label="t('dashboard.filterAria')">
       <div>
-        <span class="section-kicker">DEVICE FLEET</span>
         <h2>{{ t('dashboard.fleetTitle') }}</h2>
-        <p>{{ t('dashboard.showing', { shown: filteredDevices.length, total: totalCount }) }}</p>
+        <p class="fleet-meta">
+          <span>{{ t('dashboard.showing', { shown: filteredDevices.length, total: totalCount }) }}</span>
+          <span>{{ t('dashboard.online') }}: {{ onlineCount }} / {{ totalCount }}</span>
+          <span v-if="devicesLastOkAt">{{ t('dashboard.updated') }}: {{ formatDeviceTime(devicesLastOkAt, { clientClock: true }) }}</span>
+        </p>
       </div>
       <div v-if="devices.length > 0" class="device-filter-controls">
-          <el-input v-model="searchQuery" clearable :placeholder="t('dashboard.searchPlaceholder')" :prefix-icon="Search" />
-          <el-segmented
-            v-model="statusFilter"
-            :options="[
-              { label: t('dashboard.all'), value: 'all' },
-              { label: t('dashboard.online'), value: 'online' },
-              { label: t('dashboard.offline'), value: 'offline' }
-            ]"
-          />
+        <el-input v-model="searchQuery" clearable :aria-label="t('dashboard.searchPlaceholder')" :placeholder="t('dashboard.searchPlaceholder')" :prefix-icon="Search" />
+        <select v-model="statusFilter" :aria-label="t('deviceOps.list.statusPlaceholder')">
+          <option value="all">{{ t('dashboard.all') }}</option>
+          <option value="online">{{ t('dashboard.online') }}</option>
+          <option value="offline">{{ t('dashboard.offline') }}</option>
+        </select>
       </div>
     </section>
 
     <ListSkeleton v-if="loading && devices.length === 0" :rows="4" />
 
-    <button
-      v-else-if="devices.length === 0"
-      type="button"
-      class="device-fleet-empty"
-      :aria-label="t('dashboard.emptyAria')"
-      @click="openDeviceOverview()"
-    >
-      <span class="device-fleet-empty-icon" aria-hidden="true"><Add24Regular /></span>
-      <span class="device-fleet-empty-copy">
-        <strong>{{ t('dashboard.emptyTitle') }}</strong>
-        <small>{{ t('dashboard.emptyHint') }}</small>
-      </span>
-      <span class="device-fleet-empty-action">
-        {{ t('dashboard.manageDevices') }}
-        <ArrowRight24Regular aria-hidden="true" />
-      </span>
-    </button>
-
-    <template v-else>
-      <EmptyState
-        v-if="filteredDevices.length === 0"
-        :title="t('appUi.dashboardNoMatches')"
-        :subtitle="t('appUi.dashboardChangeFilters')"
-      />
-      <section v-else :key="deviceGridKey" class="device-status-grid" :aria-label="t('appUi.dashboardLiveState')">
+    <section v-else-if="devices.length === 0" class="device-fleet-empty">
+      <div>
+        <h3>{{ t('dashboard.emptyTitle') }}</h3>
+        <p>{{ t('dashboard.emptyHint') }}</p>
+      </div>
+      <el-button :aria-label="t('dashboard.emptyAria')" @click="openDeviceOverview()">{{ t('dashboard.manageDevices') }}</el-button>
+    </section>
+    <EmptyState v-else-if="filteredDevices.length === 0" :title="t('appUi.dashboardNoMatches')" :subtitle="t('appUi.dashboardChangeFilters')" />
+    <ol v-else class="device-status-list" role="list" :aria-label="t('appUi.dashboardLiveState')">
+      <li v-for="dev in filteredDevices" :key="dev.id">
         <DeviceCard
-          v-for="(dev, index) in filteredDevices"
-          :key="dev.id"
           :device="dev"
           :selected="selectedDevice?.id === dev.id"
-          :style="{ '--device-index': index }"
-          @click="selectDevice(dev)"
-          @dblclick="openDeviceOverview(dev.id)"
+          @select="selectDevice(dev)"
+          @open="openDeviceOverview(dev.id)"
         />
-      </section>
-    </template>
+      </li>
+    </ol>
+
+    <ConnectionFocusStage v-if="selectedDevice" :device="selectedDevice" @open="openDeviceOverview" />
 
     <TrafficAnalysisPanel
       v-if="devices.length > 0 || !loading"
@@ -255,54 +199,35 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.dashboard-page :deep(.page-header) { margin-bottom: 26px; }
-.section-kicker { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
-.fleet-summary { min-height: 79px; margin-bottom: 30px; padding: 15px 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-xl); background: var(--ui-surface); }
-.fleet-summary-copy { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
-.fleet-summary-copy > strong { color: var(--ui-text); font-size: 26px; }
-.fleet-summary-copy > span:last-child { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
-.fleet-metrics { justify-self: end; display: grid; grid-template-columns: repeat(4, minmax(92px, 120px)); }
-.fleet-metric { min-width: 0; padding-left: 18px; display: grid; gap: 2px; border-left: 1px solid var(--ui-border); }
-.fleet-metric span { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
-.fleet-metric strong { color: var(--ui-text); font: 17px ui-monospace, SFMono-Regular, Menlo, monospace; }
-.device-overview-toolbar { margin: 0 0 16px; display: flex; align-items: end; justify-content: space-between; gap: 24px; }
-.device-overview-toolbar h2 { margin: 5px 0 2px; color: var(--ui-text); font-size: 24px; font-weight: 620; }
-.device-overview-toolbar p { margin: 0; color: var(--ui-text-muted); font-size: 13px; }
-.device-filter-controls { width: min(100%, 560px); display: grid; grid-template-columns: minmax(220px, 1fr) auto; gap: 10px; }
-.device-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
-.device-fleet-empty {
-  width: 100%;
-  min-height: 92px;
-  padding: 18px 20px;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+.dashboard-heading, .dashboard-actions, .device-overview-toolbar, .device-fleet-empty {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xl);
-  background: linear-gradient(110deg, var(--ui-surface) 0 68%, color-mix(in srgb, var(--ui-primary) 5%, var(--ui-surface)) 100%);
-  color: var(--ui-text);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 160ms var(--ui-ease-out), background-color 160ms var(--ui-ease-out), transform 140ms var(--ui-ease-out);
+  justify-content: space-between;
+  gap: 8px 16px;
 }
-.device-fleet-empty-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface-strong); color: var(--ui-primary); }
-.device-fleet-empty-icon svg { width: 21px; height: 21px; }
-.device-fleet-empty-copy { min-width: 0; display: grid; gap: 4px; }
-.device-fleet-empty-copy strong { font-size: 14px; font-weight: 620; }
-.device-fleet-empty-copy small { color: var(--ui-text-muted); font-size: 12px; line-height: 1.45; }
-.device-fleet-empty-action { min-height: 38px; padding: 0 13px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border)); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 12px; font-weight: 620; }
-.device-fleet-empty-action svg { width: 17px; height: 17px; }
-.device-fleet-empty:active { transform: scale(.995); }
-.dashboard-traffic { margin-top: 18px !important; }
-.device-status-grid :deep(.device-card) { animation: device-card-enter 240ms var(--ui-ease-out) both; animation-delay: min(calc(var(--device-index, 0) * 35ms), 210ms); }
-.focus-swap-enter-active { transition: opacity 220ms var(--ui-ease-out), transform 220ms var(--ui-ease-out); }
-.focus-swap-leave-active { transition: opacity 120ms var(--ui-ease-out), transform 120ms var(--ui-ease-out); }
-.focus-swap-enter-from { opacity: 0; transform: translateY(10px) scale(.992); }
-.focus-swap-leave-to { opacity: 0; transform: translateY(-4px) scale(.996); }
-@keyframes device-card-enter { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@media (hover: hover) and (pointer: fine) { .device-fleet-empty:hover { border-color: color-mix(in srgb, var(--ui-primary) 48%, var(--ui-border)); background: color-mix(in srgb, var(--ui-primary) 6%, var(--ui-surface)); } }
-@media (prefers-reduced-motion: reduce) { .device-status-grid :deep(.device-card) { animation: device-card-fade 160ms ease both; } .focus-swap-enter-from, .focus-swap-leave-to, .device-fleet-empty:active { transform: none; } @keyframes device-card-fade { from { opacity: 0; } to { opacity: 1; } } }
-@media (max-width: 1050px) { .fleet-summary { grid-template-columns: auto auto 1fr; } .fleet-metrics { display: none; } }
-@media (max-width: 760px) { .fleet-summary { grid-template-columns: minmax(0, 1fr); border-radius: var(--ui-radius-lg); } .fleet-summary-copy { white-space: normal; } .device-overview-toolbar { align-items: stretch; flex-direction: column; } .device-filter-controls { width: 100%; grid-template-columns: minmax(0, 1fr); } .device-fleet-empty { min-height: 118px; padding: 16px; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; } .device-fleet-empty-icon { width: 40px; height: 40px; } .device-fleet-empty-action { min-height: 44px; grid-column: 1 / -1; justify-content: space-between; } }
+.dashboard-heading { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--ui-border); }
+.dashboard-heading h1 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-page-title); font-weight: 650; }
+.dashboard-actions { justify-content: flex-start; gap: 8px; }
+.dashboard-actions :deep(.el-button + .el-button) { margin-left: 0; }
+.device-overview-toolbar { margin-bottom: 10px; }
+.device-overview-toolbar h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); font-weight: 650; }
+.fleet-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-variant-numeric: tabular-nums; }
+.device-filter-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: min(100%, 360px); }
+.device-filter-controls select { padding: 4px 8px; border: 1px solid var(--ui-control-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-text); font: inherit; }
+.device-status-list { margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--ui-border); }
+.device-status-list > li + li { border-top: 1px solid var(--ui-border); }
+.device-fleet-empty { padding: 16px 12px; border-block: 1px solid var(--ui-border); }
+.device-fleet-empty h3 { margin: 0; font-size: var(--ui-font-title); }
+.device-fleet-empty p { margin: 4px 0 0; color: var(--ui-text-muted); }
+.dashboard-page :deep(button:focus-visible), .dashboard-page select:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.dashboard-traffic.traffic-analysis-panel { margin-top: 16px !important; padding: 12px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.dashboard-traffic :deep(.traffic-panel-kicker) { display: none; }
+.dashboard-traffic :deep(.traffic-panel-heading h2) { font-size: var(--ui-font-section); }
+.dashboard-traffic :deep(.traffic-metrics) { margin: 12px 0; }
+.dashboard-traffic :deep(.traffic-metric) { padding: 8px 12px; }
+.dashboard-traffic :deep(.traffic-metric strong) { font-size: var(--ui-font-title); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .dashboard-actions :deep(.el-button), .device-filter-controls { min-height: 44px; }
+}
 </style>
