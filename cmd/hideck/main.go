@@ -49,6 +49,13 @@ func main() {
 	flag.Parse()
 
 	// 1. 加载配置
+	created, password, err := config.EnsureDefaultFile(configPath)
+	if err != nil {
+		log.Fatalf("初始化配置管理器失败: %v", err)
+	}
+	if created {
+		log.Printf("created %s with web login admin / %s (change it after signing in)", configPath, password)
+	}
 	if err := config.InitGlobalManager(configPath); err != nil {
 		log.Fatalf("初始化配置管理器失败: %v", err)
 	}

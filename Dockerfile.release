@@ -42,7 +42,7 @@ ARG VERSION=unknown
 ARG TARGETARCH
 COPY dist/hideck_${VERSION}_linux_${TARGETARCH} /usr/local/bin/hideck
 RUN chmod 0755 /usr/local/bin/hideck \
- && /usr/local/bin/hideck -c /nonexistent.yaml >/tmp/hideck-boot.txt 2>&1 || true \
+ && /usr/local/bin/hideck -c /dev/null/config.yaml >/tmp/hideck-boot.txt 2>&1 || true \
  && if grep -q "Not a valid dynamic program" /tmp/hideck-boot.txt; then \
       cat /tmp/hideck-boot.txt >&2; \
       exit 1; \

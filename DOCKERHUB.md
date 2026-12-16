@@ -25,30 +25,10 @@ curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | HID
 
 ## 手工部署
 
+只需要挂载一个目录到 `/app`。首次启动时 HiDeck 会自动创建 `config/config.yaml`（随机 Web 密码打印在容器日志里）以及 `data/`、`logs/`。
+
 ```bash
-mkdir -p hideck/{config,data,logs}
-cd hideck
-```
-
-创建 `config/config.yaml`：
-
-```yaml
-server:
-  port: 7575
-  debug: false
-  https_enabled: false
-
-web:
-  username: admin
-  password: admin
-
-devices: []
-
-proxy:
-  instances: []
-
-vowifi:
-  enabled: false
+mkdir -p hideck/app && cd hideck
 ```
 
 创建 `docker-compose.yml`：
@@ -64,13 +44,10 @@ services:
     network_mode: host
     privileged: true
     volumes:
-      - ./config:/app/config
-      - ./data:/app/data
-      - ./logs:/app/logs
+      - ./app:/app
       - /dev:/dev
     environment:
-      TZ: Asia/Shanghai
-      CONFIG_PATH: /app/config/config.yaml
+      TZ: Asia/Seoul
     logging:
       driver: json-file
       options:
@@ -78,17 +55,16 @@ services:
         max-file: "3"
 ```
 
-启动：
+启动并查看自动生成的登录密码：
 
 ```bash
 docker compose up -d
+docker compose logs hideck | grep "web login"
 ```
 
 Web 入口：`http://YOUR_IP:7575`
 
-默认账号：`admin` / `admin`
-
-首次登录后请立即修改密码。
+默认账号：`admin`，密码见首次启动日志。登录后请立即修改。
 
 <a id="module-voice-dependencies"></a>
 
@@ -168,7 +144,8 @@ docker compose up -d
 
 | 路径 | 说明 |
 | --- | --- |
-| `/app/config` | 配置文件目录 |
+| `/app` | 唯一需要挂载的目录 |
+| `/app/config` | 配置文件目录（缺失时自动创建） |
 | `/app/data` | SQLite 数据与运行数据 |
 | `/app/logs` | 日志目录 |
 

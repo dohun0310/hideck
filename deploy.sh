@@ -2,7 +2,7 @@
 
 set -eu
 
-SOURCE_BASE_URL="https://raw.githubusercontent.com/yibaiba/hideck/main"
+SOURCE_BASE_URL="https://raw.githubusercontent.com/dohun0310/hideck/main"
 MIN_PORT=1
 MAX_PORT=65535
 
@@ -24,7 +24,8 @@ resolve_project_dir() {
 PROJECT_DIR=$(resolve_project_dir)
 mkdir -p "$PROJECT_DIR"
 PROJECT_DIR=$(CDPATH= cd -- "$PROJECT_DIR" && pwd)
-CONFIG_DIR="$PROJECT_DIR/config"
+APP_DIR="$PROJECT_DIR/app"
+CONFIG_DIR="$APP_DIR/config"
 CONFIG_FILE="$CONFIG_DIR/config.yaml"
 CONFIG_EXAMPLE="$CONFIG_DIR/config.example.yaml"
 COMPOSE_FILE="$PROJECT_DIR/docker-compose.yml"
@@ -37,7 +38,7 @@ CADDY_ENV_FILE="$PROJECT_DIR/caddy.env"
 HIDECK_CADDY_ENV_FILE="$PROJECT_DIR/hideck-caddy.env"
 
 initialize_directories() {
-  mkdir -p "$CONFIG_DIR" "$CADDY_DNS_DIR" "$PROJECT_DIR/data" "$PROJECT_DIR/logs"
+  mkdir -p "$CONFIG_DIR" "$CADDY_DNS_DIR" "$APP_DIR/data" "$APP_DIR/logs"
 }
 
 download_if_missing() {
