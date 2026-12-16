@@ -7,66 +7,27 @@
 - `linux/amd64`
 - `linux/arm64`
 
-## 快速启动（推荐）
-
-直接通过 curl 运行部署脚本，默认安装到当前目录下的 `hideck/`：
+## Build and run this fork
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | sh
+git clone https://github.com/dohun0310/hideck.git
+cd hideck
+docker compose up -d --build
 ```
 
-自定义安装目录：
+The default Compose file builds `hideck-local:latest` from this checkout. It does not pull the upstream application image. The `/app` mount holds configuration, data, and logs; `/dev` is a separate device-access mount. The web console listens on port `7575` by default. Read the generated `admin` password from `app/config/config.yaml`, not from container logs.
+
+Without Compose, build the same image and mount the same application directory:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | HIDECK_DIR=/opt/hideck sh
+docker build --target runtime -t hideck-local:latest .
+mkdir -p app
+docker run -d --name hideck --init --restart unless-stopped \
+  --network host --privileged --mount type=bind,src="$PWD/app",dst=/app \
+  --mount type=bind,src=/dev,dst=/dev hideck-local:latest
 ```
 
-脚本会下载 `docker-compose.yml` 和配置模板，创建持久化目录并拉取 `latest`；不会覆盖已有的部署文件和 `config/config.yaml`。
-
-## 手工部署
-
-只需要挂载一个目录到 `/app`。首次启动时 HiDeck 会自动创建 `config/config.yaml`（随机 Web 密码打印在容器日志里）以及 `data/`、`logs/`。
-
-```bash
-mkdir -p hideck/app && cd hideck
-```
-
-创建 `docker-compose.yml`：
-
-```yaml
-services:
-  hideck:
-    image: yibaiba/hideck:latest
-    container_name: hideck
-    restart: unless-stopped
-    init: true
-    stop_grace_period: 30s
-    network_mode: host
-    privileged: true
-    volumes:
-      - ./app:/app
-      - /dev:/dev
-    environment:
-      TZ: Asia/Seoul
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
-```
-
-启动并查看自动生成的登录密码：
-
-```bash
-docker compose up -d
-docker compose logs hideck | grep "web login"
-```
-
-Web 入口：`http://YOUR_IP:7575`
-
-默认账号：`admin`，密码见首次启动日志。登录后请立即修改。
-
-<a id="module-voice-dependencies"></a>
+The packaging and release commands below refer to upstream release tooling, not a published image for this fork.
 
 ## 模组直拨依赖
 

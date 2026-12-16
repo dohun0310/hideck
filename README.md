@@ -23,7 +23,7 @@ Manage USB modems, cellular proxy, SMS, WiFi calling / IMS voice, eSIM, and sche
 | | |
 | --- | --- |
 | Web UI | `http://YOUR_IP:7575` |
-| Default login | `admin` / `admin` (change on first sign-in) |
+| Default login | `admin` / generated on first start |
 | Database | SQLite (`data/hideck.db`) |
 
 ## Features
@@ -49,37 +49,15 @@ WebDAV backup and safe local cleanup: [archive SMS, calls and recordings](docs/w
 
 ## Quick start
 
-Docker (recommended). Needs Linux, curl, Docker Compose, host networking, and USB access. The image includes ADB, ALSA tools, AMR/MP3 libraries, and the embedded module-side voice runtime. The host still needs a USB audio driver; see [module voice prerequisites](DOCKERHUB.md#module-voice-dependencies).
-
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | sh
+git clone https://github.com/dohun0310/hideck.git
+cd hideck
+docker compose up -d --build
 ```
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | HIDECK_DIR=/opt/hideck sh
-```
+Compose builds this fork. The only persistent application mount is `./app:/app`. The default modem configuration separately mounts `/dev:/dev` for device access.
 
-Then open `http://YOUR_IP:7575`.
-
-With a public hostname (DNS A/AAAA to the host, open `443/TCP` and `443/UDP`):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | \
-  HIDECK_DOMAIN=hideck.example.com \
-  HIDECK_DIR=/opt/hideck sh
-```
-
-Image: `yibaiba/hideck:latest`. Compose uses `network_mode: host`, `privileged: true`, `/dev`, and mounts a single `./app` directory at `/app`; `config/config.yaml` (with a random password printed in the log), `data/` and `logs/` are created there on first start. See [DOCKERHUB.md](DOCKERHUB.md) and [HTTPS / WebRTC](docs/https-webrtc.md).
-
-For Feiniu fnOS, download `hideck_2.1.35_fnos.fpk` and its checksum from the [release page](https://github.com/yibaiba/hideck/releases/tag/v2.1.35). The package uses a pinned Docker image and provides a desktop entry and persistent app directories. See [installation and validation scope](packaging/fnos/README.md); on-device validation is still required.
-
-```bash
-docker compose ps
-docker compose logs -f hideck
-```
-
-For PC/SC USB smart-card readers, also configure the host service and optional
-Compose override described in [Docker PC/SC setup](DOCKERHUB.md#pcsc-smart-card-readers).
+The default web port is `7575`. On first start, HiDeck writes `app/config/config.yaml`. The username is `admin`; read the initial password from that file. An existing configuration is not overwritten.
 
 ## MCP / AI assistants
 

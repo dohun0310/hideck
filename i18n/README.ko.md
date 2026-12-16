@@ -21,7 +21,7 @@
 | | |
 | --- | --- |
 | Web UI | `http://YOUR_IP:7575` |
-| 기본 로그인 | `admin` / `admin` (첫 로그인 시 변경) |
+| 기본 로그인 | `admin` / 최초 시작 시 생성한 비밀번호 |
 | 데이터베이스 | SQLite (`data/hideck.db`) |
 
 ## 기능
@@ -49,32 +49,15 @@ Codex, Claude Code, Cursor, Gemini CLI, Hermes Agent, DeepSeek dsh, Pi Agent, Gr
 
 ## 빠른 시작
 
-Docker를 권장합니다. Linux, curl, Docker Compose, 호스트 네트워크, USB 접근이 필요합니다. 이미지에 통화 녹음용 AMR/MP3 라이브러리가 포함됩니다.
-
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | sh
+git clone https://github.com/dohun0310/hideck.git
+cd hideck
+docker compose up -d --build
 ```
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | HIDECK_DIR=/opt/hideck sh
-```
+Compose는 이 fork를 빌드합니다. 앱 데이터는 `./app:/app` 하나로 유지합니다. 모뎀을 연결하는 기본 구성에는 별도로 `/dev:/dev` 장치 마운트가 포함됩니다.
 
-`http://YOUR_IP:7575` 을 엽니다.
-
-공인 호스트 이름 (DNS A/AAAA를 호스트로, `443/TCP`와 `443/UDP` 개방):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy.sh | \
-  HIDECK_DOMAIN=hideck.example.com \
-  HIDECK_DIR=/opt/hideck sh
-```
-
-이미지: `yibaiba/hideck:latest`. Compose는 `network_mode: host`, `privileged: true`, `/dev`를 사용하고 `./app` 폴더 하나만 `/app`에 마운트합니다. 처음 시작할 때 그 안에 `config/config.yaml`(무작위 비밀번호는 로그에 출력), `data/`, `logs/`가 만들어집니다. [DOCKERHUB.md](../DOCKERHUB.md)와 [HTTPS / WebRTC](../docs/https-webrtc.md)를 참고하세요.
-
-```bash
-docker compose ps
-docker compose logs -f hideck
-```
+기본 웹 포트는 `7575`입니다. 처음 시작하면 `app/config/config.yaml`이 생성됩니다. 사용자 이름은 `admin`이고 초기 비밀번호는 설정 파일에서 확인할 수 있습니다. 기존 설정 파일은 덮어쓰지 않습니다.
 
 ## 스크린샷
 

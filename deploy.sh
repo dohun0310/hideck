@@ -26,8 +26,6 @@ mkdir -p "$PROJECT_DIR"
 PROJECT_DIR=$(CDPATH= cd -- "$PROJECT_DIR" && pwd)
 APP_DIR="$PROJECT_DIR/app"
 CONFIG_DIR="$APP_DIR/config"
-CONFIG_FILE="$CONFIG_DIR/config.yaml"
-CONFIG_EXAMPLE="$CONFIG_DIR/config.example.yaml"
 COMPOSE_FILE="$PROJECT_DIR/docker-compose.yml"
 CADDY_COMPOSE_FILE="$PROJECT_DIR/docker-compose.caddy.yml"
 CADDY_DNS_COMPOSE_FILE="$PROJECT_DIR/docker-compose.caddy-dns.yml"
@@ -69,7 +67,6 @@ download_if_missing() {
 
 initialize_deployment_files() {
   download_if_missing "$COMPOSE_FILE" "$SOURCE_BASE_URL/docker-compose.yml" 644
-  download_if_missing "$CONFIG_EXAMPLE" "$SOURCE_BASE_URL/config/config.example.yaml" 644
   if ! caddy_requested; then
     return
   fi
@@ -225,24 +222,6 @@ initialize_caddy_environment() {
   printf '已配置 Caddy：域名 %s，HTTPS/WebRTC 端口 %s\n' "$domain" "$https_port"
 }
 
-initialize_config() {
-  if [ -f "$CONFIG_FILE" ]; then
-    printf '保留现有配置：%s\n' "$CONFIG_FILE"
-    return
-  fi
-
-  if [ ! -f "$CONFIG_EXAMPLE" ]; then
-    printf '缺少配置模板：%s\n' "$CONFIG_EXAMPLE" >&2
-    exit 1
-  fi
-
-  temporary_file=$(mktemp "$CONFIG_DIR/config.yaml.tmp.XXXXXX")
-  cp "$CONFIG_EXAMPLE" "$temporary_file"
-  chmod 600 "$temporary_file"
-  mv "$temporary_file" "$CONFIG_FILE"
-  printf '已创建配置：%s\n' "$CONFIG_FILE"
-}
-
 dns_challenge_enabled() {
   [ -f "$CADDY_ENV_FILE" ] &&
     awk -F= '$1 == "HIDECK_DNS_PROVIDER" && length($2) > 0 { found = 1 } END { exit !found }' "$CADDY_ENV_FILE"
@@ -268,7 +247,7 @@ deploy() {
     exit 1
   }
   docker compose version >/dev/null
-  run_compose pull hideck
+  run_compose build hideck
   if [ -f "$CADDY_ENV_FILE" ]; then
     run_compose pull caddy
   fi
@@ -282,8 +261,12 @@ deploy() {
   fi
 }
 
+if [ ! -f "$PROJECT_DIR/Dockerfile" ] || [ ! -f "$PROJECT_DIR/go.mod" ]; then
+  printf 'Clone dohun0310/hideck and run sh deploy.sh from the source checkout.\n' >&2
+  exit 1
+fi
+
 initialize_directories
 initialize_deployment_files
 initialize_caddy_environment
-initialize_config
 deploy

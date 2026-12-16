@@ -49,12 +49,12 @@ func main() {
 	flag.Parse()
 
 	// 1. 加载配置
-	created, password, err := config.EnsureDefaultFile(configPath)
+	created, _, err := config.EnsureDefaultFile(configPath)
 	if err != nil {
 		log.Fatalf("初始化配置管理器失败: %v", err)
 	}
 	if created {
-		log.Printf("created %s with web login admin / %s (change it after signing in)", configPath, password)
+		log.Printf("created %s; find the initial admin password in that file", configPath)
 	}
 	if err := config.InitGlobalManager(configPath); err != nil {
 		log.Fatalf("初始化配置管理器失败: %v", err)
@@ -106,6 +106,9 @@ func main() {
 
 	// 3. 初始化数据库
 	dbPath := "data/hideck.db"
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o700); err != nil {
+		log.Fatalf("创建数据库目录失败: %v", err)
+	}
 	if err := db.Init(dbPath); err != nil {
 		log.Fatalf("初始化数据库失败: %v", err)
 	}

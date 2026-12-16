@@ -27,3 +27,6 @@ web/prototypes
 internal/web/dist
 
 **/.DS_Store
+
+# Host-mounted runtime state and private configuration
+app/

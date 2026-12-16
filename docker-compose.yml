@@ -1,6 +1,9 @@
 services:
   hideck:
-    image: yibaiba/hideck:latest
+    image: hideck-local:latest
+    build:
+      context: .
+      target: runtime
     container_name: hideck
     restart: unless-stopped
     init: true
