@@ -34,6 +34,19 @@ const disclaimerError = ref('')
 let deviceTimeGeneration = 0
 let disclaimerGeneration = 0
 
+const DISCLAIMER_ERROR_KEYS: Record<string, string> = {
+  disclaimer_confirmation_mismatch: 'disclaimer.errors.confirmMismatch',
+  disclaimer_invalid_params: 'disclaimer.errors.invalidParams',
+  disclaimer_read_failed: 'disclaimer.errors.readFailed',
+  disclaimer_save_failed: 'disclaimer.errors.saveFailed',
+  disclaimer_db_unavailable: 'disclaimer.errors.dbUnavailable'
+}
+
+function localizeServiceError(error: { message?: string; code?: string }): string {
+  const key = error.code ? DISCLAIMER_ERROR_KEYS[error.code] : undefined
+  return key ? t(key) : (error.message || '')
+}
+
 async function syncDeviceTime() {
   const generation = ++deviceTimeGeneration
   deviceTimeState.value = 'loading'
@@ -65,7 +78,7 @@ async function loadDisclaimerStatus() {
   if (generation !== disclaimerGeneration || !auth.isAuthenticated) return
   if (!result.ok) {
     disclaimerState.value = 'error'
-    disclaimerError.value = result.error.message
+    disclaimerError.value = localizeServiceError(result.error)
     return
   }
   confirmText.value = ''
@@ -80,8 +93,8 @@ async function acceptDisclaimer() {
   const result = await systemService.acceptDisclaimer(confirmText.value)
   acceptingDisclaimer.value = false
   if (!result.ok) {
-    disclaimerActionError.value = result.error.message
-    ElMessage.error(result.error.message)
+    disclaimerActionError.value = localizeServiceError(result.error)
+    ElMessage.error(localizeServiceError(result.error))
     return
   }
   confirmText.value = ''

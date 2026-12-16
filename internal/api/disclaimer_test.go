@@ -82,8 +82,8 @@ func TestDisclaimerHandlersHideDatabaseFailures(t *testing.T) {
 		body        any
 		wantMessage string
 	}{
-		{name: "read", method: http.MethodGet, store: &disclaimerStoreStub{statusErr: internalError}, wantMessage: "读取免责声明状态失败"},
-		{name: "save", method: http.MethodPut, store: &disclaimerStoreStub{acceptErr: internalError}, body: map[string]string{"confirmation": disclaimerConfirmationText}, wantMessage: "保存免责声明状态失败"},
+		{name: "read", method: http.MethodGet, store: &disclaimerStoreStub{statusErr: internalError}, wantMessage: "Could not load the disclaimer status."},
+		{name: "save", method: http.MethodPut, store: &disclaimerStoreStub{acceptErr: internalError}, body: map[string]string{"confirmation": disclaimerConfirmationText}, wantMessage: "Could not save the disclaimer status."},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -104,8 +104,18 @@ func TestDisclaimerHandlersHideDatabaseFailures(t *testing.T) {
 func TestDisclaimerHandlersReportUnavailableDatabase(t *testing.T) {
 	server := &Server{}
 	recorder := requestDisclaimer(t, server, http.MethodGet, nil)
-	if recorder.Code != http.StatusServiceUnavailable || !bytes.Contains(recorder.Body.Bytes(), []byte("免责声明数据库未初始化")) {
+	if recorder.Code != http.StatusServiceUnavailable || !bytes.Contains(recorder.Body.Bytes(), []byte("The disclaimer database is not initialized.")) {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestAcceptDisclaimerAcceptsEachSupportedLocale(t *testing.T) {
+	for _, phrase := range disclaimerConfirmationTexts {
+		store := &disclaimerStoreStub{}
+		recorder := requestDisclaimer(t, &Server{disclaimerAcceptances: store}, http.MethodPut, map[string]string{"confirmation": phrase})
+		if recorder.Code != http.StatusOK || !store.accepted {
+			t.Fatalf("phrase=%q status=%d accepted=%v", phrase, recorder.Code, store.accepted)
+		}
 	}
 }
 

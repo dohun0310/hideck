@@ -264,7 +264,14 @@ export const ko = {
     uninstalling: '종료하고 소프트웨어를 정리하는 중...',
     uninstalled: '소프트웨어가 제거되었거나 서비스가 종료되었습니다',
     timeFailed: '장치 시간 동기화에 실패했습니다',
-    disclaimerFailed: '면책 고지 상태를 불러오지 못했습니다'
+    disclaimerFailed: '면책 고지 상태를 불러오지 못했습니다',
+    errors: {
+      confirmMismatch: '확인 문구가 일치하지 않습니다. 표시된 문구대로 정확히 입력하세요.',
+      invalidParams: '요청이 올바르지 않습니다. 다시 시도하세요.',
+      readFailed: '면책 고지 상태를 불러오지 못했습니다.',
+      saveFailed: '면책 고지 상태를 저장하지 못했습니다.',
+      dbUnavailable: '면책 고지 데이터베이스가 초기화되지 않았습니다.'
+    }
   },
   health: {
     title: 'Wi-Fi Calling 상태',

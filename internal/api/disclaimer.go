@@ -12,11 +12,29 @@ import (
 )
 
 const (
-	disclaimerVersion          = "1"
-	disclaimerConfirmationText = "我同意并确认"
-	disclaimerReadOperation    = "read"
-	disclaimerSaveOperation    = "save"
+	disclaimerVersion       = "1"
+	disclaimerReadOperation = "read"
+	disclaimerSaveOperation = "save"
 )
+
+// The confirmation gate exists per UI language, so the server accepts the
+// phrase in any supported locale (zh source, ko, en).
+const disclaimerConfirmationText = "我同意并确认"
+
+var disclaimerConfirmationTexts = []string{
+	"我同意并确认",
+	"동의하고 확인합니다",
+	"I agree and confirm",
+}
+
+func isAcceptedConfirmation(text string) bool {
+	for _, candidate := range disclaimerConfirmationTexts {
+		if text == candidate {
+			return true
+		}
+	}
+	return false
+}
 
 type disclaimerAcceptanceStore interface {
 	Status(context.Context, string) (time.Time, bool, error)
@@ -52,11 +70,11 @@ func (s *Server) handleGetDisclaimerStatus(c *gin.Context) {
 func (s *Server) handleAcceptDisclaimer(c *gin.Context) {
 	var request acceptDisclaimerRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "disclaimer_invalid_params", "message": "Invalid request body."})
 		return
 	}
-	if request.Confirmation != disclaimerConfirmationText {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "确认文字不匹配"})
+	if !isAcceptedConfirmation(request.Confirmation) {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "disclaimer_confirmation_mismatch", "message": "Confirmation text does not match."})
 		return
 	}
 	store := s.disclaimerAcceptances
@@ -84,13 +102,16 @@ func disclaimerStatus(accepted bool, acceptedAt time.Time) disclaimerStatusPaylo
 func writeDisclaimerStoreError(c *gin.Context, operation string, err error) {
 	logger.Error("免责声明数据库操作失败", "operation", operation, "err", err)
 	status := http.StatusInternalServerError
-	message := "读取免责声明状态失败"
+	code := "disclaimer_read_failed"
+	message := "Could not load the disclaimer status."
 	if operation == disclaimerSaveOperation {
-		message = "保存免责声明状态失败"
+		code = "disclaimer_save_failed"
+		message = "Could not save the disclaimer status."
 	}
 	if errors.Is(err, db.ErrDisclaimerDatabaseUnavailable) {
 		status = http.StatusServiceUnavailable
-		message = "免责声明数据库未初始化"
+		code = "disclaimer_db_unavailable"
+		message = "The disclaimer database is not initialized."
 	}
-	c.JSON(status, gin.H{"status": "error", "message": message})
+	c.JSON(status, gin.H{"status": "error", "code": code, "message": message})
 }

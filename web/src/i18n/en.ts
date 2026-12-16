@@ -266,7 +266,14 @@ export const en: typeof ko = {
     uninstalling: 'Signing out and cleaning up…',
     uninstalled: 'Software uninstalled / service stopped',
     timeFailed: 'Could not sync device time',
-    disclaimerFailed: 'Could not load the disclaimer'
+    disclaimerFailed: 'Could not load the disclaimer',
+    errors: {
+      confirmMismatch: 'The confirmation text does not match. Type it exactly as shown.',
+      invalidParams: 'The request was malformed. Please try again.',
+      readFailed: 'Could not load the disclaimer status.',
+      saveFailed: 'Could not save the disclaimer status.',
+      dbUnavailable: 'The disclaimer database is not initialized.'
+    }
   },
   health: {
     title: 'Wi-Fi Calling health',
