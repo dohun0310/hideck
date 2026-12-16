@@ -112,10 +112,7 @@ onUnmounted(clearLongPress)
             <el-icon><Delete24Regular /></el-icon>
           </button>
         </div>
-        <template v-if="isMmsNotification(message)">
-          <p>{{ mmsNotificationText(message.content) }}</p>
-          <SmsMmsContent :message-id="message.id" />
-        </template>
+        <SmsMmsContent v-if="isMmsNotification(message)" :message-id="message.id" :summary="mmsNotificationText(message.content)" />
         <p v-else>{{ message.content }}</p>
       </article>
     </section>
@@ -132,7 +129,8 @@ onUnmounted(clearLongPress)
 
 .sms-message { width: fit-content; max-width: 64%; margin-top: 16px; }
 .sms-message.is-outgoing { margin-left: auto; }
-.sms-message.is-highlighted p { border-color: var(--ui-primary); outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.sms-message.is-highlighted p,
+.sms-message.is-highlighted .sms-mms-bubble { border-color: var(--ui-primary); outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .sms-message-meta { min-height: 22px; margin-bottom: 5px; display: flex; align-items: center; gap: 7px; color: var(--ui-text-muted); }
 .sms-message.is-outgoing .sms-message-meta { justify-content: flex-end; }
 .sms-message-meta strong { max-width: 150px; overflow: hidden; color: var(--ui-text); font-size: var(--ui-font-body-sm); text-overflow: ellipsis; white-space: nowrap; }
@@ -141,7 +139,8 @@ onUnmounted(clearLongPress)
 .sms-message-meta .is-success { color: var(--ui-success); }
 .sms-message-meta .is-danger { color: var(--ui-danger); }
 
-.sms-message p {
+.sms-message p,
+.sms-message .sms-mms-bubble {
   min-width: 82px;
   margin: 0;
   padding: 10px 13px;

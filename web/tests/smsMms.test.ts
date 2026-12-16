@@ -16,8 +16,8 @@ test('hides the content location line in the bubble text', () => {
   assert.equal(mmsNotificationText('plain'), 'plain')
 })
 
-test('timeline renders MMS content for notification messages', () => {
+test('timeline renders MMS notifications as a bubble that holds the MMS content', () => {
   const source = readFileSync(new URL('../src/components/sms/SmsMessageTimeline.vue', import.meta.url), 'utf8')
-  assert.match(source, /<SmsMmsContent :message-id="message.id" \/>/)
-  assert.match(source, /v-if="isMmsNotification\(message\)"/)
+  assert.match(source, /<SmsMmsContent v-if="isMmsNotification\(message\)" :message-id="message.id" :summary="mmsNotificationText\(message.content\)" \/>/)
+  assert.match(source, /\.sms-message \.sms-mms-bubble \{/)
 })

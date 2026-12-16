@@ -96,7 +96,6 @@ export const ko = {
         devices: '장치'
       },
       mms: {
-        open: 'MMS 열기',
         loading: 'MMS를 불러오는 중…',
         retry: '다시 시도',
         failed: 'MMS를 불러오지 못했습니다: {message}',
@@ -340,7 +339,6 @@ export const en: typeof ko = {
         devices: 'Devices'
       },
       mms: {
-        open: 'Open MMS',
         loading: 'Loading MMS…',
         retry: 'Retry',
         failed: 'Could not load the MMS: {message}',
