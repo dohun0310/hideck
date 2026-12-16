@@ -52,7 +52,7 @@ watch(() => [phone.mediaId, phone.lease, phone.mediaState], () => {
   synchronization = synchronization.then(binding.synchronize).catch(cause => { error.value = errorMessage(cause, t('calls.mcp.updateFailed')) })
 })
 function pageHide() {
-  void binding.pageHide().catch(cause => { console.error('MCP 音频绑定解除失败', errorMessage(cause, '请求失败')) })
+  void binding.pageHide().catch(cause => { console.error('Failed to release the MCP audio binding', errorMessage(cause, 'Request failed')) })
 }
 window.addEventListener('pagehide', pageHide)
 window.addEventListener('pageshow', binding.pageShow)

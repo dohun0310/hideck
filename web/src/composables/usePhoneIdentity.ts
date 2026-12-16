@@ -5,6 +5,7 @@ import {
   type PhoneIdentity
 } from '../services/phone-contacts'
 import { t } from '../i18n'
+import { phoneIdentitySubtitle } from '../utils/phoneIdentityPresentation'
 
 const CONTACT_PAGE_SIZE = 100
 
@@ -264,7 +265,7 @@ function titleFor(number?: string, deviceId?: string) {
 }
 
 function subtitleFor(number?: string, deviceId?: string) {
-  return identityFor(number, deviceId)?.subtitle || ''
+  return phoneIdentitySubtitle(identityFor(number, deviceId))
 }
 
 const phoneIdentity = {

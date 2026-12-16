@@ -11,6 +11,8 @@ export type PhoneIdentity = {
   carrier?: string
   region?: string
   country?: string
+  country_code?: string
+  non_geo?: string
   kind: string
 }
 
@@ -45,6 +47,8 @@ function normalizeIdentity(row: PhoneIdentity): PhoneIdentity {
     carrier: row.carrier,
     region: row.region,
     country: row.country,
+    country_code: row.country_code,
+    non_geo: row.non_geo,
     kind: row.kind || 'contact'
   }
 }

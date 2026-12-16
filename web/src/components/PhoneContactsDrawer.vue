@@ -24,6 +24,7 @@ import {
   validPhoneContactNumbers
 } from '../utils/phoneContactDraft'
 import { t } from '../i18n'
+import { phoneIdentityCountry, phoneIdentitySubtitle } from '../utils/phoneIdentityPresentation'
 
 const props = defineProps<{
   modelValue: boolean
@@ -158,9 +159,11 @@ function contactHaystack(item: PhoneIdentity) {
     item.number,
     item.display_number,
     item.subtitle,
+    phoneIdentitySubtitle(item),
     item.carrier,
     item.region,
-    item.country
+    item.country,
+    phoneIdentityCountry(item)
   ].filter(Boolean).join(' ').toLowerCase()
 }
 
@@ -546,7 +549,7 @@ async function reload() {
           <strong>{{ group.name }}</strong>
           <span v-if="group.items.length === 1">{{ group.items[0].display_number || group.items[0].number }}</span>
           <span v-else>{{ t('calls.drawer.numberCount', { count: group.items.length }) }} · {{ group.items.map((item) => item.display_number || item.number).join(' / ') }}</span>
-          <small v-if="group.items.length === 1 && group.items[0].subtitle">{{ group.items[0].subtitle }}</small>
+          <small v-if="group.items.length === 1 && phoneIdentitySubtitle(group.items[0])">{{ phoneIdentitySubtitle(group.items[0]) }}</small>
         </button>
         <template v-if="!selecting">
           <button type="button" class="icon-button" :aria-label="t('calls.drawer.addNumberAria', { name: group.name })" @click.stop="addNumberToGroup(group)">
@@ -569,7 +572,7 @@ async function reload() {
               />
               <span>
                 {{ item.display_number || item.number }}
-                <small v-if="item.subtitle">{{ item.subtitle }}</small>
+                <small v-if="phoneIdentitySubtitle(item)">{{ phoneIdentitySubtitle(item) }}</small>
               </span>
             </div>
           </template>
@@ -582,7 +585,7 @@ async function reload() {
               @click.stop="choose(item)"
             >
               <span>{{ item.display_number || item.number }}</span>
-              <small v-if="item.subtitle">{{ item.subtitle }}</small>
+              <small v-if="phoneIdentitySubtitle(item)">{{ phoneIdentitySubtitle(item) }}</small>
             </button>
             <button type="button" class="picker-number is-add" @click.stop="addNumberToGroup(group)">{{ t('calls.drawer.addAnotherNumber') }}</button>
           </template>

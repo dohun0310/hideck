@@ -157,7 +157,7 @@ export async function getMccMncIndex(): Promise<Map<string, MccMncRow>> {
     try {
       countryRows = await fetchBackendCountryRows()
     } catch (error) {
-      console.warn('设备本地 MCC 国家表读取失败', error)
+      console.warn('Failed to read the local MCC country table', error)
     }
     const cache = readCache()
     const now = Date.now()
@@ -169,7 +169,7 @@ export async function getMccMncIndex(): Promise<Map<string, MccMncRow>> {
       if (rows.length > 0) writeCache(rows)
       return buildMccMncIndex([...countryRows, ...rows])
     } catch (error) {
-      console.warn('外部 MCC/MNC 运营商表读取失败', error)
+      console.warn('Failed to read the external MCC/MNC carrier table', error)
       if (cache && cache.rows.length > 0) {
         return buildMccMncIndex([...countryRows, ...cache.rows])
       }

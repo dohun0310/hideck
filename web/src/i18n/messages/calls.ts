@@ -250,6 +250,21 @@ export const ko = {
       "selectHistory": "삭제할 통화 기록을 선택하세요.",
       "syncFailed": "통화 상태를 동기화하지 못했습니다."
     },
+    "identity": {
+      "customerService": "고객센터",
+      "landline": "유선 전화",
+      "unknownCarrier": "알 수 없는 통신사",
+      "nonGeo": {
+        "toll_free": "국제 수신자 부담 전화",
+        "shared_cost": "국제 요금 분담 전화",
+        "inmarsat": "인마샛 위성 전화",
+        "personal": "국제 개인 번호",
+        "satellite": "글로벌 위성 전화",
+        "network": "국제 네트워크",
+        "international": "국제 번호",
+        "premium_rate": "국제 유료 정보 서비스"
+      }
+    },
     "unknownNumber": "알 수 없는 번호"
   }
 }
@@ -505,6 +520,21 @@ export const en: typeof ko = {
       "noActiveCall": "There is no active call.",
       "selectHistory": "Select the call records to delete.",
       "syncFailed": "Could not synchronize call status."
+    },
+    "identity": {
+      "customerService": "Customer service",
+      "landline": "Landline",
+      "unknownCarrier": "Unknown carrier",
+      "nonGeo": {
+        "toll_free": "International toll-free",
+        "shared_cost": "International shared cost",
+        "inmarsat": "Inmarsat satellite",
+        "personal": "Universal personal number",
+        "satellite": "Global satellite phone",
+        "network": "International network",
+        "international": "International number",
+        "premium_rate": "International premium rate"
+      }
     },
     "unknownNumber": "Unknown number"
   }

@@ -142,7 +142,7 @@ async function loadPasswordStatus() {
 async function loadSystemInfo() {
   const result = await settingsStore.fetchSystemInfo()
   if (!result.ok) {
-    console.error('系统信息读取失败', result.error)
+    console.error('Failed to read system information', result.error)
   }
 }
 
