@@ -137,7 +137,7 @@ const alsaPlayWarmupAttempts = 2
 func activatePlaybackEndpoint(device string) error {
 	aplay, err := exec.LookPath("aplay")
 	if err != nil {
-		return errors.New("未找到 aplay，无法激活 VoLTE 声卡端点")
+		return errors.New("aplay not found; cannot activate the VoLTE sound card endpoint")
 	}
 	start := time.Now()
 	var lastErr error
@@ -145,7 +145,7 @@ func activatePlaybackEndpoint(device string) error {
 	for attempt := 1; attempt <= alsaPlayWarmupAttempts; attempt++ {
 		err, out := runPlaybackWarmup(aplay, device)
 		if err == nil {
-			logger.Info("VoLTE 声卡端点已激活", "device", device,
+			logger.Info("VoLTE sound card endpoint activated", "device", device,
 				"attempt", attempt, "ms", time.Since(start).Milliseconds())
 			return nil
 		}
@@ -155,7 +155,7 @@ func activatePlaybackEndpoint(device string) error {
 			time.Sleep(150 * time.Millisecond)
 		}
 	}
-	return fmt.Errorf("端点激活失败: %w (output: %s)", lastErr, lastOut)
+	return fmt.Errorf("endpoint activation failed: %w (output: %s)", lastErr, lastOut)
 }
 
 func runPlaybackWarmup(aplay, device string) (error, string) {

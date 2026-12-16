@@ -190,22 +190,22 @@ func writeUtError(c *gin.Context, err error) {
 func utPublicMessage(err error) string {
 	switch {
 	case errors.Is(err, runtimehost.ErrUtDocumentNotFound):
-		return "运营商没有这份补充业务文档"
+		return "The carrier does not have this supplementary service document"
 	case errors.Is(err, runtimehost.ErrUtPrecondition):
-		return "补充业务已被其他请求更新，请刷新后重试"
+		return "Supplementary services were updated by another request; refresh and try again"
 	case errors.Is(err, errUtManyChanges):
 		return errUtManyChanges.Error()
 	case errors.Is(err, errUtIdentity):
-		return "IMS 未注册，无法读取补充业务"
+		return "IMS is not registered; cannot read supplementary services"
 	case errors.Is(err, errUtXCAPPDN), errors.Is(err, errUtUnavailable):
-		return "XCAP 承载未建立"
+		return "XCAP bearer is not established"
 	case errors.Is(err, runtimehost.ErrUtUnavailable):
 		if strings.Contains(err.Error(), "timed out") {
-			return "运营商 Ut/XCAP 超时：补充业务服务器在运营商内网，当前 IMS 隧道连不上。"
+			return "Carrier Ut/XCAP timed out: the supplementary service server is on the carrier's internal network and the current IMS tunnel cannot reach it."
 		}
-		return "运营商 Ut/XCAP 不可用"
+		return "Carrier Ut/XCAP is unavailable"
 	default:
-		return "补充业务请求失败"
+		return "Supplementary service request failed"
 	}
 }
 

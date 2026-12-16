@@ -81,7 +81,7 @@ func (h *SlogAdapter) Handle(_ context.Context, r slog.Record) error {
 			strings.Contains(errLower, "use of closed network connection") ||
 			strings.Contains(errLower, "broken pipe") ||
 			strings.Contains(errLower, "eof") {
-			msg = "SIP TCP 通道读异常"
+			msg = "SIP TCP channel read error"
 			// 连接被显式关闭或切换通道导致 EOF/closed，降为 DEBUG；其他断连降为 WARN。
 			if strings.Contains(errLower, "use of closed network connection") || strings.Contains(errLower, "eof") {
 				level = slog.LevelDebug

@@ -76,7 +76,7 @@ func filterConflictingICCIDOwningModems(tx *gorm.DB, aliases map[string]string) 
 	filtered := make(map[string]string, len(aliases))
 	for raw, target := range aliases {
 		if legacyDecimalICCID(target) == CanonicalICCID(raw) && len(owners[target]) > 1 {
-			logger.Sugar.Warn("历史 ICCID 关联到不同模组，保留原记录，请核实 SIM 归属")
+			logger.Sugar.Warn("historical ICCID is linked to a different modem; keeping the original records, please verify SIM ownership")
 			continue
 		}
 		filtered[raw] = target
@@ -113,7 +113,7 @@ func historicalICCIDTargets(rows []iccidIdentityRow, candidates iccidCandidates)
 		target := canonical
 		matches := candidates[iccidCandidateKey{canonical, strings.TrimSpace(row.IMSI)}]
 		if len(matches) > 1 {
-			logger.Sugar.Warn("历史 ICCID 对应多个完整标识，保留原记录，不自动合并")
+			logger.Sugar.Warn("historical ICCID maps to multiple full identifiers; keeping the original records without auto-merging")
 		}
 		if len(matches) == 1 {
 			for match := range matches {
@@ -133,7 +133,7 @@ func buildICCIDIdentityAliases(rows []iccidIdentityRow) map[string]string {
 	targets := historicalICCIDTargets(rows, historicalICCIDCandidates(rows))
 	for raw, choices := range targets {
 		if len(choices) != 1 {
-			logger.Sugar.Warn("历史 ICCID 存在不同 SIM 身份证据，保留原记录，不自动合并")
+			logger.Sugar.Warn("historical ICCID has conflicting SIM identity evidence; keeping the original records without auto-merging")
 			continue
 		}
 		for target := range choices {

@@ -56,7 +56,7 @@ func (s *Server) handleUpdateArchiveSettings(c *gin.Context) {
 	}
 	var request archiveSettingsRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 
@@ -69,11 +69,11 @@ func (s *Server) handleUpdateArchiveSettings(c *gin.Context) {
 	}
 	fileConfig := archiveFileConfig(updated)
 	if err := config.UpdateArchiveInFile(s.configPath, fileConfig); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "写入归档配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to write archive config: " + err.Error()})
 		return
 	}
 	if err := s.archive.Configure(updated); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "应用归档配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to apply archive config: " + err.Error()})
 		return
 	}
 	if s.fullCfg != nil {
@@ -89,7 +89,7 @@ func (s *Server) handleTestArchiveSettings(c *gin.Context) {
 	}
 	var request archiveSettingsRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	if err := s.archive.Probe(c.Request.Context(), mergeArchiveSettings(s.archive.Config(), request)); err != nil {
@@ -135,7 +135,7 @@ func (s *Server) handleArchiveCleanup(c *gin.Context) {
 		PreviewToken string `json:"preview_token"`
 	}
 	if err := c.ShouldBindJSON(&request); err != nil || !request.Confirm || strings.TrimSpace(request.PreviewToken) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "清理前必须先预览并明确确认"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Preview and explicitly confirm before cleanup"})
 		return
 	}
 	preview, err := s.archive.Cleanup(c.Request.Context(), strings.TrimSpace(request.PreviewToken))
@@ -196,5 +196,5 @@ func archiveActionError(c *gin.Context, err error) {
 }
 
 func archiveUnavailable(c *gin.Context) {
-	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "WebDAV 归档服务未初始化"})
+	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "WebDAV archive service is not initialized"})
 }

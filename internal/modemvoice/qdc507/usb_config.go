@@ -22,7 +22,7 @@ func parseUSBConfig(response string) (usbConfig, error) {
 			continue
 		}
 		if found {
-			return config, fmt.Errorf("qdc507: USB 配置响应不唯一")
+			return config, fmt.Errorf("qdc507: USB config response is ambiguous")
 		}
 		var err error
 		config, err = parseUSBFields(strings.Split(strings.TrimPrefix(line, `+QCFG: "usbcfg",`), ","))
@@ -32,7 +32,7 @@ func parseUSBConfig(response string) (usbConfig, error) {
 		found = true
 	}
 	if !found {
-		return config, fmt.Errorf("qdc507: 未获得已适配的 USB 配置")
+		return config, fmt.Errorf("qdc507: no supported USB config obtained")
 	}
 	return config, nil
 }
@@ -40,16 +40,16 @@ func parseUSBConfig(response string) (usbConfig, error) {
 func parseUSBFields(fields []string) (usbConfig, error) {
 	var config usbConfig
 	if len(fields) != 9 {
-		return config, fmt.Errorf("qdc507: 不支持的 USB 配置字段数")
+		return config, fmt.Errorf("qdc507: unsupported number of USB config fields")
 	}
 	var err error
 	config.vid, err = strconv.ParseUint(strings.TrimSpace(fields[0]), 0, 16)
 	if err != nil || config.vid == 0 {
-		return config, fmt.Errorf("qdc507: 无效的 USB VID")
+		return config, fmt.Errorf("qdc507: invalid USB VID")
 	}
 	config.pid, err = strconv.ParseUint(strings.TrimSpace(fields[1]), 0, 16)
 	if err != nil || config.pid == 0 {
-		return config, fmt.Errorf("qdc507: 无效的 USB PID")
+		return config, fmt.Errorf("qdc507: invalid USB PID")
 	}
 	for index, value := range fields[2:] {
 		switch strings.TrimSpace(value) {
@@ -58,7 +58,7 @@ func parseUSBFields(fields []string) (usbConfig, error) {
 		case "1":
 			config.flags[index] = 1
 		default:
-			return config, fmt.Errorf("qdc507: 不支持的 USB 功能位")
+			return config, fmt.Errorf("qdc507: unsupported USB function bits")
 		}
 	}
 	return config, nil

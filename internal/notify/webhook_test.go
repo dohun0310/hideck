@@ -397,7 +397,7 @@ func TestWebhookTextTemplateRendersDeviceLabel(t *testing.T) {
 
 	err = ch.SendWithContext(NotificationContext{
 		Event:      "sms_received",
-		Text:       "收到新短信",
+		Text:       "New SMS",
 		DeviceID:   "wwan0",
 		DeviceName: "客厅主卡",
 		Timestamp:  time.Now(),
@@ -406,7 +406,7 @@ func TestWebhookTextTemplateRendersDeviceLabel(t *testing.T) {
 		t.Fatalf("SendWithContext 失败: %v", err)
 	}
 
-	if payload.Text != "[客厅主卡 (wwan0)] 收到新短信" {
+	if payload.Text != "[客厅主卡 (wwan0)] New SMS" {
 		t.Fatalf("text=%q", payload.Text)
 	}
 	if payload.Meta.DeviceLabel != "客厅主卡 (wwan0)" {

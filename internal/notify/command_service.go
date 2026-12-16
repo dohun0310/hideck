@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	ErrInvalidCommand = errors.New("命令必须以 / 开头")
-	ErrUnknownCommand = errors.New("未知命令")
+	ErrInvalidCommand = errors.New("command must start with /")
+	ErrUnknownCommand = errors.New("unknown command")
 )
 
 type CommandDefinition struct {
@@ -62,7 +62,7 @@ func (s *CommandService) Definitions() []CommandDefinition {
 
 func (s *CommandService) Execute(ctx CommandContext, input string) (string, error) {
 	if ctx == nil {
-		return "", errors.New("命令回复上下文不能为空")
+		return "", errors.New("command reply context must not be nil")
 	}
 	name, args, err := parseCommand(input)
 	if err != nil {
@@ -108,7 +108,7 @@ func (s *CommandService) Handlers() map[string]CommandHandler {
 func (s *CommandService) SetHandler(name string, handler CommandHandler) error {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if handler == nil {
-		return errors.New("命令处理器不能为空")
+		return errors.New("command handler must not be nil")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -138,7 +138,7 @@ func (s *CommandService) handler(name string) CommandHandler {
 func (s *CommandService) handleHelp(_ CommandContext, _ []string) string {
 	var builder strings.Builder
 	writeHelpDevices(&builder, s.helpDevices())
-	builder.WriteString("\n\n命令帮助")
+	builder.WriteString("\n\nCommand help")
 	for _, definition := range s.Definitions() {
 		builder.WriteString("\n")
 		builder.WriteString(definition.Usage)
@@ -161,9 +161,9 @@ func (s *CommandService) helpDevices() []HelpDevice {
 }
 
 func writeHelpDevices(builder *strings.Builder, devices []HelpDevice) {
-	builder.WriteString(fmt.Sprintf("可用设备（%d）", len(devices)))
+	builder.WriteString(fmt.Sprintf("Available devices (%d)", len(devices)))
 	if len(devices) == 0 {
-		builder.WriteString("\n当前没有已配置设备")
+		builder.WriteString("\nNo devices configured")
 		return
 	}
 	for _, device := range devices {
@@ -194,22 +194,22 @@ func isHelpCommand(input string) bool {
 }
 
 func unavailableBalanceHandler(_ CommandContext, _ []string) string {
-	return "余额查询 / 失败\n原因    余额查询服务未配置"
+	return "Balance query / Failed\nReason    balance query service is not configured"
 }
 
 func commandDefinitions() map[string]CommandDefinition {
 	definitions := []CommandDefinition{
-		{Name: "help", Usage: "/help", Summary: "查看命令帮助"},
-		{Name: "list", Usage: "/list", Summary: "查看设备列表"},
-		{Name: "status", Usage: "/status [设备ID]", Summary: "查看设备状态", DeviceArgument: true},
-		{Name: "send", Usage: "/send [设备ID] [手机号] [消息]", Summary: "发送短信", Async: true, DeviceArgument: true},
-		{Name: "sms", Usage: "/sms [设备ID]", Summary: "查看最近短信", DeviceArgument: true},
-		{Name: "esim", Usage: "/esim [设备ID]", Summary: "查看 eSIM", DeviceArgument: true},
-		{Name: "switch", Usage: "/switch [设备ID] [序号或ICCID]", Summary: "切换 eSIM", Dangerous: true, Async: true, DeviceArgument: true},
-		{Name: "vocall", Usage: "/vocall [设备ID] [号码] [秒数]", Summary: "发起 VoWiFi 通话", Dangerous: true, Async: true, DeviceArgument: true},
-		{Name: "cellcall", Usage: "/cellcall [设备ID] [号码] [秒数]", Summary: "发起蜂窝通话", Dangerous: true, Async: true, DeviceArgument: true},
-		{Name: "rotate", Usage: "/rotate [设备ID]", Summary: "切换公网 IP", Dangerous: true, Async: true, DeviceArgument: true},
-		{Name: "balance", Usage: "/balance [设备ID]", Summary: "查询运营商余额", DeviceArgument: true},
+		{Name: "help", Usage: "/help", Summary: "Show command help"},
+		{Name: "list", Usage: "/list", Summary: "List devices"},
+		{Name: "status", Usage: "/status [deviceID]", Summary: "Show device status", DeviceArgument: true},
+		{Name: "send", Usage: "/send [deviceID] [phone] [message]", Summary: "Send SMS", Async: true, DeviceArgument: true},
+		{Name: "sms", Usage: "/sms [deviceID]", Summary: "Show recent SMS", DeviceArgument: true},
+		{Name: "esim", Usage: "/esim [deviceID]", Summary: "Show eSIM", DeviceArgument: true},
+		{Name: "switch", Usage: "/switch [deviceID] [index or ICCID]", Summary: "Switch eSIM", Dangerous: true, Async: true, DeviceArgument: true},
+		{Name: "vocall", Usage: "/vocall [deviceID] [number] [seconds]", Summary: "Place VoWiFi call", Dangerous: true, Async: true, DeviceArgument: true},
+		{Name: "cellcall", Usage: "/cellcall [deviceID] [number] [seconds]", Summary: "Place cellular call", Dangerous: true, Async: true, DeviceArgument: true},
+		{Name: "rotate", Usage: "/rotate [deviceID]", Summary: "Rotate public IP", Dangerous: true, Async: true, DeviceArgument: true},
+		{Name: "balance", Usage: "/balance [deviceID]", Summary: "Query carrier balance", DeviceArgument: true},
 	}
 	result := make(map[string]CommandDefinition, len(definitions))
 	for _, definition := range definitions {

@@ -52,7 +52,7 @@ func (e *automaticTaskExecutor) Execute(
 		return "", automation.Permanent(err)
 	}
 	if profileAction == automaticTaskUseCurrentSIM {
-		if err := reportAutomationProgress(progress, "正在使用设备当前 SIM"); err != nil {
+		if err := reportAutomationProgress(progress, "Using the device's current SIM"); err != nil {
 			return "", err
 		}
 	} else {
@@ -145,7 +145,7 @@ func (e *automaticTaskExecutor) switchTaskESIM(
 	task automation.Task,
 	progress func(string) error,
 ) error {
-	if err := reportAutomationProgress(progress, "正在切换目标 eSIM profile"); err != nil {
+	if err := reportAutomationProgress(progress, "Switching to the target eSIM profile"); err != nil {
 		return err
 	}
 	return e.server.pool.SwitchESIMProfileAndWait(
@@ -167,7 +167,7 @@ func (e *automaticTaskExecutor) prepareEnvironment(
 	if err := db.UpsertCardPolicy(policy); err != nil {
 		return fmt.Errorf("persist automatic task card policy: %w", err)
 	}
-	if err := reportAutomationProgress(progress, "正在准备 "+task.Environment+" 运行环境"); err != nil {
+	if err := reportAutomationProgress(progress, "Preparing "+task.Environment+" environment"); err != nil {
 		return err
 	}
 	if task.Environment == automation.EnvironmentVoWiFi {
@@ -269,7 +269,7 @@ func (e *automaticTaskExecutor) executeSMS(
 	task automation.Task,
 	progress func(string) error,
 ) (string, error) {
-	if err := reportAutomationProgress(progress, "正在提交短信"); err != nil {
+	if err := reportAutomationProgress(progress, "Submitting SMS"); err != nil {
 		return "", err
 	}
 	selector := device.SMSIdentity{ICCID: task.ProfileICCID}
@@ -280,23 +280,23 @@ func (e *automaticTaskExecutor) executeSMS(
 		}
 		via := "VoWiFi"
 		if routed.Via == device.RoutedSMSViaCS {
-			via = "蜂窝"
+			via = "cellular"
 		}
 		if routed.FellBackToCS {
 			return fmt.Sprintf(
-				"短信已提交（VoWiFi 回落 %s），message_id=%s，delivery_state=%s，parts=%d",
+				"SMS submitted (VoWiFi fell back to %s), message_id=%s, delivery_state=%s, parts=%d",
 				via, routed.Outcome.MessageID, routed.Outcome.DeliveryState, routed.Outcome.PartsTotal,
 			), nil
 		}
 		return fmt.Sprintf(
-			"短信已提交，message_id=%s，delivery_state=%s，parts=%d",
+			"SMS submitted, message_id=%s, delivery_state=%s, parts=%d",
 			routed.Outcome.MessageID, routed.Outcome.DeliveryState, routed.Outcome.PartsTotal,
 		), nil
 	}
 	if err := worker.SendSMSForIdentity(ctx, task.Payload.Phone, task.Payload.Message, smscodec.SubmitOptions{}, selector); err != nil {
 		return "", automation.Permanent(fmt.Errorf("send cellular SMS: %w", err))
 	}
-	return "蜂窝短信已由模组提交", nil
+	return "Cellular SMS submitted by the modem", nil
 }
 
 func (e *automaticTaskExecutor) executeCall(
@@ -305,7 +305,7 @@ func (e *automaticTaskExecutor) executeCall(
 	task automation.Task,
 	progress func(string) error,
 ) (string, error) {
-	if err := reportAutomationProgress(progress, "正在发起通话"); err != nil {
+	if err := reportAutomationProgress(progress, "Placing call"); err != nil {
 		return "", err
 	}
 	if task.Environment == automation.EnvironmentVoWiFi {
@@ -322,7 +322,7 @@ func (e *automaticTaskExecutor) executeCall(
 			return "", automation.Permanent(errors.New("VoWiFi call did not complete successfully"))
 		}
 		return fmt.Sprintf(
-			"VoWiFi 通话已完成，duration_ms=%d，audio_path=%s",
+			"VoWiFi call completed, duration_ms=%d, audio_path=%s",
 			result.DurationMs, result.AudioPath,
 		), nil
 	}
@@ -343,11 +343,11 @@ func (e *automaticTaskExecutor) executeCall(
 	if err := worker.Modem.HangupCall(); err != nil {
 		return "", automation.Permanent(err)
 	}
-	return "蜂窝通话已拨号并按计划挂机", nil
+	return "Cellular call dialed and hung up as scheduled", nil
 }
 
 func executePublicIP(worker *device.Worker, progress func(string) error) (string, error) {
-	if err := reportAutomationProgress(progress, "正在查询公网 IP"); err != nil {
+	if err := reportAutomationProgress(progress, "Checking public IP"); err != nil {
 		return "", err
 	}
 	controller := worker.NetworkController()

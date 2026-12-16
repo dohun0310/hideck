@@ -46,12 +46,12 @@ func (tracker *runtimeReadinessTracker) Observe(event runtimehost.Event) {
 	}
 	if event.State.IMSReady {
 		tracker.imsOnce.Do(func() {
-			logger.Info("VoWiFi IMS 注册已就绪", "trace_id", traceID,
+			logger.Info("VoWiFi IMS registration ready", "trace_id", traceID,
 				"device", tracker.deviceID, "cost_ms", tracker.elapsedMilliseconds())
 		})
 	}
 	if event.State.SMSReady && !event.State.IMSReady {
-		logger.Error("VoWiFi SMS 就绪事件缺少 IMS 就绪状态",
+		logger.Error("VoWiFi SMS ready event is missing the IMS ready state",
 			"trace_id", traceID, "device", tracker.deviceID)
 		return
 	}
@@ -71,7 +71,7 @@ func (tracker *runtimeReadinessTracker) markSMSReady(traceID string) {
 			ActiveCount: activeCount, Elapsed: time.Since(tracker.startedAt),
 		})
 	}
-	logger.Info("VoWiFi 已启用、短信模式已切换为 VoWiFi",
+	logger.Info("VoWiFi enabled; SMS mode switched to VoWiFi",
 		"trace_id", traceID, "device", tracker.deviceID,
 		"active_count", activeCount, "cost_ms", tracker.elapsedMilliseconds())
 }

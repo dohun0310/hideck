@@ -50,7 +50,7 @@ func buildQMIReadRecord(clientID uint8, txID uint16, fileID uint16, aid, path []
 
 func parseQMIReadResult(frame []byte) (data []byte, sw1, sw2 byte, err error) {
 	if len(frame) < 13 {
-		return nil, 0, 0, fmt.Errorf("qmi read: 响应过短 %d", len(frame))
+		return nil, 0, 0, fmt.Errorf("qmi read: response too short %d", len(frame))
 	}
 	tlvs := frame[13:]
 	have := false
@@ -86,10 +86,10 @@ func parseQMIReadResult(frame []byte) (data []byte, sw1, sw2 byte, err error) {
 		idx += 3 + l
 	}
 	if qmiFailed {
-		return nil, 0, 0, fmt.Errorf("qmi read: 请求被模组拒绝，qmi_error=0x%04X", qmiErrorCode)
+		return nil, 0, 0, fmt.Errorf("qmi read: request rejected by the modem, qmi_error=0x%04X", qmiErrorCode)
 	}
 	if !have && data == nil {
-		return nil, 0, 0, fmt.Errorf("qmi read: 响应缺少 card_result/read_result TLV")
+		return nil, 0, 0, fmt.Errorf("qmi read: response is missing the card_result/read_result TLV")
 	}
 	return data, sw1, sw2, nil
 }

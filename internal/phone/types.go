@@ -9,7 +9,7 @@ import (
 	"github.com/iniwex5/vowifi-go/runtimehost/voicehost"
 )
 
-var ErrActiveCallHistoryDelete = errors.New("正在进行的通话记录不能删除")
+var ErrActiveCallHistoryDelete = errors.New("an ongoing call record cannot be deleted")
 
 const (
 	StatusCalling   = "calling"

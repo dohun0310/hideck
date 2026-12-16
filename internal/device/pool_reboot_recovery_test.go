@@ -49,8 +49,8 @@ func TestAbandonDeviceClearsRebuildingAndAllowsRemove(t *testing.T) {
 	if recovering {
 		t.Fatal("modem reboot recovery still running after AbandonDevice")
 	}
-	if err := p.RemoveWorker("wwan0"); err == nil || err.Error() != "设备未找到" {
-		t.Fatalf("RemoveWorker after abandon = %v, want 设备未找到", err)
+	if err := p.RemoveWorker("wwan0"); err == nil || err.Error() != "device not found" {
+		t.Fatalf("RemoveWorker after abandon = %v, want device not found", err)
 	}
 }
 

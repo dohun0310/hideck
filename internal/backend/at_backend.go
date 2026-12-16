@@ -190,7 +190,7 @@ func (a *ATBackend) ReadSMS(ctx context.Context, index int) (*SMS, error) {
 		return nil, err
 	}
 	if pdu == "" {
-		return nil, fmt.Errorf("短信 %d 不存在或为空", index)
+		return nil, fmt.Errorf("SMS %d does not exist or is empty", index)
 	}
 	// 返回原始 PDU 数据; 完整解码由上层处理
 	return &SMS{
@@ -256,7 +256,7 @@ func (a *ATBackend) GetOperatingMode(ctx context.Context) (OperatingMode, error)
 	// 解析 +CFUN: N
 	var mode int
 	if _, err := fmt.Sscanf(resp, "+CFUN: %d", &mode); err != nil {
-		return ModeOnline, fmt.Errorf("解析 CFUN 响应失败: %s", resp)
+		return ModeOnline, fmt.Errorf("failed to parse CFUN response: %s", resp)
 	}
 	return OperatingMode(mode), nil
 }

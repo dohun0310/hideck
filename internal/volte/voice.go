@@ -286,7 +286,7 @@ func (c *Controller) beginCall(ctx context.Context, request voicehost.BeginCallR
 	media, mediaErr := startCallMedia(request.SDP, c.callPCM(deviceID), sdpHasRecvOnly(request.SDP))
 	sdp := ""
 	if mediaErr != nil {
-		logger.Warn("VoLTE 媒体端点未建立", "device", deviceID, "err", mediaErr)
+		logger.Warn("VoLTE media endpoint not established", "device", deviceID, "err", mediaErr)
 	} else {
 		sdp = media.sdp
 		c.media.put(id, media)
@@ -560,7 +560,7 @@ func (c *Controller) handleVoiceInfo(deviceID string, vs *voiceSession, info *qm
 			// QMI 状态是这条链路上唯一能回答"对方到底接了没有"的证据。
 			// 此前整条路径不打任何状态日志，通话停在哪一步只能靠猜（是没接、
 			// 状态没上报、还是映射错位）。只在变化时打，一通电话通常 3~5 条。
-			logger.Info("VoLTE 通话状态", "device", deviceID, "qmi_id", item.ID,
+			logger.Info("VoLTE call state", "device", deviceID, "qmi_id", item.ID,
 				"raw", uint8(item.State), "state", state, "event", eventType,
 				"direction", dir, "peer", peer)
 		}
@@ -596,7 +596,7 @@ func (c *Controller) handleVoiceInfo(deviceID string, vs *voiceSession, info *qm
 					vs.put(next)
 					c.media.put(id, media)
 				} else {
-					logger.Warn("VoLTE 来电媒体协商端点未建立", "device", deviceID, "call_id", id, "err", err)
+					logger.Warn("VoLTE incoming call media negotiation endpoint not established", "device", deviceID, "call_id", id, "err", err)
 				}
 			}
 			c.emitIncoming(deviceID, voicehost.IncomingCall{
@@ -759,18 +759,18 @@ func startedAt(prev nativeCall, now time.Time) time.Time {
 
 func audioError(st Status) string {
 	if st.UACUnusable {
-		return "模组 USB 声卡不可用，VoLTE 可打但没有模组音频"
+		return "modem USB sound card unavailable; VoLTE calls work but without modem audio"
 	}
 	if st.QPCMVFailed {
-		return "模组无法把通话 PCM 接到 USB 声卡（QPCMV 失败），能打通但没有声音"
+		return "the modem cannot route call PCM to the USB sound card (QPCMV failed); calls connect but without sound"
 	}
 	if strings.TrimSpace(st.AudioDevice) != "" && st.UACEnabled && !st.RebootRequired {
 		return ""
 	}
 	if st.RebootRequired {
-		return "VoLTE 音频需要 UAC，模组可能要重启后才有声卡"
+		return "VoLTE audio requires UAC; the modem may need a restart before the sound card appears"
 	}
-	return "VoLTE 音频不可用：未检测到 UAC 声卡"
+	return "VoLTE audio unavailable: no UAC sound card detected"
 }
 
 func (c *Controller) sessionVoice(deviceID string) *voiceSession {

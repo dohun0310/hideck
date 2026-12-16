@@ -41,7 +41,7 @@ type weComAuthorizationRequest struct {
 func (w *WeComBotChannel) processCallback(ctx context.Context, frame weComFrame) error {
 	var message weComCallbackBody
 	if err := json.Unmarshal(frame.Body, &message); err != nil {
-		return errors.New("企业微信回调消息格式无效")
+		return errors.New("invalid WeCom callback message format")
 	}
 	sender := strings.TrimSpace(message.From.UserID)
 	chatID := strings.TrimSpace(message.ChatID)
@@ -75,7 +75,7 @@ func (w *WeComBotChannel) processCallback(ctx context.Context, frame weComFrame)
 	}
 	if bound && !isHelpCommand(text) {
 		if err := w.executeMessage(ctx, chatID, "", "/help"); err != nil {
-			return fmt.Errorf("发送企业微信注册帮助失败: %w", err)
+			return fmt.Errorf("failed to send WeCom registration help: %w", err)
 		}
 	}
 	return w.executeMessage(ctx, chatID, frame.Headers.RequestID, text)
@@ -137,7 +137,7 @@ func (w *WeComBotChannel) saveState(state RuntimeState) error {
 func (w *WeComBotChannel) executeMessage(ctx context.Context, chatID, requestID, text string) error {
 	name, args, err := parseCommand(text)
 	if errors.Is(err, ErrInvalidCommand) {
-		return w.sendText(ctx, chatID, requestID, "请发送 /help 查看可用命令")
+		return w.sendText(ctx, chatID, requestID, "Send /help to see available commands")
 	}
 	if err != nil {
 		return err

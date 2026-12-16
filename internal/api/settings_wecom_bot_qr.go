@@ -41,7 +41,7 @@ func (s *Server) handleStartWeComQR(c *gin.Context) {
 func (s *Server) handleWeComQRStatus(c *gin.Context) {
 	sessionID := strings.TrimSpace(c.Query("session_id"))
 	if sessionID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.wecomQRMu.Lock()
@@ -73,7 +73,7 @@ func (s *Server) handleWeComQRStatus(c *gin.Context) {
 func (s *Server) handleCancelWeComQR(c *gin.Context) {
 	var request cancelWeComQRRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.wecomQRMu.Lock()
@@ -87,7 +87,7 @@ func (s *Server) handleCancelWeComQR(c *gin.Context) {
 
 func (s *Server) applyWeComQRCredentials(credentials notify.WeComQRCredentials) string {
 	if strings.TrimSpace(credentials.BotID) == "" || strings.TrimSpace(credentials.Secret) == "" {
-		return "企业微信扫码凭证不完整，请手工填写 Bot ID 与 Secret"
+		return "WeCom QR credentials are incomplete; enter Bot ID and Secret manually"
 	}
 	s.notificationConfigMu.Lock()
 	defer s.notificationConfigMu.Unlock()
@@ -104,7 +104,7 @@ func (s *Server) applyWeComQRCredentials(credentials notify.WeComQRCredentials) 
 	s.fullCfg.WeComBot = nextConfig.WeComBot
 	if s.notifyMgr != nil {
 		if err := s.notifyMgr.UpdateConfig(s.fullCfg); err != nil {
-			return "凭证已保存，但渠道启动失败: " + err.Error()
+			return "Credentials saved, but starting the channel failed: " + err.Error()
 		}
 	}
 	return ""

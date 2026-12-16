@@ -379,7 +379,7 @@ func qmiRecoveryScanGate(cfg config.DeviceConfig, live []qmiRecoveryLiveCandidat
 func (p *Pool) qmiRecoveryLiveCandidates(cfg config.DeviceConfig) ([]qmiRecoveryLiveCandidate, bool) {
 	discovered, err := discoverQMIDevicesFn()
 	if err != nil {
-		logger.Warn("模组重启恢复：QMI attachment 扫描失败，将回退到配置控制口检查",
+		logger.Warn("modem restart recovery: QMI attachment scan failed, falling back to configured control port check",
 			"device", strings.TrimSpace(cfg.ID),
 			"err", err)
 		return nil, false
@@ -391,7 +391,7 @@ func (p *Pool) qmiRecoveryLiveCandidates(cfg config.DeviceConfig) ([]qmiRecovery
 			raw.ATPort = liveInfo.ATPort
 		}
 		dev, imei := enrichDiscoveredQMIDeviceATFirst(raw, 3*time.Second, true)
-		logger.Debug("模组重启恢复：发现 QMI 候选",
+		logger.Debug("modem restart recovery: QMI candidate found",
 			"device", strings.TrimSpace(cfg.ID),
 			"imei", imei,
 			"control", dev.ControlPath,
@@ -526,7 +526,7 @@ func (p *Pool) scheduleWorkerRecoveryWithTransportEvent(deviceID string, reason 
 			event.DeviceID = deviceID
 		}
 		if !p.transportRecovery.Observe(*event) {
-			logger.Debug("QMI 恢复已在运行，跳过重复调度", "device", deviceID, "reason", reason)
+			logger.Debug("QMI recovery already running, skipping duplicate scheduling", "device", deviceID, "reason", reason)
 			return false
 		}
 		opts.transportEventObserved = true
@@ -616,14 +616,14 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 		if opts.transportEventObserved && p.transportRecovery != nil {
 			p.transportRecovery.Finish(opts.deviceID)
 		}
-		logger.Debug("模组重启恢复已在运行，跳过重复调度", "device", opts.deviceID, "reason", opts.reason)
+		logger.Debug("modem restart recovery already running, skipping duplicate scheduling", "device", opts.deviceID, "reason", opts.reason)
 		return
 	}
 
 	if opts.transportEvent != nil && p.transportRecovery != nil && !opts.transportEventObserved {
 		if !p.transportRecovery.Observe(*opts.transportEvent) {
 			p.finishModemRebootRecoveryGen(opts.deviceID, generation)
-			logger.Debug("QMI 恢复已在运行，释放 modem reboot 锁并跳过", "device", opts.deviceID, "reason", opts.reason)
+			logger.Debug("QMI recovery already running, releasing modem reboot lock and skipping", "device", opts.deviceID, "reason", opts.reason)
 			return
 		}
 	}
@@ -653,9 +653,9 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 	}
 	if opts.removeBeforeScan {
 		if err := p.removeInitialRecoveryWorker(opts); err != nil {
-			logger.Debug("模组重启恢复：旧 Worker 已不存在", "device", opts.deviceID, "err", err)
+			logger.Debug("modem restart recovery: old worker no longer exists", "device", opts.deviceID, "err", err)
 			if opts.initialWorker != nil {
-				logger.Warn("ADB 重启恢复停止，未继续替换 Worker", "device", opts.deviceID, "err", err)
+				logger.Warn("ADB restart recovery stopped, not replacing worker", "device", opts.deviceID, "err", err)
 				return
 			}
 		}
@@ -678,7 +678,7 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 		}
 		cfg, hasCfg := modemRebootRecoveryConfig(opts.deviceID)
 		if !hasCfg && p.GetWorker(opts.deviceID) == nil {
-			logger.Debug("模组重启恢复：设备已删除，停止恢复",
+			logger.Debug("modem restart recovery: device deleted, stopping recovery",
 				"device", opts.deviceID,
 				"round", round+1,
 				"reason", opts.reason)
@@ -688,14 +688,14 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 			cfg = p.overlayRuntimeQMIAttachment(cfg)
 			decision := p.ResolveQMIRecoveryAttachment(cfg)
 			if !decision.Ready {
-				logger.Debug("模组重启恢复：QMI attachment 尚未可用，继续等待",
+				logger.Debug("modem restart recovery: QMI attachment not available yet, waiting",
 					"device", opts.deviceID,
 					"round", round+1,
 					"reason", decision.Reason,
 					"control", strings.TrimSpace(cfg.ControlDevice))
 				continue
 			}
-			logger.Debug("模组重启恢复：QMI attachment 可用于扫描",
+			logger.Debug("modem restart recovery: QMI attachment available for scan",
 				"device", opts.deviceID,
 				"round", round+1,
 				"reason", decision.Reason,
@@ -705,7 +705,7 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 		if !p.modemRebootRecoveryStillCurrent(opts.deviceID, generation) {
 			return
 		}
-		logger.Info(fmt.Sprintf("[%s] 模组重启恢复扫描 (第 %d/%d 轮)", opts.deviceID, round+1, len(opts.delays)))
+		logger.Info(fmt.Sprintf("[%s] modem restart recovery scan (round %d/%d)", opts.deviceID, round+1, len(opts.delays)))
 		var err error
 		if p.rescanAndReconnectForTest != nil {
 			err = p.rescanAndReconnectForTest()
@@ -716,31 +716,31 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 			})
 		}
 		if err != nil {
-			logger.Warn("模组重启恢复扫描失败", "device", opts.deviceID, "round", round+1, "err", err)
+			logger.Warn("modem restart recovery scan failed", "device", opts.deviceID, "round", round+1, "err", err)
 			continue
 		}
 		worker := p.GetWorker(opts.deviceID)
 		if worker != nil {
 			controlReadyBeforeIdentityRefresh := qmiWorkerControlReady(worker) || initialControlReady
 			if err := p.refreshModemRebootRecoveredIdentity(worker, opts.reason); err != nil {
-				logger.Warn("模组重启恢复后 SIM 身份未就绪，继续等待",
+				logger.Warn("SIM identity not ready after modem restart recovery, waiting",
 					"device", opts.deviceID,
 					"round", round+1,
 					"err", err)
 				if modemRebootRecoveryShouldRebuildAfterTransportDown(worker, err) {
-					logger.Warn("模组重启恢复检测到控制面传输已断开，移除 Worker 等待下一轮重新接管",
+					logger.Warn("modem restart recovery detected control plane transport disconnected, removing worker to retake next round",
 						"device", opts.deviceID,
 						"round", round+1,
 						"reason", opts.reason,
 						"err", err)
 					if removeErr := p.RemoveWorker(opts.deviceID); removeErr != nil {
-						logger.Warn("模组重启恢复移除传输断开 Worker 失败",
+						logger.Warn("modem restart recovery failed to remove disconnected worker",
 							"device", opts.deviceID,
 							"round", round+1,
 							"err", removeErr)
 					}
 				} else if worker.isQMICoreStarting() {
-					logger.Info("模组重启恢复：QMI Core 仍在启动，SIM 身份转入后台收敛",
+					logger.Info("modem restart recovery: QMI Core still starting, SIM identity converging in background",
 						"device", opts.deviceID,
 						"round", round+1,
 						"reason", opts.reason,
@@ -748,19 +748,19 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 					p.startQMIIdentityConvergence(worker, opts.reason)
 					return
 				} else if modemRebootRecoveryShouldRebuildAfterReadinessFailureForWorker(opts, worker, err) {
-					logger.Warn("模组重启恢复检测到半就绪 Worker，移除后等待下一轮重新接管",
+					logger.Warn("modem restart recovery detected half-ready worker, removing to retake next round",
 						"device", opts.deviceID,
 						"round", round+1,
 						"reason", opts.reason,
 						"err", err)
 					if removeErr := p.RemoveWorker(opts.deviceID); removeErr != nil {
-						logger.Warn("模组重启恢复移除半就绪 Worker 失败",
+						logger.Warn("modem restart recovery failed to remove half-ready worker",
 							"device", opts.deviceID,
 							"round", round+1,
 							"err", removeErr)
 					}
 				} else if controlReadyBeforeIdentityRefresh {
-					logger.Info("模组重启恢复：QMI 控制面已恢复，SIM 身份转入后台收敛",
+					logger.Info("modem restart recovery: QMI control plane recovered, SIM identity converging in background",
 						"device", opts.deviceID,
 						"round", round+1,
 						"reason", opts.reason,
@@ -771,19 +771,19 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 				continue
 			}
 			if worker.isQMICoreStarting() && !qmiWorkerControlReady(worker) {
-				logger.Info("模组重启恢复：SIM 身份已就绪，等待 QMI Core 完成后台启动",
+				logger.Info("modem restart recovery: SIM identity ready, waiting for QMI Core background start",
 					"device", opts.deviceID,
 					"round", round+1,
 					"reason", opts.reason)
 				return
 			}
-			logger.Info("模组重启恢复成功", "device", opts.deviceID, "round", round+1)
+			logger.Info("modem restart recovery succeeded", "device", opts.deviceID, "round", round+1)
 			p.markQMIControlRecovered(worker, opts.reason)
 			if hadVoWiFi {
 				start := p.captureVoWiFiReadyStart(worker)
 				go func() {
 					if err := p.enableVoWiFiWhenReady(start, 5*time.Second, opts.reason); err != nil {
-						logger.Warn("模组重启恢复后恢复 VoWiFi 失败", "device", opts.deviceID, "err", err)
+						logger.Warn("restoring VoWiFi after modem restart recovery failed", "device", opts.deviceID, "err", err)
 					}
 				}()
 			}
@@ -798,5 +798,5 @@ func (p *Pool) runModemRebootRecovery(opts modemRebootRecoveryOptions) {
 			Reason:    opts.reason,
 		})
 	}
-	logger.Warn("模组重启恢复多轮扫描未恢复，等待健康检查兜底", "device", opts.deviceID, "reason", opts.reason)
+	logger.Warn("modem restart recovery not recovered after multiple scan rounds, relying on health check", "device", opts.deviceID, "reason", opts.reason)
 }

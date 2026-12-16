@@ -40,7 +40,7 @@ func TestFeishuAnyTextRepliesWithHelpOnFirstMessage(t *testing.T) {
 		stateStore: store,
 		handlers: map[string]CommandHandler{
 			"help": func(CommandContext, []string) string { return "帮助内容" },
-			"list": func(CommandContext, []string) string { return "设备列表" },
+			"list": func(CommandContext, []string) string { return "Devices" },
 		},
 		replyText: func(_ *larkim.EventMessage, text string) { texts = append(texts, text) },
 	}
@@ -149,7 +149,7 @@ func TestFeishuLaterPlainTextAsksForHelp(t *testing.T) {
 		replyText:    func(_ *larkim.EventMessage, text string) { texts = append(texts, text) },
 	}
 	channel.handleMessageEvent(feishuTextEvent("oc_chat", "om_2", "p2p", "ou_owner", "在吗"))
-	if !reflect.DeepEqual(texts, []string{"请发送 /help 查看可用命令"}) {
+	if !reflect.DeepEqual(texts, []string{"Send /help to see available commands"}) {
 		t.Fatalf("texts = %#v", texts)
 	}
 }
@@ -160,14 +160,14 @@ func TestFeishuMentionedCommandStillRuns(t *testing.T) {
 		chatIDs:      []string{"oc_group"},
 		allowedUsers: []string{"ou_owner"},
 		handlers: map[string]CommandHandler{
-			"list": func(CommandContext, []string) string { return "设备列表" },
+			"list": func(CommandContext, []string) string { return "Devices" },
 		},
 		replyText: func(_ *larkim.EventMessage, text string) { texts = append(texts, text) },
 	}
 	channel.handleMessageEvent(feishuTextEvent(
 		"oc_group", "om_3", "group", "ou_owner", `<at user_id="ou_bot">@hideck</at> /list`,
 	))
-	if !reflect.DeepEqual(texts, []string{"设备列表"}) {
+	if !reflect.DeepEqual(texts, []string{"Devices"}) {
 		t.Fatalf("texts = %#v", texts)
 	}
 }
@@ -178,7 +178,7 @@ func TestFeishuRejectsLaterDirectUserAndUnboundGroup(t *testing.T) {
 		chatIDs:      []string{"oc_owner", "oc_group"},
 		allowedUsers: []string{"ou_owner"},
 		handlers: map[string]CommandHandler{
-			"list": func(CommandContext, []string) string { return "设备列表" },
+			"list": func(CommandContext, []string) string { return "Devices" },
 		},
 		replyText: func(_ *larkim.EventMessage, text string) { texts = append(texts, text) },
 	}
@@ -196,7 +196,7 @@ func TestFeishuBindingFailureDoesNotExecuteCommand(t *testing.T) {
 	channel := &FeishuChannel{
 		stateStore: store,
 		handlers: map[string]CommandHandler{
-			"list": func(CommandContext, []string) string { executed = true; return "设备列表" },
+			"list": func(CommandContext, []string) string { executed = true; return "Devices" },
 		},
 		replyText: func(*larkim.EventMessage, string) {},
 	}

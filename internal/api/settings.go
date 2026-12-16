@@ -222,7 +222,7 @@ func (s *Server) handleGetNotificationSettings(c *gin.Context) {
 func (s *Server) handleUpdateNotificationSettings(c *gin.Context) {
 	var req updateNotificationSettingsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	s.notificationConfigMu.Lock()
@@ -259,7 +259,7 @@ func (s *Server) handleUpdateNotificationSettings(c *gin.Context) {
 		}
 	}
 
-	feishuSecret, err := resolveMaskedNotificationSecret(req.Feishu.AppSecret, s.fullCfg.Feishu.AppSecret, "飞书 App Secret")
+	feishuSecret, err := resolveMaskedNotificationSecret(req.Feishu.AppSecret, s.fullCfg.Feishu.AppSecret, "Feishu App Secret")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
 		return
@@ -369,47 +369,47 @@ func (s *Server) handleUpdateNotificationSettings(c *gin.Context) {
 	if tg.Enabled {
 		if tg.BotToken == "" || (tg.AdminID == 0 && tg.ChatID == 0) {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"status": "error", "message": "Telegram 启用时必须填写 Bot Token，并填写管理员 ID 或通知 Chat ID",
+				"status": "error", "message": "When Telegram is enabled, Bot Token is required, plus an admin ID or notification Chat ID",
 			})
 			return
 		}
 	}
 	if tg.AdminID < 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Telegram 管理员 ID 必须是正整数"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Telegram admin ID must be a positive integer"})
 		return
 	}
 
 	if fs.Enabled {
 		if fs.AppID == "" || fs.AppSecret == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "飞书启用时必须填写 app_id 与 app_secret"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "app_id and app_secret are required when Feishu is enabled"})
 			return
 		}
 	}
 
 	if qq.Enabled {
 		if qq.AppID == "" || qq.AppSecret == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "QQ 启用时必须填写 app_id 与 app_secret"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "app_id and app_secret are required when QQ is enabled"})
 			return
 		}
 	}
 
 	if wh.Enabled && len(wh.URLs) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Webhook 启用时至少需要一个 URL"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "At least one URL is required when Webhook is enabled"})
 		return
 	}
 
 	if barkCfg.Enabled && len(barkCfg.URLs) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Bark 启用时至少需要一个 URL"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "At least one URL is required when Bark is enabled"})
 		return
 	}
 
 	if em.Enabled && (em.SMTPHost == "" || em.FromAddress == "" || len(em.ToAddresses) == 0) {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Email 启用时必须填写 SMTP Host、发件人及收件人"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "SMTP host, sender, and recipient are required when Email is enabled"})
 		return
 	}
 
 	if pp.Enabled && pp.Token == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Pushplus 启用时必须填写 Token"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Token is required when Pushplus is enabled"})
 		return
 	}
 
@@ -434,16 +434,16 @@ func (s *Server) handleUpdateNotificationSettings(c *gin.Context) {
 	telegramTransition, err := prepareTelegramIdentityTransition(s.notifyMgr, previousTelegram, tg)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"status": "error", "message": "清除旧 Telegram 绑定失败: " + err.Error(),
+			"status": "error", "message": "Failed to clear old Telegram binding: " + err.Error(),
 		})
 		return
 	}
 	if err := config.UpdateNotificationInFile(s.configPath, notificationConfigs); err != nil {
 		rollbackErr := telegramTransition.rollbackBinding()
-		logger.Error("写入通知配置失败", "err", err)
-		message := "写入配置文件失败: " + err.Error()
+		logger.Error("Failed to write notification config", "err", err)
+		message := "Failed to write config file: " + err.Error()
 		if rollbackErr != nil {
-			message += "; 恢复 Telegram 绑定失败: " + rollbackErr.Error()
+			message += "; restoring Telegram binding failed: " + rollbackErr.Error()
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": message})
 		return
@@ -464,11 +464,11 @@ func (s *Server) handleUpdateNotificationSettings(c *gin.Context) {
 	if s.notifyMgr != nil {
 		telegramTransition.revokePreviousChannel()
 		if err := s.notifyMgr.UpdateConfig(s.fullCfg); err != nil {
-			logger.Error("应用通知配置失败", "err", err)
+			logger.Error("Failed to apply notification config", "err", err)
 			c.JSON(http.StatusOK, gin.H{
 				"status":  "ok",
 				"applied": false,
-				"warning": "通知配置已写入，但运行时初始化失败: " + err.Error(),
+				"warning": "Notification config written, but runtime initialization failed: " + err.Error(),
 			})
 			return
 		}
@@ -493,7 +493,7 @@ func normalizeNotificationDeviceFilters(in map[string][]string) (map[string][]st
 	for channel, devices := range in {
 		channel = strings.TrimSpace(channel)
 		if !notify.IsChannelName(channel) {
-			return nil, fmt.Errorf("未知的通知渠道: %q", channel)
+			return nil, fmt.Errorf("unknown notification channel: %q", channel)
 		}
 		seen := make(map[string]bool)
 		for _, device := range devices {
@@ -512,7 +512,7 @@ func resolveMaskedNotificationSecret(incoming, current, field string) (string, e
 		return value, nil
 	}
 	if strings.TrimSpace(current) == "" {
-		return "", fmt.Errorf("%s 脱敏值没有可保留的原配置", field)
+		return "", fmt.Errorf("%s is a masked value but there is no existing config to keep", field)
 	}
 	return current, nil
 }

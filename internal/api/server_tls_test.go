@@ -139,7 +139,7 @@ func TestServerReturnsHTTPSBindFailureAndClosesHTTPListener(t *testing.T) {
 		Web: config.WebConfig{Username: "admin", Password: "secret"},
 	}, nil, nil, nil, nil, nil, "config.yaml")
 	err = server.Run()
-	if err == nil || !strings.Contains(err.Error(), "监听 HTTPS") {
+	if err == nil || !strings.Contains(err.Error(), "listen HTTPS") {
 		t.Fatalf("Run error = %v", err)
 	}
 	server.httpSrvMu.Lock()

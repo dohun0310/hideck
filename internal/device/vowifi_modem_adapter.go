@@ -6,17 +6,17 @@ import (
 	"strings"
 	"time"
 
+	"github.com/iniwex5/vowifi-go/runtimehost"
+	"github.com/iniwex5/vowifi-go/runtimehost/identity"
 	"github.com/yibaiba/hideck/internal/apduarbiter"
 	"github.com/yibaiba/hideck/internal/backend"
 	"github.com/yibaiba/hideck/internal/modem"
 	"github.com/yibaiba/hideck/internal/simaid"
-	"github.com/iniwex5/vowifi-go/runtimehost"
-	"github.com/iniwex5/vowifi-go/runtimehost/identity"
 )
 
 func newVoWiFiModemInterface(w *Worker, deviceID string) (runtimehost.Modem, error) {
 	if w == nil {
-		return nil, fmt.Errorf("设备 %s 不存在", deviceID)
+		return nil, fmt.Errorf("device %s does not exist", deviceID)
 	}
 	if strings.TrimSpace(deviceID) == "" {
 		deviceID = strings.TrimSpace(w.ID)
@@ -33,7 +33,7 @@ func newVoWiFiModemInterface(w *Worker, deviceID string) (runtimehost.Modem, err
 	if w.Modem != nil {
 		return newModemAdapter(w.Modem), nil
 	}
-	return nil, fmt.Errorf("设备 %s 的 Modem/Backend 均未初始化，无法启动 VoWiFi", deviceID)
+	return nil, fmt.Errorf("device %s Modem/Backend not initialized, cannot start VoWiFi", deviceID)
 }
 
 func BuildVoWiFiRuntimeModem(w *Worker, deviceID string) (runtimehost.Modem, error) {

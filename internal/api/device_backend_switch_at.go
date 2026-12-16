@@ -12,11 +12,11 @@ const backendSwitchATTimeout = 5 * time.Second
 
 func (s *backendSwitchService) applyHardwareMode(atPort, target string) (int, bool, error) {
 	if strings.TrimSpace(atPort) == "" {
-		return -1, false, fmt.Errorf("当前设备没有可验证的 AT 端口")
+		return -1, false, fmt.Errorf("device has no AT port to verify")
 	}
 	session, err := s.openAT(atPort)
 	if err != nil {
-		return -1, false, fmt.Errorf("打开 AT 端口 %s 失败: %w", atPort, err)
+		return -1, false, fmt.Errorf("open AT port %s: %w", atPort, err)
 	}
 	closed := false
 	defer func() {
@@ -35,7 +35,7 @@ func (s *backendSwitchService) applyHardwareMode(atPort, target string) (int, bo
 	}
 	targetMode := usbNetModeForBackend(target)
 	if currentMode != 0 && currentMode != 2 {
-		return currentMode, false, fmt.Errorf("设备报告未知 USBNET 模式 %d，拒绝自动猜测", currentMode)
+		return currentMode, false, fmt.Errorf("device reported unknown USBNET mode %d; refusing to guess", currentMode)
 	}
 
 	changed := currentMode != targetMode
@@ -49,7 +49,7 @@ func (s *backendSwitchService) applyHardwareMode(atPort, target string) (int, bo
 		}
 	}
 	if err := session.Close(); err != nil {
-		return currentMode, changed, fmt.Errorf("关闭 AT 端口失败: %w", err)
+		return currentMode, changed, fmt.Errorf("close AT port: %w", err)
 	}
 	closed = true
 	return targetMode, changed, nil
@@ -58,11 +58,11 @@ func (s *backendSwitchService) applyHardwareMode(atPort, target string) (int, bo
 func executeBackendSwitchAT(session manualATSession, command string, timeout time.Duration) (string, error) {
 	response, err := session.Execute(command, timeout)
 	if err != nil {
-		return response, fmt.Errorf("执行 %s 失败: %w", command, err)
+		return response, fmt.Errorf("run %s: %w", command, err)
 	}
 	upper := strings.ToUpper(response)
 	if strings.Contains(upper, "ERROR") || !strings.Contains(upper, "OK") {
-		return response, fmt.Errorf("执行 %s 未得到 OK: %q", command, strings.TrimSpace(response))
+		return response, fmt.Errorf("%s did not return OK: %q", command, strings.TrimSpace(response))
 	}
 	return response, nil
 }

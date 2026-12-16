@@ -3,11 +3,11 @@ info:
   title: HiDeck Main API
   version: 1.0.0-main
   description: |
-    HiDeck 主服务控制面 API。
-    - 服务器前缀：`/api`
-    - 登录方式：`POST /auth/login`
-    - 受保护接口统一使用 `Authorization: Bearer <token>`
-    - 文档页面：`GET /docs`
+    HiDeck main service control-plane API.
+    - Server prefix: `/api`
+    - Login: `POST /auth/login`
+    - Protected endpoints use `Authorization: Bearer <token>`
+    - Docs page: `GET /docs`
 servers:
   - url: /api
     description: HiDeck main API prefix
@@ -15,41 +15,41 @@ security:
   - BearerAuth: []
 tags:
   - name: auth
-    description: 登录、会话与 IP 轮换
+    description: Login, sessions and IP rotation
   - name: dashboard
-    description: 仪表盘与全局状态
+    description: Dashboard and global status
   - name: sms
-    description: 短信收发与会话
+    description: SMS sending, receiving and conversations
   - name: settings
-    description: 系统信息、密码与通知设置
+    description: System info, password and notification settings
   - name: devices
-    description: 设备配置、控制与运维
+    description: Device configuration, control and operations
   - name: proxy-instances
-    description: 本地代理实例管理
+    description: Local proxy instance management
   - name: upstream-proxies
-    description: 前置代理与国家规则
+    description: Upstream proxies and country rules
   - name: esim
-    description: eSIM 与 eUICC 管理
+    description: eSIM and eUICC management
   - name: vowifi
-    description: VoWiFi 控制
+    description: VoWiFi control
   - name: logs
-    description: 日志历史与实时流
+    description: Log history and live stream
   - name: automatic-tasks
-    description: eSIM 自动任务与运行记录
+    description: eSIM automated tasks and run history
   - name: phone
-    description: VoWiFi 浏览器实时电话、媒体、事件与录音
+    description: VoWiFi browser live calls, media, events and recordings
 paths:
   /mcp/diagnostics:
     get:
       tags: [settings]
-      summary: 检查 MCP 服务就绪状态和本次进程的令牌调用记录
+      summary: Check MCP service readiness and this process's token call records
       description: |
-        仅接受网页登录会话，MCP 令牌不能访问。验证令牌存储、工具注册、开关、免责声明和有效令牌状态。
-        ready 表示服务就绪，不代表 Agent 所在机器的网络或 TLS 已连通。
-        tokens.activity 只包含最近一次成功鉴权请求及工具名、时间、耗时和失败标记，重启后清空，撤销或删除令牌后清除；不含令牌、调用参数或业务结果。
+        Accepts only web login sessions; MCP tokens cannot access it. Verifies token storage, tool registration, the on/off switch, disclaimer and valid token state.
+        ready means the service is ready; it does not mean the network or TLS of the machine running the agent is connected.
+        tokens.activity only holds the most recent successfully authenticated request plus tool name, time, duration and failure flag; it is cleared on restart and when the token is revoked or deleted, and never contains tokens, call arguments or business results.
       responses:
         '200':
-          description: 诊断已执行，具体结果由 ready、status 和 message 表示
+          description: Diagnostics ran; the outcome is given by ready, status and message
           content:
             application/json:
               schema:
@@ -74,15 +74,15 @@ paths:
   /mbn/files:
     get:
       tags: [devices]
-      summary: 列出 MBN 文件库
+      summary: List the MBN file library
       responses:
-        '200': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '200': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
     post:
       tags: [devices]
-      summary: 保存原始 MBN 文件（不导入模组）
+      summary: Save a raw MBN file (without importing it into the module)
       requestBody:
         required: true
         content:
@@ -96,10 +96,10 @@ paths:
                 firmware: { type: string }
                 source: { type: string }
       responses:
-        '201': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '201': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
   /mbn/files/{file_id}:
     parameters:
       - in: path
@@ -108,20 +108,20 @@ paths:
         schema: { type: string }
     get:
       tags: [devices]
-      summary: 下载原始 MBN 文件
+      summary: Download a raw MBN file
       responses:
-        '200': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '200': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
     delete:
       tags: [devices]
-      summary: 删除未被策略或操作引用的文件
+      summary: Delete a file not referenced by any policy or operation
       responses:
-        '204': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '204': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
   /devices/{device_id}/mbn:
     parameters:
       - in: path
@@ -130,12 +130,12 @@ paths:
         schema: { type: string }
     get:
       tags: [devices]
-      summary: 只读查询 MBN 实际能力、AutoSel 和配置列表
+      summary: Read-only query of actual MBN capabilities, AutoSel and the profile list
       responses:
-        '200': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '200': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
   /devices/{device_id}/mbn/operations:
     parameters:
       - in: path
@@ -144,23 +144,23 @@ paths:
         schema: { type: string }
     get:
       tags: [devices]
-      summary: 查询持久化 MBN 操作记录
+      summary: List persisted MBN operation records
       responses:
-        '200': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '200': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
     post:
       tags: [devices]
-      summary: 创建幂等 MBN 操作（异步）
+      summary: Create an idempotent MBN operation (async)
       description: |
-        kind 为 apply/import/delete/trial/restore。request_id 重复且内容相同返回原任务；内容不同返回 409。
-        expected_owner 必须来自最近一次 MBN 查询，包含 device_id/imei/iccid/generation/identity_generation。
-        apply 使用 profile/autosel；import 使用 asset_id 和 accept_unknown_compatibility。
-        delete 需要 confirm_name 等于 profile、accept_no_backup=true，使用中的配置还需 replacement。
-        trial 指定有序 candidates、goal（registration/data/ims）、target_plmn 及三个秒数配置。
-        data 需要 allow_data 和 probe_url；ims 需要 allow_native_ims。restore 指定 restore_operation。
-        默认恢复/驻网/稳定窗口分别 180/120/30 秒。202 不是成功，需读取记录终态。
+        kind is apply/import/delete/trial/restore. A repeated request_id with identical content returns the original task; different content returns 409.
+        expected_owner must come from the latest MBN query and contain device_id/imei/iccid/generation/identity_generation.
+        apply uses profile/autosel; import uses asset_id and accept_unknown_compatibility.
+        delete requires confirm_name equal to the profile and accept_no_backup=true; a profile in use also needs replacement.
+        trial specifies ordered candidates, goal (registration/data/ims), target_plmn and three duration settings in seconds.
+        data requires allow_data and probe_url; ims requires allow_native_ims. restore specifies restore_operation.
+        Default recovery/registration/stability windows are 180/120/30 seconds. 202 is not success; read the record's final state.
       requestBody:
         required: true
         content:
@@ -179,10 +179,10 @@ paths:
                 goal: { type: string, enum: [registration, data, ims] }
                 restore_operation: { type: string }
       responses:
-        '202': { description: '已受理，请查询操作记录，不能视为执行成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '202': { description: 'Accepted; query the operation record, do not treat as success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
   /devices/{device_id}/mbn/operations/{operation_id}/cancel:
     parameters:
       - in: path
@@ -195,12 +195,12 @@ paths:
         schema: { type: string }
     post:
       tags: [devices]
-      summary: 请求在安全边界取消任务
+      summary: Request task cancellation at a safe boundary
       responses:
-        '202': { description: '已受理，请查询操作记录，不能视为执行成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '202': { description: 'Accepted; query the operation record, do not treat as success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
   /devices/{device_id}/mbn/policies:
     parameters:
       - in: path
@@ -209,15 +209,15 @@ paths:
         schema: { type: string }
     get:
       tags: [devices]
-      summary: 查询当前模组和 SIM 的 MBN 策略
+      summary: Get the MBN policy for the current module and SIM
       responses:
-        '200': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '200': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
     put:
       tags: [devices]
-      summary: 保存当前模组或 SIM 的 MBN 策略
+      summary: Save the MBN policy for the current module or SIM
       requestBody:
         required: true
         content:
@@ -226,7 +226,7 @@ paths:
               type: object
               required: [key, mode]
               properties:
-                key: { type: string, description: 'sim:ICCID 或 device:IMEI，仅当前设备身份' }
+                key: { type: string, description: 'sim:ICCID or device:IMEI, current device identity only' }
                 mode: { type: string, enum: [inherit, autosel, fixed] }
                 model: { type: string }
                 firmware: { type: string }
@@ -235,22 +235,22 @@ paths:
                 asset_id: { type: string }
                 allow_import: { type: boolean }
       responses:
-        '200': { description: '请求成功' }
-        '400': { description: '请求无效或模组明确拒绝，响应包含 error' }
-        '401': { description: '未认证' }
-        '409': { description: '设备忙、身份变化、幂等冲突或仍有引用' }
+        '200': { description: 'Success' }
+        '400': { description: 'Invalid request or explicitly rejected by the module; response contains error' }
+        '401': { description: 'Unauthenticated' }
+        '409': { description: 'Device busy, identity changed, idempotency conflict or still referenced' }
   /docs:
     get:
       tags: [settings]
-      summary: Swagger UI 文档页
+      summary: Swagger UI documentation page
       description: |
-        公开可访问的文档壳页面。
-        页面本身不要求 Bearer 鉴权，但会在浏览器内读取 `localStorage.token`，
-        再用 Bearer 方式请求 `/openapi.json` 并给 Try it out 自动注入认证头。
+        Publicly accessible documentation shell page.
+        The page itself does not require Bearer auth, but it reads `localStorage.token` in the browser,
+        then requests `/openapi.json` with Bearer auth and injects the auth header into Try it out.
       security: []
       responses:
         '200':
-          description: HTML 页面
+          description: HTML page
           content:
             text/html:
               schema:
@@ -259,10 +259,10 @@ paths:
   /openapi.yaml:
     get:
       tags: [settings]
-      summary: 获取 OpenAPI YAML
+      summary: Get OpenAPI YAML
       responses:
         '200':
-          description: OpenAPI YAML 文档
+          description: OpenAPI YAML document
           content:
             application/yaml:
               schema:
@@ -273,10 +273,10 @@ paths:
   /openapi.json:
     get:
       tags: [settings]
-      summary: 获取 OpenAPI JSON
+      summary: Get OpenAPI JSON
       responses:
         '200':
-          description: OpenAPI JSON 文档
+          description: OpenAPI JSON document
           content:
             application/json:
               schema:
@@ -288,7 +288,7 @@ paths:
   /auth/login:
     post:
       tags: [auth]
-      summary: 登录
+      summary: Log in
       security: []
       requestBody:
         required: true
@@ -298,7 +298,7 @@ paths:
               $ref: '#/components/schemas/LoginRequest'
       responses:
         '200':
-          description: 登录成功
+          description: Login succeeded
           content:
             application/json:
               schema:
@@ -313,11 +313,11 @@ paths:
   /rotateip:
     post:
       tags: [auth]
-      summary: 执行公网 IP 轮换
+      summary: Rotate the public IP
       description: |
-        支持两种鉴权方式：
+        Two authentication methods are supported:
         1. Bearer token
-        2. 请求体或表单里的 `username/password`
+        2. `username/password` in the request body or form
       requestBody:
         required: false
         content:
@@ -332,10 +332,10 @@ paths:
           name: device_id
           schema:
             type: string
-          description: 优先级高于请求体中的 device_id
+          description: Takes precedence over device_id in the request body
       responses:
         '200':
-          description: 轮换结果
+          description: Rotation result
           content:
             application/json:
               schema:
@@ -350,10 +350,10 @@ paths:
   /dashboard/devices:
     get:
       tags: [dashboard]
-      summary: 仪表盘设备概览
+      summary: Dashboard device overview
       responses:
         '200':
-          description: 设备卡片列表
+          description: Device card list
           content:
             application/json:
               schema:
@@ -366,12 +366,12 @@ paths:
   /devices/{device_id}/status:
     get:
       tags: [dashboard]
-      summary: 单设备详细状态
+      summary: Detailed status of a single device
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 详细状态
+          description: Detailed status
           content:
             application/json:
               schema:
@@ -384,16 +384,16 @@ paths:
   /health:
     get:
       tags: [dashboard]
-      summary: 服务健康检查
+      summary: Service health check
       responses:
         '200':
-          description: 所有设备健康
+          description: All devices healthy
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
         '503':
-          description: 至少一个设备不健康
+          description: At least one device unhealthy
           content:
             application/json:
               schema:
@@ -404,7 +404,7 @@ paths:
   /traffic/analysis:
     get:
       tags: [dashboard]
-      summary: 流量统计分析
+      summary: Traffic statistics
       parameters:
         - in: query
           name: range
@@ -418,7 +418,7 @@ paths:
             type: string
       responses:
         '200':
-          description: 聚合流量与图表数据
+          description: Aggregated traffic and chart data
           content:
             application/json:
               schema:
@@ -431,8 +431,8 @@ paths:
   /sms/send:
     post:
       tags: [sms]
-      summary: 发送短信
-      description: device_id、imsi、iccid 三种设备选择器只能指定一个；共享 IMSI 场景应使用 iccid
+      summary: Send an SMS
+      description: Specify only one of the device_id, imsi and iccid selectors; use iccid when IMSIs are shared
       requestBody:
         required: true
         content:
@@ -441,13 +441,13 @@ paths:
               $ref: '#/components/schemas/SMSSendRequest'
       responses:
         '200':
-          description: 已提交到短信发送通道，不代表收件手机已收到
+          description: Submitted to the SMS send channel; does not mean the recipient phone received it
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SMSSendResponse'
         '202':
-          description: 短信提交结果未知或仅确认了部分分段，请勿重发整条
+          description: SMS submission result unknown or only some segments confirmed; do not resend the whole message
           content:
             application/json:
               schema:
@@ -466,7 +466,7 @@ paths:
   /sms/delivery/{message_id}:
     get:
       tags: [sms]
-      summary: 查询短信投递状态
+      summary: Query SMS delivery status
       parameters:
         - in: path
           name: message_id
@@ -475,7 +475,7 @@ paths:
             type: string
       responses:
         '200':
-          description: 投递状态
+          description: Delivery status
           content:
             application/json:
               schema:
@@ -488,8 +488,8 @@ paths:
   /sms/notifications:
     get:
       tags: [sms]
-      summary: 全局短信未读数量与增量来信提醒
-      description: 省略 after_id 时仅返回当前游标和未读数量，不重放旧短信。后续按入库 ID 汇总全部新增未读来信，latest 为其中最新一条；不会修改已读状态。发送短信不计入提醒。
+      summary: Global unread SMS count and incremental new-message alerts
+      description: Without after_id, only the current cursor and unread count are returned and old SMS are not replayed. Later calls aggregate all new unread incoming messages by storage ID, with latest being the newest one; read state is not modified. Sent SMS are not counted.
       parameters:
         - in: query
           name: after_id
@@ -499,7 +499,7 @@ paths:
             maximum: 9007199254740991
       responses:
         '200':
-          description: 未读数量、新来信数量、最新来信和下一次查询游标
+          description: Unread count, new message count, latest message and the next query cursor
           content:
             application/json:
               schema:
@@ -514,7 +514,7 @@ paths:
                     type: integer
                   latest:
                     type: object
-                    description: 最新一条新增未读短信，字段与短信会话中的短信记录一致
+                    description: Latest new unread SMS, with the same fields as SMS records in a conversation
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '401':
@@ -525,14 +525,14 @@ paths:
   /sms/events:
     get:
       tags: [sms]
-      summary: 订阅短信来信 SSE 事件流
+      summary: Subscribe to the incoming SMS SSE event stream
       description: |
-        使用 Last-Event-ID 或 after_id 按入库 ID 补发仍未读的来信；省略游标时不重放旧短信，只推送连接之后的新来信。
-        补发会逐页发送到连接建立时确定的截止 ID，再发送期间排队的实时事件，不限制补发总条数。
-        每条事件 `event` 为 `sms_received`，`id` 为短信 ID，`data` 字段与 `/sms/notifications` 的 `latest` 一致。
-        分段短信补齐时会使用相同 ID 再次推送，客户端应按 ID 更新内容，不应仅按 ID 丢弃事件。
-        游标是短信入库 ID，不是内容版本；断线期间旧 ID 的内容更新不在补发范围内，应重新查询会话同步。
-        发送短信不进入此流。不会修改已读状态。
+        Use Last-Event-ID or after_id to replay still-unread incoming messages by storage ID; without a cursor, old SMS are not replayed and only messages arriving after connecting are pushed.
+        Replay is sent page by page up to the cutoff ID fixed when the connection was established, followed by live events queued meanwhile; the total replay count is not limited.
+        Each event has `event` set to `sms_received`, `id` set to the SMS ID, and `data` fields matching `latest` in `/sms/notifications`.
+        When a multipart SMS is completed it is pushed again with the same ID; clients should update content by ID rather than dropping events by ID alone.
+        The cursor is the SMS storage ID, not a content version; content updates to old IDs during a disconnect are not replayed, so re-query conversations to resync.
+        Sent SMS do not enter this stream. Read state is not modified.
       parameters:
         - in: header
           name: Last-Event-ID
@@ -548,7 +548,7 @@ paths:
             maximum: 9007199254740991
       responses:
         '200':
-          description: text/event-stream，事件 data 为 SMSMessage JSON
+          description: text/event-stream; event data is SMSMessage JSON
           content:
             text/event-stream:
               schema:
@@ -563,7 +563,7 @@ paths:
   /sms/contacts:
     get:
       tags: [sms]
-      summary: 短信联系人会话列表
+      summary: SMS contact conversation list
       parameters:
         - in: query
           name: device_id
@@ -589,7 +589,7 @@ paths:
             type: string
       responses:
         '200':
-          description: 联系人列表
+          description: Contact list
           content:
             application/json:
               schema:
@@ -606,11 +606,11 @@ paths:
   /sms/thread:
     get:
       tags: [sms]
-      summary: 获取与指定对端的短信会话
+      summary: Get the SMS conversation with a peer
       parameters:
         - in: query
           name: iccid
-          description: 会话 ICCID；不能与 device_id 或 imsi 同时使用
+          description: Conversation ICCID; cannot be combined with device_id or imsi
           schema:
             type: string
         - in: query
@@ -642,7 +642,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: 短信会话消息列表
+          description: SMS conversation message list
           content:
             application/json:
               schema:
@@ -657,8 +657,8 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     patch:
       tags: [sms]
-      summary: 持久化短信会话已读进度
-      description: 最新会话使用 through_id 将该 ID 及之前的来信标为已读；历史窗口使用 message_ids 仅标记指定消息。两种范围必须且只能选择一种，窗口外或之后到达的短信保持未读。
+      summary: Persist SMS conversation read progress
+      description: The latest conversation uses through_id to mark that ID and earlier incoming messages as read; a history window uses message_ids to mark only the given messages. Exactly one of the two scopes must be chosen; messages outside the window or arriving later stay unread.
       parameters:
         - in: query
           name: iccid
@@ -691,7 +691,7 @@ paths:
                     minimum: 1
       responses:
         '200':
-          description: 会话已读状态
+          description: Conversation read state
           content:
             application/json:
               schema:
@@ -717,12 +717,12 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     delete:
       tags: [sms]
-      summary: 永久删除指定短信会话历史
-      description: 仅删除短信中心历史记录，不删除设备侧短信槽位
+      summary: Permanently delete an SMS conversation history
+      description: Deletes only SMS center history, not the SMS slots on the device
       parameters:
         - in: query
           name: iccid
-          description: 会话 ICCID；不能与 device_id 或 imsi 同时使用
+          description: Conversation ICCID; cannot be combined with device_id or imsi
           schema:
             type: string
         - in: query
@@ -740,7 +740,7 @@ paths:
             type: string
       responses:
         '200':
-          description: 删除结果
+          description: Deletion result
           content:
             application/json:
               schema:
@@ -764,8 +764,8 @@ paths:
   /sms/messages/{id}:
     get:
       tags: [sms]
-      summary: 按短信 ID 定位所属会话及历史窗口
-      description: 不受联系人首页分页限制。messages 按时间和 ID 倒序返回截至目标短信的最多 80 条历史，has_more 表示还有更早记录；查询不修改已读状态。
+      summary: Locate an SMS conversation and history window by SMS ID
+      description: Not limited by contact list pagination. messages returns up to 80 history entries up to the target SMS in descending time and ID order; has_more means older records exist. The query does not modify read state.
       parameters:
         - in: path
           name: id
@@ -776,7 +776,7 @@ paths:
             maximum: 9007199254740991
       responses:
         '200':
-          description: 目标短信、所属 SIM 会话及连续历史窗口
+          description: Target SMS, its SIM conversation and a continuous history window
           content:
             application/json:
               schema:
@@ -803,8 +803,8 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     delete:
       tags: [sms]
-      summary: 永久删除单条短信历史
-      description: 仅删除短信中心历史记录，不删除设备侧短信槽位
+      summary: Permanently delete a single SMS history entry
+      description: Deletes only SMS center history, not the SMS slots on the device
       parameters:
         - in: path
           name: id
@@ -813,7 +813,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: 删除结果
+          description: Deletion result
           content:
             application/json:
               schema:
@@ -837,17 +837,17 @@ paths:
   /settings/notifications:
     get:
       tags: [settings]
-      summary: 获取通知设置
+      summary: Get notification settings
       responses:
         '200':
-          description: 当前通知配置
+          description: Current notification configuration
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotificationSettings'
     put:
       tags: [settings]
-      summary: 保存通知设置
+      summary: Save notification settings
       requestBody:
         required: true
         content:
@@ -856,7 +856,7 @@ paths:
               $ref: '#/components/schemas/UpdateNotificationSettingsRequest'
       responses:
         '200':
-          description: 保存结果
+          description: Save result
           content:
             application/json:
               schema:
@@ -869,17 +869,17 @@ paths:
   /settings/system:
     get:
       tags: [settings]
-      summary: 获取系统设置
+      summary: Get system settings
       responses:
         '200':
-          description: 当前系统设置
+          description: Current system settings
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SystemSettings'
     put:
       tags: [settings]
-      summary: 更新系统设置
+      summary: Update system settings
       requestBody:
         required: true
         content:
@@ -888,7 +888,7 @@ paths:
               $ref: '#/components/schemas/SystemSettings'
       responses:
         '200':
-          description: 设置已持久化并应用
+          description: Settings persisted and applied
           content:
             application/json:
               schema:
@@ -903,11 +903,11 @@ paths:
   /settings/archive:
     get:
       tags: [settings]
-      summary: 获取 WebDAV 归档设置和最近运行状态
-      description: 密码不会返回；password_set 只表示是否保存了密码。
+      summary: Get WebDAV archive settings and the latest run status
+      description: The password is never returned; password_set only indicates whether a password is saved.
       responses:
         '200':
-          description: 当前归档设置
+          description: Current archive settings
           content:
             application/json:
               schema:
@@ -916,8 +916,8 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     put:
       tags: [settings]
-      summary: 保存并热更新 WebDAV 归档设置
-      description: password 为空时保留现有密码；clear_password=true 时删除已保存密码。
+      summary: Save and hot-reload WebDAV archive settings
+      description: An empty password keeps the existing one; clear_password=true deletes the saved password.
       requestBody:
         required: true
         content:
@@ -926,7 +926,7 @@ paths:
               $ref: '#/components/schemas/ArchiveSettingsRequest'
       responses:
         '200':
-          description: 已保存并应用
+          description: Saved and applied
           content:
             application/json:
               schema:
@@ -941,7 +941,7 @@ paths:
   /settings/archive/test:
     post:
       tags: [settings]
-      summary: 使用表单中的 WebDAV 设置测试读写和删除权限
+      summary: Test read, write and delete permissions with the WebDAV settings from the form
       requestBody:
         required: true
         content:
@@ -950,7 +950,7 @@ paths:
               $ref: '#/components/schemas/ArchiveSettingsRequest'
       responses:
         '200':
-          description: 测试文件已写入并删除
+          description: Test file written and deleted
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '502':
@@ -959,10 +959,10 @@ paths:
   /archive/actions/run:
     post:
       tags: [settings]
-      summary: 立即执行一次增量归档
+      summary: Run one incremental archive now
       responses:
         '200':
-          description: 归档完成
+          description: Archive completed
           content:
             application/json:
               schema:
@@ -978,10 +978,10 @@ paths:
   /archive/cleanup/preview:
     get:
       tags: [settings]
-      summary: 预览已归档且超过保留期的本地数据
+      summary: Preview archived local data past its retention period
       responses:
         '200':
-          description: 可安全清理的数据统计
+          description: Statistics of data safe to clean up
           content:
             application/json:
               schema:
@@ -994,7 +994,7 @@ paths:
   /archive/cleanup:
     post:
       tags: [settings]
-      summary: 清理已归档且超过保留期的本地数据
+      summary: Clean up archived local data past its retention period
       requestBody:
         required: true
         content:
@@ -1007,10 +1007,10 @@ paths:
                 preview_token:
                   type: string
                   minLength: 1
-                  description: 清理预览返回的令牌；数据变化后令牌失效
+                  description: Token returned by the cleanup preview; it becomes invalid when the data changes
       responses:
         '200':
-          description: 清理完成
+          description: Cleanup completed
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '409':
@@ -1021,10 +1021,10 @@ paths:
   /settings/phone:
     get:
       tags: [settings]
-      summary: 获取电话自动接听设置
+      summary: Get phone auto-answer settings
       responses:
         '200':
-          description: 当前电话设置及录音可用状态
+          description: Current phone settings and recording availability
           content:
             application/json:
               schema:
@@ -1039,7 +1039,7 @@ paths:
         schema: { type: string }
     put:
       tags: [settings]
-      summary: 更新指定设备的自动接听设置
+      summary: Update auto-answer settings for a device
       requestBody:
         required: true
         content:
@@ -1048,7 +1048,7 @@ paths:
               $ref: '#/components/schemas/UpdateAutoAnswerDeviceRequest'
       responses:
         '200':
-          description: 设置已持久化并应用
+          description: Settings persisted and applied
           content:
             application/json:
               schema:
@@ -1065,8 +1065,8 @@ paths:
   /settings/phone/auto-answer/audio:
     post:
       tags: [settings]
-      summary: 上传自动接听播放录音
-      description: 接受最大 16 MiB 的单声道 PCM16 WAV，采样率须为 8 kHz 或 16 kHz。
+      summary: Upload the auto-answer playback recording
+      description: Accepts a mono PCM16 WAV up to 16 MiB with an 8 kHz or 16 kHz sample rate.
       requestBody:
         required: true
         content:
@@ -1080,7 +1080,7 @@ paths:
                   format: binary
       responses:
         '201':
-          description: 录音已校验、保存并应用
+          description: Recording validated, saved and applied
           content:
             application/json:
               schema:
@@ -1095,11 +1095,11 @@ paths:
   /settings/disclaimer:
     get:
       tags: [settings]
-      summary: 获取免责声明同意状态
-      description: 从 HiDeck 数据库读取当前免责声明版本的全局同意状态。
+      summary: Get disclaimer acceptance status
+      description: Reads the global acceptance status of the current disclaimer version from the HiDeck database.
       responses:
         '200':
-          description: 当前数据库中的同意状态
+          description: Acceptance status in the database
           content:
             application/json:
               schema:
@@ -1110,8 +1110,8 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     put:
       tags: [settings]
-      summary: 同意当前免责声明
-      description: 把当前免责声明版本及服务端接受时间持久化到 HiDeck 数据库。
+      summary: Accept the current disclaimer
+      description: Persists the current disclaimer version and the server-side acceptance time to the HiDeck database.
       requestBody:
         required: true
         content:
@@ -1120,7 +1120,7 @@ paths:
               $ref: '#/components/schemas/AcceptDisclaimerRequest'
       responses:
         '200':
-          description: 已持久化同意状态
+          description: Acceptance persisted
           content:
             application/json:
               schema:
@@ -1135,7 +1135,7 @@ paths:
   /settings/notifications/webhook/test:
     post:
       tags: [settings]
-      summary: 使用当前 Webhook 配置发送测试通知（不落盘）
+      summary: Send a test notification with the current Webhook settings (not saved)
       requestBody:
         required: true
         content:
@@ -1144,7 +1144,7 @@ paths:
               $ref: '#/components/schemas/TestWebhookRequest'
       responses:
         '200':
-          description: 测试发送结果
+          description: Test send result
           content:
             application/json:
               schema:
@@ -1157,7 +1157,7 @@ paths:
   /settings/notifications/wecom/test:
     post:
       tags: [settings]
-      summary: 使用当前企业微信配置发送测试通知（不落盘）
+      summary: Send a test notification with the current WeCom settings (not saved)
       requestBody:
         required: true
         content:
@@ -1166,7 +1166,7 @@ paths:
               $ref: '#/components/schemas/TestWeComRequest'
       responses:
         '200':
-          description: 测试发送结果
+          description: Test send result
           content:
             application/json:
               schema:
@@ -1179,7 +1179,7 @@ paths:
   /settings/notifications/weixin/qr/start:
     post:
       tags: [settings]
-      summary: 开始微信二维码登录会话
+      summary: Start a WeChat QR code login session
       requestBody:
         required: false
         content:
@@ -1188,7 +1188,7 @@ paths:
               $ref: '#/components/schemas/StartWeixinQRRequest'
       responses:
         '200':
-          description: 二维码会话已创建
+          description: QR code session created
           content:
             application/json:
               schema:
@@ -1201,7 +1201,7 @@ paths:
   /settings/notifications/weixin/qr/status:
     get:
       tags: [settings]
-      summary: 查询微信二维码会话状态
+      summary: Get WeChat QR code session status
       parameters:
         - in: query
           name: session_id
@@ -1210,7 +1210,7 @@ paths:
             type: string
       responses:
         '200':
-          description: 二维码状态
+          description: QR code status
           content:
             application/json:
               schema:
@@ -1225,7 +1225,7 @@ paths:
   /settings/notifications/weixin/qr/cancel:
     post:
       tags: [settings]
-      summary: 取消微信二维码会话
+      summary: Cancel the WeChat QR code session
       requestBody:
         required: true
         content:
@@ -1234,7 +1234,7 @@ paths:
               $ref: '#/components/schemas/CancelWeixinQRRequest'
       responses:
         '200':
-          description: 已取消
+          description: Cancelled
           content:
             application/json:
               schema:
@@ -1247,11 +1247,11 @@ paths:
   /settings/notifications/wecom-bot/qr/start:
     post:
       tags: [settings]
-      summary: 开始企业微信长连接机器人二维码会话
-      description: 扫码服务不可用时返回 502，并明确允许改用 Bot ID 和 Secret 手工配置。
+      summary: Start a WeCom long-connection bot QR code session
+      description: Returns 502 when the QR service is unavailable and explicitly allows manual setup with Bot ID and Secret instead.
       responses:
         '200':
-          description: 二维码会话已创建
+          description: QR code session created
           content:
             application/json:
               schema:
@@ -1262,12 +1262,12 @@ paths:
   /settings/notifications/wecom-bot/qr/status:
     get:
       tags: [settings]
-      summary: 查询企业微信长连接机器人二维码状态
+      summary: Get WeCom long-connection bot QR code status
       parameters:
         - $ref: '#/components/parameters/QRSessionID'
       responses:
         '200':
-          description: 二维码状态；确认后凭证已尝试写入配置，Secret 不会返回。
+          description: QR code status; after confirmation the credentials have been written to the config if possible. The Secret is never returned.
           content:
             application/json:
               schema:
@@ -1282,7 +1282,7 @@ paths:
   /settings/notifications/wecom-bot/qr/cancel:
     post:
       tags: [settings]
-      summary: 取消企业微信长连接机器人二维码会话
+      summary: Cancel the WeCom long-connection bot QR code session
       requestBody:
         required: true
         content:
@@ -1291,7 +1291,7 @@ paths:
               $ref: '#/components/schemas/CancelQRRequest'
       responses:
         '200':
-          description: 已取消
+          description: Cancelled
           content:
             application/json:
               schema:
@@ -1304,11 +1304,11 @@ paths:
   /settings/notifications/qq/qr/start:
     post:
       tags: [settings]
-      summary: 开始 QQ Bot 扫码注册会话
-      description: 创建 source=vohive 的 QQ Lite 绑定任务；扫码服务不可用时可改用 App ID、App Secret 和 OpenID 手工配置。
+      summary: Start a QQ Bot QR registration session
+      description: Creates a QQ Lite binding task with source=vohive; if the QR service is unavailable, configure App ID, App Secret and OpenID manually instead.
       responses:
         '200':
-          description: 二维码会话已创建
+          description: QR code session created
           content:
             application/json:
               schema:
@@ -1319,12 +1319,12 @@ paths:
   /settings/notifications/qq/qr/status:
     get:
       tags: [settings]
-      summary: 查询 QQ Bot 扫码注册状态
+      summary: Get QQ Bot QR registration status
       parameters:
         - $ref: '#/components/parameters/QRSessionID'
       responses:
         '200':
-          description: 二维码状态；确认后 App Secret 已尝试写入配置但不会返回。
+          description: QR code status; after confirmation the App Secret has been written to the config if possible, but is never returned.
           content:
             application/json:
               schema:
@@ -1339,7 +1339,7 @@ paths:
   /settings/notifications/qq/qr/cancel:
     post:
       tags: [settings]
-      summary: 取消 QQ Bot 扫码注册会话
+      summary: Cancel the QQ Bot QR registration session
       requestBody:
         required: true
         content:
@@ -1348,7 +1348,7 @@ paths:
               $ref: '#/components/schemas/CancelQRRequest'
       responses:
         '200':
-          description: 已取消
+          description: Cancelled
           content:
             application/json:
               schema:
@@ -1361,11 +1361,11 @@ paths:
   /settings/notifications/feishu/qr/start:
     post:
       tags: [settings]
-      summary: 开始飞书扫码创建应用
-      description: 通过飞书 accounts 注册接口创建 PersonalAgent 应用；扫码服务不可用时可改用 App ID 与 App Secret 手工配置。
+      summary: Start creating a Feishu app by QR code
+      description: Creates a PersonalAgent app through the Feishu accounts registration API; if the QR service is unavailable, configure App ID and App Secret manually instead.
       responses:
         '200':
-          description: 二维码会话已创建
+          description: QR code session created
           content:
             application/json:
               schema:
@@ -1376,12 +1376,12 @@ paths:
   /settings/notifications/feishu/qr/status:
     get:
       tags: [settings]
-      summary: 查询飞书扫码创建状态
+      summary: Get Feishu QR app creation status
       parameters:
         - $ref: '#/components/parameters/QRSessionID'
       responses:
         '200':
-          description: 二维码状态；确认后 App Secret 已尝试写入配置但不会返回。
+          description: QR code status; after confirmation the App Secret has been written to the config if possible, but is never returned.
           content:
             application/json:
               schema:
@@ -1396,7 +1396,7 @@ paths:
   /settings/notifications/feishu/qr/cancel:
     post:
       tags: [settings]
-      summary: 取消飞书扫码创建会话
+      summary: Cancel the Feishu QR app creation session
       requestBody:
         required: true
         content:
@@ -1405,7 +1405,7 @@ paths:
               $ref: '#/components/schemas/CancelQRRequest'
       responses:
         '200':
-          description: 已取消
+          description: Cancelled
           content:
             application/json:
               schema:
@@ -1418,10 +1418,10 @@ paths:
   /settings/password:
     get:
       tags: [settings]
-      summary: 获取登录密码管理状态
+      summary: Get login password management status
       responses:
         '200':
-          description: 密码来源与是否需要修改
+          description: Password source and whether it must be changed
           content:
             application/json:
               schema:
@@ -1430,7 +1430,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     post:
       tags: [settings]
-      summary: 修改登录密码
+      summary: Change the login password
       requestBody:
         required: true
         content:
@@ -1439,7 +1439,7 @@ paths:
               $ref: '#/components/schemas/ChangePasswordRequest'
       responses:
         '200':
-          description: 修改成功
+          description: Changed successfully
           content:
             application/json:
               schema:
@@ -1456,10 +1456,10 @@ paths:
   /system/info:
     get:
       tags: [settings]
-      summary: 获取系统信息与文档入口
+      summary: Get system info and documentation links
       responses:
         '200':
-          description: 系统信息
+          description: System info
           content:
             application/json:
               schema:
@@ -1470,10 +1470,10 @@ paths:
   /system/time:
     get:
       tags: [settings]
-      summary: 获取设备当前时间和时区
+      summary: Get the device's current time and time zone
       responses:
         '200':
-          description: 设备时间快照
+          description: Device time snapshot
           content:
             application/json:
               schema:
@@ -1484,10 +1484,10 @@ paths:
   /devices:
     get:
       tags: [devices]
-      summary: 设备管理列表
+      summary: Device management list
       responses:
         '200':
-          description: 设备管理页列表
+          description: Device management page list
           content:
             application/json:
               schema:
@@ -1501,7 +1501,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     post:
       tags: [devices]
-      summary: 添加设备配置并尝试启动
+      summary: Add a device configuration and try to start it
       requestBody:
         required: true
         content:
@@ -1510,7 +1510,7 @@ paths:
               $ref: '#/components/schemas/AddDeviceRequest'
       responses:
         '200':
-          description: 添加结果
+          description: Add result
           content:
             application/json:
               schema:
@@ -1525,7 +1525,7 @@ paths:
   /devices/discovered:
     get:
       tags: [devices]
-      summary: 发现可接管设备
+      summary: Discover devices that can be taken over
       parameters:
         - in: query
           name: with_imei
@@ -1534,7 +1534,7 @@ paths:
             enum: ['0', '1']
       responses:
         '200':
-          description: 发现结果
+          description: Discovery result
           content:
             application/json:
               schema:
@@ -1546,19 +1546,19 @@ paths:
                       $ref: '#/components/schemas/DiscoveredDevice'
                   pcsc_error:
                     type: string
-                    description: PC/SC 探测失败原因；不影响其他类型设备的发现结果
+                    description: PC/SC probe failure reason; does not affect discovery results for other device types
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /devices/{device_id}/overview:
     get:
       tags: [devices]
-      summary: 设备详情轻量总览
+      summary: Lightweight device detail overview
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 轻量总览
+          description: Lightweight overview
           content:
             application/json:
               schema:
@@ -1574,12 +1574,12 @@ paths:
   /devices/{device_id}/config:
     get:
       tags: [devices]
-      summary: 获取单设备配置
+      summary: Get a device configuration
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 配置详情
+          description: Configuration details
           content:
             application/json:
               schema:
@@ -1597,7 +1597,7 @@ paths:
   /devices/{device_id}:
     put:
       tags: [devices]
-      summary: 更新设备配置
+      summary: Update a device configuration
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -1608,7 +1608,7 @@ paths:
               $ref: '#/components/schemas/UpdateDeviceRequest'
       responses:
         '200':
-          description: 保存与运行时应用结果
+          description: Save and runtime apply result
           content:
             application/json:
               schema:
@@ -1621,12 +1621,12 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     delete:
       tags: [devices]
-      summary: 删除设备配置
+      summary: Delete a device configuration
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 删除成功
+          description: Deleted successfully
           content:
             application/json:
               schema:
@@ -1637,12 +1637,12 @@ paths:
   /devices/{device_id}/actions/refresh:
     post:
       tags: [devices]
-      summary: 立即刷新设备底层状态缓存
+      summary: Refresh the device's low-level status cache now
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 刷新完成
+          description: Refresh completed
           content:
             application/json:
               schema:
@@ -1653,15 +1653,15 @@ paths:
   /devices/{device_id}/actions/retry-sim-pin:
     post:
       tags: [devices]
-      summary: 允许当前 PC/SC SIM 重新验证 PIN
+      summary: Allow the current PC/SC SIM to retry PIN verification
       description: |
-        清除当前读卡器中这张 SIM 的 PIN 安全锁并重建 Worker。
-        这是明确的人工重试操作；若配置的 PIN 仍然错误，可能消耗一次剩余尝试次数。
+        Clears the PIN safety lock for this SIM in the current reader and rebuilds the worker.
+        This is an explicit manual retry; if the configured PIN is still wrong, it may consume one remaining attempt.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 已开始重新验证
+          description: Re-verification started
           content:
             application/json:
               schema:
@@ -1676,12 +1676,12 @@ paths:
   /devices/{device_id}/actions/reboot:
     post:
       tags: [devices]
-      summary: 重启模组
+      summary: Reboot the module
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 指令已发送
+          description: Command sent
           content:
             application/json:
               schema:
@@ -1694,7 +1694,7 @@ paths:
   /devices/{device_id}/actions/at:
     post:
       tags: [devices]
-      summary: 执行 AT 命令
+      summary: Run an AT command
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -1705,7 +1705,7 @@ paths:
               $ref: '#/components/schemas/ExecuteATRequest'
       responses:
         '200':
-          description: 执行结果
+          description: Execution result
           content:
             application/json:
               schema:
@@ -1720,7 +1720,7 @@ paths:
   /devices/{device_id}/actions/ussd:
     post:
       tags: [devices]
-      summary: 执行 USSD 指令
+      summary: Run a USSD command
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -1731,7 +1731,7 @@ paths:
               $ref: '#/components/schemas/ExecuteUSSDRequest'
       responses:
         '200':
-          description: USSD 返回结果
+          description: USSD response
           content:
             application/json:
               schema:
@@ -1746,7 +1746,7 @@ paths:
   /devices/{device_id}/usbnet-mode:
     patch:
       tags: [devices]
-      summary: 设置 Quectel USBNET 模式
+      summary: Set the Quectel USBNET mode
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -1757,7 +1757,7 @@ paths:
               $ref: '#/components/schemas/SetUSBNetModeRequest'
       responses:
         '200':
-          description: 硬件模式已验证、配置已持久化且 Worker 已重建
+          description: Hardware mode verified, configuration persisted and worker rebuilt
           content:
             application/json:
               schema:
@@ -1774,7 +1774,7 @@ paths:
   /devices/{device_id}/flight-mode:
     patch:
       tags: [devices]
-      summary: 切换飞行模式
+      summary: Toggle airplane mode
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -1785,7 +1785,7 @@ paths:
               $ref: '#/components/schemas/SetFlightModeRequest'
       responses:
         '200':
-          description: 切换结果
+          description: Toggle result
           content:
             application/json:
               schema:
@@ -1802,7 +1802,7 @@ paths:
   /devices/{device_id}/network:
     patch:
       tags: [devices]
-      summary: 设置 QMI 数据网络启停状态
+      summary: Enable or disable the QMI data network
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -1813,7 +1813,7 @@ paths:
               $ref: '#/components/schemas/EnabledStateRequest'
       responses:
         '200':
-          description: 网络状态已更新
+          description: Network state updated
           content:
             application/json:
               schema:
@@ -1830,10 +1830,10 @@ paths:
   /devices/actions/rescan:
     post:
       tags: [devices]
-      summary: 重新扫描并重连设备
+      summary: Rescan and reconnect devices
       responses:
         '200':
-          description: 扫描完成
+          description: Scan completed
           content:
             application/json:
               schema:
@@ -1844,10 +1844,10 @@ paths:
   /proxy-instances/overview:
     get:
       tags: [proxy-instances]
-      summary: 获取代理实例概览
+      summary: Get proxy instance overview
       responses:
         '200':
-          description: 代理概览、设备列表与运行状态
+          description: Proxy overview, device list and runtime status
           content:
             application/json:
               schema:
@@ -1858,7 +1858,7 @@ paths:
   /proxy-instances/config:
     put:
       tags: [proxy-instances]
-      summary: 保存代理实例配置
+      summary: Save proxy instance configuration
       requestBody:
         required: true
         content:
@@ -1867,7 +1867,7 @@ paths:
               $ref: '#/components/schemas/ProxyConfigRequest'
       responses:
         '200':
-          description: 保存结果
+          description: Save result
           content:
             application/json:
               schema:
@@ -1880,12 +1880,12 @@ paths:
   /proxy-instances/{instance_id}:
     get:
       tags: [proxy-instances]
-      summary: 获取单个代理实例
+      summary: Get a proxy instance
       parameters:
         - $ref: '#/components/parameters/InstanceIDPath'
       responses:
         '200':
-          description: 代理实例配置
+          description: Proxy instance configuration
           content:
             application/json:
               schema:
@@ -1898,12 +1898,12 @@ paths:
   /proxy-instances/{instance_id}/actions/start:
     post:
       tags: [proxy-instances]
-      summary: 启动代理实例
+      summary: Start a proxy instance
       parameters:
         - $ref: '#/components/parameters/InstanceIDPath'
       responses:
         '200':
-          description: 已启动
+          description: Started
           content:
             application/json:
               schema:
@@ -1916,12 +1916,12 @@ paths:
   /proxy-instances/{instance_id}/actions/stop:
     post:
       tags: [proxy-instances]
-      summary: 停止代理实例
+      summary: Stop a proxy instance
       parameters:
         - $ref: '#/components/parameters/InstanceIDPath'
       responses:
         '200':
-          description: 已停止
+          description: Stopped
           content:
             application/json:
               schema:
@@ -1934,12 +1934,12 @@ paths:
   /proxy-instances/{instance_id}/actions/restart:
     post:
       tags: [proxy-instances]
-      summary: 重启代理实例
+      summary: Restart a proxy instance
       parameters:
         - $ref: '#/components/parameters/InstanceIDPath'
       responses:
         '200':
-          description: 已重启
+          description: Restarted
           content:
             application/json:
               schema:
@@ -1952,10 +1952,10 @@ paths:
   /upstream-proxies:
     get:
       tags: [upstream-proxies]
-      summary: 列出前置代理
+      summary: List upstream proxies
       responses:
         '200':
-          description: 前置代理列表
+          description: Upstream proxy list
           content:
             application/json:
               schema:
@@ -1966,7 +1966,7 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     post:
       tags: [upstream-proxies]
-      summary: 新增前置代理并即时探测
+      summary: Add an upstream proxy and probe it immediately
       requestBody:
         required: true
         content:
@@ -1975,7 +1975,7 @@ paths:
               $ref: '#/components/schemas/UpstreamProxy'
       responses:
         '200':
-          description: 保存完成；公共 DNS UDP 探测失败时 status 为 warning
+          description: Saved; status is warning when the public DNS UDP probe fails
           content:
             application/json:
               schema:
@@ -1983,7 +1983,7 @@ paths:
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '502':
-          description: 探测失败
+          description: Probe failed
           content:
             application/json:
               schema:
@@ -1994,7 +1994,7 @@ paths:
   /upstream-proxies/{proxy_id}:
     put:
       tags: [upstream-proxies]
-      summary: 更新前置代理并即时探测
+      summary: Update an upstream proxy and probe it immediately
       parameters:
         - $ref: '#/components/parameters/UpstreamProxyIDPath'
       requestBody:
@@ -2005,7 +2005,7 @@ paths:
               $ref: '#/components/schemas/UpstreamProxy'
       responses:
         '200':
-          description: 更新完成；公共 DNS UDP 探测失败时 status 为 warning
+          description: Updated; status is warning when the public DNS UDP probe fails
           content:
             application/json:
               schema:
@@ -2015,7 +2015,7 @@ paths:
         '404':
           $ref: '#/components/responses/ErrorMessage'
         '502':
-          description: 探测失败
+          description: Probe failed
           content:
             application/json:
               schema:
@@ -2024,12 +2024,12 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     delete:
       tags: [upstream-proxies]
-      summary: 删除前置代理
+      summary: Delete an upstream proxy
       parameters:
         - $ref: '#/components/parameters/UpstreamProxyIDPath'
       responses:
         '200':
-          description: 删除成功
+          description: Deleted successfully
           content:
             application/json:
               schema:
@@ -2040,12 +2040,12 @@ paths:
   /upstream-proxies/{proxy_id}/actions/probe:
     post:
       tags: [upstream-proxies]
-      summary: 手动探测前置代理能力
+      summary: Manually probe upstream proxy capabilities
       parameters:
         - $ref: '#/components/parameters/UpstreamProxyIDPath'
       responses:
         '200':
-          description: 探测成功
+          description: Probe succeeded
           content:
             application/json:
               schema:
@@ -2053,7 +2053,7 @@ paths:
         '404':
           $ref: '#/components/responses/ErrorMessage'
         '502':
-          description: 探测失败
+          description: Probe failed
           content:
             application/json:
               schema:
@@ -2064,10 +2064,10 @@ paths:
   /upstream-proxy-countries:
     get:
       tags: [upstream-proxies]
-      summary: 列出 MCC/MNC 表中的国家分组
+      summary: List country groups from the MCC/MNC table
       responses:
         '200':
-          description: 国家分组列表
+          description: Country group list
           content:
             application/json:
               schema:
@@ -2075,7 +2075,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/UpstreamProxyCountry'
         '503':
-          description: MCC/MNC 表不可用
+          description: MCC/MNC table unavailable
           content:
             application/json:
               schema:
@@ -2084,10 +2084,10 @@ paths:
   /upstream-proxy-country-rules:
     get:
       tags: [upstream-proxies]
-      summary: 列出国家前置代理规则
+      summary: List country upstream proxy rules
       responses:
         '200':
-          description: 国家规则列表
+          description: Country rule list
           content:
             application/json:
               schema:
@@ -2098,7 +2098,7 @@ paths:
   /upstream-proxy-country-rules/{country_code}:
     put:
       tags: [upstream-proxies]
-      summary: 新增或更新国家前置代理规则
+      summary: Create or update a country upstream proxy rule
       parameters:
         - $ref: '#/components/parameters/CountryCodePath'
       requestBody:
@@ -2109,7 +2109,7 @@ paths:
               $ref: '#/components/schemas/UpstreamProxyCountryRuleRequest'
       responses:
         '200':
-          description: 国家规则
+          description: Country rule
           content:
             application/json:
               schema:
@@ -2121,19 +2121,19 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorMessage'
         '503':
-          description: MCC/MNC 表不可用
+          description: MCC/MNC table unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags: [upstream-proxies]
-      summary: 删除国家前置代理规则
+      summary: Delete a country upstream proxy rule
       parameters:
         - $ref: '#/components/parameters/CountryCodePath'
       responses:
         '200':
-          description: 删除成功
+          description: Deleted successfully
           content:
             application/json:
               schema:
@@ -2144,12 +2144,12 @@ paths:
   /devices/{device_id}/esim:
     get:
       tags: [esim]
-      summary: 获取 eSIM 总览
+      summary: Get eSIM overview
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: eSIM 总览
+          description: eSIM overview
           content:
             application/json:
               schema:
@@ -2164,12 +2164,12 @@ paths:
   /devices/{device_id}/esim/profiles:
     get:
       tags: [esim]
-      summary: 获取设备 eSIM Profiles
+      summary: Get the device's eSIM profiles
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: Profile 列表
+          description: Profile list
           content:
             application/json:
               schema:
@@ -2186,19 +2186,19 @@ paths:
   /devices/{device_id}/esim/notifications:
     get:
       tags: [esim]
-      summary: 获取当前 eSIM 通知列表
+      summary: Get the current eSIM notification list
       description: |
-        返回当前 eUICC 仍保留的通知列表，仅表示当前可见状态，不承诺完整历史审计。
+        Returns the notifications still retained by the current eUICC; this reflects only the currently visible state and is not a complete audit history.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - in: query
           name: aid_hex
           schema:
             type: string
-          description: 可选的目标 eUICC AID，缺省时使用默认 ISD-R AID。
+          description: Optional target eUICC AID; defaults to the default ISD-R AID.
       responses:
         '200':
-          description: 当前通知列表
+          description: Current notification list
           content:
             application/json:
               schema:
@@ -2215,10 +2215,10 @@ paths:
   /devices/{device_id}/esim/notifications/{sequence}/actions/retry:
     post:
       tags: [esim]
-      summary: 重试发送当前 eSIM 通知
+      summary: Retry sending a current eSIM notification
       description: |
-        对当前仍可 retrieve 的 pending notification 执行一次手动重试发送。
-        成功只表示本次重试发送已提交；该接口不提供通知历史审计。
+        Performs one manual retry send for a pending notification that can still be retrieved.
+        Success only means this retry was submitted; this endpoint provides no notification audit history.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - in: path
@@ -2227,15 +2227,15 @@ paths:
           schema:
             type: integer
             format: int64
-          description: 通知序号。
+          description: Notification sequence number.
         - in: query
           name: aid_hex
           schema:
             type: string
-          description: 可选的目标 eUICC AID，缺省时使用默认 ISD-R AID。
+          description: Optional target eUICC AID; defaults to the default ISD-R AID.
       responses:
         '200':
-          description: 通知重试发送成功
+          description: Notification retry sent successfully
           content:
             application/json:
               schema:
@@ -2252,7 +2252,7 @@ paths:
   /devices/{device_id}/esim/actions/switch:
     post:
       tags: [esim]
-      summary: 切换 eSIM Profile
+      summary: Switch eSIM profile
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -2263,7 +2263,7 @@ paths:
               $ref: '#/components/schemas/EsimSwitchRequest'
       responses:
         '200':
-          description: 切换已提交
+          description: Switch submitted
           content:
             application/json:
               schema:
@@ -2280,14 +2280,14 @@ paths:
   /devices/{device_id}/esim/profiles/{iccid}/actions/recover-lebara-identity:
     post:
       tags: [esim]
-      summary: 恢复 Lebara UK 英国身份
-      description: 同一 ICCID 做 Disable→Enable 或经停车 Profile 中转，等待 IMSI 回到 23487 后再开 VoWiFi。不删卡、不重写。
+      summary: Restore the Lebara UK identity
+      description: Disables and re-enables the same ICCID, or transits through a parking profile, and waits for the IMSI to return to 23487 before enabling VoWiFi. Does not delete or rewrite the profile.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - $ref: '#/components/parameters/ICCIDPath'
       responses:
         '200':
-          description: 已开始恢复
+          description: Restore started
           content:
             application/json:
               schema:
@@ -2304,7 +2304,7 @@ paths:
   /devices/{device_id}/esim/actions/disable:
     post:
       tags: [esim]
-      summary: 停用 eSIM Profile
+      summary: Disable an eSIM profile
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -2315,7 +2315,7 @@ paths:
               $ref: '#/components/schemas/EsimSwitchRequest'
       responses:
         '200':
-          description: 停用已提交
+          description: Disable submitted
           content:
             application/json:
               schema:
@@ -2332,12 +2332,12 @@ paths:
   /devices/{device_id}/esim/eids:
     get:
       tags: [esim]
-      summary: 获取设备 EID 列表
+      summary: Get the device's EID list
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: EID 列表
+          description: EID list
           content:
             application/json:
               schema:
@@ -2352,7 +2352,7 @@ paths:
   /devices/{device_id}/esim/chip-info:
     get:
       tags: [esim]
-      summary: 获取 eUICC 芯片信息
+      summary: Get eUICC chip info
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - in: query
@@ -2361,7 +2361,7 @@ paths:
             type: boolean
       responses:
         '200':
-          description: 芯片信息
+          description: Chip info
           content:
             application/json:
               schema:
@@ -2376,7 +2376,7 @@ paths:
   /devices/{device_id}/esim/actions/decode-activation:
     post:
       tags: [esim]
-      summary: 从图片或 PDF 识别 eSIM 激活码
+      summary: Decode an eSIM activation code from an image or PDF
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -2390,10 +2390,10 @@ paths:
                 file:
                   type: string
                   format: binary
-                  description: 二维码截图、照片或运营商 PDF
+                  description: QR code screenshot, photo or carrier PDF
       responses:
         '200':
-          description: 识别到的激活码
+          description: Decoded activation code
           content:
             application/json:
               schema:
@@ -2417,12 +2417,12 @@ paths:
   /devices/{device_id}/esim/actions/download:
     get:
       tags: [esim]
-      summary: 下载 eSIM Profile（SSE）
+      summary: Download an eSIM profile (SSE)
       description: |
-        返回 `text/event-stream`。
-        每条 `data` 负载格式为：
+        Returns `text/event-stream`.
+        Each `data` payload has the format:
         `{"step":"preflight|auth_client|auth_server|install|notify|done|error","msg":"...","pct":10}`
-        当最终 `step=done` 但通知未完全确认时，会额外附带 `warning` / `warning_code`。
+        When the final `step=done` arrives but notifications are not fully confirmed, `warning` / `warning_code` are attached.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - in: query
@@ -2446,10 +2446,10 @@ paths:
           name: imei
           schema:
             type: string
-          description: 可选，下载 profile 时使用的 IMEI；为空则使用设备 IMEI
+          description: Optional IMEI used for the profile download; defaults to the device IMEI when empty
       responses:
         '200':
-          description: SSE 下载进度流
+          description: SSE download progress stream
           content:
             text/event-stream:
               schema:
@@ -2462,7 +2462,7 @@ paths:
   /devices/{device_id}/esim/profiles/{iccid}:
     patch:
       tags: [esim]
-      summary: 重命名 eSIM Profile
+      summary: Rename an eSIM profile
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - $ref: '#/components/parameters/ICCIDPath'
@@ -2474,7 +2474,7 @@ paths:
               $ref: '#/components/schemas/EsimRenameProfileRequest'
       responses:
         '200':
-          description: 修改成功
+          description: Changed successfully
           content:
             application/json:
               schema:
@@ -2487,10 +2487,10 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     delete:
       tags: [esim]
-      summary: 删除 eSIM Profile
+      summary: Delete an eSIM profile
       description: |
-        删除指定的 eSIM Profile。
-        `200` 表示 Profile 删除成功；若删除通知未完全确认不会改变该状态码，响应体会附带 `warning` / `warning_code`。
+        Deletes the given eSIM profile.
+        `200` means the profile was deleted; if the deletion notification is not fully confirmed the status code does not change, and the response body carries `warning` / `warning_code`.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - $ref: '#/components/parameters/ICCIDPath'
@@ -2500,7 +2500,7 @@ paths:
             type: string
       responses:
         '200':
-          description: 删除成功
+          description: Deleted successfully
           content:
             application/json:
               schema:
@@ -2524,14 +2524,14 @@ paths:
   /devices/{device_id}/vowifi:
     patch:
       tags: [vowifi]
-      summary: 设置设备 VoWiFi 启停状态
+      summary: Enable or disable VoWiFi on a device
       description: |
-        开启时先保存卡策略，再在设备管理锁内登记启动任务；锁释放后最多等待 40 秒。
-        启动命令在等待期内返回时返回 200，时点与之前返回“已启用”相同（新建的 WiFi 运行时此时 SWu 隧道已建立、
-        IMS 随后注册；读卡器模式下 runtime 已启动；已有运行时则不重建，当前隧道和 IMS 状态以概览/SSE 为准）；启动命令返回错误时返回 500；
-        等待期结束时启动仍在进行（例如一直拿不到 ePDG、持续认证失败时 runtime 自己在重试）返回 202，结果通过概览接口和
-        `/devices/{device_id}/overview/stream` 里的 `vowifi_runtime` 获取。
-        返回 202 不代表连接成功，只代表卡策略已保存、启动仍在后台进行。
+        When enabling, the card policy is saved first, then a start task is registered under the device management lock; after the lock is released it waits up to 40 seconds.
+        If the start command returns within the wait, 200 is returned at the same point that "enabled" was returned before (for a newly created WiFi runtime the SWu tunnel is up by then,
+        and IMS registers afterwards; in reader mode the runtime has started; an existing runtime is not rebuilt, and the current tunnel and IMS state come from the overview/SSE); if the start command returns an error, 500 is returned;
+        if the start is still in progress when the wait ends (for example ePDG is never obtained or authentication keeps failing while the runtime retries on its own), 202 is returned, and the result is available from the overview endpoint and
+        `vowifi_runtime` in `/devices/{device_id}/overview/stream`.
+        202 does not mean the connection succeeded, only that the card policy was saved and the start continues in the background.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -2542,13 +2542,13 @@ paths:
               $ref: '#/components/schemas/EnabledStateRequest'
       responses:
         '200':
-          description: 设置成功；登记了软件 IMS 启动时，表示启动命令已返回
+          description: Set successfully; when a software IMS start was registered, the start command has returned
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeviceStatusResponse'
         '202':
-          description: 卡策略已保存，等待期结束时 VoWiFi 仍在后台连接
+          description: Card policy saved; VoWiFi was still connecting in the background when the wait ended
           content:
             application/json:
               schema:
@@ -2556,13 +2556,13 @@ paths:
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '409':
-          description: 准备或等待期间被关闭、重连、切卡、重启或删除等后续操作取代（code 为 VOWIFI_START_SUPERSEDED，设置已保存），或设备正在切换 SIM，或 MBN 操作进行中（code 为 MBN_BUSY，错误信息在 error 字段），或设置已保存但旧 VoWiFi 任务尚未退出、运行时未应用（code 为 VOWIFI_OLD_TASK_EXITING：开启时旧任务仍在退出，此时没有登记新任务；或改变通话模式、数据策略时，旧任务被取消后未在期限内退出；或关闭时旧任务未在期限内退出）
+          description: Superseded during preparation or the wait by a later disable, reconnect, SIM switch, reboot or delete (code VOWIFI_START_SUPERSEDED, settings saved); or the device is switching SIM; or an MBN operation is in progress (code MBN_BUSY, message in the error field); or settings were saved but the old VoWiFi task has not exited and the runtime was not applied (code VOWIFI_OLD_TASK_EXITING - when enabling, the old task is still exiting and no new task was registered; when changing call mode or data policy, the cancelled old task did not exit in time; or when disabling, the old task did not exit in time)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/VoWiFiStartResponse'
         '500':
-          description: 启动、重连或关闭失败；登记后的命令失败时带 device 和 task_generation。卡策略已保存之后软件 IMS 开启或关闭失败时，code 为 card_policy_saved_vowifi_failed，message 写明设置已保存及运行时的情况（运行时未应用，或 VoWiFi 已停止、只是本地资源清理失败），客户端应重新读取卡策略
+          description: Start, reconnect or disable failed; a failure of a registered command includes device and task_generation. If software IMS enabling or disabling fails after the card policy was saved, code is card_policy_saved_vowifi_failed and message states that settings were saved and what happened to the runtime (runtime not applied, or VoWiFi stopped and only local resource cleanup failed); clients should re-read the card policy
           content:
             application/json:
               schema:
@@ -2571,22 +2571,22 @@ paths:
   /devices/{device_id}/vowifi/actions/reconnect:
     post:
       tags: [vowifi]
-      summary: 触发设备 VoWiFi 重连
+      summary: Trigger a VoWiFi reconnect on a device
       description: |
-        在设备管理锁内取消当前任务并登记重连任务；锁释放后最多等待 40 秒。
-        重连命令在等待期内返回时返回 200，返回错误时返回 500；等待期结束时仍在进行返回 202，
-        结果通过 `vowifi_runtime` 获取。重复重连会复用进行中的重连任务。
+        Cancels the current task and registers a reconnect task under the device management lock; after the lock is released it waits up to 40 seconds.
+        If the reconnect command returns within the wait, 200 is returned (500 on error); if still in progress when the wait ends, 202 is returned,
+        and the result is available from `vowifi_runtime`. Repeated reconnects reuse the reconnect task in progress.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 重连命令已返回
+          description: Reconnect command returned
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/VoWiFiStartResponse'
         '202':
-          description: 等待期结束时 VoWiFi 仍在后台重连
+          description: VoWiFi was still reconnecting in the background when the wait ended
           content:
             application/json:
               schema:
@@ -2596,13 +2596,13 @@ paths:
         '404':
           $ref: '#/components/responses/ErrorMessage'
         '409':
-          description: 等待期间被后续操作取代（code 为 VOWIFI_START_SUPERSEDED），或设备正在切换 SIM，或 MBN 操作进行中（code 为 MBN_BUSY，错误信息在 error 字段），或旧任务被取消后未在期限内退出、重连未执行（code 为 VOWIFI_OLD_TASK_EXITING）
+          description: Superseded during the wait by a later operation (code VOWIFI_START_SUPERSEDED); or the device is switching SIM; or an MBN operation is in progress (code MBN_BUSY, message in the error field); or the cancelled old task did not exit in time and the reconnect did not run (code VOWIFI_OLD_TASK_EXITING)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/VoWiFiStartResponse'
         '500':
-          description: 启动或重连失败；登记后的命令失败时带 device 和 task_generation
+          description: Start or reconnect failed; a failure of a registered command includes device and task_generation
           content:
             application/json:
               schema:
@@ -2611,11 +2611,11 @@ paths:
   /devices/{device_id}/vowifi/calls:
     post:
       tags: [vowifi]
-      summary: 通过 VoWiFi 发起真实外呼
+      summary: Place a real outgoing call over VoWiFi
       description: |
-        使用与 `/vocall` 指令相同的 VoWiFi 语音网关发起 IMS 呼叫，
-        接通后保持指定时长并发送 BYE，同时保存运营商下行音频与原始 RTP 抓包。
-        该操作可能产生运营商通话费用。
+        Places an IMS call through the same VoWiFi voice gateway as the `/vocall` command,
+        holds it for the given duration after it connects, then sends BYE, saving the carrier downlink audio and a raw RTP capture.
+        This operation may incur carrier call charges.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -2626,7 +2626,7 @@ paths:
               $ref: '#/components/schemas/VoWiFiCallRequest'
       responses:
         '200':
-          description: 呼叫已接通、保持并完成挂断
+          description: Call connected, held and hung up
           content:
             application/json:
               schema:
@@ -2643,12 +2643,12 @@ paths:
   /logs/stream:
     get:
       tags: [logs]
-      summary: 实时日志 SSE 流
+      summary: Live log SSE stream
       description: |
-        返回 `text/event-stream`。
-        - 初始化时会发送一次 `connected` 事件
-        - 后续事件名为 `log`
-        - `level` 过滤规则：`debug >= info >= warn >= error`
+        Returns `text/event-stream`.
+        - A `connected` event is sent once on initialization
+        - Subsequent events are named `log`
+        - `level` filter rule: `debug >= info >= warn >= error`
       parameters:
         - in: query
           name: level
@@ -2657,7 +2657,7 @@ paths:
             enum: [debug, info, warn, error]
       responses:
         '200':
-          description: SSE 日志流
+          description: SSE log stream
           content:
             text/event-stream:
               schema:
@@ -2668,7 +2668,7 @@ paths:
   /logs/history:
     get:
       tags: [logs]
-      summary: 获取历史日志
+      summary: Get log history
       parameters:
         - in: query
           name: lines
@@ -2679,7 +2679,7 @@ paths:
             default: 500
       responses:
         '200':
-          description: 历史日志列表
+          description: Log history list
           content:
             application/json:
               schema:
@@ -2690,17 +2690,17 @@ paths:
   /command-center/commands:
     get:
       tags: [commands]
-      summary: 获取共享命令目录
+      summary: Get the shared command catalog
       responses:
         '200':
-          description: 命令元数据
+          description: Command metadata
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /command-center/executions:
     post:
       tags: [commands]
-      summary: 执行共享斜杠命令
+      summary: Run a shared slash command
       requestBody:
         required: true
         content:
@@ -2714,7 +2714,7 @@ paths:
                   maxLength: 4096
       responses:
         '202':
-          description: 命令已持久化并开始执行
+          description: Command persisted and started
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '401':
@@ -2723,7 +2723,7 @@ paths:
   /command-center/events:
     get:
       tags: [commands]
-      summary: 按游标读取命令事件
+      summary: Read command events by cursor
       parameters:
         - $ref: '#/components/parameters/AfterEventID'
         - in: query
@@ -2735,15 +2735,15 @@ paths:
         - $ref: '#/components/parameters/EventLimit'
       responses:
         '200':
-          description: 命令事件列表
+          description: Command event list
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /command-center/stream:
     get:
       tags: [commands]
-      summary: 命令事件 SSE 流
-      description: 使用 Last-Event-ID 或 after_id 从持久化游标恢复，事件名为 command。
+      summary: Command event SSE stream
+      description: Resumes from the persisted cursor using Last-Event-ID or after_id; the event name is command.
       parameters:
         - $ref: '#/components/parameters/AfterEventID'
         - in: header
@@ -2754,7 +2754,7 @@ paths:
             minimum: 0
       responses:
         '200':
-          description: SSE 命令事件流
+          description: SSE command event stream
           content:
             text/event-stream:
               schema:
@@ -2765,17 +2765,17 @@ paths:
   /command-center/history:
     delete:
       tags: [commands]
-      summary: 清理已结束的命令历史
+      summary: Clean up finished command history
       responses:
         '200':
-          description: 已删除的执行数量
+          description: Number of executions deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /command-center/recordings/{recording}:
     get:
       tags: [commands]
-      summary: 读取命令产生的 VoWiFi 通话 MP3 录音
+      summary: Read a VoWiFi call MP3 recording produced by a command
       parameters:
         - in: path
           name: recording
@@ -2785,7 +2785,7 @@ paths:
             pattern: '^call_[A-Za-z0-9_.-]+\\.mp3$'
       responses:
         '200':
-          description: MP3 通话录音
+          description: MP3 call recording
           content:
             audio/mpeg:
               schema:
@@ -2801,7 +2801,7 @@ paths:
   /balances:
     get:
       tags: [balance]
-      summary: 获取余额查询历史
+      summary: Get balance query history
       parameters:
         - in: query
           name: device_id
@@ -2821,19 +2821,19 @@ paths:
             default: 50
       responses:
         '200':
-          description: 查询历史
+          description: Query history
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /devices/{device_id}/balance-queries:
     post:
       tags: [balance]
-      summary: 为指定设备发起运营商余额查询
+      summary: Start a carrier balance query for a device
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '202':
-          description: 查询已发起或已直接完成
+          description: Query started or completed immediately
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '401':
@@ -2842,7 +2842,7 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     get:
       tags: [balance]
-      summary: 获取指定设备的余额查询历史
+      summary: Get balance query history for a device
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
         - in: query
@@ -2859,20 +2859,20 @@ paths:
             default: 50
       responses:
         '200':
-          description: 查询历史
+          description: Query history
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /devices/{device_id}/manual-balance:
     get:
       tags: [balance]
-      summary: 获取指定设备的当前手动余额
-      description: 返回当前手动余额；尚未设置时 query 为 null。
+      summary: Get the current manual balance for a device
+      description: Returns the current manual balance; query is null when none is set.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '200':
-          description: 当前手动余额或空值
+          description: Current manual balance or null
           content:
             application/json:
               schema:
@@ -2889,8 +2889,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     put:
       tags: [balance]
-      summary: 保存或更新指定设备的手动余额
-      description: 用于无法通过 SMS 或 USSD 查询的线路；不会触发任何运营商通信。
+      summary: Save or update the manual balance for a device
+      description: For lines that cannot be queried via SMS or USSD; never triggers any carrier communication.
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       requestBody:
@@ -2907,7 +2907,7 @@ paths:
                   type: string
       responses:
         '200':
-          description: 已保存手动余额
+          description: Manual balance saved
           content:
             application/json:
               schema:
@@ -2925,27 +2925,27 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     delete:
       tags: [balance]
-      summary: 清除指定设备的手动余额
+      summary: Clear the manual balance for a device
       parameters:
         - $ref: '#/components/parameters/DeviceIDPath'
       responses:
         '204':
-          description: 手动余额已清除或原本不存在
+          description: Manual balance cleared or did not exist
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /carrier-query-rules:
     get:
       tags: [balance]
-      summary: 获取内置及自定义运营商余额规则
+      summary: Get built-in and custom carrier balance rules
       responses:
         '200':
-          description: 内置规则和自定义覆盖
+          description: Built-in rules and custom overrides
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
       tags: [balance]
-      summary: 创建自定义运营商余额规则
+      summary: Create a custom carrier balance rule
       requestBody:
         required: true
         content:
@@ -2954,7 +2954,7 @@ paths:
               $ref: '#/components/schemas/CarrierQueryRule'
       responses:
         '200':
-          description: 已保存规则
+          description: Rule saved
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '401':
@@ -2963,7 +2963,7 @@ paths:
   /carrier-query-rules/{rule_id}:
     put:
       tags: [balance]
-      summary: 更新自定义运营商余额规则
+      summary: Update a custom carrier balance rule
       parameters:
         - in: path
           name: rule_id
@@ -2978,14 +2978,14 @@ paths:
               $ref: '#/components/schemas/CarrierQueryRule'
       responses:
         '200':
-          description: 已保存规则
+          description: Rule saved
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '401':
           $ref: '#/components/responses/Unauthorized'
     delete:
       tags: [balance]
-      summary: 删除自定义运营商余额规则
+      summary: Delete a custom carrier balance rule
       parameters:
         - in: path
           name: rule_id
@@ -2994,17 +2994,17 @@ paths:
             type: string
       responses:
         '204':
-          description: 已删除
+          description: Deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /commands/catalog:
     get:
       tags: [commands]
-      summary: 获取共享命令目录
+      summary: Get the shared command catalog
       responses:
         '200':
-          description: 命令元数据
+          description: Command metadata
           content:
             application/json:
               schema:
@@ -3020,7 +3020,7 @@ paths:
   /commands/executions:
     post:
       tags: [commands]
-      summary: 执行共享斜杠命令
+      summary: Run a shared slash command
       requestBody:
         required: true
         content:
@@ -3034,7 +3034,7 @@ paths:
                   maxLength: 4096
       responses:
         '202':
-          description: 命令已持久化并开始执行
+          description: Command persisted and started
           content:
             application/json:
               schema:
@@ -3050,12 +3050,12 @@ paths:
   /commands/events:
     get:
       tags: [commands]
-      summary: 按游标读取命令事件
+      summary: Read command events by cursor
       parameters:
         - $ref: '#/components/parameters/AfterEventID'
         - in: query
           name: before_id
-          description: 向前读取此事件 ID 之前的历史；传 0 读取最新一页。
+          description: Read history before this event ID; pass 0 to read the latest page.
           schema:
             type: integer
             format: int64
@@ -3063,7 +3063,7 @@ paths:
         - $ref: '#/components/parameters/EventLimit'
       responses:
         '200':
-          description: 命令事件列表
+          description: Command event list
           content:
             application/json:
               schema:
@@ -3079,8 +3079,8 @@ paths:
   /commands/events/stream:
     get:
       tags: [commands]
-      summary: 命令事件 SSE 流
-      description: 使用 Last-Event-ID 或 after_id 从持久化游标恢复，事件名为 command。
+      summary: Command event SSE stream
+      description: Resumes from the persisted cursor using Last-Event-ID or after_id; the event name is command.
       parameters:
         - $ref: '#/components/parameters/AfterEventID'
         - in: header
@@ -3091,7 +3091,7 @@ paths:
             minimum: 0
       responses:
         '200':
-          description: SSE 命令事件流
+          description: SSE command event stream
           content:
             text/event-stream:
               schema:
@@ -3102,18 +3102,18 @@ paths:
   /commands/history:
     delete:
       tags: [commands]
-      summary: 清理已结束的命令历史
-      description: 只删除 completed 和 failed，保留 running 执行。
+      summary: Clean up finished command history
+      description: Deletes only completed and failed executions; running ones are kept.
       responses:
         '200':
-          description: 已删除的执行数量
+          description: Number of executions deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /balance/queries:
     post:
       tags: [balance]
-      summary: 手动发起运营商余额查询
+      summary: Manually start a carrier balance query
       requestBody:
         required: true
         content:
@@ -3126,7 +3126,7 @@ paths:
                   type: string
       responses:
         '202':
-          description: 查询已发起或已直接完成
+          description: Query started or completed immediately
           content:
             application/json:
               schema:
@@ -3142,7 +3142,7 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     get:
       tags: [balance]
-      summary: 获取余额查询历史
+      summary: Get balance query history
       parameters:
         - in: query
           name: device_id
@@ -3162,14 +3162,14 @@ paths:
             default: 50
       responses:
         '200':
-          description: 查询历史
+          description: Query history
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /balance/queries/{query_id}:
     get:
       tags: [balance]
-      summary: 获取单次余额查询
+      summary: Get a single balance query
       parameters:
         - in: path
           name: query_id
@@ -3178,7 +3178,7 @@ paths:
             type: string
       responses:
         '200':
-          description: 查询详情
+          description: Query details
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -3187,20 +3187,20 @@ paths:
   /balance/rules:
     get:
       tags: [balance]
-      summary: 获取内置及自定义运营商余额规则
+      summary: Get built-in and custom carrier balance rules
       responses:
         '200':
-          description: 内置规则和自定义覆盖
+          description: Built-in rules and custom overrides
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /automatic-tasks:
     get:
       tags: [automatic-tasks]
-      summary: 获取自动任务列表
+      summary: List automated tasks
       responses:
         '200':
-          description: 自动任务列表
+          description: Automated task list
           content:
             application/json:
               schema:
@@ -3215,7 +3215,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     post:
       tags: [automatic-tasks]
-      summary: 新建自动任务
+      summary: Create an automated task
       requestBody:
         required: true
         content:
@@ -3224,7 +3224,7 @@ paths:
               $ref: '#/components/schemas/AutomaticTaskInput'
       responses:
         '201':
-          description: 已创建
+          description: Created
           content:
             application/json:
               schema:
@@ -3237,10 +3237,10 @@ paths:
       - $ref: '#/components/parameters/AutomaticTaskIDPath'
     get:
       tags: [automatic-tasks]
-      summary: 获取自动任务
+      summary: Get an automated task
       responses:
         '200':
-          description: 自动任务
+          description: Automated task
           content:
             application/json:
               schema:
@@ -3249,7 +3249,7 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     put:
       tags: [automatic-tasks]
-      summary: 更新自动任务
+      summary: Update an automated task
       requestBody:
         required: true
         content:
@@ -3258,7 +3258,7 @@ paths:
               $ref: '#/components/schemas/AutomaticTaskInput'
       responses:
         '200':
-          description: 已更新
+          description: Updated
           content:
             application/json:
               schema:
@@ -3269,10 +3269,10 @@ paths:
           $ref: '#/components/responses/ErrorMessage'
     delete:
       tags: [automatic-tasks]
-      summary: 删除自动任务及其运行记录
+      summary: Delete an automated task and its run records
       responses:
         '204':
-          description: 已删除
+          description: Deleted
         '404':
           $ref: '#/components/responses/ErrorMessage'
         '409':
@@ -3281,12 +3281,12 @@ paths:
   /automatic-tasks/{task_id}/actions/run:
     post:
       tags: [automatic-tasks]
-      summary: 立即排队运行自动任务
+      summary: Queue an automated task to run now
       parameters:
         - $ref: '#/components/parameters/AutomaticTaskIDPath'
       responses:
         '202':
-          description: 已进入设备串行队列
+          description: Queued on the device's serial queue
           content:
             application/json:
               schema:
@@ -3299,7 +3299,7 @@ paths:
   /automatic-task-runs:
     get:
       tags: [automatic-tasks]
-      summary: 获取自动任务运行记录
+      summary: Get automated task run records
       parameters:
         - in: query
           name: task_id
@@ -3322,7 +3322,7 @@ paths:
             default: 0
       responses:
         '200':
-          description: 运行记录分页
+          description: Paginated run records
           content:
             application/json:
               schema:
@@ -3344,7 +3344,7 @@ paths:
   /balance/rules/{rule_id}:
     put:
       tags: [balance]
-      summary: 新增或更新自定义余额规则
+      summary: Create or update a custom balance rule
       parameters:
         - in: path
           name: rule_id
@@ -3359,14 +3359,14 @@ paths:
               $ref: '#/components/schemas/CarrierQueryRule'
       responses:
         '200':
-          description: 已保存规则
+          description: Rule saved
         '400':
           $ref: '#/components/responses/ErrorMessage'
         '401':
           $ref: '#/components/responses/Unauthorized'
     delete:
       tags: [balance]
-      summary: 删除自定义余额规则
+      summary: Delete a custom balance rule
       parameters:
         - in: path
           name: rule_id
@@ -3375,19 +3375,19 @@ paths:
             type: string
       responses:
         '204':
-          description: 已删除
+          description: Deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /phone/ca.crt:
     get:
       tags: [phone]
-      summary: 下载自动本地 CA 公钥证书
-      description: 正式证书模式下没有本地 CA，返回 404；该接口绝不返回 CA 私钥。
+      summary: Download the automatic local CA public certificate
+      description: There is no local CA in trusted-certificate mode, so 404 is returned; this endpoint never returns the CA private key.
       security: []
       responses:
         '200':
-          description: PEM 编码的本地 CA 公钥证书
+          description: PEM-encoded local CA public certificate
           headers:
             Content-Disposition:
               schema:
@@ -3405,10 +3405,10 @@ paths:
   /phone/devices:
     get:
       tags: [phone]
-      summary: 获取可用于电话的设备与 IMS 语音状态
+      summary: Get devices available for calls and their IMS voice status
       responses:
         '200':
-          description: 设备列表
+          description: Device list
           content:
             application/json:
               schema:
@@ -3427,8 +3427,8 @@ paths:
   /phone/media:
     post:
       tags: [phone]
-      summary: 用浏览器 SDP offer 创建 WebRTC 媒体与控制租约
-      description: 浏览器音频固定使用单声道 PCMU/8000；服务端同步完成 ICE/DTLS 媒体端创建。
+      summary: Create WebRTC media and a control lease from a browser SDP offer
+      description: Browser audio is always mono PCMU/8000; the server creates the ICE/DTLS media endpoint synchronously.
       requestBody:
         required: true
         content:
@@ -3437,7 +3437,7 @@ paths:
               $ref: '#/components/schemas/PhoneMediaRequest'
       responses:
         '201':
-          description: WebRTC SDP answer、媒体 ID 与标签页控制租约
+          description: WebRTC SDP answer, media ID and tab control lease
           content:
             application/json:
               schema:
@@ -3452,8 +3452,8 @@ paths:
   /phone/media/{media_id}:
     delete:
       tags: [phone]
-      summary: 释放尚未绑定电话的 WebRTC 媒体会话
-      description: 浏览器媒体连接建立失败时使用；已经绑定或正在用于电话操作的媒体不能通过该接口释放。
+      summary: Release a WebRTC media session not yet bound to a call
+      description: Use when the browser media connection fails to establish; media already bound to or in use by a call cannot be released through this endpoint.
       parameters:
         - name: media_id
           in: path
@@ -3463,7 +3463,7 @@ paths:
         - $ref: '#/components/parameters/PhoneLease'
       responses:
         '204':
-          description: 媒体会话已释放
+          description: Media session released
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3476,8 +3476,8 @@ paths:
   /phone/calls:
     post:
       tags: [phone]
-      summary: 异步发起 VoWiFi 电话
-      description: 接受后立即返回真实 SIP Call-ID；后续状态通过电话事件流发布。
+      summary: Place a VoWiFi call asynchronously
+      description: Returns the real SIP Call-ID immediately on acceptance; later state is published through the phone event stream.
       parameters:
         - $ref: '#/components/parameters/PhoneLease'
       requestBody:
@@ -3488,7 +3488,7 @@ paths:
               $ref: '#/components/schemas/PhoneStartCallRequest'
       responses:
         '202':
-          description: 已开始呼叫
+          description: Call started
           content:
             application/json:
               schema:
@@ -3507,12 +3507,12 @@ paths:
   /phone/calls/active:
     get:
       tags: [phone]
-      summary: 获取活动电话并按租约标记只读状态
+      summary: Get active calls, marked read-only according to the lease
       parameters:
         - $ref: '#/components/parameters/PhoneLeaseOptional'
       responses:
         '200':
-          description: 活动电话
+          description: Active calls
           content:
             application/json:
               schema:
@@ -3531,7 +3531,7 @@ paths:
   /phone/calls/{call_id}/answer:
     post:
       tags: [phone]
-      summary: 接听呼入电话
+      summary: Answer an incoming call
       parameters:
         - $ref: '#/components/parameters/PhoneCallID'
         - $ref: '#/components/parameters/PhoneLease'
@@ -3543,7 +3543,7 @@ paths:
               $ref: '#/components/schemas/PhoneControlRequest'
       responses:
         '200':
-          description: 已接听电话
+          description: Call answered
           content:
             application/json:
               schema:
@@ -3562,7 +3562,7 @@ paths:
   /phone/calls/{call_id}/reject:
     post:
       tags: [phone]
-      summary: 拒接呼入电话
+      summary: Reject an incoming call
       parameters:
         - $ref: '#/components/parameters/PhoneCallID'
         - $ref: '#/components/parameters/PhoneLease'
@@ -3574,7 +3574,7 @@ paths:
               $ref: '#/components/schemas/PhoneControlRequest'
       responses:
         '204':
-          description: 已发送拒接响应
+          description: Reject response sent
         '400':
           $ref: '#/components/responses/PhoneError'
         '401':
@@ -3587,7 +3587,7 @@ paths:
   /phone/calls/{call_id}/dtmf:
     post:
       tags: [phone]
-      summary: 在已接通电话发送一个 RFC 4733 DTMF 键
+      summary: Send one RFC 4733 DTMF digit on a connected call
       parameters:
         - $ref: '#/components/parameters/PhoneCallID'
         - $ref: '#/components/parameters/PhoneLease'
@@ -3599,7 +3599,7 @@ paths:
               $ref: '#/components/schemas/PhoneDTMFRequest'
       responses:
         '204':
-          description: DTMF 已发送
+          description: DTMF sent
         '400':
           $ref: '#/components/responses/PhoneError'
         '401':
@@ -3612,13 +3612,13 @@ paths:
   /phone/calls/{call_id}/hold:
     post:
       tags: [phone]
-      summary: 对已接通电话发送 IMS hold（sendonly re-INVITE）
+      summary: Send IMS hold on a connected call (sendonly re-INVITE)
       parameters:
         - $ref: '#/components/parameters/PhoneCallID'
         - $ref: '#/components/parameters/PhoneLease'
       responses:
         '204':
-          description: 已开始保持
+          description: Hold started
         '400':
           $ref: '#/components/responses/PhoneError'
         '401':
@@ -3631,13 +3631,13 @@ paths:
   /phone/calls/{call_id}/resume:
     post:
       tags: [phone]
-      summary: 恢复本端保持的电话（sendrecv re-INVITE）
+      summary: Resume a call held locally (sendrecv re-INVITE)
       parameters:
         - $ref: '#/components/parameters/PhoneCallID'
         - $ref: '#/components/parameters/PhoneLease'
       responses:
         '204':
-          description: 已开始恢复
+          description: Resume started
         '400':
           $ref: '#/components/responses/PhoneError'
         '401':
@@ -3650,14 +3650,14 @@ paths:
   /phone/calls/{call_id}:
     delete:
       tags: [phone]
-      summary: 取消未接通电话或挂断已接通电话
-      description: 服务端按 SIP 对话状态选择 CANCEL 或 BYE。
+      summary: Cancel an unanswered call or hang up a connected call
+      description: The server chooses CANCEL or BYE based on the SIP dialog state.
       parameters:
         - $ref: '#/components/parameters/PhoneCallID'
         - $ref: '#/components/parameters/PhoneLease'
       responses:
         '204':
-          description: 已开始结束电话
+          description: Call ending started
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3668,8 +3668,8 @@ paths:
   /phone/calls/{call_id}/media:
     put:
       tags: [phone]
-      summary: 恢复媒体或显式接管活动电话
-      description: 非接管恢复必须提交旧控制租约；成功后返回新媒体的租约。显式接管会使原浏览器变为只读。
+      summary: Recover media or explicitly take over an active call
+      description: A non-takeover recovery must submit the old control lease; on success the lease for the new media is returned. An explicit takeover makes the original browser read-only.
       parameters:
         - $ref: '#/components/parameters/PhoneCallID'
         - $ref: '#/components/parameters/PhoneLeaseOptional'
@@ -3681,7 +3681,7 @@ paths:
               $ref: '#/components/schemas/PhoneRefreshMediaRequest'
       responses:
         '200':
-          description: 媒体已绑定
+          description: Media bound
           content:
             application/json:
               schema:
@@ -3698,8 +3698,8 @@ paths:
   /phone/events:
     get:
       tags: [phone]
-      summary: 订阅电话状态 SSE 事件流
-      description: 使用 Last-Event-ID 或 after_id 补发仍在服务器有限缓冲中的后续事件；事件 Call 视图不授予控制权。
+      summary: Subscribe to the phone state SSE event stream
+      description: Use Last-Event-ID or after_id to replay subsequent events still in the server's bounded buffer; the Call view in events does not grant control.
       parameters:
         - in: header
           name: Last-Event-ID
@@ -3716,7 +3716,7 @@ paths:
             default: 0
       responses:
         '200':
-          description: text/event-stream，事件 data 为 PhoneEvent JSON
+          description: text/event-stream; event data is PhoneEvent JSON
           content:
             text/event-stream:
               schema:
@@ -3729,7 +3729,7 @@ paths:
   /phone/history:
     get:
       tags: [phone]
-      summary: 获取最近电话记录
+      summary: Get recent call records
       parameters:
         - in: query
           name: limit
@@ -3740,7 +3740,7 @@ paths:
             default: 50
       responses:
         '200':
-          description: 最近电话记录
+          description: Recent call records
           content:
             application/json:
               schema:
@@ -3759,7 +3759,7 @@ paths:
   /phone/history/delete:
     post:
       tags: [phone]
-      summary: 删除一条或多条通话记录
+      summary: Delete one or more call records
       requestBody:
         required: true
         content:
@@ -3777,7 +3777,7 @@ paths:
                     minimum: 1
       responses:
         '200':
-          description: 删除结果
+          description: Deletion result
           content:
             application/json:
               schema:
@@ -3799,14 +3799,14 @@ paths:
   /phone/recordings/{recording}:
     get:
       tags: [phone]
-      summary: 下载或分段播放认证电话 MP3 录音
+      summary: Download or stream an authenticated call MP3 recording in ranges
       parameters:
         - in: path
           name: recording
           required: true
           schema:
             type: string
-          description: 历史记录返回的安全文件名，不接受路径分隔符。
+          description: Safe file name returned by the history; path separators are not accepted.
         - in: header
           name: Range
           schema:
@@ -3814,14 +3814,14 @@ paths:
           example: bytes=0-65535
       responses:
         '200':
-          description: 完整 MP3 录音
+          description: Complete MP3 recording
           content:
             audio/mpeg:
               schema:
                 type: string
                 format: binary
         '206':
-          description: MP3 字节区间
+          description: MP3 byte range
           headers:
             Accept-Ranges:
               schema:
@@ -3842,7 +3842,7 @@ paths:
         '404':
           $ref: '#/components/responses/PhoneError'
         '416':
-          description: Range 不可满足（标准库返回 text/plain）
+          description: Range not satisfiable (the standard library returns text/plain)
         '500':
           $ref: '#/components/responses/PhoneError'
         '503':
@@ -3862,21 +3862,21 @@ components:
       required: true
       schema:
         type: string
-      description: 设备 ID
+      description: Device ID
     InstanceIDPath:
       in: path
       name: instance_id
       required: true
       schema:
         type: string
-      description: 代理实例 ID
+      description: Proxy instance ID
     UpstreamProxyIDPath:
       in: path
       name: proxy_id
       required: true
       schema:
         type: string
-      description: 前置代理 ID
+      description: Upstream proxy ID
     CountryCodePath:
       in: path
       name: country_code
@@ -3885,7 +3885,7 @@ components:
         type: string
         minLength: 2
         maxLength: 2
-      description: ISO 3166-1 alpha-2 国家代码
+      description: ISO 3166-1 alpha-2 country code
     ICCIDPath:
       in: path
       name: iccid
@@ -3929,37 +3929,37 @@ components:
       required: true
       schema:
         type: string
-      description: 创建媒体时返回的浏览器标签页控制租约
+      description: Browser tab control lease returned when the media was created
     PhoneLeaseOptional:
       in: header
       name: X-Phone-Lease
       required: false
       schema:
         type: string
-      description: 恢复时为旧控制租约；只读查询或显式接管时可省略
+      description: The old control lease when recovering; may be omitted for read-only queries or explicit takeover
     QRSessionID:
       in: query
       name: session_id
       required: true
       schema:
         type: string
-      description: 扫码会话 ID
+      description: QR session ID
 
   responses:
     Unauthorized:
-      description: 未授权
+      description: Unauthorized
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     ErrorMessage:
-      description: 错误信息
+      description: Error message
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     QROnboardingError:
-      description: 扫码服务不可用，可改用同渠道的手工配置
+      description: QR service unavailable; use manual configuration for the same channel instead
       content:
         application/json:
           schema:
@@ -3975,7 +3975,7 @@ components:
                 type: boolean
                 example: true
     PhoneError:
-      description: 电话边界、状态或控制租约错误；message 包含可操作的真实失败原因。
+      description: Phone boundary, state or control lease error; message contains the actionable real failure reason.
       content:
         application/json:
           schema:
@@ -4032,7 +4032,7 @@ components:
       properties:
         token:
           type: string
-          description: 确认清理时必须原样提交的预览令牌
+          description: Preview token that must be submitted unchanged to confirm cleanup
         before: { type: string, format: date-time }
         sms_count: { type: integer, minimum: 0 }
         call_count: { type: integer, minimum: 0 }
@@ -4051,13 +4051,13 @@ components:
           type: string
         phone_region:
           type: string
-          description: SIM 归属国家或地区的 ISO 3166-1 alpha-2 代码
+          description: ISO 3166-1 alpha-2 code of the SIM's home country or region
         native_voice_unavailable_reason:
           type: string
-          description: 设备不支持模组原生语音模式时返回的原因
+          description: Reason when the device does not support the module's native voice mode
         cellular_ims_unavailable_reason:
           type: string
-          description: 设备无法通过模组蜂窝数据使用软件 IMS 的原因
+          description: Reason the device cannot use software IMS over the module's cellular data
         voice:
           type: object
           additionalProperties: true
@@ -4075,7 +4075,7 @@ components:
       properties:
         sdp:
           type: string
-          description: 浏览器 WebRTC SDP offer
+          description: Browser WebRTC SDP offer
 
     PhoneMediaAnswer:
       type: object
@@ -4087,7 +4087,7 @@ components:
           type: string
         sdp:
           type: string
-          description: 服务端 WebRTC SDP answer
+          description: Server WebRTC SDP answer
 
     PhoneStartCallRequest:
       type: object
@@ -4228,7 +4228,7 @@ components:
           format: int64
         type:
           type: string
-          description: incoming_call、call_waiting、call_started、call_ringing、call_connected、media_disconnected、media_recovered、call_ended、recording_ready 或 recording_failed。
+          description: incoming_call, call_waiting, call_started, call_ringing, call_connected, media_disconnected, media_recovered, call_ended, recording_ready or recording_failed.
         call:
           $ref: '#/components/schemas/PhoneCall'
         time:
@@ -4600,7 +4600,7 @@ components:
       properties:
         openwrt_dynamic_interfaces:
           type: boolean
-          description: 是否将拨号后的实际 Linux 数据接口动态映射到 OpenWrt netifd
+          description: Whether to dynamically map the actual Linux data interface after dialing into OpenWrt netifd
 
     AutoAnswerSettings:
       type: object
@@ -4663,7 +4663,7 @@ components:
       properties:
         confirmation:
           type: string
-          enum: [我同意并确认]
+          enum: [I agree and confirm, 동의하고 확인합니다]
 
     SystemTimeResponse:
       type: object
@@ -4674,11 +4674,11 @@ components:
           format: date-time
         timezone:
           type: string
-          description: 可解析时为 IANA 时区名；仅能确定固定偏移时为空
+          description: IANA time zone name when resolvable; empty when only a fixed offset is known
           example: Asia/Shanghai
         offset_seconds:
           type: integer
-          description: 当前时刻相对 UTC 的秒偏移
+          description: Current offset from UTC in seconds
           example: 28800
         source:
           type: string
@@ -4813,14 +4813,14 @@ components:
           type: string
         phase:
           type: string
-          description: 运行态阶段，如 starting、retrying、ipsec_up、ims_ready、sms_ready、error、stopped；运行态尚未记录阶段时为 starting（含服务自己发起的启动），启动失败且没有阶段时为 error
+          description: Runtime phase, such as starting, retrying, ipsec_up, ims_ready, sms_ready, error, stopped; starting when the runtime has not recorded a phase yet (including starts initiated by the service itself), error when the start failed without a phase
         start_pending:
           type: boolean
-          description: 本服务登记的开启或重连（含拨号、自动任务发起的）仍在运行
+          description: An enable or reconnect registered by this service (including those started by dialing or automated tasks) is still running
         task_generation:
           type: integer
           format: uint64
-          description: 仍在运行的开启或重连所属的生命周期代数，与开启/重连接口返回的 task_generation 对应
+          description: Lifecycle generation of the enable or reconnect still running; matches task_generation returned by the enable/reconnect endpoints
         dataplane_mode:
           type: string
         sim_ready:
@@ -4835,12 +4835,12 @@ components:
           type: boolean
         sms_mo_ready:
           type: boolean
-          description: IMS 短信发送前置条件是否就绪；不依赖用于下行短信的 port-s 接收连接。
+          description: Whether the preconditions for sending IMS SMS are ready; does not depend on the port-s receive connection used for downlink SMS.
         sms_ready_reason:
           type: string
         sms_rx_pending:
           type: boolean
-          description: IMS 已注册但尚无接收路径证据；不等同于故障或已验证可用。
+          description: IMS is registered but there is no evidence of a receive path yet; this is neither a fault nor verified availability.
         reg_status:
           type: integer
         reg_status_text:
@@ -5009,19 +5009,19 @@ components:
           type: string
         native_spn:
           type: string
-          description: SIM EF_SPN 解码得到的原始服务提供商名称，区别于当前驻网 operator。
+          description: Raw service provider name decoded from SIM EF_SPN, as opposed to the currently registered operator.
         native_mcc:
           type: string
-          description: SIM EF_AD/EF_IMSI 推导得到的原生 MCC，区别于当前驻网 MCC。
+          description: Native MCC derived from SIM EF_AD/EF_IMSI, as opposed to the currently registered MCC.
         native_mnc:
           type: string
-          description: SIM EF_AD/EF_IMSI 推导得到的原生 MNC，区别于当前驻网 MNC。
+          description: Native MNC derived from SIM EF_AD/EF_IMSI, as opposed to the currently registered MNC.
         gid1:
           type: string
-          description: SIM EF_GID1 原始十六进制内容。
+          description: Raw hex content of SIM EF_GID1.
         gid2:
           type: string
-          description: SIM EF_GID2 原始十六进制内容。
+          description: Raw hex content of SIM EF_GID2.
         pnn:
           type: array
           items:
@@ -5050,11 +5050,11 @@ components:
           description: NR5G SINR。
         radio_band:
           type: string
-          description: 当前服务小区/无线接口的频段信息。
+          description: Band information of the current serving cell/radio interface.
         radio_channel:
           type: integer
           format: uint32
-          description: 当前服务小区/无线接口的 EARFCN/ARFCN/channel。
+          description: EARFCN/ARFCN/channel of the current serving cell/radio interface.
         reg_status:
           type: integer
         reg_status_text:
@@ -5098,7 +5098,7 @@ components:
           type: string
         vowifi_active:
           type: boolean
-          description: VoWiFi 运行实例是否存在，不代表 IMS 已注册或短信通道已就绪；具体状态请查看 vowifi_runtime 和 vowifi_health。
+          description: Whether a VoWiFi runtime instance exists; does not mean IMS is registered or the SMS channel is ready. See vowifi_runtime and vowifi_health for the actual state.
         vowifi_runtime:
           $ref: '#/components/schemas/VoWiFiRuntime'
         vowifi_health:
@@ -5125,19 +5125,19 @@ components:
           type: string
         native_spn:
           type: string
-          description: SIM EF_SPN 解码得到的原始服务提供商名称，区别于当前驻网 operator。
+          description: Raw service provider name decoded from SIM EF_SPN, as opposed to the currently registered operator.
         native_mcc:
           type: string
-          description: SIM EF_AD/EF_IMSI 推导得到的原生 MCC，区别于当前驻网 MCC。
+          description: Native MCC derived from SIM EF_AD/EF_IMSI, as opposed to the currently registered MCC.
         native_mnc:
           type: string
-          description: SIM EF_AD/EF_IMSI 推导得到的原生 MNC，区别于当前驻网 MNC。
+          description: Native MNC derived from SIM EF_AD/EF_IMSI, as opposed to the currently registered MNC.
         gid1:
           type: string
-          description: SIM EF_GID1 原始十六进制内容。
+          description: Raw hex content of SIM EF_GID1.
         gid2:
           type: string
-          description: SIM EF_GID2 原始十六进制内容。
+          description: Raw hex content of SIM EF_GID2.
         pnn:
           type: array
           items:
@@ -5166,11 +5166,11 @@ components:
           description: NR5G SINR。
         radio_band:
           type: string
-          description: 当前服务小区/无线接口的频段信息。
+          description: Band information of the current serving cell/radio interface.
         radio_channel:
           type: integer
           format: uint32
-          description: 当前服务小区/无线接口的 EARFCN/ARFCN/channel。
+          description: EARFCN/ARFCN/channel of the current serving cell/radio interface.
         reg_status:
           type: integer
         reg_status_text:
@@ -5267,17 +5267,17 @@ components:
           type: string
         destination:
           type: string
-          description: 实际提交的收件地址，可能按发送 SIM 归属地区转为国际号码
+          description: The recipient address actually submitted; may be converted to international format based on the sending SIM's home region
         message_id:
           type: string
         parts_total:
           type: integer
         parts_confirmed:
           type: integer
-          description: 202 响应中模组已确认提交的分段数量
+          description: Number of segments the module confirmed as submitted in a 202 response
         delivery_state:
           type: string
-          description: acked 表示发送端已受理；202 响应中的 unknown 表示结果未知，partial_ack 表示仅部分分段获确认
+          description: acked means the sender accepted it; in a 202 response, unknown means the result is unknown and partial_ack means only some segments were confirmed
 
     SMSDeliveryResponse:
       type: object
@@ -5349,35 +5349,35 @@ components:
           type: boolean
         bot_token:
           type: string
-          description: BotFather 签发的 Bot Token；读取已保存配置时返回脱敏值 ********，保存该占位时保留原值
+          description: Bot Token issued by BotFather; reading the saved config returns the masked value ********, and saving that placeholder keeps the original value
         chat_id:
           type: integer
           format: int64
-          description: 可选的固定通知目标；为 0 时由授权管理员首次私聊自动绑定
+          description: Optional fixed notification target; when 0, it is bound automatically by the first private chat from an authorized admin
         admin_id:
           type: integer
           format: int64
-          description: 允许执行私聊命令并触发首次绑定的 Telegram 数字用户 ID
+          description: Telegram numeric user IDs allowed to run private chat commands and trigger the first binding
         bound_chat_id:
           type: integer
           format: int64
           readOnly: true
-          description: 当前实际通知目标，优先返回固定 chat_id，否则返回持久化的私聊绑定
+          description: Current effective notification target; the fixed chat_id if set, otherwise the persisted private chat binding
         binding_error:
           type: string
           readOnly: true
-          description: 读取持久化绑定状态失败时的明确错误
+          description: Explicit error when reading the persisted binding state fails
         recording_mode:
           type: string
           enum: [voice, audio]
           default: voice
-          description: 通话录音发送样式，voice 为语音气泡，audio 为音频附件
+          description: Call recording delivery style; voice is a voice bubble, audio is an audio attachment
         base_url:
           type: string
-          description: 可选 Bot API 反向代理模板
+          description: Optional Bot API reverse proxy template
         proxy:
           type: string
-          description: 可选 HTTP 代理地址
+          description: Optional HTTP proxy address
 
     FeishuSettings:
       type: object
@@ -5402,7 +5402,7 @@ components:
           type: string
         app_secret:
           type: string
-          description: 读取已保存配置时返回脱敏值 ********
+          description: Reading the saved config returns the masked value ********
         group_ids:
           type: string
         direct_ids:
@@ -5427,7 +5427,7 @@ components:
           type: string
         payload_template:
           type: string
-          description: 可选的完整 JSON 请求体模板；留空使用默认 Webhook payload。模板变量必须直接作为 JSON 值使用。
+          description: Optional full JSON request body template; leave empty to use the default Webhook payload. Template variables must be used directly as JSON values.
 
     WeixinSettings:
       type: object
@@ -5454,10 +5454,10 @@ components:
           type: string
         secret:
           type: string
-          description: 读取已保存配置时返回脱敏值 ********
+          description: Reading the saved config returns the masked value ********
         websocket_url:
           type: string
-          description: 必须使用 WSS；仅本机测试允许 WS
+          description: Must use WSS; WS is allowed only for local testing
         allowed_user_ids:
           type: array
           items:
@@ -5474,7 +5474,7 @@ components:
           type: boolean
         urls:
           type: array
-          description: 读取时每个已保存 URL 返回为脱敏值 ********
+          description: When read, each saved URL is returned as the masked value ********
           maxItems: 8
           items:
             type: string
@@ -5500,7 +5500,7 @@ components:
           $ref: '#/components/schemas/WeComSettings'
         device_filters:
           type: object
-          description: 按渠道名列出只接收其短信和来电通知的设备 ID；没有条目或清单为空的渠道推送全部设备。保存时省略该字段则保留已保存的清单，未知渠道名返回 400。
+          description: Lists, per channel name, the device IDs whose SMS and incoming call notifications that channel receives; channels with no entry or an empty list push all devices. Omitting this field on save keeps the saved lists; unknown channel names return 400.
           additionalProperties:
             type: array
             items:
@@ -5717,13 +5717,13 @@ components:
       properties:
         change_required:
           type: boolean
-          description: 当前登录密码是否为初始明文凭证或弱密码
+          description: Whether the current login password is the initial plaintext credential or a weak password
         management:
           type: string
           enum: [config_file, environment]
         environment_variable:
           type: string
-          description: management=environment 时负责提供密码的环境变量名
+          description: Name of the environment variable providing the password when management=environment
 
     ChangePasswordResponse:
       type: object
@@ -5736,7 +5736,7 @@ components:
           type: string
         token:
           type: string
-          description: 密码更新后签发的新会话 token，旧 token 立即失效
+          description: New session token issued after the password update; the old token is invalidated immediately
         expires_at:
           type: string
           format: date-time
@@ -5805,13 +5805,13 @@ components:
           type: string
         native_spn:
           type: string
-          description: SIM EF_SPN 解码得到的原始服务提供商名称，区别于当前驻网 operator。
+          description: Raw service provider name decoded from SIM EF_SPN, as opposed to the currently registered operator.
         native_mcc:
           type: string
-          description: SIM EF_AD/EF_IMSI 推导得到的原生 MCC，区别于当前驻网 MCC。
+          description: Native MCC derived from SIM EF_AD/EF_IMSI, as opposed to the currently registered MCC.
         native_mnc:
           type: string
-          description: SIM EF_AD/EF_IMSI 推导得到的原生 MNC，区别于当前驻网 MNC。
+          description: Native MNC derived from SIM EF_AD/EF_IMSI, as opposed to the currently registered MNC.
         network_mode:
           type: string
         network_duplex:
@@ -5857,7 +5857,7 @@ components:
           type: boolean
         vowifi_active:
           type: boolean
-          description: VoWiFi 运行实例是否存在，不代表 IMS 已注册或短信通道已就绪；具体状态请查看 vowifi_runtime 和 vowifi_health。
+          description: Whether a VoWiFi runtime instance exists; does not mean IMS is registered or the SMS channel is ready. See vowifi_runtime and vowifi_health for the actual state.
         vowifi_runtime:
           $ref: '#/components/schemas/VoWiFiRuntime'
         vowifi_health:
@@ -5905,7 +5905,7 @@ components:
           type: boolean
         vowifi_active:
           type: boolean
-          description: VoWiFi 运行实例是否存在，不代表 IMS 已注册或短信通道已就绪；具体状态请查看 vowifi_runtime 和 vowifi_health。
+          description: Whether a VoWiFi runtime instance exists; does not mean IMS is registered or the SMS channel is ready. See vowifi_runtime and vowifi_health for the actual state.
         vowifi_runtime:
           $ref: '#/components/schemas/VoWiFiRuntime'
         vowifi_health:
@@ -6126,14 +6126,14 @@ components:
       properties:
         callee:
           type: string
-          description: E.164 或运营商支持的被叫号码
+          description: E.164 or carrier-supported callee number
           example: "+447942985429"
         hold_seconds:
           type: integer
           minimum: 0
           maximum: 60
           default: 10
-          description: 接通后的保持秒数；0 使用默认值 10
+          description: Seconds to hold after connecting; 0 uses the default of 10
 
     VoWiFiCallResponse:
       type: object
@@ -6153,16 +6153,16 @@ components:
           type: string
         pcap_path:
           type: string
-          description: 服务器上的原始双向 RTP PCAP 路径
+          description: Path of the raw bidirectional RTP PCAP on the server
         audio_path:
           type: string
-          description: 服务器上的 MP3 下行通话录音路径
+          description: Path of the MP3 downlink call recording on the server
         audio_codec:
           type: string
           enum: [MP3]
         source_audio_path:
           type: string
-          description: 服务器上保留的原始 codec 录音路径
+          description: Path of the raw codec recording kept on the server
         source_audio_codec:
           type: string
           enum: [AMR-WB, AMR, PCMU, PCMA]
@@ -6365,13 +6365,13 @@ components:
           type: boolean
         udp_associate_ok:
           type: boolean
-          description: SOCKS5 服务端已接受 UDP Associate 请求
+          description: The SOCKS5 server accepted the UDP Associate request
         udp_relay_ok:
           type: boolean
-          description: 公共 DNS UDP 报文已通过 relay 发出并收到匹配响应；不代表 ePDG/IKE 已建链
+          description: A public DNS UDP packet was sent through the relay and a matching response was received; does not mean ePDG/IKE is established
         udp_probe_target:
           type: string
-          description: 成功完成往返验证的 UDP 目标
+          description: UDP target that completed round-trip verification
         auth_method:
           type: string
         relay_addr:
@@ -6391,7 +6391,7 @@ components:
       properties:
         status:
           type: string
-          description: ok 表示完整探测通过；warning 表示配置已保存但公共 DNS UDP 往返失败
+          description: ok means the full probe passed; warning means the config was saved but the public DNS UDP round trip failed
         message:
           type: string
         result:
@@ -6425,7 +6425,7 @@ components:
           format: int64
         event:
           type: string
-          description: install、enable、disable、delete 或 unknown。
+          description: install, enable, disable, delete or unknown.
         iccid:
           type: string
         address:
@@ -6587,7 +6587,7 @@ components:
         task_generation:
           type: integer
           format: uint64
-          description: 开启时登记的 VoWiFi 生命周期代数：关闭、重连、切卡等接管操作才会让它变化，同一代内的重试共用；与 `vowifi_runtime.task_generation` 对应
+          description: VoWiFi lifecycle generation registered when enabling; only takeover operations such as disable, reconnect or SIM switch change it, and retries within one generation share it; matches `vowifi_runtime.task_generation`
 
     VoWiFiStartResponse:
       type: object
@@ -6601,17 +6601,17 @@ components:
           type: string
         code:
           type: string
-          description: 被后续操作取代时为 VOWIFI_START_SUPERSEDED；MBN 操作进行中时为 MBN_BUSY；旧任务尚未退出时为 VOWIFI_OLD_TASK_EXITING；设置 VoWiFi 启停时卡策略已保存、运行时失败为 card_policy_saved_vowifi_failed
+          description: VOWIFI_START_SUPERSEDED when superseded by a later operation; MBN_BUSY when an MBN operation is in progress; VOWIFI_OLD_TASK_EXITING when the old task has not exited yet; card_policy_saved_vowifi_failed when setting VoWiFi on/off saved the card policy but the runtime failed
         error:
           type: string
-          description: code 为 MBN_BUSY 时的错误信息
+          description: Error message when code is MBN_BUSY
         rf_lock:
           type: string
-          description: Lebara UK 射频锁拒绝时的锁类型（既有响应）
+          description: Lock type when the Lebara UK RF lock rejects (existing response)
         task_generation:
           type: integer
           format: uint64
-          description: 启动或重连登记的 VoWiFi 生命周期代数：接管操作才会让它变化，同一代内的重试共用；与 `vowifi_runtime.task_generation` 对应
+          description: VoWiFi lifecycle generation registered by the start or reconnect; only takeover operations change it, and retries within one generation share it; matches `vowifi_runtime.task_generation`
 
     LogEntry:
       type: object

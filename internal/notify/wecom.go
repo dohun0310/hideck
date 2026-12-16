@@ -61,14 +61,14 @@ func newWeComChannel(cfg config.WeComConfig, client *http.Client) (*WeComChannel
 		return nil, err
 	}
 	if client == nil {
-		return nil, errors.New("企业微信 HTTP 客户端不能为空")
+		return nil, errors.New("WeCom HTTP client must not be nil")
 	}
 	channel := &WeComChannel{
 		urls:            urls,
 		payloadTemplate: cfg.PayloadTemplate,
 		client:          client,
 	}
-	logger.Info("企业微信通知渠道已创建", "urls_count", len(urls))
+	logger.Info("WeCom notification channel created", "urls_count", len(urls))
 	return channel, nil
 }
 
@@ -79,10 +79,10 @@ func ValidateWeComConfig(cfg config.WeComConfig) error {
 
 func validateWeComConfig(cfg config.WeComConfig) ([]string, error) {
 	if len(cfg.URLs) == 0 {
-		return nil, errors.New("企业微信通知至少需要一个 Webhook URL")
+		return nil, errors.New("WeCom notifications require at least one Webhook URL")
 	}
 	if len(cfg.URLs) > maxWeComURLs {
-		return nil, fmt.Errorf("企业微信 Webhook URL 不能超过 %d 个", maxWeComURLs)
+		return nil, fmt.Errorf("WeCom allows at most %d Webhook URLs", maxWeComURLs)
 	}
 	urls := make([]string, 0, len(cfg.URLs))
 	for _, rawURL := range cfg.URLs {
@@ -101,14 +101,14 @@ func validateWeComConfig(cfg config.WeComConfig) ([]string, error) {
 func validateWeComURL(rawURL string) (string, error) {
 	value := strings.TrimSpace(rawURL)
 	if value == "" || len(value) > maxWeComURLLength || strings.ContainsAny(value, "\r\n\x00") {
-		return "", errors.New("企业微信 Webhook URL 无效")
+		return "", errors.New("invalid WeCom Webhook URL")
 	}
 	parsed, err := url.ParseRequestURI(value)
 	if err != nil || parsed.Host == "" || parsed.User != nil {
-		return "", errors.New("企业微信 Webhook URL 无效")
+		return "", errors.New("invalid WeCom Webhook URL")
 	}
 	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return "", errors.New("企业微信 Webhook URL 必须使用 HTTP 或 HTTPS")
+		return "", errors.New("WeCom Webhook URL must use HTTP or HTTPS")
 	}
 	return parsed.String(), nil
 }
@@ -127,16 +127,16 @@ func renderWeComPayload(template string, ctx NotificationContext) ([]byte, error
 	for _, name := range weComTemplateVariableNames {
 		encoded, err := json.Marshal(values[name])
 		if err != nil {
-			return nil, fmt.Errorf("编码企业微信模板变量 %q 失败: %w", name, err)
+			return nil, fmt.Errorf("failed to encode WeCom template variable %q: %w", name, err)
 		}
 		template = strings.ReplaceAll(template, "{{"+name+"}}", string(encoded))
 	}
 	if strings.Contains(template, "{{") {
-		return nil, errors.New("企业微信 JSON 模板包含不支持的变量")
+		return nil, errors.New("WeCom JSON template contains an unsupported variable")
 	}
 	var payload map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(template), &payload); err != nil || len(payload) == 0 {
-		return nil, errors.New("企业微信 JSON 模板必须渲染为非空对象")
+		return nil, errors.New("WeCom JSON template must render to a non-empty object")
 	}
 	return []byte(template), nil
 }
@@ -211,7 +211,7 @@ func (w *WeComChannel) sendToAll(payload []byte) (SendWeComResult, error) {
 				failedCount++
 				lastErr = err
 				mu.Unlock()
-				logger.Warn("企业微信通知发送失败", "destination_index", destinationIndex+1, "err", err)
+				logger.Warn("WeCom notification send failed", "destination_index", destinationIndex+1, "err", err)
 			}
 		}(index, destination)
 	}
@@ -222,7 +222,7 @@ func (w *WeComChannel) sendToAll(payload []byte) (SendWeComResult, error) {
 func (w *WeComChannel) post(destination string, payload []byte) error {
 	request, err := http.NewRequest(http.MethodPost, destination, bytes.NewReader(payload))
 	if err != nil {
-		return errors.New("创建企业微信通知请求失败")
+		return errors.New("failed to create WeCom notification request")
 	}
 	request.Header.Set("Content-Type", "application/json; charset=utf-8")
 	request.Header.Set("User-Agent", "hideck-wecom-notification/1")
@@ -233,10 +233,10 @@ func (w *WeComChannel) post(destination string, payload []byte) error {
 	body, readErr := io.ReadAll(io.LimitReader(response.Body, maxWeComResponseSize))
 	closeErr := response.Body.Close()
 	if readErr != nil {
-		return fmt.Errorf("读取企业微信响应失败: %w", readErr)
+		return fmt.Errorf("failed to read WeCom response: %w", readErr)
 	}
 	if closeErr != nil {
-		return fmt.Errorf("关闭企业微信响应失败: %w", closeErr)
+		return fmt.Errorf("failed to close WeCom response: %w", closeErr)
 	}
 	return validateWeComResponse(response.StatusCode, body)
 }
@@ -244,23 +244,23 @@ func (w *WeComChannel) post(destination string, payload []byte) error {
 func redactWeComTransportError(err error) error {
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) && urlErr.Err != nil {
-		return fmt.Errorf("企业微信请求失败: %w", urlErr.Err)
+		return fmt.Errorf("WeCom request failed: %w", urlErr.Err)
 	}
-	return fmt.Errorf("企业微信请求失败: %w", err)
+	return fmt.Errorf("WeCom request failed: %w", err)
 }
 
 func validateWeComResponse(status int, body []byte) error {
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
-		return fmt.Errorf("企业微信返回 HTTP %d", status)
+		return fmt.Errorf("WeCom returned HTTP %d", status)
 	}
 	var result struct {
 		ErrCode *int `json:"errcode"`
 	}
 	if err := json.Unmarshal(body, &result); err != nil || result.ErrCode == nil {
-		return errors.New("企业微信返回了无效响应")
+		return errors.New("WeCom returned an invalid response")
 	}
 	if *result.ErrCode != 0 {
-		return fmt.Errorf("企业微信拒绝请求，错误码 %d", *result.ErrCode)
+		return fmt.Errorf("WeCom rejected the request with error code %d", *result.ErrCode)
 	}
 	return nil
 }

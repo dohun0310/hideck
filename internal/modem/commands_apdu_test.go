@@ -524,7 +524,7 @@ func TestManagerTransmitBasicAPDUDoesNotRetryParseFailure(t *testing.T) {
 
 	_, err := m.TransmitBasicAPDU("00A40400")
 	close(stop)
-	if err == nil || !strings.Contains(err.Error(), "解析 CSIM 响应失败") {
+	if err == nil || !strings.Contains(err.Error(), "failed to parse CSIM response") {
 		t.Fatalf("TransmitBasicAPDU() error = %v, want parse failure", err)
 	}
 	got := drainCommands(commands)
@@ -551,8 +551,8 @@ func TestManagerTransmitBasicAPDURejectsInvalidHex(t *testing.T) {
 
 			_, err := m.TransmitBasicAPDU(apduHex)
 			close(stop)
-			if err == nil || !strings.Contains(err.Error(), "APDU hex 解码失败") {
-				t.Fatalf("TransmitBasicAPDU() error = %v, want APDU hex 解码失败", err)
+			if err == nil || !strings.Contains(err.Error(), "APDU hex decode failed") {
+				t.Fatalf("TransmitBasicAPDU() error = %v, want APDU hex decode failed", err)
 			}
 			if got := drainCommands(commands); len(got) != 0 {
 				t.Fatalf("commands = %#v, want none", got)

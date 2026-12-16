@@ -100,7 +100,7 @@ func TestWeComChannelSendsContextToEveryDestination(t *testing.T) {
 
 	err = channel.SendWithContext(NotificationContext{
 		Event:      "sms_received",
-		Text:       "收到新短信",
+		Text:       "New SMS",
 		DeviceID:   "wwan0",
 		DeviceName: "主卡",
 		Number:     "10086",
@@ -118,7 +118,7 @@ func TestWeComChannelSendsContextToEveryDestination(t *testing.T) {
 	if !ok {
 		t.Fatalf("text payload = %#v", received["text"])
 	}
-	if text["message"] != "收到新短信" || text["number"] != "10086" ||
+	if text["message"] != "New SMS" || text["number"] != "10086" ||
 		text["content"] != "余额提醒" || text["device"] != "主卡 (wwan0)" {
 		t.Fatalf("text payload = %#v", text)
 	}

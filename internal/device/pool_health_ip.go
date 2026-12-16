@@ -154,10 +154,10 @@ func (p *Pool) runHealthCheckTick() bool {
 		if isQMI {
 			if suppressed, reason := p.suppressQMIUnhealthyEviction(w); suppressed {
 				if !qmiTransportDownOverridesSuppression(transportDown, reason) {
-					logger.Debug("QMI 节点当前处于恢复窗口，跳过本轮剥离判定", "device", w.ID, "reason", reason)
+					logger.Debug("QMI node in recovery window, skipping this round of detach check", "device", w.ID, "reason", reason)
 					continue
 				}
-				logger.Warn("QMI 传输已断开，忽略通话中抑制并进入恢复",
+				logger.Warn("QMI transport disconnected, ignoring in-call suppression and entering recovery",
 					"device", w.ID, "was", reason, "err", healthErr)
 			}
 		}
@@ -170,7 +170,7 @@ func (p *Pool) runHealthCheckTick() bool {
 		// 没有必要再等满 3 次观察窗口——跳过等待，第一次失败就直接触发恢复。
 		if isQMI && strings.TrimSpace(w.Config.ControlDevice) != "" {
 			if failures < qmiHealthFailureThreshold && !transportDown {
-				logger.Warn("QMI 节点探活失败，进入连续失败观察窗口",
+				logger.Warn("QMI node probe failed, entering consecutive-failure observation window",
 					"device", w.ID,
 					"failures", failures,
 					"threshold", qmiHealthFailureThreshold)
@@ -191,7 +191,7 @@ func (p *Pool) runHealthCheckTick() bool {
 			if p.lifecycle != nil {
 				p.lifecycle.BeginRecovery(w.ID, LifecyclePhaseRecovering, reason, qmiLifecycleRecoveryTTL)
 			}
-			logger.Info("检测到免扫节点(QMI)探活超限，进入统一模组恢复流程", "device", w.ID, "reason", reason)
+			logger.Info("scan-free node (QMI) probe failures exceeded limit, entering unified modem recovery", "device", w.ID, "reason", reason)
 			p.scheduleWorkerRecoveryWithTransportEvent(w.ID, reason, &TransportRecoveryEvent{
 				DeviceID:         w.ID,
 				WorkerGeneration: w.generation,
@@ -202,7 +202,7 @@ func (p *Pool) runHealthCheckTick() bool {
 			continue
 		}
 
-		logger.Info("定时检查发现设备不健康，将触发重连扫描", "device", w.ID, "backend", func() string {
+		logger.Info("periodic check found unhealthy device, triggering reconnect scan", "device", w.ID, "backend", func() string {
 			if w.Backend != nil {
 				return w.Backend.Mode()
 			}
@@ -222,7 +222,7 @@ func (p *Pool) runHealthCheckTick() bool {
 				p.mu.RUnlock()
 
 				if resolvedBackendMode(md) == backend.BackendPCSC && !hasWorker && !isRebuilding && !isRebootRecovering {
-					logger.Info("定时检查发现 PC/SC 设备缺少 Worker，将触发读卡器重扫", "device", md.ID)
+					logger.Info("periodic check found PC/SC device without worker, triggering reader rescan", "device", md.ID)
 					needRescan = true
 					break
 				}
@@ -245,21 +245,21 @@ func (p *Pool) runHealthCheckTick() bool {
 							}
 						}
 						if !shouldFastStartMissingQMIWorker(md, live, discoveryAvailable) {
-							logger.Info("定时检查发现 QMI 静态路径已变化，改为全量重扫", "device", md.ID)
+							logger.Info("periodic check found QMI static path changed, switching to full rescan", "device", md.ID)
 							needRescan = true
 							break
 						}
 
-						logger.Info("定时检查发现免扫类型节点缺少 Worker，直接尝试初始化拉起", "device", md.ID)
+						logger.Info("periodic check found scan-free node without worker, initializing directly", "device", md.ID)
 						go func(c config.DeviceConfig) {
 							if _, err := p.AddWorkerFromConfig(c); err != nil {
-								logger.Warn("快速拉起节点失败，可能为底层掉线或冲突，下个周期重试", "device", c.ID, "err", err)
+								logger.Warn("fast start of node failed, possibly offline or conflicting; retrying next cycle", "device", c.ID, "err", err)
 							}
 						}(md)
 						continue
 					}
 
-					logger.Info("定时检查发现已配置设备缺少 Worker，将触发重连扫描",
+					logger.Info("periodic check found configured device without worker, triggering reconnect scan",
 						"device", md.ID, "imei", md.ModemIMEI,
 						"active_workers", workerCount)
 					needRescan = true
@@ -300,7 +300,7 @@ func (p *Pool) healthCheckLoop() {
 			if p.runHealthCheckTick() {
 				go func() {
 					if err := p.RescanAndReconnect(); err != nil {
-						logger.Warn("定时重连扫描失败", "err", err)
+						logger.Warn("periodic reconnect scan failed", "err", err)
 					}
 				}()
 			}
@@ -347,7 +347,7 @@ func (p *Pool) healthCheckLoop() {
 					select {
 					case <-done:
 					case <-time.After(20 * time.Second):
-						logger.Warn("设备状态同步超时", "device", worker.ID)
+						logger.Warn("device state sync timed out", "device", worker.ID)
 					}
 				}()
 			}
@@ -503,7 +503,7 @@ func (w *Worker) InvalidateDynamicCache() {
 	w.cacheMu.Lock()
 	w.state.Runtime.Ready = false
 	w.cacheMu.Unlock()
-	logger.Info(fmt.Sprintf("[%s] 动态状态缓存已失效清空", w.ID))
+	logger.Info(fmt.Sprintf("[%s] dynamic state cache invalidated and cleared", w.ID))
 }
 
 func (w *Worker) PreWarmCache() {
@@ -520,7 +520,7 @@ func (w *Worker) PreWarmCache() {
 		w.Pool.PersistRuntimeState(w)
 		w.Pool.PersistIdentityState(w)
 	}
-	logger.Info(fmt.Sprintf("[%s] 设备冷启动预热完毕", w.ID))
+	logger.Info(fmt.Sprintf("[%s] device cold-start warm-up complete", w.ID))
 }
 
 func (w *Worker) clearCachedIP() {
@@ -625,22 +625,22 @@ func (p *Pool) refreshIPs(worker *Worker, checkPublic bool) {
 				worker.publicIPRetryMu.Unlock()
 
 				if oldIP == "" && oldIPv6 == "" {
-					logger.Info(fmt.Sprintf("[%s] 获取到公网 IP", worker.ID), "public_ip", publicV4, "public_ipv6", publicV6, "private_ip", privateIP, "private_ipv6", privateIPv6)
+					logger.Info(fmt.Sprintf("[%s] obtained public IP", worker.ID), "public_ip", publicV4, "public_ipv6", publicV6, "private_ip", privateIP, "private_ipv6", privateIPv6)
 				} else if (publicV4 != "" && publicV4 != oldIP) || (publicV6 != "" && publicV6 != oldIPv6) {
-					logger.Info(fmt.Sprintf("[%s] 检测到 IP 变更", worker.ID), "old_ip", oldIP, "new_ip", publicV4, "old_ipv6", oldIPv6, "new_ipv6", publicV6, "private_ip", privateIP, "private_ipv6", privateIPv6)
+					logger.Info(fmt.Sprintf("[%s] IP change detected", worker.ID), "old_ip", oldIP, "new_ip", publicV4, "old_ipv6", oldIPv6, "new_ipv6", publicV6, "private_ip", privateIP, "private_ipv6", privateIPv6)
 
 					if publicV4 != "" && oldIP != "" {
 						if app := p.voWiFiHost().Instance(worker.ID); app != nil {
-							logger.Info(fmt.Sprintf("[%s] 检测到内网抖动，正平滑触发底层 MOBIKE 漫游", worker.ID), "new_ip", publicV4)
+							logger.Info(fmt.Sprintf("[%s] private network jitter detected, triggering underlying MOBIKE roaming", worker.ID), "new_ip", publicV4)
 							if err := app.TriggerMOBIKE(oldIP, publicV4); err != nil {
-								logger.Warn(fmt.Sprintf("[%s] MOBIKE 漫游触发失败", worker.ID), "err", err)
+								logger.Warn(fmt.Sprintf("[%s] MOBIKE roaming trigger failed", worker.ID), "err", err)
 							}
 						}
 					} else if publicV6 != "" && oldIPv6 != "" {
 						if app := p.voWiFiHost().Instance(worker.ID); app != nil {
-							logger.Info(fmt.Sprintf("[%s] 检测到 IPv6 内网抖动，正平滑触发底层 MOBIKE 漫游", worker.ID), "new_ipv6", publicV6)
+							logger.Info(fmt.Sprintf("[%s] IPv6 private network jitter detected, triggering underlying MOBIKE roaming", worker.ID), "new_ipv6", publicV6)
 							if err := app.TriggerMOBIKE(oldIPv6, publicV6); err != nil {
-								logger.Warn(fmt.Sprintf("[%s] MOBIKE 漫游触发失败", worker.ID), "err", err)
+								logger.Warn(fmt.Sprintf("[%s] MOBIKE roaming trigger failed", worker.ID), "err", err)
 							}
 						}
 					}
@@ -648,7 +648,7 @@ func (p *Pool) refreshIPs(worker *Worker, checkPublic bool) {
 
 				if imei := worker.getIMEI(); imei != "" {
 					if err := db.UpdateDeviceIPsV6(imei, publicV4, publicV6, privateIP, privateIPv6); err != nil {
-						logger.Warn(fmt.Sprintf("[%s] 更新设备 IP 失败", worker.ID), "err", err)
+						logger.Warn(fmt.Sprintf("[%s] update device IP failed", worker.ID), "err", err)
 					}
 				}
 			} else {
@@ -659,7 +659,7 @@ func (p *Pool) refreshIPs(worker *Worker, checkPublic bool) {
 				cachedPublic := worker.GetCachedIP()
 				cachedPublicIPv6 := worker.GetCachedIPv6()
 				if err := db.UpdateDeviceIPsV6(imei, cachedPublic, cachedPublicIPv6, privateIP, privateIPv6); err != nil {
-					logger.Warn(fmt.Sprintf("[%s] 更新设备 IP 失败", worker.ID), "err", err)
+					logger.Warn(fmt.Sprintf("[%s] update device IP failed", worker.ID), "err", err)
 				}
 			}
 		}
@@ -681,7 +681,7 @@ func (p *Pool) schedulePublicIPRetry(worker *Worker) {
 	attempt := worker.publicIPRetryCount
 
 	if attempt > 8 {
-		logger.Warn(fmt.Sprintf("[%s] 公网 IP 获取失败次数过多，停止重试", worker.ID))
+		logger.Warn(fmt.Sprintf("[%s] too many public IP lookup failures, stopping retries", worker.ID))
 		return
 	}
 
@@ -698,5 +698,5 @@ func (p *Pool) schedulePublicIPRetry(worker *Worker) {
 		p.refreshIPs(worker, true)
 	})
 
-	logger.Info(fmt.Sprintf("[%s] 未获取到公网 IP，稍后重试", worker.ID), "attempt", attempt, "next_retry_in", delay.String())
+	logger.Info(fmt.Sprintf("[%s] public IP not obtained, retrying later", worker.ID), "attempt", attempt, "next_retry_in", delay.String())
 }

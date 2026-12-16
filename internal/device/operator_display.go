@@ -9,7 +9,8 @@ import (
 
 func isUnknownOperatorName(name string) bool {
 	name = strings.TrimSpace(name)
-	return name == "" || strings.EqualFold(name, "unknown") || name == "未知网络"
+	return name == "" || strings.EqualFold(name, "unknown") ||
+		strings.EqualFold(name, "unknown network") || name == "未知网络"
 }
 
 // DisplayOperatorName: VoWiFi uses SIM home identity; cellular/VoLTE uses live serving name.

@@ -107,11 +107,11 @@ func (p *Pool) SendVoWiFiUSSD(ctx context.Context, deviceID, command string) (*m
 	if inst := p.voWiFiHost().Instance(deviceID); inst != nil {
 		svc := inst.Service()
 		if svc == nil {
-			return nil, fmt.Errorf("设备 %s 的 VoWiFi IMS 服务未就绪", deviceID)
+			return nil, fmt.Errorf("device %s VoWiFi IMS service not ready", deviceID)
 		}
 		return svc.SendUSSD(ctx, command)
 	}
-	return nil, fmt.Errorf("设备 %s 的 VoWiFi 未启动", deviceID)
+	return nil, fmt.Errorf("device %s VoWiFi not started", deviceID)
 }
 
 // ContinueVoWiFiUSSD 在已有 VoWiFi USSD 会话中发送后续输入。
@@ -119,11 +119,11 @@ func (p *Pool) ContinueVoWiFiUSSD(ctx context.Context, deviceID, sessionID, inpu
 	if inst := p.voWiFiHost().Instance(deviceID); inst != nil {
 		svc := inst.Service()
 		if svc == nil {
-			return nil, fmt.Errorf("设备 %s 的 VoWiFi IMS 服务未就绪", deviceID)
+			return nil, fmt.Errorf("device %s VoWiFi IMS service not ready", deviceID)
 		}
 		return svc.ContinueUSSD(ctx, sessionID, input)
 	}
-	return nil, fmt.Errorf("设备 %s 的 VoWiFi 未启动", deviceID)
+	return nil, fmt.Errorf("device %s VoWiFi not started", deviceID)
 }
 
 // CancelVoWiFiUSSD 取消 VoWiFi USSD 会话。
@@ -131,11 +131,11 @@ func (p *Pool) CancelVoWiFiUSSD(ctx context.Context, deviceID, sessionID string)
 	if inst := p.voWiFiHost().Instance(deviceID); inst != nil {
 		svc := inst.Service()
 		if svc == nil {
-			return fmt.Errorf("设备 %s 的 VoWiFi IMS 服务未就绪", deviceID)
+			return fmt.Errorf("device %s VoWiFi IMS service not ready", deviceID)
 		}
 		return svc.CancelUSSD(ctx, sessionID)
 	}
-	return fmt.Errorf("设备 %s 的 VoWiFi 未启动", deviceID)
+	return fmt.Errorf("device %s VoWiFi not started", deviceID)
 }
 
 func (p *Pool) GetVoWiFiStatus() (enabled bool, deviceID string, status string) {
@@ -145,7 +145,7 @@ func (p *Pool) GetVoWiFiStatus() (enabled bool, deviceID string, status string) 
 		}
 		return true, devID, inst.Status()
 	}
-	return false, "", "未初始化"
+	return false, "", "not initialized"
 }
 
 func (p *Pool) GetVoWiFiStatusAll() map[string]string {

@@ -15,7 +15,7 @@ import (
 	"github.com/yibaiba/hideck/pkg/logger"
 )
 
-var errCardPolicyIdentityUnavailable = errors.New("SIM 身份未就绪，无法保存卡策略")
+var errCardPolicyIdentityUnavailable = errors.New("SIM identity is not ready; cannot save card policy")
 
 const cardPolicySavedRestartFailedCode = "card_policy_saved_restart_failed"
 const cardPolicySavedMWIClearFailedCode = "card_policy_saved_mwi_clear_failed"
@@ -67,7 +67,7 @@ func (s *Server) patchCardPolicyForDevice(deviceID string, mutate func(*db.CardP
 func (s *Server) patchCardPolicyForDeviceChecked(deviceID string, mutate func(*db.CardPolicy) error) (iccid string, applied bool, err error) {
 	worker := s.pool.GetWorker(deviceID)
 	if worker == nil {
-		return "", false, fmt.Errorf("设备未找到")
+		return "", false, fmt.Errorf("Device not found")
 	}
 	iccid = worker.CurrentICCID()
 	if iccid == "" {
@@ -78,7 +78,7 @@ func (s *Server) patchCardPolicyForDeviceChecked(deviceID string, mutate func(*d
 		// Keep the default in memory until the mutation has been validated.
 		p = db.DefaultCardPolicy(iccid)
 	} else if err != nil {
-		return iccid, false, fmt.Errorf("获取卡策略失败: %w", err)
+		return iccid, false, fmt.Errorf("get card policy: %w", err)
 	}
 	if err := mutate(&p); err != nil {
 		return iccid, false, err
@@ -86,7 +86,7 @@ func (s *Server) patchCardPolicyForDeviceChecked(deviceID string, mutate func(*d
 	p.Source = "user"
 	db.NormalizeCardPolicy(&p)
 	if err := s.cardPolicyStore().Upsert(p); err != nil {
-		return iccid, false, fmt.Errorf("保存卡策略失败: %w", err)
+		return iccid, false, fmt.Errorf("save card policy: %w", err)
 	}
 	return iccid, true, nil
 }
@@ -163,7 +163,7 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 	if errors.Is(err, db.ErrCardPolicyNotFound) {
 		pol = db.DefaultCardPolicy(iccid)
 	} else if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取卡策略失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get card policy: " + err.Error()})
 		return
 	}
 	previousProxyID := pol.VowifiUpstreamProxyID
@@ -171,7 +171,7 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 
 	class, classifyErr := s.classifyLebaraUKForICCID(businessRequestContext(c), iccid)
 	if classifyErr != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "识别 Lebara UK 射频策略失败: " + classifyErr.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to detect Lebara UK radio policy: " + classifyErr.Error()})
 		return
 	}
 	if class.IsLebara {
@@ -236,7 +236,7 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 	if req.MWIMode != nil {
 		mode := strings.ToLower(strings.TrimSpace(*req.MWIMode))
 		if db.NormalizeMWIMode(mode) != mode {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "mwi_mode 只能是 auto、on 或 off"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "mwi_mode must be auto, on, or off"})
 			return
 		}
 		pol.MWIMode = mode
@@ -250,11 +250,11 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 
 	proxyChanged := req.VowifiUpstreamProxyID != nil && previousProxyID != pol.VowifiUpstreamProxyID && pol.VoWiFiEnabled
 	reconnectFailed := func(err error, fields ...any) {
-		logger.Warn("卡策略已保存，但 WiFi calling 重连失败", append([]any{"iccid", pol.ICCID, "err", err}, fields...)...)
+		logger.Warn("Card policy saved, but WiFi calling reconnect failed", append([]any{"iccid", pol.ICCID, "err", err}, fields...)...)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
 			"code":    cardPolicySavedRestartFailedCode,
-			"message": "卡策略已保存，但 WiFi calling 重连失败: " + err.Error(),
+			"message": "Card policy saved, but WiFi calling reconnect failed: " + err.Error(),
 			"policy":  pol,
 		})
 	}
@@ -271,11 +271,11 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 		redetectMWI = true
 		cleared, err := s.cardPolicyStore().ClearMWIRejections(pol.ICCID)
 		if err != nil {
-			logger.Warn("卡策略已保存，但清除 MWI 拒绝记录失败", "iccid", pol.ICCID, "err", err)
+			logger.Warn("Card policy saved, but clearing the MWI rejection record failed", "iccid", pol.ICCID, "err", err)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"status":  "error",
 				"code":    cardPolicySavedMWIClearFailedCode,
-				"message": "卡策略已保存，但清除语音信箱不支持记录失败: " + err.Error(),
+				"message": "Card policy saved, but clearing the voicemail-unsupported record failed: " + err.Error(),
 				"policy":  pol,
 			})
 			return
@@ -285,7 +285,7 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 		// A proxy change below reconnects anyway.
 		mwiReconnect = (cleared || req.RedetectMWI) && pol.VoWiFiEnabled && !proxyChanged
 		if cleared {
-			logger.Info("已清除 MWI 拒绝记录，重新检测语音信箱提示", "iccid", pol.ICCID, "reconnect", mwiReconnect || proxyChanged)
+			logger.Info("Cleared MWI rejection record; re-detecting voicemail indicator", "iccid", pol.ICCID, "reconnect", mwiReconnect || proxyChanged)
 		}
 	}
 
@@ -328,7 +328,7 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 	pending := make([]gin.H, 0, len(restarts))
 	for _, task := range restarts {
 		err := s.pool.WaitVoWiFiStart(ctx, task)
-		logger.Info("卡策略保存后的 WiFi calling 重连结果", "iccid", pol.ICCID, "device", task.DeviceID, "generation", task.Generation, "err", err)
+		logger.Info("WiFi calling reconnect result after card policy save", "iccid", pol.ICCID, "device", task.DeviceID, "generation", task.Generation, "err", err)
 		switch {
 		case err == nil:
 		case errors.Is(err, device.ErrVoWiFiStartPending):
@@ -337,7 +337,7 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 			c.JSON(http.StatusConflict, gin.H{
 				"status":  "error",
 				"code":    "VOWIFI_START_SUPERSEDED",
-				"message": "卡策略已保存，WiFi calling 重连被后续操作取代，运行时以后续操作为准: " + err.Error(),
+				"message": "Card policy saved; WiFi calling reconnect was superseded by a later operation, which determines the runtime state: " + err.Error(),
 				"policy":  pol,
 			})
 			return
@@ -345,7 +345,7 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 			c.JSON(http.StatusConflict, gin.H{
 				"status":  "error",
 				"code":    "VOWIFI_OLD_TASK_EXITING",
-				"message": "卡策略已保存，但旧 VoWiFi 任务尚未退出，运行时未应用，请稍后重试: " + err.Error(),
+				"message": "Card policy saved, but the old VoWiFi task has not exited yet; runtime not applied, try again later: " + err.Error(),
 				"policy":  pol,
 			})
 			return
@@ -363,9 +363,9 @@ func (s *Server) usePutCardPolicy(c businessContext) {
 		}
 	}
 	if len(pending) > 0 {
-		message := "卡策略已保存，WiFi calling 正在重连，连接结果见设备状态"
+		message := "Card policy saved; WiFi calling is reconnecting, see device status for the result"
 		if mwiAfterProxy {
-			message += "；语音信箱提示没有重新检测，连上后请再点一次"
+			message += "; voicemail indicator was not re-detected, click again once connected"
 		}
 		c.JSON(http.StatusAccepted, gin.H{
 			"status":  "pending",
@@ -383,7 +383,7 @@ func (s *Server) restartVoWiFiForCardPolicy(iccid string) ([]*device.VoWiFiStart
 		return s.cardPolicyRestarter.RestartVoWiFiForICCID(iccid)
 	}
 	if s.pool == nil {
-		return nil, errors.New("设备池未初始化")
+		return nil, errors.New("Device pool is not initialized")
 	}
 	return s.pool.RestartVoWiFiForICCID(iccid)
 }
@@ -397,7 +397,7 @@ func (s *Server) redetectMWIForCardPolicy(iccid string, reconnect bool) ([]*devi
 		if !reconnect {
 			return nil, nil
 		}
-		return nil, errors.New("设备池未初始化")
+		return nil, errors.New("Device pool is not initialized")
 	}
 	return s.pool.RedetectMWIForICCID(iccid, reconnect)
 }
@@ -412,10 +412,10 @@ func normalizeCardVoWiFiUpstreamProxyID(value string) (string, error) {
 		return "", err
 	}
 	if proxy == nil {
-		return "", fmt.Errorf("前置代理 %s 不存在", id)
+		return "", fmt.Errorf("upstream proxy %s does not exist", id)
 	}
 	if !proxy.Enabled {
-		return "", fmt.Errorf("前置代理 %s 已禁用", id)
+		return "", fmt.Errorf("upstream proxy %s is disabled", id)
 	}
 	return proxy.ID, nil
 }

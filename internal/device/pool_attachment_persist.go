@@ -39,14 +39,14 @@ func (p *Pool) persistDeviceAttachmentsIfChanged(cfg config.DeviceConfig) {
 	}
 	imei := strings.TrimSpace(cfg.ModemIMEI)
 	if err := config.UpdateDeviceIMEIInFile(path, map[string]string{cfg.ID: imei}); err != nil {
-		logger.Warn("回填设备 IMEI 到配置文件失败", "device", cfg.ID, "err", err)
+		logger.Warn("write device IMEI back to config file failed", "device", cfg.ID, "err", err)
 		return
 	}
 	if err := config.ReloadFromFile(); err != nil {
-		logger.Warn("回填 IMEI 后重新加载配置文件失败", "device", cfg.ID, "err", err)
+		logger.Warn("reload config file after IMEI write-back failed", "device", cfg.ID, "err", err)
 		return
 	}
-	logger.Info("已回填设备 IMEI 到配置文件", "device", cfg.ID, "imei", imei)
+	logger.Info("device IMEI written back to config file", "device", cfg.ID, "imei", imei)
 }
 
 func (p *Pool) rememberRuntimeQMIAttachment(cfg config.DeviceConfig) {

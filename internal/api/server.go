@@ -214,7 +214,7 @@ func New(cfg *config.Config, pool *device.Pool, fs http.FileSystem, proxyMgr *se
 	s.initializeCommandCenter()
 	s.initializeAutomaticTasks()
 	if cfg.Web.PasswordSource == config.WebPasswordSourceEnvironment && s.passwordStatus("").ChangeRequired {
-		logger.Warn("Web 登录密码由环境变量注入且强度不足，请修改后重启服务", "environment_variable", config.WebPasswordEnvironmentVariable)
+		logger.Warn("The web login password injected via environment variable is too weak; change it and restart the service", "environment_variable", config.WebPasswordEnvironmentVariable)
 	}
 
 	return s
@@ -241,7 +241,7 @@ func (s *Server) initializeCommandCenter() {
 	s.backgroundCancel = cancel
 	go func() {
 		if err := s.balance.RunExpiry(ctx); err != nil {
-			logger.Error("余额查询超时任务退出", "err", err)
+			logger.Error("Balance query timeout task exited", "err", err)
 		}
 	}()
 }
@@ -315,7 +315,7 @@ func (s *Server) allowLoginAttempt(ip string, now time.Time) (release func(), wa
 		if !cur.Warned {
 			cur.Warned = true
 			s.loginAttempts[ip] = cur
-			logger.Warn("登录尝试过多，已锁定该 IP",
+			logger.Warn("Too many login attempts; IP locked",
 				"ip", ip, "attempts", cur.Count, "locked_until", cur.LockedUntil.Format(time.RFC3339))
 		}
 		return nil, cur.LockedUntil.Sub(now)
@@ -369,7 +369,7 @@ func (s *Server) newRouter() *gin.Engine {
 	// 否则 c.ClientIP()（登录限流、审计日志都依赖它）可被客户端任意伪造。
 	// 如果部署在反代之后，应在此显式列出反代的真实 IP/CIDR，而不是信任所有来源。
 	if err := r.SetTrustedProxies(nil); err != nil {
-		logger.Error("设置 Gin 信任代理列表失败", "err", err)
+		logger.Error("Failed to set Gin trusted proxy list", "err", err)
 	}
 	r.Use(s.requestIDMiddleware())
 
@@ -382,7 +382,7 @@ func (s *Server) newRouter() *gin.Engine {
 			if s.fs == nil {
 				c.JSON(http.StatusServiceUnavailable, gin.H{
 					"status":  "error",
-					"message": "静态资源未启用",
+					"message": "Static assets are not enabled",
 				})
 				return
 			}
@@ -584,11 +584,11 @@ func (s *Server) Run() error {
 		DataDirectory: s.cfg.TLSDataDir,
 	})
 	if err != nil {
-		return fmt.Errorf("初始化 HTTPS 证书: %w", err)
+		return fmt.Errorf("initialize HTTPS certificate: %w", err)
 	}
 	certificate, err := tls.LoadX509KeyPair(tlsFiles.CertificateFile, tlsFiles.PrivateKeyFile)
 	if err != nil {
-		return fmt.Errorf("加载 HTTPS 证书: %w", err)
+		return fmt.Errorf("load HTTPS certificate: %w", err)
 	}
 	s.phoneCACertificate = tlsFiles.CACertificateFile
 	return s.serveHTTPAndHTTPS(certificate)
@@ -599,7 +599,7 @@ func withCommandEventStreamDeadlineDisabled(next http.Handler) http.Handler {
 		if isCommandEventStreamPath(request.URL.Path) {
 			controller := http.NewResponseController(writer)
 			if err := controller.SetWriteDeadline(time.Time{}); err != nil && !errors.Is(err, http.ErrNotSupported) {
-				logger.Warn("取消命令中心实时流写入超时失败", "err", err)
+				logger.Warn("Failed to clear write deadline for command center live stream", "err", err)
 			}
 		}
 		next.ServeHTTP(writer, request)
@@ -717,7 +717,7 @@ func (s *Server) handleLogStream(c *gin.Context) {
 	clientGone := c.Request.Context().Done()
 
 	// 发送初始连接成功事件
-	c.SSEvent("connected", gin.H{"message": "已连接日志流"})
+	c.SSEvent("connected", gin.H{"message": "Connected to log stream"})
 	c.Writer.Flush()
 
 	for {
@@ -960,7 +960,7 @@ func (s *Server) handleRotate(c *gin.Context) {
 		if len(workers) == 1 {
 			deviceID = workers[0].ID
 		} else {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "存在多个设备时必须指定 device_id"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "device_id is required when multiple devices exist"})
 			return
 		}
 	}
@@ -969,21 +969,21 @@ func (s *Server) handleRotate(c *gin.Context) {
 
 	worker := s.pool.GetWorker(deviceID)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 	nc := worker.NetworkController()
 	if nc == nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
-			"message": "当前设备不支持网络控制",
+			"message": "The current device does not support network control",
 		})
 		return
 	}
 	if !worker.NetworkConnected() {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
-			"message": "设备网络未连接，请先启动网络",
+			"message": "Device network is not connected; start the network first",
 		})
 		return
 	}
@@ -1006,7 +1006,7 @@ func (s *Server) handleRotate(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":   "ok",
-		"message":  "IP 切换成功",
+		"message":  "IP switched",
 		"device":   deviceID,
 		"old_ip":   oldIP,
 		"new_ip":   newIP,
@@ -1109,7 +1109,7 @@ func (s *Server) handleLogin(c *gin.Context) {
 		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 
@@ -1120,7 +1120,7 @@ func (s *Server) handleLogin(c *gin.Context) {
 		c.JSON(http.StatusTooManyRequests, gin.H{
 			"status":     "error",
 			"code":       "rate_limited",
-			"message":    "登录尝试过于频繁，请稍后再试",
+			"message":    "Too many login attempts; try again later",
 			"request_id": requestID(c),
 		})
 		return
@@ -1130,16 +1130,16 @@ func (s *Server) handleLogin(c *gin.Context) {
 	if authenticated {
 		release()
 		if err != nil {
-			logger.Error("生成登录 token 失败", "err", err)
+			logger.Error("Failed to generate login token", "err", err)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"status":     "error",
 				"code":       "internal_error",
-				"message":    "登录失败",
+				"message":    "Login failed",
 				"request_id": requestID(c),
 			})
 			return
 		}
-		logger.Info("登录成功", "ip", clientIP, "username", req.Username)
+		logger.Info("Login succeeded", "ip", clientIP, "username", req.Username)
 
 		c.JSON(http.StatusOK, gin.H{
 			"status":     "ok",
@@ -1148,11 +1148,11 @@ func (s *Server) handleLogin(c *gin.Context) {
 			"credential": session.Credential,
 		})
 	} else {
-		logger.Warn("登录失败", "ip", clientIP, "username", req.Username)
+		logger.Warn("Login failed", "ip", clientIP, "username", req.Username)
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"status":     "error",
 			"code":       "invalid_credentials",
-			"message":    "用户名或密码错误",
+			"message":    "Incorrect username or password",
 			"request_id": requestID(c),
 		})
 	}
@@ -1166,7 +1166,7 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 		ConfirmPassword string `json:"confirm_password"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 
@@ -1177,7 +1177,7 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 		c.JSON(http.StatusConflict, gin.H{
 			"status":  "error",
 			"code":    "password_managed_by_environment",
-			"message": "当前密码由环境变量 " + config.WebPasswordEnvironmentVariable + " 管理，请修改部署环境并重启服务",
+			"message": "The current password is managed by environment variable " + config.WebPasswordEnvironmentVariable + "; change the deployment environment and restart the service",
 		})
 		return
 	}
@@ -1187,7 +1187,7 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"status":  "error",
 			"code":    "invalid_password",
-			"message": "当前密码错误",
+			"message": "Current password is incorrect",
 		})
 		return
 	}
@@ -1197,7 +1197,7 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
 			"code":    "password_mismatch",
-			"message": "两次输入的新密码不一致",
+			"message": "The new passwords do not match",
 		})
 		return
 	}
@@ -1207,7 +1207,7 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
 			"code":    "empty_password",
-			"message": "新密码不能为空",
+			"message": "New password is required",
 		})
 		return
 	}
@@ -1215,7 +1215,7 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
 			"code":    "weak_password",
-			"message": "新密码强度不足：至少 8 位；少于 12 位时需包含至少两类字符，且不能使用常见密码或与用户名相同",
+			"message": "New password is too weak: use at least 8 characters; under 12 characters it must contain at least two character types, and it cannot be a common password or match the username",
 		})
 		return
 	}
@@ -1223,10 +1223,10 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 	// 生成 bcrypt 哈希
 	hashed, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
-		logger.Error("生成密码哈希失败", "err", err)
+		logger.Error("Failed to generate password hash", "err", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
-			"message": "密码处理失败",
+			"message": "Password processing failed",
 		})
 		return
 	}
@@ -1234,10 +1234,10 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 
 	// 持久化到配置文件
 	if err := config.UpdateWebCredentialsInFile(s.configPath, credentials.Username, hashedPassword); err != nil {
-		logger.Error("更新密码配置失败", "err", err)
+		logger.Error("Failed to update password config", "err", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
-			"message": "保存配置失败: " + err.Error(),
+			"message": "Failed to save config: " + err.Error(),
 		})
 		return
 	}
@@ -1246,15 +1246,15 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 	s.setAuthPassword(hashedPassword)
 	token, exp, err := s.issueSessionToken()
 	if err != nil {
-		logger.Error("签发新登录 token 失败", "err", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "密码已保存，但新会话签发失败，请重新登录"})
+		logger.Error("Failed to issue new login token", "err", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Password saved, but issuing a new session failed; log in again"})
 		return
 	}
 
-	logger.Info("密码已更新", "username", credentials.Username, "ip", c.ClientIP())
+	logger.Info("Password updated", "username", credentials.Username, "ip", c.ClientIP())
 	c.JSON(http.StatusOK, gin.H{
 		"status":     "ok",
-		"message":    "密码已更新",
+		"message":    "Password updated",
 		"token":      token,
 		"expires_at": exp.Format(time.RFC3339),
 		"credential": s.passwordStatus(req.NewPassword),
@@ -1277,7 +1277,7 @@ func (s *Server) authorizeRotate(c *gin.Context, username string, password strin
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"status":     "error",
 			"code":       "unauthorized",
-			"message":    "未授权",
+			"message":    "Unauthorized",
 			"request_id": requestID(c),
 		})
 		return false
@@ -1286,7 +1286,7 @@ func (s *Server) authorizeRotate(c *gin.Context, username string, password strin
 		c.JSON(http.StatusMethodNotAllowed, gin.H{
 			"status":     "error",
 			"code":       "method_not_allowed",
-			"message":    "仅支持 POST 表单/JSON 认证",
+			"message":    "Only POST form/JSON authentication is supported",
 			"request_id": requestID(c),
 		})
 		return false
@@ -1299,7 +1299,7 @@ func (s *Server) authorizeRotate(c *gin.Context, username string, password strin
 		c.JSON(http.StatusTooManyRequests, gin.H{
 			"status":     "error",
 			"code":       "rate_limited",
-			"message":    "请求过于频繁，请稍后再试",
+			"message":    "Too many requests; try again later",
 			"request_id": requestID(c),
 		})
 		return false
@@ -1310,12 +1310,12 @@ func (s *Server) authorizeRotate(c *gin.Context, username string, password strin
 		release()
 		return true
 	}
-	logger.Warn("认证失败", "ip", clientIP, "username", username)
+	logger.Warn("Authentication failed", "ip", clientIP, "username", username)
 
 	c.JSON(http.StatusUnauthorized, gin.H{
 		"status":     "error",
 		"code":       "invalid_credentials",
-		"message":    "用户名或密码错误",
+		"message":    "Incorrect username or password",
 		"request_id": requestID(c),
 	})
 	return false
@@ -1367,7 +1367,7 @@ func (s *Server) authMiddleware() gin.HandlerFunc {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"status":     "error",
 				"code":       "unauthorized",
-				"message":    "未授权",
+				"message":    "Unauthorized",
 				"request_id": requestID(c),
 			})
 			c.Abort()
@@ -1382,7 +1382,7 @@ func (s *Server) authMiddleware() gin.HandlerFunc {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"status":     "error",
 			"code":       "unauthorized",
-			"message":    "未授权",
+			"message":    "Unauthorized",
 			"request_id": requestID(c),
 		})
 		c.Abort()
@@ -1394,7 +1394,7 @@ func (s *Server) handleStatic(c *gin.Context) {
 
 	// 如果是 API 请求但未匹配到路由，返回 404
 	if strings.HasPrefix(requestPath, "/api") {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "API 不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "API not found"})
 		return
 	}
 

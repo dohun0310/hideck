@@ -30,11 +30,11 @@ func (s *Server) handleGetSystemSettings(c *gin.Context) {
 func (s *Server) handleUpdateSystemSettings(c *gin.Context) {
 	var request systemSettingsPayload
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	if s.pool == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "设备池未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Device pool is not initialized"})
 		return
 	}
 
@@ -52,10 +52,10 @@ func (s *Server) handleUpdateSystemSettings(c *gin.Context) {
 	system.OpenWRTDynamicInterfaces = request.OpenWRTDynamicInterfaces
 	if err := config.UpdateSystemInFile(s.configPath, system); err != nil {
 		rollbackErr := rollbackOpenWRTSetting(s, previous)
-		logger.Error("写入 OpenWrt 动态接口映射配置失败", "err", err, "rollback_err", rollbackErr)
-		message := "写入配置文件失败: " + err.Error()
+		logger.Error("Failed to write OpenWrt dynamic interface mapping config", "err", err, "rollback_err", rollbackErr)
+		message := "Failed to write config file: " + err.Error()
 		if rollbackErr != nil {
-			message += "; 运行时回滚失败: " + rollbackErr.Error()
+			message += "; runtime rollback failed: " + rollbackErr.Error()
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": message})
 		return
@@ -70,7 +70,7 @@ func (s *Server) handleUpdateSystemSettings(c *gin.Context) {
 
 func rollbackOpenWRTSetting(s *Server, enabled bool) error {
 	if s == nil || s.pool == nil {
-		return errors.New("设备池未初始化")
+		return errors.New("Device pool is not initialized")
 	}
 	return s.pool.ConfigureOpenWRTDynamicInterfaces(context.Background(), enabled)
 }

@@ -125,7 +125,7 @@ func TestUtGetWithoutClientReportsMissingPDN(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/devices/dev-1/ut/simservs", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	router.ServeHTTP(get, req)
-	if get.Code != http.StatusConflict || !strings.Contains(get.Body.String(), "XCAP 承载未建立") {
+	if get.Code != http.StatusConflict || !strings.Contains(get.Body.String(), "XCAP bearer is not established") {
 		t.Fatalf("missing PDN = %d %s", get.Code, get.Body.String())
 	}
 }
@@ -136,7 +136,7 @@ func TestUtPublicMessageHidesXCAPURL(t *testing.T) {
 	if strings.Contains(got, "sip:") || strings.Contains(got, "https://") || strings.Contains(got, "23415") {
 		t.Fatalf("message = %q", got)
 	}
-	if !strings.Contains(got, "超时") {
+	if !strings.Contains(got, "timed out") {
 		t.Fatalf("message = %q", got)
 	}
 }

@@ -172,7 +172,7 @@ func logQMIStatsSnapshot(deviceID string, mgr *qmimanager.Manager) {
 	}
 	managerStats := mgr.Stats()
 	clientStats := mgr.ClientStats()
-	logger.Debug("QMI 运行时统计",
+	logger.Debug("QMI runtime stats",
 		"device", deviceID,
 		"status_checks", managerStats.StatusChecks,
 		"debounced_checks", managerStats.DebouncedChecks,
@@ -199,13 +199,13 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogInfo,
-			Message: "QMI 连接成功",
+			Message: "QMI connected",
 			Fields:  fields,
 		}
 	case qmimanager.EventDisconnected:
 		return qmiEventSummary{
 			Level:   qmiEventLogWarn,
-			Message: "QMI 连接断开",
+			Message: "QMI disconnected",
 		}
 	case qmimanager.EventIPChanged:
 		fields := make([]any, 0, 2)
@@ -214,7 +214,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogInfo,
-			Message: "QMI IP 发生变化",
+			Message: "QMI IP changed",
 			Fields:  fields,
 		}
 	case qmimanager.EventSignalUpdate:
@@ -224,7 +224,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 信号更新",
+			Message: "QMI signal update",
 			Fields:  fields,
 		}
 	case qmimanager.EventDialFailed:
@@ -234,7 +234,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogWarn,
-			Message: "QMI 拨号失败",
+			Message: "QMI dial failed",
 			Fields:  fields,
 		}
 	case qmimanager.EventReconnecting:
@@ -244,7 +244,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogInfo,
-			Message: "QMI 准备重连",
+			Message: "QMI preparing to reconnect",
 			Fields:  fields,
 		}
 	case qmimanager.EventNewSMS:
@@ -254,13 +254,13 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogInfo,
-			Message: "QMI 收到新短信指示",
+			Message: "QMI new SMS indication received",
 			Fields:  fields,
 		}
 	case qmimanager.EventNewSMSRaw:
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 收到原始短信指示",
+			Message: "QMI raw SMS indication received",
 			Fields: []any{
 				"pdu_len", len(event.Pdu),
 			},
@@ -283,7 +283,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI IMS 注册状态变化",
+			Message: "QMI IMS registration state changed",
 			Fields:  fields,
 		}
 	case qmimanager.EventIMSServicesStatus:
@@ -322,7 +322,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI IMS 业务状态变化",
+			Message: "QMI IMS service state changed",
 			Fields:  fields,
 		}
 	case qmimanager.EventIMSSettingsChanged:
@@ -370,7 +370,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI IMS 配置变化",
+			Message: "QMI IMS config changed",
 			Fields:  fields,
 		}
 	case qmimanager.EventVoiceCallStatus:
@@ -389,7 +389,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 语音通话状态变化",
+			Message: "QMI voice call state changed",
 			Fields:  fields,
 		}
 	case qmimanager.EventVoiceUSSD:
@@ -402,13 +402,13 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI USSD 指示",
+			Message: "QMI USSD indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventVoiceUSSDReleased:
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI USSD 已释放",
+			Message: "QMI USSD released",
 		}
 	case qmimanager.EventVoiceSupplementaryService:
 		fields := make([]any, 0, 4)
@@ -417,7 +417,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 补充业务指示",
+			Message: "QMI supplementary service indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventVoiceSupplementaryServiceRequest:
@@ -455,7 +455,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 补充业务请求指示",
+			Message: "QMI supplementary service request indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventVoiceUSSDNoWaitResult:
@@ -474,7 +474,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 异步 USSD 结果",
+			Message: "QMI async USSD result",
 			Fields:  fields,
 		}
 	case qmimanager.EventPacketServiceStatusChanged:
@@ -483,7 +483,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		fields = append(fields, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 数据服务状态指示",
+			Message: "QMI data service status indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventServingSystemChanged:
@@ -504,7 +504,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		fields = append(fields, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 服务系统指示",
+			Message: "QMI serving system indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventNASEventReport:
@@ -520,7 +520,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		fields = append(fields, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI NAS 事件报告",
+			Message: "QMI NAS event report",
 			Fields:  fields,
 		}
 	case qmimanager.EventWMSSMSCAddress:
@@ -534,7 +534,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		fields = append(fields, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI WMS SMSC 地址指示",
+			Message: "QMI WMS SMSC address indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventWMSTransportNetworkRegistrationStatus:
@@ -544,19 +544,19 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		fields = append(fields, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI WMS 传输网络注册状态",
+			Message: "QMI WMS transport network registration state",
 			Fields:  fields,
 		}
 	case qmimanager.EventModemReset:
 		return qmiEventSummary{
 			Level:   qmiEventLogWarn,
-			Message: "QMI 检测到模组重置",
+			Message: "QMI detected modem reset",
 			Fields:  qmiRawEventFields(event),
 		}
 	case qmimanager.EventSimStatusChanged:
 		return qmiEventSummary{
 			Level:   qmiEventLogInfo,
-			Message: "QMI SIM 状态变化指示",
+			Message: "QMI SIM status change indication",
 			Fields:  qmiRawEventFields(event),
 		}
 	case qmimanager.EventUIMSessionClosed:
@@ -575,7 +575,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		fields = append(fields, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI UIM refresh 指示",
+			Message: "QMI UIM refresh indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventUIMSlotStatus:
@@ -586,7 +586,7 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		fields = append(fields, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI UIM 卡槽状态指示",
+			Message: "QMI UIM slot status indication",
 			Fields:  fields,
 		}
 	case qmimanager.EventUnknownIndication:
@@ -602,14 +602,14 @@ func summarizeQMIEvent(event qmimanager.Event) qmiEventSummary {
 		}
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 收到未知指示",
+			Message: "QMI unknown indication received",
 			Fields:  fields,
 		}
 	default:
 		fields := append([]any{"event", event.Type.String()}, qmiRawEventFields(event)...)
 		return qmiEventSummary{
 			Level:   qmiEventLogDebug,
-			Message: "QMI 事件",
+			Message: "QMI event",
 			Fields:  fields,
 		}
 	}
@@ -843,9 +843,9 @@ func New(cfg config.DeviceConfig, modemDev *qmimanager.ModemDevice) *Manager {
 	// 创建 QMI 管理器
 	openFields := clientOpenModeSummary(cfg)
 	if qmiCfg.ClientOptions.UseProxy {
-		logger.Info("QMI client 将优先通过 qmi-proxy 打开控制口", openFields...)
+		logger.Info("QMI client will open the control port via qmi-proxy first", openFields...)
 	} else {
-		logger.Debug("QMI client 将直接打开控制口", openFields...)
+		logger.Debug("QMI client will open the control port directly", openFields...)
 	}
 	m.qmiMgr = qmimanager.New(qmiCfg, newQMIManagerLoggerAdapter(cfg.ID))
 	m.qmiMgr.OnEvent(func(event qmimanager.Event) {
@@ -1007,7 +1007,7 @@ func (m *Manager) handleQMIEvent(event qmimanager.Event) {
 		}
 	case qmimanager.EventRecoveryExhausted:
 		logQMIStatsSnapshot(m.cfg.ID, m.qmiMgr)
-		logger.Warn("QMI 核心恢复已彻底失败，转入 worker 重建",
+		logger.Warn("QMI core recovery failed completely; handing over to worker rebuild",
 			"device", m.cfg.ID, "reason", event.Reason, "err", event.Error)
 		m.dispatchRecoveryExhausted(event.Reason, event.Error)
 	case qmimanager.EventNewSMS:
@@ -1095,9 +1095,9 @@ func (m *Manager) lookupPublicIPHost(ctx context.Context, host string) ([]string
 	}
 	err = errors.Join(errs...)
 	if err == nil {
-		err = fmt.Errorf("host %s 未解析到可用 IP 地址", host)
+		err = fmt.Errorf("host %s did not resolve to a usable IP address", host)
 	}
-	logger.Debug(fmt.Sprintf("[%s] 公网 IP 探测域名解析失败", m.cfg.ID), "host", host, "err", err)
+	logger.Debug(fmt.Sprintf("[%s] public IP probe host resolution failed", m.cfg.ID), "host", host, "err", err)
 	return nil, err
 }
 
@@ -1133,10 +1133,10 @@ func (m *Manager) boundDialer(timeout time.Duration) *net.Dialer {
 func resolveIPv4WithTCPDNS(ctx context.Context, host string, servers []string, dialer *net.Dialer) ([]string, error) {
 	host = strings.TrimSpace(host)
 	if host == "" {
-		return nil, fmt.Errorf("dns host 不能为空")
+		return nil, fmt.Errorf("dns host must not be empty")
 	}
 	if len(servers) == 0 {
-		return nil, fmt.Errorf("dns servers 不能为空")
+		return nil, fmt.Errorf("dns servers must not be empty")
 	}
 
 	client := &dns.Client{
@@ -1155,7 +1155,7 @@ func resolveIPv4WithTCPDNS(ctx context.Context, host string, servers []string, d
 			continue
 		}
 		if resp == nil {
-			errs = append(errs, fmt.Errorf("%s: 空 DNS 响应", server))
+			errs = append(errs, fmt.Errorf("%s: empty DNS response", server))
 			continue
 		}
 		if resp.Rcode != dns.RcodeSuccess {
@@ -1167,7 +1167,7 @@ func resolveIPv4WithTCPDNS(ctx context.Context, host string, servers []string, d
 		if len(ips) > 0 {
 			return ips, nil
 		}
-		errs = append(errs, fmt.Errorf("%s: 未返回 A 记录", server))
+		errs = append(errs, fmt.Errorf("%s: no A record returned", server))
 	}
 
 	return nil, errors.Join(errs...)
@@ -1176,10 +1176,10 @@ func resolveIPv4WithTCPDNS(ctx context.Context, host string, servers []string, d
 func resolveAAAAWithTCPDNS(ctx context.Context, host string, servers []string, dialer *net.Dialer) ([]string, error) {
 	host = strings.TrimSpace(host)
 	if host == "" {
-		return nil, fmt.Errorf("dns host 不能为空")
+		return nil, fmt.Errorf("dns host must not be empty")
 	}
 	if len(servers) == 0 {
-		return nil, fmt.Errorf("dns servers 不能为空")
+		return nil, fmt.Errorf("dns servers must not be empty")
 	}
 
 	client := &dns.Client{
@@ -1198,7 +1198,7 @@ func resolveAAAAWithTCPDNS(ctx context.Context, host string, servers []string, d
 			continue
 		}
 		if resp == nil {
-			errs = append(errs, fmt.Errorf("%s: 空 DNS 响应", server))
+			errs = append(errs, fmt.Errorf("%s: empty DNS response", server))
 			continue
 		}
 		if resp.Rcode != dns.RcodeSuccess {
@@ -1210,7 +1210,7 @@ func resolveAAAAWithTCPDNS(ctx context.Context, host string, servers []string, d
 		if len(ips) > 0 {
 			return ips, nil
 		}
-		errs = append(errs, fmt.Errorf("%s: 未返回 AAAA 记录", server))
+		errs = append(errs, fmt.Errorf("%s: no AAAA record returned", server))
 	}
 
 	return nil, errors.Join(errs...)
@@ -1400,7 +1400,7 @@ func (m *Manager) releaseAllAPDULeases(reason string) {
 		arbiter.InvalidateSIMAuthReady(reason)
 	}
 	if count > 0 {
-		logger.Warn(fmt.Sprintf("[%s] APDU logical session registry 已清理", m.cfg.ID), "reason", reason, "session_count", count)
+		logger.Warn(fmt.Sprintf("[%s] APDU logical session registry cleared", m.cfg.ID), "reason", reason, "session_count", count)
 	}
 }
 
@@ -1638,25 +1638,25 @@ func (m *Manager) GetSMSC(ctx context.Context) (string, error) {
 
 // Start 启动 QMI 管理器
 func (m *Manager) Start() error {
-	logger.Info(fmt.Sprintf("[%s] 启动 QMI 管理器", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] starting QMI manager", m.cfg.ID))
 	return m.qmiMgr.Start()
 }
 
 // StartCore 仅启动 QMI 核心控制面，不建立数据连接。
 func (m *Manager) StartCore() error {
-	logger.Info(fmt.Sprintf("[%s] 启动 QMI Core", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] starting QMI Core", m.cfg.ID))
 	return m.qmiMgr.StartCore()
 }
 
 // StartCoreContext 仅启动 QMI 核心控制面，不建立数据连接，并受调用方 context 约束。
 func (m *Manager) StartCoreContext(ctx context.Context) error {
-	logger.Info(fmt.Sprintf("[%s] 启动 QMI Core", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] starting QMI Core", m.cfg.ID))
 	return m.qmiMgr.StartCoreContext(ctx)
 }
 
 // Connect 显式建立数据连接。
 func (m *Manager) Connect() error {
-	logger.Info(fmt.Sprintf("[%s] 建立数据连接", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] establishing data connection", m.cfg.ID))
 	return m.qmiMgr.Connect()
 }
 
@@ -1679,7 +1679,7 @@ func (m *Manager) ApplyNetworkConfig(cfg config.DeviceConfig) (bool, error) {
 
 // Disconnect 断开数据连接，但保留 QMI Core。
 func (m *Manager) Disconnect() error {
-	logger.Info(fmt.Sprintf("[%s] 断开数据连接", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] disconnecting data connection", m.cfg.ID))
 	return m.qmiMgr.Disconnect()
 }
 
@@ -1740,7 +1740,7 @@ func (m *Manager) SuppressHostDataInterface() {
 
 // Stop 停止 QMI 管理器
 func (m *Manager) Stop() error {
-	logger.Info(fmt.Sprintf("[%s] 停止 QMI 管理器", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] stopping QMI manager", m.cfg.ID))
 	m.releaseAllAPDULeases("stop")
 	return m.qmiMgr.Stop()
 }
@@ -1755,17 +1755,17 @@ func (m *Manager) RotateIP() error {
 	}
 
 	oldIP := m.GetPrivateIP()
-	logger.Info(fmt.Sprintf("[%s] 开始 IP 切换", m.cfg.ID), "old_ip", oldIP)
+	logger.Info(fmt.Sprintf("[%s] starting IP rotation", m.cfg.ID), "old_ip", oldIP)
 
 	// 调用 quectel-qmi-go 的 RotateIP 方法
 	err := m.qmiMgr.RotateIP()
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] IP 切换失败", m.cfg.ID), "err", err)
+		logger.Error(fmt.Sprintf("[%s] IP rotation failed", m.cfg.ID), "err", err)
 		return err
 	}
 
 	newIP := m.GetPrivateIP()
-	logger.Info(fmt.Sprintf("[%s] IP 切换完成", m.cfg.ID), "old_ip", oldIP, "new_ip", newIP)
+	logger.Info(fmt.Sprintf("[%s] IP rotation completed", m.cfg.ID), "old_ip", oldIP, "new_ip", newIP)
 
 	return nil
 }
@@ -2336,7 +2336,7 @@ func (m *Manager) ReadSMS(preferredStorage uint8, index uint32) (*qmimanager.Dec
 		return sms, nil
 	}
 
-	logger.Warn(fmt.Sprintf("[%s] Storage 1 读取失败，尝试 Storage 0", m.cfg.ID), "err", err)
+	logger.Warn(fmt.Sprintf("[%s] Storage 1 read failed; trying Storage 0", m.cfg.ID), "err", err)
 	return m.qmiMgr.ReadSMS(0, index)
 }
 

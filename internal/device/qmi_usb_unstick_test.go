@@ -259,7 +259,7 @@ func TestQMIUSBUnstickCooldownSurvivesWorkerRebuild(t *testing.T) {
 	for drained := false; !drained; {
 		select {
 		case entry := <-logs:
-			if strings.Contains(entry.Message, "USB 控制面复位在冷却中") {
+			if strings.Contains(entry.Message, "USB control plane reset cooling down") {
 				skips = append(skips, entry)
 			}
 		default:

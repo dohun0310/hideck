@@ -13,27 +13,27 @@ const maxActivationUploadBytes = 12 << 20
 func (s *Server) handleEsimDecodeActivation(c *gin.Context) {
 	id := deviceIDParam(c)
 	if s.pool.GetWorker(id) == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device not found"})
 		return
 	}
 	file, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请上传二维码图片或 PDF"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Upload a QR code image or PDF"})
 		return
 	}
 	if file.Size > maxActivationUploadBytes {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "文件太大，请换一张截图或更小的 PDF"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File is too large; use another screenshot or a smaller PDF"})
 		return
 	}
 	src, err := file.Open()
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无法读取上传文件"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Cannot read the uploaded file"})
 		return
 	}
 	defer src.Close()
 	data, err := io.ReadAll(io.LimitReader(src, maxActivationUploadBytes+1))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无法读取上传文件"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Cannot read the uploaded file"})
 		return
 	}
 	decoded, err := esim.DecodeActivationMedia(data, file.Filename, file.Header.Get("Content-Type"))

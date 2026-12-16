@@ -37,7 +37,7 @@ func NewBarkChannel(cfg config.BarkConfig) (*BarkChannel, error) {
 		return nil, nil
 	}
 	if len(cfg.URLs) == 0 {
-		logger.Warn("Bark 渠道已启用但未配置 urls，消息不会推送")
+		logger.Warn("Bark channel enabled but no urls configured; messages will not be pushed")
 	}
 
 	ch := &BarkChannel{
@@ -50,7 +50,7 @@ func NewBarkChannel(cfg config.BarkConfig) (*BarkChannel, error) {
 		},
 	}
 
-	logger.Info("Bark 渠道已创建", "urls_count", len(cfg.URLs))
+	logger.Info("Bark channel created", "urls_count", len(cfg.URLs))
 	return ch, nil
 }
 
@@ -96,7 +96,7 @@ func (b *BarkChannel) SendWithContextDetailed(ctx NotificationContext) (SendBark
 
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return result, fmt.Errorf("序列化 bark payload 失败: %w", err)
+		return result, fmt.Errorf("failed to serialize bark payload: %w", err)
 	}
 
 	var wg sync.WaitGroup
@@ -112,7 +112,7 @@ func (b *BarkChannel) SendWithContextDetailed(ctx NotificationContext) (SendBark
 			req, err := http.NewRequest(http.MethodPost, targetURL, bytes.NewReader(body))
 			if err != nil {
 				mu.Lock()
-				lastErr = fmt.Errorf("创建请求失败: %w", err)
+				lastErr = fmt.Errorf("failed to create request: %w", err)
 				failedURLs = append(failedURLs, targetURL)
 				mu.Unlock()
 				return
@@ -122,10 +122,10 @@ func (b *BarkChannel) SendWithContextDetailed(ctx NotificationContext) (SendBark
 			resp, err := b.client.Do(req)
 			if err != nil {
 				mu.Lock()
-				lastErr = fmt.Errorf("请求发送失败: %w", err)
+				lastErr = fmt.Errorf("failed to send request: %w", err)
 				failedURLs = append(failedURLs, targetURL)
 				mu.Unlock()
-				logger.Warn("Bark 推送失败", "url", targetURL, "err", err)
+				logger.Warn("Bark push failed", "url", targetURL, "err", err)
 				return
 			}
 			defer resp.Body.Close()
@@ -133,10 +133,10 @@ func (b *BarkChannel) SendWithContextDetailed(ctx NotificationContext) (SendBark
 
 			if resp.StatusCode >= 400 {
 				mu.Lock()
-				lastErr = fmt.Errorf("HTTP 状态码错误: %d", resp.StatusCode)
+				lastErr = fmt.Errorf("unexpected HTTP status code: %d", resp.StatusCode)
 				failedURLs = append(failedURLs, targetURL)
 				mu.Unlock()
-				logger.Warn("Bark 推送返回错误状态码", "url", targetURL, "status", resp.StatusCode)
+				logger.Warn("Bark push returned an error status code", "url", targetURL, "status", resp.StatusCode)
 			}
 		}(u)
 	}

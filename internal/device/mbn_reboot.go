@@ -21,7 +21,7 @@ func (s *mbnDeviceSession) Reboot(ctx context.Context, timeout time.Duration) er
 	w := s.worker
 	if !s.writable {
 		t.Unlock()
-		return errors.New("只读 MBN 会话")
+		return errors.New("read-only MBN session")
 	}
 	class, classErr := ClassifyWorkerLebaraUK(w)
 	if classErr != nil {
@@ -30,12 +30,12 @@ func (s *mbnDeviceSession) Reboot(ctx context.Context, timeout time.Duration) er
 	}
 	if shouldSuppressCellularRadio(w.Config) || class.IsLebara || class.BlocksVoWiFi() {
 		t.Unlock()
-		return errors.New("当前射频锁不允许 CFUN=1,1；未重启模组")
+		return errors.New("current radio lock does not allow CFUN=1,1; modem not restarted")
 	}
 	_, err := s.executeLocked(ctx, "AT+CFUN=1,1")
 	t.Unlock()
 	if err != nil {
-		return fmt.Errorf("重启命令未确认: %w", err)
+		return fmt.Errorf("restart command not confirmed: %w", err)
 	}
 	opts := defaultModemRebootRecoveryOptions(s.owner.DeviceID, "mbn_apply")
 	opts.initialWorker = w
@@ -49,7 +49,7 @@ func (s *mbnDeviceSession) Reboot(ctx context.Context, timeout time.Duration) er
 	for {
 		select {
 		case <-waitCtx.Done():
-			return fmt.Errorf("等待原模组重启恢复: %w", waitCtx.Err())
+			return fmt.Errorf("waiting for original modem to recover from restart: %w", waitCtx.Err())
 		case <-ticker.C:
 		}
 		next := s.pool.GetWorker(s.owner.DeviceID)
@@ -76,12 +76,12 @@ func (s *mbnDeviceSession) Reboot(ctx context.Context, timeout time.Duration) er
 		firmware, firmwareErr := s.executeLocked(waitCtx, "AT+CGMR")
 		t.Unlock()
 		if err := errors.Join(modelErr, firmwareErr); err != nil {
-			return fmt.Errorf("重启后重新读取型号和固件: %w", err)
+			return fmt.Errorf("re-read model and firmware after restart: %w", err)
 		}
 		if mbnIdentityLine(model) != s.owner.Model || mbnIdentityLine(firmware) != s.owner.Firmware {
 			return mbn.ErrOwnerChanged
 		}
-		logger.Info("MBN 模组重启已恢复，开始读回校验", "device", s.owner.DeviceID)
+		logger.Info("MBN modem restart recovered, starting read-back verification", "device", s.owner.DeviceID)
 		return nil
 	}
 }

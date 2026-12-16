@@ -483,7 +483,7 @@ func TestMBIMBackendDelegatesSMSAndSMSCToATScheduler(t *testing.T) {
 
 func TestMBIMBackendRejectsNativeSMSWithoutATScheduler(t *testing.T) {
 	b := NewMBIMBackend("", &fakeMBIMSource{})
-	if err := b.SendSMS(context.Background(), "10086", "hello"); err == nil || !strings.Contains(err.Error(), "原生短信路径已禁用") {
+	if err := b.SendSMS(context.Background(), "10086", "hello"); err == nil || !strings.Contains(err.Error(), "native SMS path is disabled") {
 		t.Fatalf("SendSMS() error=%v", err)
 	}
 }

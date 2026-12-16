@@ -105,7 +105,7 @@ func DiscoverCompatibleModemsFromQMI(qmiList []QMIDevice) ([]CompatibleModem, er
 	}
 
 	if len(out) == 0 {
-		return nil, fmt.Errorf("未发现调制解调器")
+		return nil, fmt.Errorf("no modem found")
 	}
 	return out, nil
 }
@@ -126,7 +126,7 @@ func discoverFallbackModems() ([]CompatibleModem, error) {
 		if len(out) > 0 {
 			return out, nil
 		}
-		return nil, fmt.Errorf("读取 USB 设备失败: %w", err)
+		return nil, fmt.Errorf("read USB devices failed: %w", err)
 	}
 
 	for _, e := range entries {
@@ -380,26 +380,26 @@ func ProbeIMEIViaQMIWithOptionsContext(
 
 	client, err := qmi.NewClientWithOptions(ctx, controlPath, identityQMIClientOptions(clientOptions))
 	if err != nil {
-		return "", fmt.Errorf("打开 QMI 设备 %s 失败: %w", controlPath, err)
+		return "", fmt.Errorf("open QMI device %s failed: %w", controlPath, err)
 	}
 	defer client.Close()
 
 	dms, err := qmi.NewDMSService(client)
 	if err != nil {
-		return "", fmt.Errorf("初始化 DMS service 失败: %w", err)
+		return "", fmt.Errorf("initialize DMS service failed: %w", err)
 	}
 	defer dms.Close()
 
 	info, err := dms.GetDeviceSerialNumbers(ctx)
 	if err != nil {
-		return "", fmt.Errorf("QMI DMS 获取 IMEI 失败: %w", err)
+		return "", fmt.Errorf("QMI DMS get IMEI failed: %w", err)
 	}
 
 	imei := strings.TrimSpace(info.IMEI)
 	if imei == "" {
-		return "", fmt.Errorf("QMI DMS 返回的 IMEI 为空")
+		return "", fmt.Errorf("QMI DMS returned empty IMEI")
 	}
 
-	logger.Debug("QMI IMEI 探测成功", "control_path", controlPath, "imei", imei)
+	logger.Debug("QMI IMEI probe succeeded", "control_path", controlPath, "imei", imei)
 	return imei, nil
 }

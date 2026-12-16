@@ -67,7 +67,7 @@ func TestWeixinChannelBindsFirstDirectMessageAndExecutesHelp(t *testing.T) {
 		t.Fatal(err)
 	}
 	channel.RegisterCommand("help", func(_ CommandContext, _ []string) string {
-		return "可用设备（1）\n- modem-01  主卡\n\n命令帮助"
+		return "Available devices (1)\n- modem-01  主卡\n\nCommand help"
 	})
 	startResult := make(chan error, 1)
 	go func() { startResult <- channel.Start() }()

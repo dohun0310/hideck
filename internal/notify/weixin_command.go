@@ -36,7 +36,7 @@ func (c *weixinCommandContext) Reply(text string) {
 	c.stateMu.Unlock()
 	go func() {
 		if err := c.respond(context.Background(), weixinCommandReply{text: text}); err != nil {
-			logger.Warn("回复个人微信命令消息失败", "err", err)
+			logger.Warn("failed to reply to personal WeChat command", "err", err)
 		}
 	}()
 }
@@ -83,7 +83,7 @@ func (c *weixinCommandContext) release() {
 			continue
 		}
 		if err := c.respond(context.Background(), reply); err != nil {
-			logger.Warn("回复个人微信命令消息失败", "err", err)
+			logger.Warn("failed to reply to personal WeChat command", "err", err)
 		}
 	}
 }
@@ -93,7 +93,7 @@ func (c *weixinCommandContext) respond(ctx context.Context, reply weixinCommandR
 	defer c.sendMu.Unlock()
 	for _, attachment := range reply.attachments {
 		if err := c.channel.sendAttachment(ctx, c.target, attachment); err != nil {
-			return fmt.Errorf("发送录音附件失败: %w", err)
+			return fmt.Errorf("failed to send recording attachment: %w", err)
 		}
 	}
 	if strings.TrimSpace(reply.text) != "" {
@@ -106,10 +106,10 @@ func (c *weixinCommandContext) respond(ctx context.Context, reply weixinCommandR
 
 func (c *weixinCommandContext) respondAndReport(reply weixinCommandReply) {
 	if err := c.respond(context.Background(), reply); err != nil {
-		logger.Warn("回复个人微信命令附件失败", "err", err)
-		failure := "录音发送失败\n原因    " + err.Error()
+		logger.Warn("failed to reply with personal WeChat command attachment", "err", err)
+		failure := "Recording delivery failed\nReason    " + err.Error()
 		if sendErr := c.channel.sendTo(context.Background(), c.target, failure); sendErr != nil {
-			logger.Warn("发送个人微信录音失败说明失败", "err", sendErr)
+			logger.Warn("failed to send personal WeChat recording failure notice", "err", sendErr)
 		}
 	}
 }

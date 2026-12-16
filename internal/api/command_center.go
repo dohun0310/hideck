@@ -51,12 +51,12 @@ func (s *Server) registerApprovedCommandRoutes(api *gin.RouterGroup) {
 func (s *Server) handleCommandRecording(c *gin.Context) {
 	name := strings.TrimSpace(c.Param("recording"))
 	if !validVoiceRecordingName(name) {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "录音文件名无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid recording file name"})
 		return
 	}
 	directory := strings.TrimSpace(s.voiceRecordingDirectory)
 	if directory == "" {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "通话录音目录未配置"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Call recording directory is not configured"})
 		return
 	}
 	root, err := os.OpenRoot(directory)
@@ -65,19 +65,19 @@ func (s *Server) handleCommandRecording(c *gin.Context) {
 		if os.IsNotExist(err) {
 			status = http.StatusNotFound
 		}
-		c.JSON(status, gin.H{"status": "error", "message": "通话录音目录不可用"})
+		c.JSON(status, gin.H{"status": "error", "message": "Call recording directory is unavailable"})
 		return
 	}
 	defer root.Close()
 	file, err := root.Open(name)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "通话录音不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Call recording does not exist"})
 		return
 	}
 	defer file.Close()
 	stat, err := file.Stat()
 	if err != nil || !stat.Mode().IsRegular() {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "通话录音不可读"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Call recording is not readable"})
 		return
 	}
 	c.Header("Content-Type", "audio/mpeg")
@@ -143,7 +143,7 @@ func (s *Server) useCommandExecute(c businessContext) {
 	}
 	var request commandExecuteRequest
 	if err := c.ShouldBindJSON(&request); err != nil || len(request.Input) > maxCommandInputBytes {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "命令输入无效或超过 4096 字节"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Command input is invalid or exceeds 4096 bytes"})
 		return
 	}
 	execution, err := s.commandCenter.Execute(businessRequestContext(c), commandcenter.ExecuteRequest{Input: request.Input})
@@ -171,7 +171,7 @@ func (s *Server) useCommandEvents(c businessContext) {
 	if rawBefore := strings.TrimSpace(c.Query("before_id")); rawBefore != "" {
 		before, parseErr := strconv.ParseUint(rawBefore, 10, 64)
 		if parseErr != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "before_id 无效"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid before_id"})
 			return
 		}
 		events, err = s.commandCenter.ListEventsBefore(businessRequestContext(c), before, limit)
@@ -318,7 +318,7 @@ func commandEventCursor(c businessContext) (uint64, int, error) {
 	}
 	limit, limitErr := strconv.Atoi(c.DefaultQuery("limit", "100"))
 	if err != nil || limitErr != nil || limit < 1 || limit > 200 {
-		return 0, 0, errors.New("事件游标或 limit 无效")
+		return 0, 0, errors.New("Invalid event cursor or limit")
 	}
 	return after, limit, nil
 }

@@ -232,7 +232,7 @@ func convergePostSwitch(ctx context.Context, readiness postSwitchReadinessProvid
 					stalls := consecutiveServiceStalls
 					consecutiveServiceStalls = 0
 					if requested {
-						logger.Warn("切卡后探测到 QMI service 假死特征，已提前请求 core recovery",
+						logger.Warn("QMI service hang signature detected after switch, requested core recovery early",
 							"attempt", attempt,
 							"stalls", stalls,
 							"reason", last.Reason,
@@ -240,7 +240,7 @@ func convergePostSwitch(ctx context.Context, readiness postSwitchReadinessProvid
 					} else {
 						// requested=false 说明 coreReady 已为 false（有其他恢复在途）或正在停止。
 						// 不论哪种，仍需等待 core 收敛，不能直接判 degraded。
-						logger.Debug("切卡后 QMI service 假死特征已达到阈值，core recovery 请求被拒（已有恢复在途），等待收敛",
+						logger.Debug("QMI service hang signature threshold reached after switch, core recovery request rejected (recovery in progress), waiting for convergence",
 							"attempt", attempt,
 							"stalls", stalls,
 							"reason", last.Reason,
@@ -255,24 +255,24 @@ func convergePostSwitch(ctx context.Context, readiness postSwitchReadinessProvid
 						}
 						// 不论是否由本侧发起恢复，均等待 core 收敛：
 						// requested=false 时 coreReady 已为 false，WaitCoreReady 直接等信号即可。
-						logger.Info("切卡后正在等待 Core Recovery 收敛完成",
+						logger.Info("waiting for Core Recovery convergence after switch",
 							"attempt", attempt,
 							"requested", requested,
 							"timeout", defaultPostSwitchCoreReadyWait.String())
 						waitCtx, waitCancel := context.WithTimeout(ctx, defaultPostSwitchCoreReadyWait)
 						if waitErr := waiter.WaitCoreReady(waitCtx); waitErr != nil {
-							logger.Warn("切卡后等待 Core Recovery 收敛超时或失败",
+							logger.Warn("waiting for Core Recovery convergence after switch timed out or failed",
 								"attempt", attempt,
 								"err", waitErr)
 						} else {
-							logger.Info("切卡后 Core Recovery 收敛成功",
+							logger.Info("Core Recovery converged after switch",
 								"attempt", attempt,
 								"requested", requested)
 						}
 						waitCancel()
 					} else if requested {
 						// WaitCoreReady 接口不可用，硬退避 8 秒等待底层 QMI 重建完成
-						logger.Warn("切卡后 WaitCoreReady 接口不可用，硬退避 8 秒等待 Core Recovery 完成",
+						logger.Warn("WaitCoreReady unavailable after switch, hard backoff 8s waiting for Core Recovery",
 							"attempt", attempt,
 							"waiter_available", false)
 						time.Sleep(8 * time.Second)
@@ -394,7 +394,7 @@ func (p *Pool) runPostSwitchConvergence(deviceID string, token uint64, worker *W
 
 		switch awaitReinitConverged(context.Background(), src, readiness, snapshot.TargetICCID, reinitWindow) {
 		case reinitConverged:
-			logger.Info("eSIM 切卡后事件门控收敛成功",
+			logger.Info("eSIM post-switch event gate converged",
 				"device", deviceID,
 				"switch_token", token,
 				"target_iccid", snapshot.TargetICCID,
@@ -410,13 +410,13 @@ func (p *Pool) runPostSwitchConvergence(deviceID string, token uint64, worker *W
 				}
 				cancel()
 				if err := triggerPowerCycleFallback(context.Background(), power, slot); err != nil {
-					logger.Warn("eSIM 切卡后事件门控超时，受控 UIM 重启失败",
+					logger.Warn("eSIM post-switch event gate timed out, controlled UIM restart failed",
 						"device", deviceID,
 						"switch_token", token,
 						"slot", slot,
 						"err", err)
 				} else {
-					logger.Info("eSIM 切卡后事件门控超时，已执行受控 UIM 重启 fallback",
+					logger.Info("eSIM post-switch event gate timed out, ran controlled UIM restart fallback",
 						"device", deviceID,
 						"switch_token", token,
 						"slot", slot)
@@ -430,7 +430,7 @@ func (p *Pool) runPostSwitchConvergence(deviceID string, token uint64, worker *W
 		ReloadAfterAttempts: 6,
 		ReinitWindow:        reinitWindow,
 	})
-	logger.Info("eSIM 切卡后 SIM 收敛结果",
+	logger.Info("eSIM post-switch SIM convergence result",
 		"device", deviceID,
 		"switch_token", token,
 		"ready", result.Ready,

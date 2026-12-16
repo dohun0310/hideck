@@ -52,18 +52,18 @@ func (w *UdevWatcher) Stop() {
 func (w *UdevWatcher) loop() {
 	conn, err := openUdevNetlink()
 	if err != nil {
-		logger.Warn("udev 监听器启动失败，热插拔功能不可用", "err", err)
+		logger.Warn("udev listener failed to start, hotplug unavailable", "err", err)
 		return
 	}
 	defer conn.Close()
 
-	logger.Info("udev 设备热插拔监听器已启动")
+	logger.Info("udev device hotplug listener started")
 
 	buf := make([]byte, 8192)
 	for {
 		select {
 		case <-w.stop:
-			logger.Info("udev 监听器已停止")
+			logger.Info("udev listener stopped")
 			return
 		default:
 		}
@@ -74,7 +74,7 @@ func (w *UdevWatcher) loop() {
 			if errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, unix.EAGAIN) || errors.Is(err, unix.EWOULDBLOCK) {
 				continue
 			}
-			logger.Debug("udev netlink 读取失败", "err", err)
+			logger.Debug("udev netlink read failed", "err", err)
 			continue
 		}
 		if n <= 0 {
@@ -137,7 +137,7 @@ func (w *UdevWatcher) isModemEvent(data []byte) bool {
 			}
 		}
 
-		logger.Debug("检测到调制解调器相关 udev 事件", "data_preview", truncateString(s, 200))
+		logger.Debug("modem-related udev event detected", "data_preview", truncateString(s, 200))
 		return true
 	}
 
@@ -150,14 +150,14 @@ func (w *UdevWatcher) scheduleRescan(kind udevEventKind, controlReady bool) {
 }
 
 func (w *UdevWatcher) runRescan() {
-	logger.Info("udev 检测到设备变化，执行重新扫描")
+	logger.Info("udev detected device change, rescanning")
 	if w.pool != nil {
 		if woken := w.pool.WakeModemRebootRecoveries("udev_modem_event"); woken > 0 {
-			logger.Debug("udev 事件已唤醒模组重启恢复流程", "recoveries", woken)
+			logger.Debug("udev event woke modem restart recovery", "recoveries", woken)
 			return
 		}
 		if err := w.pool.RescanAndReconnect(); err != nil {
-			logger.Warn("设备重新扫描失败", "err", err)
+			logger.Warn("device rescan failed", "err", err)
 		}
 	}
 }

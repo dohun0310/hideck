@@ -30,12 +30,12 @@ type testWebhookResponse struct {
 func (s *Server) handleTestWebhookNotification(c *gin.Context) {
 	var req testWebhookRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid parameters"})
 		return
 	}
 
 	if !req.Enabled {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "请先启用 Webhook 后再测试"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Enable Webhook before testing"})
 		return
 	}
 
@@ -48,16 +48,16 @@ func (s *Server) handleTestWebhookNotification(c *gin.Context) {
 		urls = append(urls, trimmed)
 	}
 	if len(urls) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "至少需要一个有效的 Webhook URL"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "At least one valid Webhook URL is required"})
 		return
 	}
 
 	if req.TimeoutMs < 1000 || req.TimeoutMs > 60000 {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "timeout_ms 必须在 1000-60000 之间"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "timeout_ms must be between 1000 and 60000"})
 		return
 	}
 	if req.RetryMax < 0 || req.RetryMax > 10 {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "retry_max 必须在 0-10 之间"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "retry_max must be between 0 and 10"})
 		return
 	}
 	if err := notify.ValidateWebhookPayloadTemplate(req.PayloadTemplate); err != nil {
@@ -76,11 +76,11 @@ func (s *Server) handleTestWebhookNotification(c *gin.Context) {
 		Headers:         req.Headers,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "初始化 Webhook 测试发送器失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to initialize Webhook test sender: " + err.Error()})
 		return
 	}
 	if ch == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "Webhook 测试发送器未初始化"})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Webhook test sender is not initialized"})
 		return
 	}
 	defer ch.Close()
@@ -88,9 +88,9 @@ func (s *Server) handleTestWebhookNotification(c *gin.Context) {
 	now := time.Now()
 	ctx := notify.NotificationContext{
 		Event:      "webhook_test",
-		Text:       "这是一条 Webhook 测试通知",
+		Text:       "This is a Webhook test notification",
 		DeviceID:   "test_device_001",
-		DeviceName: "测试设备",
+		DeviceName: "Test device",
 		Timestamp:  now,
 	}
 
@@ -98,7 +98,7 @@ func (s *Server) handleTestWebhookNotification(c *gin.Context) {
 	if sendErr != nil {
 		c.JSON(http.StatusOK, testWebhookResponse{
 			OK:         false,
-			Message:    "测试通知发送失败: " + sendErr.Error(),
+			Message:    "Failed to send test notification: " + sendErr.Error(),
 			FailedURLs: result.FailedURLs,
 		})
 		return
@@ -106,6 +106,6 @@ func (s *Server) handleTestWebhookNotification(c *gin.Context) {
 
 	c.JSON(http.StatusOK, testWebhookResponse{
 		OK:      true,
-		Message: "测试通知已发送",
+		Message: "Test notification sent",
 	})
 }

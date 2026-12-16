@@ -202,7 +202,7 @@ func buildESIMQMITransport(cfg config.DeviceConfig, qmiCore *qmicore.Manager) (e
 		return nil, nil, nil
 	}
 	if strings.TrimSpace(cfg.ControlDevice) == "" {
-		return nil, nil, fmt.Errorf("device_backend=%s 时必须提供 control_device", cfg.DeviceBackend)
+		return nil, nil, fmt.Errorf("control_device is required when device_backend=%s", cfg.DeviceBackend)
 	}
 	if qmiCore != nil {
 		return qmiCore, nil, nil
@@ -210,7 +210,7 @@ func buildESIMQMITransport(cfg config.DeviceConfig, qmiCore *qmicore.Manager) (e
 
 	transport := esim.NewQMIUIMTransportWithOptions(cfg.ControlDevice, qmicore.ClientOptionsFromDeviceConfig(cfg))
 	if err := transport.Start(); err != nil {
-		return nil, nil, fmt.Errorf("启动独立 QMI UIM transport 失败: %w", err)
+		return nil, nil, fmt.Errorf("start standalone QMI UIM transport failed: %w", err)
 	}
 	return transport, transport, nil
 }
@@ -225,7 +225,7 @@ type mbimUICCProvider interface {
 
 func buildESIMMBIMTransport(mgr mbimUICCProvider) esim.QMIAPDUTransport {
 	if mgr == nil || !mgr.ProbeUICCSupport(context.Background()) {
-		logger.Info("[mbim] 模组不支持 MBIMEx UICC，eSIM 管理将降级回 AT")
+		logger.Info("[mbim] modem does not support MBIMEx UICC, eSIM management falls back to AT")
 		return nil
 	}
 	return esim.NewMBIMAPDUTransport(mgr)
@@ -253,11 +253,11 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 	p.mu.Lock()
 	if _, exists := p.workers[devCfg.ID]; exists {
 		p.mu.Unlock()
-		return nil, fmt.Errorf("设备已存在")
+		return nil, fmt.Errorf("device already exists")
 	}
 	if p.rebuilding[devCfg.ID] {
 		p.mu.Unlock()
-		return nil, fmt.Errorf("设备 %s 正在初始化中，请勿重复触发", devCfg.ID)
+		return nil, fmt.Errorf("device %s is initializing, do not trigger again", devCfg.ID)
 	}
 	if FreeDeviceLimitReached(len(p.workers)) {
 		p.mu.Unlock()
@@ -297,9 +297,9 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 				hasManagedQMINetwork(devCfg) &&
 				strings.TrimSpace(devCfg.ModemIMEI) != ""
 			if !canRebindByIMEI {
-				return nil, fmt.Errorf("设备控制口 %s 不存在，可能模块尚未重新枚举: %w", ctrl, err)
+				return nil, fmt.Errorf("device control port %s does not exist, module may not have re-enumerated yet: %w", ctrl, err)
 			}
-			logger.Debug("QMI 静态控制口不可用，将尝试按 IMEI 重新发现",
+			logger.Debug("QMI static control port unavailable, trying rediscovery by IMEI",
 				"device", devCfg.ID,
 				"control_device", ctrl,
 				"err", err)
@@ -328,7 +328,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			if atDeviceRulesFor(atProfile).verifyLiveIMEI {
 				if resolvedBackendMode(devCfg) == backend.BackendAT {
 					if port, _ := liveWorkerIndex.ownedATPort(hw.ATPorts); port != "" {
-						return nil, fmt.Errorf("AT 口 %s 已由现有设备接管", port)
+						return nil, fmt.Errorf("AT port %s already taken by an existing device", port)
 					}
 				}
 				devCfg.USBPath = hw.USBPath
@@ -351,10 +351,10 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			}
 			if resolved.Matched[0].BackfillIMEI != "" {
 				devCfg.ModemIMEI = resolved.Matched[0].BackfillIMEI
-				logger.Info(fmt.Sprintf("[%s] MBIM/AT 通过 USB 路径认领成功，回填实时 IMEI", devCfg.ID), "imei", devCfg.ModemIMEI)
+				logger.Info(fmt.Sprintf("[%s] MBIM/AT claimed via USB path, writing back live IMEI", devCfg.ID), "imei", devCfg.ModemIMEI)
 			}
 		} else if configuredATPort(devCfg) == "" && strings.TrimSpace(devCfg.ControlDevice) == "" {
-			return nil, fmt.Errorf("未找到匹配的非 QMI 硬件（AT-only 或 MBIM），跳过启动")
+			return nil, fmt.Errorf("no matching non-QMI hardware (AT-only or MBIM) found, skipping start")
 		}
 	} else if hasManagedQMINetwork(devCfg) {
 		configuredStatic := QMIDevice{
@@ -368,7 +368,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 		if !controlDeviceReady && strings.TrimSpace(devCfg.ModemIMEI) != "" {
 			qmiList, qmiErr := discoveryCache.Get()
 			if qmiErr != nil {
-				logger.Debug("QMI 静态路径启动前发现失败", "device", devCfg.ID, "err", qmiErr)
+				logger.Debug("QMI static path pre-start discovery failed", "device", devCfg.ID, "err", qmiErr)
 			} else {
 				scan := compatibleATDiscoveryNone
 				if configuredDevicesATDiscovery(config.ListDevices()) == compatibleATDiscoveryAll {
@@ -389,7 +389,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			}
 		}
 		if !controlDeviceReady && !selectedByDiscovery && controlDeviceStatErr != nil {
-			return nil, fmt.Errorf("设备控制口 %s 不存在，可能模块尚未重新枚举: %w",
+			return nil, fmt.Errorf("device control port %s does not exist, module may not have re-enumerated yet: %w",
 				strings.TrimSpace(devCfg.ControlDevice), controlDeviceStatErr)
 		}
 		matched = &selected
@@ -419,7 +419,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			}
 		}
 		if matched == nil {
-			return nil, fmt.Errorf("未找到匹配 IMEI 的设备: %s", imei)
+			return nil, fmt.Errorf("no device found matching IMEI: %s", imei)
 		}
 	}
 	if matched != nil {
@@ -439,17 +439,17 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 		} else if usb := resolveUSBPathForScan(devCfg.USBPath); explicitATIdentity && usb != "" &&
 			atDeviceRulesFor(readUSBDeviceIdentity(usb).atProfile()).verifyLiveIMEI {
 			// The selected path is not a recognized AT interface of the attached modem.
-			return nil, fmt.Errorf("未找到匹配的非 QMI 硬件（AT-only 或 MBIM），跳过启动")
+			return nil, fmt.Errorf("no matching non-QMI hardware (AT-only or MBIM) found, skipping start")
 		}
 		if explicitATIdentity || atDeviceRulesFor(atProfile).verifyLiveIMEI {
 			if port, _ := liveWorkerIndex.ownedATPort(ports); port != "" {
-				return nil, fmt.Errorf("AT 口 %s 已由现有设备接管", port)
+				return nil, fmt.Errorf("AT port %s already taken by an existing device", port)
 			}
 		}
 	}
 	m, err := newWorkerModem(devCfg, backendMode, atProfile)
 	if err != nil {
-		return nil, fmt.Errorf("初始化 Modem 失败: %w", err)
+		return nil, fmt.Errorf("initialize modem failed: %w", err)
 	}
 
 	isQMIRequired := requiresQMICore(devCfg)
@@ -482,7 +482,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 		mbimCore.SetDataConfig(mbimcore.DataConfig{APN: devCfg.APN, Interface: devCfg.Interface, IPVersion: devCfg.IPVersion})
 		if err := mbimCore.Open(p.ctx); err != nil {
 			m.Stop()
-			return nil, fmt.Errorf("MBIM 控制通道打开失败: %w", err)
+			return nil, fmt.Errorf("open MBIM control channel failed: %w", err)
 		}
 		mbimSource = mbimCore
 	}
@@ -547,7 +547,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			qmiCore.Stop()
 		}
 		m.Stop()
-		return nil, fmt.Errorf("初始化 eSIM 管理器失败: %w", err)
+		return nil, fmt.Errorf("initialize eSIM manager failed: %w", err)
 	}
 	w.EsimMgr.SetSwitchLeaseAcquirer(p.newESIMSwitchLeaseAcquirer(devCfg.ID, w))
 	p.bindESIMUIMIndications(w)
@@ -570,7 +570,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 				p.lifecycle.BeginRecovery(w.ID, LifecyclePhaseRecovering, "qmi_modem_reset", qmiLifecycleRecoveryTTL)
 			}
 			w.markHealthRecoveryWindow(qmiHealthGraceAfterReset)
-			logger.Warn("QMI 检测到模组重置，启用健康检查恢复窗口",
+			logger.Warn("QMI detected modem reset, enabling health check recovery window",
 				"device", w.ID,
 				"window", qmiHealthGraceAfterReset.String())
 			if w.EsimMgr != nil {
@@ -598,7 +598,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 					default:
 					}
 					if current := p.GetWorker(w.ID); current != w {
-						logger.Debug("模组重置恢复：Worker 已失效被移除，中止恢复", "device", w.ID)
+						logger.Debug("modem reset recovery: worker invalidated and removed, aborting recovery", "device", w.ID)
 						return
 					}
 					nc := w.NetworkController()
@@ -606,15 +606,15 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 						return
 					}
 					if nc.IsConnected() {
-						logger.Debug("模组重置恢复：数据面已连接，跳过重建", "device", w.ID)
+						logger.Debug("modem reset recovery: data plane connected, skipping rebuild", "device", w.ID)
 						return
 					}
 					if err := p.applyNetworkPreference(w); err != nil {
-						logger.Debug("模组重置恢复：应用网络偏好失败，稍后重试",
+						logger.Debug("modem reset recovery: apply network preference failed, retrying later",
 							"device", w.ID, "attempt", attempt, "err", err)
 						continue
 					}
-					logger.Info("模组重置恢复：数据面已重建", "device", w.ID, "attempt", attempt)
+					logger.Info("modem reset recovery: data plane rebuilt", "device", w.ID, "attempt", attempt)
 					p.refreshIPs(w, true)
 					return
 				}
@@ -628,7 +628,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			p.markQMIControlRecovered(w, "qmi_connected")
 			if err := p.ensureDynamicInterfaceMapping(p.ctx, w); err != nil {
 				disconnectErr := w.NetworkController().Disconnect()
-				logger.Error("QMI 数据面映射到 OpenWrt 失败，已撤销数据连接",
+				logger.Error("QMI data plane mapping to OpenWrt failed, data connection revoked",
 					"device", w.ID, "err", err, "disconnect_err", disconnectErr)
 				return
 			}
@@ -644,7 +644,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			if strings.TrimSpace(reason) == "" {
 				reason = "modem_disconnect"
 			}
-			logger.Warn(fmt.Sprintf("[%s] 检测到模块掉线，将进入重启恢复扫描", devID), "reason", reason)
+			logger.Warn(fmt.Sprintf("[%s] module went offline, entering restart recovery scan", devID), "reason", reason)
 			p.scheduleATDisconnectRecovery(owner, reason)
 		})
 		p.bindModemReadyIndications(w)
@@ -663,14 +663,14 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 				if !p.workerLifecycleOwnerCurrent(owner) {
 					return
 				}
-				logger.Info(fmt.Sprintf("[%s] 收到 QMI 短信 URC 通知", w.ID), "index", index, "storage", storage)
+				logger.Info(fmt.Sprintf("[%s] received QMI SMS URC notification", w.ID), "index", index, "storage", storage)
 				w.handleNewSMSQMI(storage, index)
 			})
 			smsCore.OnNewSMSRaw(func(info qmicore.RawSMSIndication) {
 				if !p.workerLifecycleOwnerCurrent(owner) {
 					return
 				}
-				logger.Info(fmt.Sprintf("[%s] 收到 QMI 原始短信通知", w.ID),
+				logger.Info(fmt.Sprintf("[%s] received QMI raw SMS notification", w.ID),
 					"pdu_len", len(info.PDU),
 					"ack_required", info.AckRequired,
 					"transaction_id", info.TransactionID,
@@ -683,7 +683,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 	} else {
 		configureWorkerATSMS(w)
 	}
-	logger.Info(fmt.Sprintf("[%s] 短信模式已配置", w.ID), "sms_mode", w.smsMode.String(), "backend", backendMode)
+	logger.Info(fmt.Sprintf("[%s] SMS mode configured", w.ID), "sms_mode", w.smsMode.String(), "backend", backendMode)
 
 	expectedOpenedIMEI := ""
 	if backendMode == backend.BackendAT && (explicitATIdentity || atDeviceRulesFor(atProfile).verifyLiveIMEI) {
@@ -700,7 +700,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			qmiCore.Stop()
 		}
 		m.Stop()
-		return nil, fmt.Errorf("启动 Modem 管理器失败: %w", err)
+		return nil, fmt.Errorf("start modem manager failed: %w", err)
 	}
 
 	if !m.WaitReady(5 * time.Second) {
@@ -709,9 +709,9 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 				_ = mbimCore.Close()
 			}
 			m.Stop()
-			return nil, fmt.Errorf("MBIM 短信辅助 AT 初始化超时")
+			return nil, fmt.Errorf("MBIM SMS auxiliary AT initialization timed out")
 		}
-		logger.Warn(fmt.Sprintf("[%s] Modem 初始化超时，继续启动 QMI Core", devCfg.ID))
+		logger.Warn(fmt.Sprintf("[%s] modem initialization timed out, continuing to start QMI Core", devCfg.ID))
 	}
 	if err := m.InitializationError(); err != nil {
 		if mbimCore != nil {
@@ -734,7 +734,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			qmiCore.Stop()
 		}
 		m.Stop()
-		return nil, fmt.Errorf("设备 %s 启动流程已超时放弃，可能已被新一轮尝试接管", devCfg.ID)
+		return nil, fmt.Errorf("device %s startup abandoned after timeout, may have been taken over by a newer attempt", devCfg.ID)
 	}
 
 	qmiWorkerRegistered := false
@@ -749,7 +749,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 		}
 		qmiWorkerRegistered = true
 		if err := p.startQMICoreWithStartupBudget(w, "qmi_start_core"); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 启动 QMI Core 失败", devCfg.ID), "err", err)
+			logger.Warn(fmt.Sprintf("[%s] start QMI Core failed", devCfg.ID), "err", err)
 			if qmiTransportLifecycle != nil {
 				_ = qmiTransportLifecycle.Stop()
 			}
@@ -761,7 +761,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 				qmiCore.Stop()
 			}
 			m.Stop()
-			return nil, fmt.Errorf("启动 QMI Core 失败 (control_device=%s): %w", w.Config.ControlDevice, err)
+			return nil, fmt.Errorf("start QMI Core failed (control_device=%s): %w", w.Config.ControlDevice, err)
 		}
 	}
 
@@ -817,11 +817,11 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			}
 
 			if i < len(retryDelays)-1 {
-				logger.Debug(fmt.Sprintf("[%s] 启动期卡策略应用尚未完成，稍后重试", worker.ID),
+				logger.Debug(fmt.Sprintf("[%s] startup SIM policy not applied yet, retrying later", worker.ID),
 					"attempt", i+1, "err", err)
 			}
 		}
-		logger.Warn(fmt.Sprintf("[%s] 启动期卡策略应用最终未完成", worker.ID))
+		logger.Warn(fmt.Sprintf("[%s] startup SIM policy ultimately not applied", worker.ID))
 	}(w)
 
 	go func(worker *Worker) {
@@ -840,7 +840,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 				case smsModeQMI:
 					if worker.QMICore != nil {
 						if err := worker.CheckAllSMSQMI(); err != nil {
-							logger.Warn(fmt.Sprintf("[%s] QMI 轮询短信失败", worker.ID), "err", err)
+							logger.Warn(fmt.Sprintf("[%s] QMI SMS polling failed", worker.ID), "err", err)
 						}
 					}
 				case smsModeVoWiFi:
@@ -855,7 +855,7 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 		imeiCtx, cancel := context.WithTimeout(p.ctx, 3*time.Second)
 		if live, err := w.Backend.GetIMEI(imeiCtx); err == nil && strings.TrimSpace(live) != "" {
 			devCfg.ModemIMEI = strings.TrimSpace(live)
-			logger.Info("老配置已学到 live IMEI,回填身份", "device", devCfg.ID, "imei", devCfg.ModemIMEI)
+			logger.Info("legacy config learned live IMEI, writing back identity", "device", devCfg.ID, "imei", devCfg.ModemIMEI)
 		}
 		cancel()
 	}

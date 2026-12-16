@@ -105,7 +105,7 @@ func TestWeixinChannelUploadsEncryptedRecordingAsFile(t *testing.T) {
 func TestWeixinChannelRejectsMissingRecordingFile(t *testing.T) {
 	channel := &WeixinChannel{}
 	err := channel.sendAttachment(context.Background(), "user-1", CommandAttachment{Path: filepath.Join(t.TempDir(), "missing.mp3")})
-	if err == nil || !strings.Contains(err.Error(), "读取录音文件失败") {
+	if err == nil || !strings.Contains(err.Error(), "failed to read recording file") {
 		t.Fatalf("sendAttachment() error = %v", err)
 	}
 }
@@ -145,7 +145,7 @@ func TestWeixinCommandAttachmentFailureDoesNotSendCompletionText(t *testing.T) {
 	commandContext.respondAndReport(weixinCommandReply{
 		text: "呼叫完成", attachments: []CommandAttachment{{Path: path, Codec: "MP3"}},
 	})
-	if len(requests) != 2 || requests[0] != "file" || !strings.Contains(requests[1], "录音发送失败") ||
+	if len(requests) != 2 || requests[0] != "file" || !strings.Contains(requests[1], "Recording delivery failed") ||
 		strings.Contains(requests[1], "呼叫完成") {
 		t.Fatalf("send requests = %#v", requests)
 	}

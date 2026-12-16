@@ -196,14 +196,14 @@ func TestHandleVoWiFiStartupErrorAPDUBusyStaysBelowWarn(t *testing.T) {
 	}
 
 	entries := drainLoggerEntries(ch)
-	if countLogSuffix(entries, "warn", "VoWiFi 失败汇总") != 0 {
+	if countLogSuffix(entries, "warn", "VoWiFi failure summary") != 0 {
 		t.Fatalf("VoWiFi failure summary warn emitted for APDU busy")
 	}
-	if countLogSuffix(entries, "error", "VoWiFi 启动失败") != 0 {
+	if countLogSuffix(entries, "error", "VoWiFi start failed") != 0 {
 		t.Fatalf("VoWiFi startup error emitted for APDU busy")
 	}
-	if countLogSuffix(entries, "debug", "VoWiFi 启动遇到 APDU busy，等待短退避恢复") != 1 {
-		t.Fatalf("APDU busy debug count = %d, want 1", countLogSuffix(entries, "debug", "VoWiFi 启动遇到 APDU busy，等待短退避恢复"))
+	if countLogSuffix(entries, "debug", "VoWiFi start hit APDU busy, waiting for short backoff recovery") != 1 {
+		t.Fatalf("APDU busy debug count = %d, want 1", countLogSuffix(entries, "debug", "VoWiFi start hit APDU busy, waiting for short backoff recovery"))
 	}
 }
 
@@ -270,8 +270,8 @@ func TestEnableVoWiFiStillBlocksDuringESIMSwitchingBeforeSubmitting(t *testing.T
 	if err == nil {
 		t.Fatal("EnableVoWiFi() expected error when eSIM switching, got nil")
 	}
-	if !strings.Contains(err.Error(), "正在切卡") {
-		t.Fatalf("EnableVoWiFi() error = %v, want contains %q", err, "正在切卡")
+	if !strings.Contains(err.Error(), "is switching SIM") {
+		t.Fatalf("EnableVoWiFi() error = %v, want contains %q", err, "is switching SIM")
 	}
 	if submitted {
 		t.Fatal("EnableVoWiFi() submitted command despite eSIM switching gate")

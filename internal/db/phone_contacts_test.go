@@ -26,7 +26,7 @@ func TestPhoneContactLookupMergesNameAndCarrier(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := LookupPhoneIdentity(ctx, "10010")
-	if got.Name != "联通客服" || got.Title != "联通客服" || got.Carrier != "中国联通" {
+	if got.Name != "联通客服" || got.Title != "联通客服" || got.Carrier != "China Unicom" {
 		t.Fatalf("%+v", got)
 	}
 	if _, err := GetPhoneContact(ctx, "+8610010"); err != nil {

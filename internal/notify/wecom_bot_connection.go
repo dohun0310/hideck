@@ -29,7 +29,7 @@ func (w *WeComBotChannel) serveConnection(ctx context.Context) (bool, error) {
 	_ = conn.Close()
 	<-heartbeatDone
 	w.clearConnection(conn)
-	w.failPending(errors.New("企业微信长连接已中断"))
+	w.failPending(errors.New("WeCom long connection was interrupted"))
 	return true, readErr
 }
 
@@ -41,7 +41,7 @@ func (w *WeComBotChannel) openConnection(ctx context.Context) (WeComBotConnectio
 		if response != nil && response.Body != nil {
 			_ = response.Body.Close()
 		}
-		return nil, fmt.Errorf("连接企业微信 WebSocket 失败: %w", redactWeComTransportError(err))
+		return nil, fmt.Errorf("failed to connect to WeCom WebSocket: %w", redactWeComTransportError(err))
 	}
 	if err := w.authenticate(conn); err != nil {
 		_ = conn.Close()
@@ -63,7 +63,7 @@ func (w *WeComBotChannel) authenticate(conn WeComBotConnection) error {
 		"cmd": weComCommandSubscribe, "headers": map[string]string{"req_id": requestID},
 		"body": map[string]string{"bot_id": w.config.BotID, "secret": w.config.Secret, "device_id": w.deviceID},
 	}); err != nil {
-		return fmt.Errorf("发送企业微信订阅请求失败: %w", err)
+		return fmt.Errorf("failed to send WeCom subscribe request: %w", err)
 	}
 	if err := conn.SetReadDeadline(deadline); err != nil {
 		return err
@@ -72,7 +72,7 @@ func (w *WeComBotChannel) authenticate(conn WeComBotConnection) error {
 	for {
 		var frame weComFrame
 		if err := conn.ReadJSON(&frame); err != nil {
-			return fmt.Errorf("等待企业微信订阅响应失败: %w", err)
+			return fmt.Errorf("failed waiting for WeCom subscribe response: %w", err)
 		}
 		if frame.Command == weComCommandPing {
 			continue
@@ -80,7 +80,7 @@ func (w *WeComBotChannel) authenticate(conn WeComBotConnection) error {
 		if frame.Headers.RequestID != requestID {
 			continue
 		}
-		return validateWeComFrame(frame, "企业微信订阅")
+		return validateWeComFrame(frame, "WeCom subscribe")
 	}
 }
 
@@ -91,7 +91,7 @@ func (w *WeComBotChannel) readLoop(ctx context.Context, conn WeComBotConnection)
 			if ctx.Err() != nil || errors.Is(err, io.EOF) {
 				return nil
 			}
-			return fmt.Errorf("读取企业微信 WebSocket 失败: %w", err)
+			return fmt.Errorf("failed to read WeCom WebSocket: %w", err)
 		}
 		w.dispatchFrame(ctx, frame)
 	}
@@ -105,7 +105,7 @@ func (w *WeComBotChannel) dispatchFrame(ctx context.Context, frame weComFrame) {
 	if isWeComCallback(frame.Command) {
 		go func() {
 			if err := w.processCallback(ctx, frame); err != nil && ctx.Err() == nil {
-				logger.Warn("处理企业微信长连接消息失败", "err", err)
+				logger.Warn("failed to handle WeCom long-connection message", "err", err)
 			}
 		}()
 	}
@@ -121,13 +121,13 @@ func (w *WeComBotChannel) heartbeatLoop(ctx context.Context, conn WeComBotConnec
 		case <-ticker.C:
 			requestID, err := w.newRequestID("ping")
 			if err != nil {
-				logger.Warn("生成企业微信心跳 ID 失败", "err", err)
+				logger.Warn("failed to generate WeCom heartbeat ID", "err", err)
 				continue
 			}
 			if err := w.writeFrame(conn, map[string]any{
 				"cmd": weComCommandPing, "headers": map[string]string{"req_id": requestID}, "body": map[string]any{},
 			}); err != nil && ctx.Err() == nil {
-				logger.Warn("发送企业微信心跳失败", "err", err)
+				logger.Warn("failed to send WeCom heartbeat", "err", err)
 			}
 		}
 	}
@@ -158,7 +158,7 @@ func (w *WeComBotChannel) sendRequest(
 	defer w.removePending(requestID)
 	conn := w.currentConnection()
 	if conn == nil {
-		return weComFrame{}, errors.New("企业微信 WebSocket 尚未连接")
+		return weComFrame{}, errors.New("WeCom WebSocket is not connected")
 	}
 	if err := w.writeFrame(conn, map[string]any{
 		"cmd": command, "headers": map[string]string{"req_id": requestID}, "body": body,
@@ -167,7 +167,7 @@ func (w *WeComBotChannel) sendRequest(
 	}
 	select {
 	case <-waitCtx.Done():
-		return weComFrame{}, fmt.Errorf("等待企业微信 %s 响应失败: %w", command, waitCtx.Err())
+		return weComFrame{}, fmt.Errorf("failed waiting for WeCom %s response: %w", command, waitCtx.Err())
 	case result := <-resultCh:
 		if result.err != nil {
 			return weComFrame{}, result.err
@@ -183,13 +183,13 @@ func (w *WeComBotChannel) writeFrame(conn WeComBotConnection, frame any) error {
 	w.writeMu.Lock()
 	defer w.writeMu.Unlock()
 	if conn == nil {
-		return errors.New("企业微信 WebSocket 尚未连接")
+		return errors.New("WeCom WebSocket is not connected")
 	}
 	if err := conn.SetWriteDeadline(w.now().Add(w.requestTimeout)); err != nil {
 		return err
 	}
 	if err := conn.WriteJSON(frame); err != nil {
-		return fmt.Errorf("写入企业微信 WebSocket 失败: %w", err)
+		return fmt.Errorf("failed to write WeCom WebSocket: %w", err)
 	}
 	return nil
 }
@@ -198,7 +198,7 @@ func (w *WeComBotChannel) addPending(requestID string, result chan weComPendingR
 	w.pendingMu.Lock()
 	defer w.pendingMu.Unlock()
 	if _, exists := w.pending[requestID]; exists {
-		return fmt.Errorf("企业微信请求 ID 正在使用: %s", requestID)
+		return fmt.Errorf("WeCom request ID already in use: %s", requestID)
 	}
 	w.pending[requestID] = result
 	return nil
@@ -253,7 +253,7 @@ func (w *WeComBotChannel) clearConnection(conn WeComBotConnection) {
 func (w *WeComBotChannel) newRequestID(prefix string) (string, error) {
 	value, err := randomHex(16)
 	if err != nil {
-		return "", fmt.Errorf("生成企业微信请求 ID 失败: %w", err)
+		return "", fmt.Errorf("failed to generate WeCom request ID: %w", err)
 	}
 	return strings.TrimSpace(prefix) + "-" + value, nil
 }
@@ -262,5 +262,5 @@ func validateWeComFrame(frame weComFrame, operation string) error {
 	if frame.ErrCode == 0 {
 		return nil
 	}
-	return fmt.Errorf("%s 失败: errcode=%d errmsg=%s", operation, frame.ErrCode, frame.ErrMsg)
+	return fmt.Errorf("%s failed: errcode=%d errmsg=%s", operation, frame.ErrCode, frame.ErrMsg)
 }

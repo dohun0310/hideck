@@ -24,12 +24,12 @@ type testEmailRequest struct {
 func (s *Server) handleTestEmailNotification(c *gin.Context) {
 	var req testEmailRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid parameters"})
 		return
 	}
 
 	if !req.Enabled {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "请先启用 Email 后再测试"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Enable Email before testing"})
 		return
 	}
 
@@ -43,7 +43,7 @@ func (s *Server) handleTestEmailNotification(c *gin.Context) {
 	}
 
 	if len(toAddrs) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "至少需要一个有效的收件人地址"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "At least one valid recipient address is required"})
 		return
 	}
 
@@ -58,16 +58,16 @@ func (s *Server) handleTestEmailNotification(c *gin.Context) {
 		ToAddresses: toAddrs,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "初始化 Email 测试发送器失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to initialize Email test sender: " + err.Error()})
 		return
 	}
 
 	now := time.Now()
 	ctx := notify.NotificationContext{
-		Event:      "测试",
-		Text:       "这是一条来自 HiDeck 的邮件测试通知，收到说明您的邮件配置正确！",
+		Event:      "Test",
+		Text:       "This is a test email notification from HiDeck. If you received it, your email settings are correct!",
 		DeviceID:   "test_device_001",
-		DeviceName: "测试设备",
+		DeviceName: "Test device",
 		Timestamp:  now,
 	}
 
@@ -75,13 +75,13 @@ func (s *Server) handleTestEmailNotification(c *gin.Context) {
 	if sendErr != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"ok":      false,
-			"message": "测试邮件发送失败: " + sendErr.Error(),
+			"message": "Failed to send test email: " + sendErr.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"ok":      true,
-		"message": "测试邮件已发送",
+		"message": "Test email sent",
 	})
 }

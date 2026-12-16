@@ -44,7 +44,7 @@ func openPCMBounded(ctx context.Context, open func() (PCMPort, error), budget ti
 		case <-done:
 			if pcm != nil {
 				if err := pcm.Close(); err != nil {
-					logger.Warn("关闭已取消的 VoLTE 声卡失败", "err", err)
+					logger.Warn("failed to close the cancelled VoLTE sound card", "err", err)
 				}
 			}
 		}
@@ -105,7 +105,7 @@ func (c *Controller) callPCM(deviceID string) PCMPort {
 	}
 	if c.usbAudioUnusable(deviceID) {
 		c.markALSAUnavailable(deviceID)
-		logger.Info("VoLTE 跳过不支持的模组声卡，继续无音频通话", "device", deviceID)
+		logger.Info("VoLTE skipping unsupported modem sound card; continuing the call without audio", "device", deviceID)
 		return nullPCM{}
 	}
 	c.ensureVoicePCM(deviceID)
@@ -115,13 +115,13 @@ func (c *Controller) callPCM(deviceID string) PCMPort {
 	dev := strings.TrimSpace(c.host.AudioDevice(deviceID))
 	if dev == "" {
 		c.markALSAUnavailable(deviceID)
-		logger.Info("VoLTE 无模组声卡，本次通话无音频", "device", deviceID)
+		logger.Info("VoLTE: no modem sound card; this call has no audio", "device", deviceID)
 		return nullPCM{}
 	}
 	pcm, err := openALSAPCMBounded(dev, alsaOpenBudget)
 	if err != nil {
 		c.markALSAUnavailable(deviceID)
-		logger.Warn("VoLTE 打开模组声卡失败，本次通话无音频，后续不再打开",
+		logger.Warn("VoLTE failed to open the modem sound card; this call has no audio and it will not be reopened",
 			"device", deviceID, "alsa", dev, "err", err)
 		return nullPCM{}
 	}

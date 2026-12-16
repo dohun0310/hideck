@@ -38,7 +38,7 @@ func TestExecuteSMSFallsBackToCSWithoutDoubleSend(t *testing.T) {
 	if err != nil {
 		t.Fatalf("executeSMS() = %v", err)
 	}
-	if !strings.Contains(output, "回落") || !strings.Contains(output, "蜂窝") {
+	if !strings.Contains(output, "fell back") || !strings.Contains(output, "cellular") {
 		t.Fatalf("output=%q", output)
 	}
 	if vowifiCalls != 1 || csCalls != 1 {

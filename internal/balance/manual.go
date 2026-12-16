@@ -72,11 +72,11 @@ func (s *Service) GetManualBalance(ctx context.Context, deviceID string) (Query,
 func normalizeManualBalance(amount, currency string) (string, string, error) {
 	amount = strings.TrimSpace(amount)
 	if len(amount) == 0 || len(amount) > maxManualAmountLength || !manualAmountPattern.MatchString(amount) {
-		return "", "", fmt.Errorf("%w: 金额必须是数字", ErrInvalidManual)
+		return "", "", fmt.Errorf("%w: amount must be a number", ErrInvalidManual)
 	}
 	currency = strings.ToUpper(strings.TrimSpace(currency))
 	if len(currency) > maxCurrencyLength {
-		return "", "", fmt.Errorf("%w: 币种不能超过 %d 个字符", ErrInvalidManual, maxCurrencyLength)
+		return "", "", fmt.Errorf("%w: currency must not exceed %d characters", ErrInvalidManual, maxCurrencyLength)
 	}
 	return strings.ReplaceAll(amount, ",", "."), currency, nil
 }

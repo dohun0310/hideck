@@ -33,7 +33,7 @@ func (s *Server) persistMissingFeishuChatIDs(merged []string) {
 	nextConfig := *s.fullCfg
 	nextConfig.Feishu.ChatIDs = append([]string(nil), merged...)
 	if err := config.UpdateNotificationInFile(s.configPath, notificationConfigsFrom(&nextConfig)); err != nil {
-		logger.Warn("回写飞书 Chat ID 失败", "err", err)
+		logger.Warn("Failed to write back Feishu Chat ID", "err", err)
 		return
 	}
 	s.fullCfg.Feishu.ChatIDs = nextConfig.Feishu.ChatIDs

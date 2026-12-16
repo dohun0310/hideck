@@ -22,7 +22,7 @@ type wwanMBIMPorts struct {
 func discoverWWANMBIMDevicesAt(paths wwanDiscoveryPaths) ([]CompatibleModem, error) {
 	entries, err := os.ReadDir(paths.devDir)
 	if err != nil {
-		return nil, fmt.Errorf("读取 WWAN MBIM 设备节点失败: %w", err)
+		return nil, fmt.Errorf("read WWAN MBIM device nodes failed: %w", err)
 	}
 	groups := collectWWANMBIMPorts(entries, paths.devDir)
 	parents := make([]string, 0, len(groups))
@@ -78,12 +78,12 @@ func describeWWANMBIM(parent string, ports *wwanMBIMPorts, paths wwanDiscoveryPa
 		if os.IsNotExist(err) {
 			return device, nil
 		}
-		return CompatibleModem{}, fmt.Errorf("读取 WWAN 父设备 %s 失败: %w", classPath, err)
+		return CompatibleModem{}, fmt.Errorf("read WWAN parent device %s failed: %w", classPath, err)
 	}
 	device.USBPath = classPath // Same attachment key as the existing WWAN QMI scanner.
 	physical, err := filepath.EvalSymlinks(filepath.Join(classPath, "device"))
 	if err != nil && !os.IsNotExist(err) {
-		return CompatibleModem{}, fmt.Errorf("读取 WWAN 硬件路径 %s 失败: %w", classPath, err)
+		return CompatibleModem{}, fmt.Errorf("read WWAN hardware path %s failed: %w", classPath, err)
 	}
 	if physical != "" {
 		device.DriverName = determineDriver(physical)
@@ -110,7 +110,7 @@ func wwanMBIMDataInterface(network wwanMBIMNetwork) (string, error) {
 				continue
 			}
 			if err != nil {
-				return "", fmt.Errorf("读取 MBIM 数据网卡 %s 失败: %w", path, err)
+				return "", fmt.Errorf("read MBIM data interface %s failed: %w", path, err)
 			}
 			if entry.IsDir() {
 				return name, nil

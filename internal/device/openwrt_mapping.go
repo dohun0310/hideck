@@ -23,7 +23,7 @@ type disabledDynamicInterfaceMapper struct{}
 func (disabledDynamicInterfaceMapper) Enabled() bool   { return false }
 func (disabledDynamicInterfaceMapper) SetEnabled(bool) {}
 func (disabledDynamicInterfaceMapper) Validate() error {
-	return errors.New("OpenWrt 动态接口映射器未注入")
+	return errors.New("OpenWrt dynamic interface mapper not injected")
 }
 func (disabledDynamicInterfaceMapper) Add(context.Context, string, string) error { return nil }
 func (disabledDynamicInterfaceMapper) Remove(context.Context, string) error      { return nil }
@@ -38,7 +38,7 @@ func (p *Pool) OpenWRTDynamicInterfacesEnabled() bool {
 
 func (p *Pool) ConfigureOpenWRTDynamicInterfaces(ctx context.Context, enabled bool) error {
 	if p == nil || p.dynamicInterfaceMapper == nil {
-		return errors.New("OpenWrt 动态接口映射器未初始化")
+		return errors.New("OpenWrt dynamic interface mapper not initialized")
 	}
 	if enabled {
 		if err := p.dynamicInterfaceMapper.Validate(); err != nil {
@@ -66,11 +66,11 @@ func (p *Pool) ensureDynamicInterfaceMapping(ctx context.Context, worker *Worker
 	controller := worker.NetworkController()
 	provider, ok := controller.(dataInterfaceProvider)
 	if !ok {
-		return fmt.Errorf("设备 %s 的数据面未提供实际网卡名", worker.ID)
+		return fmt.Errorf("device %s data plane did not provide the actual interface name", worker.ID)
 	}
 	dataInterface := strings.TrimSpace(provider.DataInterface())
 	if dataInterface == "" {
-		return fmt.Errorf("设备 %s 的实际数据网卡名为空", worker.ID)
+		return fmt.Errorf("device %s actual data interface name is empty", worker.ID)
 	}
 	opCtx, cancel := mappingContext(ctx)
 	defer cancel()

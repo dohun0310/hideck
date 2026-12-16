@@ -383,7 +383,7 @@ func TestStartVoWiFiFailureAnswersError(t *testing.T) {
 	}
 	// The PATCH saved the policy before starting: the answer says so.
 	if !strings.Contains(rec.Body.String(), cardPolicySavedVoWiFiFailedCode) ||
-		!strings.Contains(rec.Body.String(), "设置已保存，VoWiFi 启用失败，运行时未应用: ") {
+		!strings.Contains(rec.Body.String(), "Settings saved. VoWiFi enable failed, runtime not applied: ") {
 		t.Fatalf("body=%s; want %s saying the settings are saved", rec.Body.String(), cardPolicySavedVoWiFiFailedCode)
 	}
 }
@@ -495,7 +495,7 @@ func TestFlightModeKeepsRadioWhenVoWiFiStopFails(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	r.ServeHTTP(rec, req)
 	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "VOWIFI_OLD_TASK_EXITING") ||
-		!strings.Contains(rec.Body.String(), "飞行模式已保存") || !strings.Contains(rec.Body.String(), "old runner still holds the modem") {
+		!strings.Contains(rec.Body.String(), "Airplane mode saved") || !strings.Contains(rec.Body.String(), "old runner still holds the modem") {
 		t.Fatalf("status=%d body=%s; want 409 VOWIFI_OLD_TASK_EXITING carrying the stop error", rec.Code, rec.Body.String())
 	}
 	if len(radio.modes) != 0 {
@@ -595,7 +595,7 @@ func TestVoWiFiPatchReportsSavedWhenOldStartDoesNotExit(t *testing.T) {
 
 			rec := tc.patch(tt.body)
 			if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "VOWIFI_OLD_TASK_EXITING") ||
-				!strings.Contains(rec.Body.String(), "设置已保存") || !strings.Contains(rec.Body.String(), "运行时未应用") {
+				!strings.Contains(rec.Body.String(), "Settings saved") || !strings.Contains(rec.Body.String(), "runtime not applied") {
 				t.Fatalf("status=%d body=%s; want 409 VOWIFI_OLD_TASK_EXITING saying the settings are saved and not applied", rec.Code, rec.Body.String())
 			}
 			if tc.store.policy.PhoneMode != tt.mode || tc.store.policy.DataStrategy != tt.strategy {
@@ -814,7 +814,7 @@ func TestCardPolicyReconnectReportsOldTaskThatDoesNotExit(t *testing.T) {
 
 	rec := tc.do(http.MethodPut, "/api/cards/"+tc.store.policy.ICCID+"/policy", `{"vowifi_enabled":true,"vowifi_upstream_proxy_id":"direct"}`)
 	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "VOWIFI_OLD_TASK_EXITING") ||
-		!strings.Contains(rec.Body.String(), "卡策略已保存") {
+		!strings.Contains(rec.Body.String(), "Card policy saved") {
 		t.Fatalf("status=%d body=%s; want 409 VOWIFI_OLD_TASK_EXITING saying the policy is saved", rec.Code, rec.Body.String())
 	}
 }
@@ -886,7 +886,7 @@ func TestCardPolicyMWIRedetectWaitsForProxyReconnect(t *testing.T) {
 	tc.s.cardPolicyMWIRedetector = redetector
 
 	rec := tc.do(http.MethodPut, "/api/cards/"+tc.store.policy.ICCID+"/policy", `{"vowifi_enabled":true,"vowifi_upstream_proxy_id":"direct","mwi_mode":"on"}`)
-	if rec.Code != http.StatusAccepted || !strings.Contains(rec.Body.String(), "语音信箱") {
+	if rec.Code != http.StatusAccepted || !strings.Contains(rec.Body.String(), "voicemail") {
 		t.Fatalf("status=%d body=%s; want 202 saying to re-detect MWI later", rec.Code, rec.Body.String())
 	}
 	if len(redetector.iccids) != 0 {
@@ -939,11 +939,11 @@ func TestVoWiFiPatchDisableFailureSaysSettingsSaved(t *testing.T) {
 		code   string
 		want   string
 	}{
-		{errors.New("teardown failed"), http.StatusInternalServerError, cardPolicySavedVoWiFiFailedCode, "设置已保存，VoWiFi 关闭失败，运行时未应用: "},
+		{errors.New("teardown failed"), http.StatusInternalServerError, cardPolicySavedVoWiFiFailedCode, "Settings saved. VoWiFi disable failed, runtime not applied: "},
 		// The runner exited and only a local resource is left: VoWiFi is off.
-		{fmt.Errorf("remove tun: %w", runtimehost.ErrCleanupFailed), http.StatusInternalServerError, cardPolicySavedVoWiFiFailedCode, "设置已保存，VoWiFi 已停止，本地资源清理失败: "},
+		{fmt.Errorf("remove tun: %w", runtimehost.ErrCleanupFailed), http.StatusInternalServerError, cardPolicySavedVoWiFiFailedCode, "Settings saved. VoWiFi stopped, but local resource cleanup failed: "},
 		// The old runner still holds the modem.
-		{fmt.Errorf("stop: %w", runtimehost.ErrRunnerNotExited), http.StatusConflict, "VOWIFI_OLD_TASK_EXITING", "设置已保存，旧 VoWiFi 任务尚未退出"},
+		{fmt.Errorf("stop: %w", runtimehost.ErrRunnerNotExited), http.StatusConflict, "VOWIFI_OLD_TASK_EXITING", "Settings saved. The old VoWiFi task has not exited yet"},
 	} {
 		tc := newVoWiFiPatchTest(t, func(ctx context.Context, cmd vowifihost.LifecycleCommand) error {
 			if cmd.Kind == vowifihost.LifecycleCommandDisable {

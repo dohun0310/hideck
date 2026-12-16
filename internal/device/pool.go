@@ -430,7 +430,7 @@ func (p *Pool) registerWorkerStartingChecked(worker *Worker, check func() error)
 	p.mu.Lock()
 	if current := p.workers[worker.ID]; current != nil && current != worker {
 		p.mu.Unlock()
-		return fmt.Errorf("设备已存在")
+		return fmt.Errorf("device already exists")
 	}
 	if check != nil {
 		if err := check(); err != nil {
@@ -740,26 +740,26 @@ func (w *Worker) refreshIdentityLiveWithPresence(ctx context.Context, reason str
 	} else if v, err := reader.GetICCIDLive(ctx); err == nil {
 		iccid = strings.TrimSpace(v)
 		if iccid == "" {
-			logger.Debug("读取 ICCID 为空", "device", w.ID, "reason", reason)
+			logger.Debug("read ICCID returned empty", "device", w.ID, "reason", reason)
 		}
 	} else {
-		logger.Debug("读取 ICCID 失败", "device", w.ID, "reason", reason, "err", err)
+		logger.Debug("read ICCID failed", "device", w.ID, "reason", reason, "err", err)
 	}
 	if _, supported := w.Backend.(liveSIMIdentitySnapshotReader); !supported {
 		if v, err := reader.GetIMSILive(ctx); err == nil {
 			imsi = strings.TrimSpace(v)
 			if imsi == "" {
-				logger.Debug("读取 IMSI 为空", "device", w.ID, "reason", reason)
+				logger.Debug("read IMSI returned empty", "device", w.ID, "reason", reason)
 			}
 		} else {
-			logger.Debug("读取 IMSI 失败", "device", w.ID, "reason", reason, "err", err)
+			logger.Debug("read IMSI failed", "device", w.ID, "reason", reason, "err", err)
 		}
 		if spnReader, ok := w.Backend.(liveSIMSPNReader); ok {
 			if v, err := spnReader.GetNativeSPNLive(ctx); err == nil {
 				nativeSPN = strings.TrimSpace(v)
 				spnReadOK = true
 			} else {
-				logger.Debug("读取 EF_SPN 失败", "device", w.ID, "reason", reason, "err", err)
+				logger.Debug("read EF_SPN failed", "device", w.ID, "reason", reason, "err", err)
 			}
 		}
 		if metadataReader, ok := w.Backend.(liveSIMMetadataReader); ok {
@@ -790,7 +790,7 @@ func (w *Worker) refreshIdentityLiveWithPresence(ctx context.Context, reason str
 				metadataReadOK = true
 			}
 		} else {
-			logger.Debug("读取 SIM 归属 MCC/MNC 失败", "device", w.ID, "reason", reason, "err", err)
+			logger.Debug("read SIM home MCC/MNC failed", "device", w.ID, "reason", reason, "err", err)
 		}
 	}
 	imei := ""
@@ -804,11 +804,11 @@ func (w *Worker) refreshIdentityLiveWithPresence(ctx context.Context, reason str
 			}
 			imei = strings.TrimSpace(ident.IMEI)
 			if iccid != "" && imsi != "" {
-				logger.Info("QMI 身份不完整，已用 AT 口补齐 SIM",
+				logger.Info("QMI identity incomplete, filled in SIM via AT port",
 					"device", w.ID, "reason", reason, "at", w.ResolvedATPort())
 			}
 		} else if atErr != nil && !errors.Is(atErr, errATIdentityUnavailable) {
-			logger.Debug("AT 身份回退失败", "device", w.ID, "reason", reason, "err", atErr)
+			logger.Debug("AT identity fallback failed", "device", w.ID, "reason", reason, "err", atErr)
 		}
 	}
 	if imei == "" {
@@ -915,7 +915,7 @@ func (p *Pool) bindQMIStateIndications(worker *Worker) {
 
 	owner := workerLifecycleOwner{worker: worker, generation: worker.generation}
 	worker.QMICore.OnSimStatusChanged(func() {
-		logger.Info("[事件驱动] SIM 状态变化", "device", worker.ID)
+		logger.Info("[event] SIM state changed", "device", worker.ID)
 		p.handleSIMStatusEventForOwner(owner, "qmi_sim_status", nil, "")
 	})
 
@@ -938,7 +938,7 @@ func (p *Pool) handleNASServingSystemChanged(worker *Worker, info *qmi.ServingSy
 		return
 	}
 	if worker.StartQMIRegistrationReconcile(p.ctx, "nas_registration_lost") {
-		logger.Info("[事件驱动] QMI 驻网状态需要恢复", "device", worker.ID, "registration_state", info.RegistrationState.String(), "ps_attached", info.PSAttached)
+		logger.Info("[event] QMI registration state needs recovery", "device", worker.ID, "registration_state", info.RegistrationState.String(), "ps_attached", info.PSAttached)
 	}
 }
 
@@ -949,7 +949,7 @@ func (p *Pool) bindMBIMStateIndications(worker *Worker) {
 
 	owner := workerLifecycleOwner{worker: worker, generation: worker.generation}
 	worker.MBIMCore.OnSimStatusChanged(func() {
-		logger.Info("[事件驱动] MBIM SIM 状态变化", "device", worker.ID)
+		logger.Info("[event] MBIM SIM state changed", "device", worker.ID)
 		p.handleSIMStatusEventForOwner(owner, "mbim_sim_status", nil, "")
 	})
 }
@@ -960,7 +960,7 @@ func (p *Pool) bindMBIMSlotIndications(worker *Worker) {
 	}
 	owner := workerLifecycleOwner{worker: worker, generation: worker.generation}
 	worker.MBIMCore.OnSlotStatus(func(slotIndex, state uint32) {
-		logger.Debug("收到 MBIM 卡槽状态指示", "device", worker.ID, "slot", slotIndex, "state", state)
+		logger.Debug("received MBIM slot status indication", "device", worker.ID, "slot", slotIndex, "state", state)
 		p.wakeDesiredVoWiFiRecoverForOwner(owner, "mbim_slot_status")
 	})
 }
@@ -1207,7 +1207,7 @@ func (p *Pool) flushDesiredVoWiFiRecoverFromDeviceEvent(deviceID string, expecte
 	reason := sources[0]
 	if len(sources) > 1 {
 		reason = "post_switch_event_wakeup"
-		logger.Debug("VoWiFi 事件唤醒恢复已合并",
+		logger.Debug("VoWiFi event wake-up recovery coalesced",
 			"device", deviceID,
 			"sources", sources,
 			"reason", reason)
@@ -1252,7 +1252,7 @@ func (p *Pool) confirmSIMStatusForOwner(owner workerLifecycleOwner, source strin
 	}
 	if p.IsESIMSwitching(deviceID) {
 		transition.Unlock()
-		logger.Info("SIM 状态变化发生在 eSIM 切换中，跳过 VoWiFi 自动停止", "device", deviceID, "source", source)
+		logger.Info("SIM state changed during eSIM switch, skipping VoWiFi auto-stop", "device", deviceID, "source", source)
 		return
 	}
 	w := owner.worker
@@ -1275,7 +1275,7 @@ func (p *Pool) confirmSIMStatusForOwner(owner workerLifecycleOwner, source strin
 			return
 		}
 		transition.Unlock()
-		logger.Warn("SIM 拔卡确认失败，跳过 VoWiFi 自动停止", "device", deviceID, "source", source, "err", err)
+		logger.Warn("SIM removal confirmation failed, skipping VoWiFi auto-stop", "device", deviceID, "source", source, "err", err)
 		return
 	}
 	if inserted {
@@ -1327,22 +1327,22 @@ func (p *Pool) finishConfirmedSIMInsertion(owner workerLifecycleOwner, source st
 	}
 	p.broadcastVoWiFiStateChange(w.ID)
 	if result.err != nil {
-		logger.Warn("SIM 插入后刷新身份失败", "device", w.ID, "source", source, "err", result.err)
+		logger.Warn("refresh identity after SIM insertion failed", "device", w.ID, "source", source, "err", result.err)
 		return
 	}
 	if result.identityChanged {
 		if err := p.retirePhoneRuntimesForSIMChange(owner); err != nil {
-			logger.Warn("SIM 身份变化后停止旧电话运行时失败", "device", w.ID, "source", source, "err", err)
+			logger.Warn("stop old phone runtime after SIM identity change failed", "device", w.ID, "source", source, "err", err)
 			return
 		}
 	}
 	policyResult := p.resolveAndApplyPolicy(w, "sim_status_inserted")
 	if policyResult.Err != nil {
-		logger.Warn("SIM 插入后应用卡策略失败", "device", w.ID, "source", source, "err", policyResult.Err)
+		logger.Warn("apply SIM policy after SIM insertion failed", "device", w.ID, "source", source, "err", policyResult.Err)
 		return
 	}
 	if !policyResult.Applied {
-		logger.Info("SIM 插入后卡策略尚未应用，等待后续收敛", "device", w.ID, "source", source, "reason", policyResult.Reason)
+		logger.Info("SIM policy not yet applied after SIM insertion, waiting for later convergence", "device", w.ID, "source", source, "reason", policyResult.Reason)
 		return
 	}
 	if !p.workerLifecycleOwnerCurrent(owner) {
@@ -1377,13 +1377,13 @@ func (p *Pool) handleConfirmedSIMRemoval(owner workerLifecycleOwner, source stri
 	defer cancel()
 	var err error
 	if p.GetVoWiFiAppForDevice(deviceID) != nil {
-		logger.Warn("检测到 SIM 已拔出，自动停止 VoWiFi", "device", deviceID, "source", source)
+		logger.Warn("SIM removed, stopping VoWiFi automatically", "device", deviceID, "source", source)
 		err = p.voWiFiHost().Disable(stopCtx, deviceID, "sim_removed", false)
 	} else {
 		err = p.voWiFiHost().StopOrDrain(stopCtx, deviceID, "sim_removed", false)
 	}
 	if err != nil && !vowifihost.IsCleanupOnlyError(err) {
-		logger.Warn("SIM 拔出后停止 VoWiFi 失败", "device", deviceID, "source", source, "err", err)
+		logger.Warn("stop VoWiFi after SIM removal failed", "device", deviceID, "source", source, "err", err)
 	}
 }
 
@@ -1421,12 +1421,12 @@ func (p *Pool) bindESIMUIMIndications(worker *Worker) {
 			fileCount = len(info.Files)
 			stage = info.Stage
 		}
-		logger.Debug("收到 UIM refresh 指示",
+		logger.Debug("received UIM refresh indication",
 			"device", worker.ID,
 			"stage", stage,
 			"file_count", fileCount)
 		if !p.workerLifecycleOwnerCurrent(owner) || !workerAcceptsRuntimeUIMIndication(worker) {
-			logger.Debug("QMI 启动期 UIM refresh 指示已延后处理",
+			logger.Debug("UIM refresh indication during QMI startup deferred",
 				"device", worker.ID,
 				"stage", stage,
 				"file_count", fileCount)
@@ -1446,9 +1446,9 @@ func (p *Pool) bindESIMUIMIndications(worker *Worker) {
 		if info != nil {
 			slotCount = len(info.Slots)
 		}
-		logger.Debug("收到 UIM 卡槽状态指示", "device", worker.ID, "slot_count", slotCount)
+		logger.Debug("received UIM slot status indication", "device", worker.ID, "slot_count", slotCount)
 		if !p.workerLifecycleOwnerCurrent(owner) || !workerAcceptsRuntimeUIMIndication(worker) {
-			logger.Debug("QMI 启动期 UIM 卡槽状态指示已延后处理",
+			logger.Debug("UIM slot status indication during QMI startup deferred",
 				"device", worker.ID,
 				"slot_count", slotCount)
 			return
@@ -1510,14 +1510,14 @@ func (p *Pool) AbandonDevice(deviceID string) error {
 			break
 		}
 		if !p.waitWorkerInitSettled(deviceID, 10*time.Second) {
-			return fmt.Errorf("设备 %s 正在初始化中，等待停止超时", deviceID)
+			return fmt.Errorf("device %s is initializing, timed out waiting for it to stop", deviceID)
 		}
 	}
 	p.forgetRuntimeQMIAttachment(deviceID)
 	return nil
 }
 
-var ErrWorkerNotFound = errors.New("设备未找到")
+var ErrWorkerNotFound = errors.New("device not found")
 
 var errWorkerInitializing = errors.New("device worker is initializing")
 
@@ -1535,7 +1535,7 @@ func (p *Pool) RemoveWorker(deviceID string) error {
 		}
 		// Initialization must be able to publish its Worker while we wait.
 		if !p.waitWorkerInitSettled(deviceID, 10*time.Second) {
-			return fmt.Errorf("设备 %s 正在初始化中，等待停止超时", deviceID)
+			return fmt.Errorf("device %s is initializing, timed out waiting for it to stop", deviceID)
 		}
 	}
 }
@@ -1549,7 +1549,7 @@ func (p *Pool) removeWorkerForPolicyTransition(deviceID string) error {
 	err := p.voWiFiHost().Disable(stopCtx, deviceID, "remove_worker", false)
 	cancel()
 	if vowifihost.IsCleanupOnlyError(err) {
-		logger.Error("移除设备：旧 VoWiFi 任务已退出但本地清理失败，继续移除", "device", deviceID, "err", err)
+		logger.Error("remove device: old VoWiFi task exited but local cleanup failed, continuing removal", "device", deviceID, "err", err)
 		err = nil
 	}
 	if err != nil {
@@ -1617,7 +1617,7 @@ func (p *Pool) removeWorkerForPolicyTransition(deviceID string) error {
 	}
 	if worker.Modem != nil {
 		if !worker.Modem.StopAndWait(2 * time.Second) {
-			logger.Warn("设备移除时等待 AT 管理器退出超时", "device", deviceID)
+			logger.Warn("timed out waiting for AT manager to exit during device removal", "device", deviceID)
 		}
 	}
 	if p.lifecycle != nil {
@@ -1685,7 +1685,7 @@ func (p *Pool) startBootstrapWatchdog(deviceID string, attempt uint64, deadline 
 		}
 		p.mu.Unlock()
 		if isCurrent {
-			logger.Warn("QMI worker 启动看门狗超时，强制释放 rebuilding 标记，设备可能仍在后台初始化",
+			logger.Warn("QMI worker startup watchdog timed out, force-releasing rebuilding flag; device may still be initializing in background",
 				"device", deviceID,
 				"deadline", deadline.String())
 		}
@@ -1730,7 +1730,7 @@ func (p *Pool) refreshIdentityAndApplyCardPolicy(worker *Worker, reason string) 
 			if worker.CurrentICCID() != "" {
 				policyResult := p.resolveAndApplyPolicy(worker, reason)
 				if policyResult.Err != nil {
-					refreshErr = fmt.Errorf("应用卡策略: %w", policyResult.Err)
+					refreshErr = fmt.Errorf("apply SIM policy: %w", policyResult.Err)
 				}
 			}
 		}
@@ -1755,12 +1755,12 @@ func (p *Pool) refreshWorkerIdentityState(worker *Worker, reason string, presenc
 
 func (p *Pool) applyNetworkPreference(worker *Worker) error {
 	if worker == nil {
-		return fmt.Errorf("worker 不存在")
+		return fmt.Errorf("worker does not exist")
 	}
 	nc := worker.NetworkController()
 	if nc == nil {
 		if worker.Config.NetworkEnabled {
-			return fmt.Errorf("当前设备缺少数据面能力")
+			return fmt.Errorf("current device lacks data plane capability")
 		}
 		return nil
 	}
@@ -1776,13 +1776,13 @@ func (p *Pool) applyNetworkPreference(worker *Worker) error {
 			}
 		}
 		if p.IsVoWiFiActive(worker.ID) {
-			logger.Info("设备当前处于 VoWiFi 模式，跳过自动连接数据网络", "device", worker.ID)
+			logger.Info("device is in VoWiFi mode, skipping automatic data network connection", "device", worker.ID)
 			return nil
 		}
 		if nc.IsConnected() {
 			if err := p.ensureDynamicInterfaceMapping(p.ctx, worker); err != nil {
 				disconnectErr := nc.Disconnect()
-				return errors.Join(fmt.Errorf("OpenWrt 动态接口映射失败: %w", err), disconnectErr)
+				return errors.Join(fmt.Errorf("OpenWrt dynamic interface mapping failed: %w", err), disconnectErr)
 			}
 			p.refreshIPs(worker, true)
 			return nil
@@ -1795,7 +1795,7 @@ func (p *Pool) applyNetworkPreference(worker *Worker) error {
 	}
 
 	if worker.shouldAbortCellularRegistration() {
-		logger.Debug("射频被飞行/WiFi calling 抑制，跳过空闲驻网", "device", worker.ID)
+		logger.Debug("radio suppressed by flight/WiFi calling, skipping idle registration", "device", worker.ID)
 	} else if worker.MBIMCore != nil {
 		worker.StartMBIMRegistrationReconcile(p.ctx, "network_disabled_preference")
 	} else {
@@ -1803,7 +1803,7 @@ func (p *Pool) applyNetworkPreference(worker *Worker) error {
 	}
 	if nc.IsConnected() {
 		if err := worker.StopNetwork(); err != nil {
-			logger.Warn("网络关闭时断开数据连接失败", "device", worker.ID, "err", err)
+			logger.Warn("disconnect data connection while disabling network failed", "device", worker.ID, "err", err)
 		}
 	}
 	suppressHostInternetPath(worker)
@@ -1833,7 +1833,7 @@ func (p *Pool) resetExistingQMIDataConnectionBeforePreference(worker *Worker, re
 	defer cancel()
 	reset, err := resetExistingQMIDataConnectionBeforePreference(ctx, worker.ID, reason, worker.QMICore)
 	if err != nil {
-		logger.Warn("QMI 初始化后清理已有数据连接失败",
+		logger.Warn("clearing existing data connections after QMI init failed",
 			"device", worker.ID,
 			"reason", reason,
 			"network_enabled", worker.Config.NetworkEnabled,
@@ -1842,7 +1842,7 @@ func (p *Pool) resetExistingQMIDataConnectionBeforePreference(worker *Worker, re
 	}
 	if reset {
 		worker.clearCachedIP()
-		logger.Info("QMI 初始化时已清理既有数据连接",
+		logger.Info("cleared existing data connections during QMI init",
 			"device", worker.ID,
 			"reason", reason,
 			"network_enabled", worker.Config.NetworkEnabled)
@@ -1853,7 +1853,7 @@ func (p *Pool) resetExistingQMIDataConnectionBeforePreference(worker *Worker, re
 func (p *Pool) ApplyConfiguredNetwork(deviceID string) error {
 	worker := p.GetWorker(deviceID)
 	if worker == nil {
-		return fmt.Errorf("设备 %s 未找到", deviceID)
+		return fmt.Errorf("device %s not found", deviceID)
 	}
 	return p.applyNetworkPreference(worker)
 }
@@ -1886,7 +1886,7 @@ func (p *Pool) StartAll() error {
 	for i := range devices {
 		devCfg := devices[i]
 		if !FreeDeviceLimitAllowsConfiguredDevice(devices, devCfg.ID) {
-			logger.Warn("当前版本设备数量限制，跳过启动配置设备",
+			logger.Warn("device limit of this version reached, skipping start of configured device",
 				"device", devCfg.ID,
 				"limit", DefaultFreeDeviceLimit)
 			continue
@@ -1922,7 +1922,7 @@ func (p *Pool) startConfiguredDeviceBootstrap(devCfg config.DeviceConfig, reason
 	default:
 	}
 	if _, err := p.AddWorkerFromConfig(devCfg); err != nil {
-		logger.Warn("配置设备异步启动失败，等待健康检查或重扫恢复",
+		logger.Warn("async start of configured device failed, waiting for health check or rescan to recover",
 			"device", devCfg.ID,
 			"reason", reason,
 			"err", err)
@@ -1943,7 +1943,7 @@ func (p *Pool) bindModemReadyIndications(worker *Worker) {
 			case <-w.stop:
 				return
 			case <-ch:
-				logger.Info("[事件驱动] Modem RDY（切卡补刷新已禁用）", "device", w.ID)
+				logger.Info("[event] Modem RDY (post-switch refresh disabled)", "device", w.ID)
 				p.wakeDesiredVoWiFiRecoverForOwner(owner, "post_switch_modem_ready")
 			}
 		}
@@ -2025,7 +2025,7 @@ func (p *Pool) collectRescanHardware(discovered []QMIDevice, liveWorkerIndex Wor
 			raw.ATPort = liveInfo.ATPort
 		}
 		raw, imei := enrichDiscoveredQMIDeviceATFirst(raw, 1600*time.Millisecond, true)
-		logger.Debug("扫描到设备",
+		logger.Debug("scanned device",
 			"imei", imei,
 			"interface", raw.NetInterface,
 			"control", raw.ControlPath,
@@ -2085,7 +2085,7 @@ func (p *Pool) rescanAndReconnect(opts rescanReconnectOptions) error {
 
 	discovered, err := discoverQMIDevicesFn()
 	if err != nil {
-		logger.Warn("QMI 硬件扫描失败，将继续使用兼容扫描", "err", err)
+		logger.Warn("QMI hardware scan failed, continuing with compatibility scan", "err", err)
 		discovered = nil
 	}
 
@@ -2096,7 +2096,7 @@ func (p *Pool) rescanAndReconnect(opts rescanReconnectOptions) error {
 	resolved := ResolveDeviceIdentities(hardware, modemDevices)
 
 	if len(resolved.Degraded) > 0 || len(resolved.Unmatched) > 0 {
-		logger.Debug("rescan 发现未匹配或退化设备", "degraded", len(resolved.Degraded), "unmatched", len(resolved.Unmatched))
+		logger.Debug("rescan found unmatched or degraded devices", "degraded", len(resolved.Degraded), "unmatched", len(resolved.Unmatched))
 	}
 	for _, pair := range resolved.Matched {
 		p.reconcileMatchedRescanDevice(opts, pair, managed)
@@ -2141,7 +2141,7 @@ func (p *Pool) RebuildWorker(deviceID string) error {
 
 	cfg, err := config.GetDeviceByID(deviceID)
 	if err != nil || cfg == nil {
-		return fmt.Errorf("读取设备 %s 配置失败: %w", deviceID, err)
+		return fmt.Errorf("read device %s config failed: %w", deviceID, err)
 	}
 	if !FreeDeviceLimitAllowsConfiguredDevice(config.ListDevices(), cfg.ID) {
 		return fmt.Errorf("%s", FreeDeviceWorkerLimitMessage())
@@ -2153,17 +2153,17 @@ func (p *Pool) RebuildWorker(deviceID string) error {
 		if vowifihost.IsOldTaskRunning(err) {
 			// The old VoWiFi task still uses the modem: rebuilding now would
 			// let the new Worker operate it at the same time.
-			return fmt.Errorf("RebuildWorker 中止，旧 VoWiFi 任务未退出: %w", err)
+			return fmt.Errorf("RebuildWorker aborted, old VoWiFi task has not exited: %w", err)
 		}
-		logger.Warn("RebuildWorker 停止旧 VoWiFi 失败", "device", deviceID, "err", err)
+		logger.Warn("RebuildWorker stop old VoWiFi failed", "device", deviceID, "err", err)
 	}
 
 	// 移除旧 Worker
 	if err := p.RemoveWorker(deviceID); err != nil {
 		if vowifihost.IsOldTaskRunning(err) {
-			return fmt.Errorf("RebuildWorker 中止，旧 VoWiFi 任务未退出: %w", err)
+			return fmt.Errorf("RebuildWorker aborted, old VoWiFi task has not exited: %w", err)
 		}
-		logger.Warn("RebuildWorker 移除旧 Worker 失败", "device", deviceID, "err", err)
+		logger.Warn("RebuildWorker remove old worker failed", "device", deviceID, "err", err)
 	}
 	time.Sleep(1 * time.Second) // 等待资源释放
 
@@ -2178,11 +2178,11 @@ func (p *Pool) RebuildWorker(deviceID string) error {
 	// 重建 Worker
 	startedWorker, err := p.AddWorkerFromConfig(withConnectHoldRF(*cfg))
 	if err != nil {
-		return fmt.Errorf("RebuildWorker 重建失败: %w", err)
+		return fmt.Errorf("RebuildWorker rebuild failed: %w", err)
 	}
 
 	if err := p.waitWorkerReady(deviceID, 3*time.Second); err != nil {
-		logger.Warn("RebuildWorker 后等待设备恢复健康超时", "device", deviceID, "err", err)
+		logger.Warn("timed out waiting for device to become healthy after RebuildWorker", "device", deviceID, "err", err)
 	}
 
 	// 如果配置了 VoWiFi 自动启动
@@ -2190,12 +2190,12 @@ func (p *Pool) RebuildWorker(deviceID string) error {
 		start := p.captureVoWiFiReadyStart(startedWorker)
 		go func() {
 			if err := p.enableVoWiFiWhenReady(start, 5*time.Second, "rebuild_worker"); err != nil {
-				logger.Error("RebuildWorker 后 VoWiFi 启动失败", "device", deviceID, "err", err)
+				logger.Error("VoWiFi start after RebuildWorker failed", "device", deviceID, "err", err)
 			}
 		}()
 	}
 
-	logger.Info("Worker 重建完成", "device", deviceID)
+	logger.Info("worker rebuild complete", "device", deviceID)
 	return nil
 }
 
@@ -2457,7 +2457,7 @@ func newESIMManagerForWorker(
 	onPhase func(uint64, esim.SwitchPhase),
 ) (*esim.Manager, error) {
 	if w == nil {
-		return nil, fmt.Errorf("worker 不能为空")
+		return nil, fmt.Errorf("worker must not be nil")
 	}
 
 	var beforeWithOperation func(esim.SwitchOperation, string) (uint64, error)
@@ -2546,7 +2546,7 @@ func (w *Worker) StartNetwork() error {
 	}
 	class, err := ClassifyWorkerLebaraUKForControl(context.Background(), w)
 	if err != nil {
-		return fmt.Errorf("识别 Lebara UK 射频策略失败: %w", err)
+		return fmt.Errorf("identify Lebara UK radio policy failed: %w", err)
 	}
 	if class.IsLebara {
 		return ErrLebaraUKRFLocked
@@ -2554,11 +2554,11 @@ func (w *Worker) StartNetwork() error {
 	// Under the config lock: a background start connects data here.
 	configChanged, err := nc.ApplyNetworkConfig(w.configSnapshot())
 	if err != nil {
-		return fmt.Errorf("应用数据网络配置失败: %w", err)
+		return fmt.Errorf("apply data network config failed: %w", err)
 	}
 	if configChanged && nc.IsConnected() {
 		if err := nc.Disconnect(); err != nil {
-			return fmt.Errorf("重配数据网络前断开旧承载失败: %w", err)
+			return fmt.Errorf("disconnect old bearer before reconfiguring data network failed: %w", err)
 		}
 	}
 	if w.QMICore != nil {
@@ -2578,7 +2578,7 @@ func (w *Worker) StartNetwork() error {
 	}
 	if err := w.Pool.ensureDynamicInterfaceMapping(context.Background(), w); err != nil {
 		disconnectErr := nc.Disconnect()
-		return errors.Join(fmt.Errorf("OpenWrt 动态接口映射失败: %w", err), disconnectErr)
+		return errors.Join(fmt.Errorf("OpenWrt dynamic interface mapping failed: %w", err), disconnectErr)
 	}
 	return nil
 }
@@ -2649,19 +2649,19 @@ func (w *Worker) RotateWithNotify() (oldIP, newIP string, err error) {
 					oldIP = "Unknown"
 				}
 			}
-			logger.Info(fmt.Sprintf("[%s] 请求切换 IP", w.ID), "old_ip", oldIP)
+			logger.Info(fmt.Sprintf("[%s] IP rotation requested", w.ID), "old_ip", oldIP)
 		}
 
 		oldPrivateIP := strings.TrimSpace(nc.GetPrivateIP())
 
 		if err := nc.RotateIP(); err != nil {
-			logger.Error(fmt.Sprintf("[%s] IP 切换失败", w.ID), "err", err)
+			logger.Error(fmt.Sprintf("[%s] IP rotation failed", w.ID), "err", err)
 
 			w.consecutiveFailures++
 			if w.consecutiveFailures >= 5 {
-				logger.Error(fmt.Sprintf("[%s] 连续切换 IP 失败 5 次，尝试重启模组", w.ID))
+				logger.Error(fmt.Sprintf("[%s] IP rotation failed 5 times in a row, trying to restart modem", w.ID))
 				if err := w.Backend.Reboot(context.Background()); err != nil {
-					logger.Error(fmt.Sprintf("[%s] 重启模组失败", w.ID), "err", err)
+					logger.Error(fmt.Sprintf("[%s] restart modem failed", w.ID), "err", err)
 				}
 				w.consecutiveFailures = 0
 			}
@@ -2676,7 +2676,7 @@ func (w *Worker) RotateWithNotify() (oldIP, newIP string, err error) {
 			newIP = representativeIP(publicV4, publicV6)
 			if newIP != "" && newIP != "Unknown" && newIP != oldIP {
 				duration := time.Since(start)
-				logger.Info(fmt.Sprintf("[%s] 切换 IP 成功", w.ID), "new_ip", newIP, "duration", duration.String())
+				logger.Info(fmt.Sprintf("[%s] IP rotation succeeded", w.ID), "new_ip", newIP, "duration", duration.String())
 				w.Pool.NotifyIPChanged(w.ID, oldIP, newIP, duration)
 				// 更新内存缓存
 				w.cacheMu.Lock()
@@ -2694,20 +2694,20 @@ func (w *Worker) RotateWithNotify() (oldIP, newIP string, err error) {
 					internalIP := nc.GetPrivateIP()
 					internalIPv6 := nc.GetPrivateIPv6()
 					if err := db.UpdateDeviceIPsV6(imei, publicV4, publicV6, internalIP, internalIPv6); err != nil {
-						logger.Warn(fmt.Sprintf("[%s] 更新设备 IP 失败", w.ID), "err", err)
+						logger.Warn(fmt.Sprintf("[%s] update device IP failed", w.ID), "err", err)
 					}
 				}
 
 				if app := w.Pool.voWiFiHost().Instance(w.ID); app != nil {
-					logger.Info(fmt.Sprintf("[%s] 指令级 IP 轮换完毕，正平滑触发底层 MOBIKE 漫游", w.ID), "new_ip", newIP)
+					logger.Info(fmt.Sprintf("[%s] command-level IP rotation done, triggering underlying MOBIKE roaming", w.ID), "new_ip", newIP)
 					if err := app.TriggerMOBIKE(oldIP, newIP); err != nil {
-						logger.Warn(fmt.Sprintf("[%s] MOBIKE 漫游触发失败", w.ID), "err", err)
+						logger.Warn(fmt.Sprintf("[%s] MOBIKE roaming trigger failed", w.ID), "err", err)
 					}
 				}
 
 				return oldIP, newIP, nil
 			}
-			logger.Debug(fmt.Sprintf("[%s] 探测外网 IP 中...", w.ID), "try", j+1)
+			logger.Debug(fmt.Sprintf("[%s] probing public IP...", w.ID), "try", j+1)
 			time.Sleep(200 * time.Millisecond)
 		}
 
@@ -2715,7 +2715,7 @@ func (w *Worker) RotateWithNotify() (oldIP, newIP string, err error) {
 		// 公网 IP 交给后台 refresh 重试机制异步补齐，避免 rotate 误报失败。
 		if newPrivateIP != "" && oldPrivateIP != "" && newPrivateIP != oldPrivateIP {
 			duration := time.Since(start)
-			logger.Info(fmt.Sprintf("[%s] 公网 IP 暂不可得，但私网 IP 已切换，按成功处理", w.ID),
+			logger.Info(fmt.Sprintf("[%s] public IP not available yet but private IP changed, treating as success", w.ID),
 				"old_private_ip", oldPrivateIP,
 				"new_private_ip", newPrivateIP,
 				"duration", duration.String(),
@@ -2725,7 +2725,7 @@ func (w *Worker) RotateWithNotify() (oldIP, newIP string, err error) {
 			cachedPublic := w.GetCachedIP()
 			if imei := w.getIMEI(); imei != "" {
 				if err := db.UpdateDeviceIPsV6(imei, cachedPublic, w.GetCachedIPv6(), newPrivateIP, nc.GetPrivateIPv6()); err != nil {
-					logger.Warn(fmt.Sprintf("[%s] 更新设备 IP 失败", w.ID), "err", err)
+					logger.Warn(fmt.Sprintf("[%s] update device IP failed", w.ID), "err", err)
 				}
 			}
 
@@ -2739,7 +2739,7 @@ func (w *Worker) RotateWithNotify() (oldIP, newIP string, err error) {
 		}
 	}
 
-	return oldIP, "Unknown", fmt.Errorf("切换超时")
+	return oldIP, "Unknown", fmt.Errorf("rotation timed out")
 }
 
 func (p *Pool) NotifyIPChanged(id, oldIP, newIP string, duration time.Duration) {
@@ -2769,7 +2769,7 @@ func (p *Pool) ShutdownContext(ctx context.Context) error {
 	firstPass := p.voWiFiHost().Instances()
 	devIDs := p.voWiFiHost().InstanceIDs()
 	for _, devID := range devIDs {
-		logger.Info("正在关闭 VoWiFi", "device", devID)
+		logger.Info("stopping VoWiFi", "device", devID)
 		_ = p.stopVoWiFiAppForTeardown(ctx, devID, "shutdown")
 	}
 
@@ -2815,7 +2815,7 @@ func (p *Pool) ShutdownContext(ctx context.Context) error {
 		go func(worker *Worker) {
 			defer wg.Done()
 			if worker.Proxy != nil {
-				logger.Info(fmt.Sprintf("[%s] 正在关闭代理服务器", worker.ID))
+				logger.Info(fmt.Sprintf("[%s] stopping proxy server", worker.ID))
 				worker.Proxy.Shutdown()
 			}
 		}(w)
@@ -2857,7 +2857,7 @@ func (p *Pool) ShutdownContext(ctx context.Context) error {
 
 	select {
 	case <-c:
-		logger.Info("所有工作器已正常关闭")
+		logger.Info("all workers stopped")
 		qmi.StopStartedProxy()
 		return mappingErr
 	case <-ctx.Done():
@@ -2865,7 +2865,7 @@ func (p *Pool) ShutdownContext(ctx context.Context) error {
 		return errors.Join(mappingErr, ctx.Err())
 	case <-time.After(5 * time.Second):
 		qmi.StopStartedProxy()
-		return errors.Join(mappingErr, fmt.Errorf("关闭超时"))
+		return errors.Join(mappingErr, fmt.Errorf("shutdown timed out"))
 	}
 }
 
@@ -2874,7 +2874,7 @@ func (p *Pool) PersistRuntimeState(worker *Worker) {
 		return
 	}
 	if worker.generation != 0 && !p.workerLifecycleOwnerCurrent(workerLifecycleOwner{worker: worker, generation: worker.generation}) {
-		logger.Debug("忽略已退役 Worker 的设备状态持久化", "device", worker.ID)
+		logger.Debug("ignoring device state persistence for retired worker", "device", worker.ID)
 		return
 	}
 	if resolvedBackendMode(worker.Config) == backend.BackendPCSC || (worker.Backend != nil && worker.Backend.Mode() == backend.BackendPCSC) {
@@ -2885,14 +2885,14 @@ func (p *Pool) PersistRuntimeState(worker *Worker) {
 	imei := strings.TrimSpace(status.IMEI)
 
 	if imei == "" {
-		logger.Warn(fmt.Sprintf("[%s] 无法同步设备信息：IMEI 为空", worker.ID))
+		logger.Warn(fmt.Sprintf("[%s] cannot sync device info: IMEI is empty", worker.ID))
 		return
 	}
 
 	// 更新 Device 表
 	model := worker.atDeviceRules().model
 	if err := db.UpsertDevice(imei, worker.ID, model, worker.Config.ATPort); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 更新设备信息失败", worker.ID), "err", err)
+		logger.Warn(fmt.Sprintf("[%s] update device info failed", worker.ID), "err", err)
 	}
 }
 
@@ -2901,7 +2901,7 @@ func (p *Pool) PersistIdentityState(worker *Worker) {
 		return
 	}
 	if worker.generation != 0 && !p.workerLifecycleOwnerCurrent(workerLifecycleOwner{worker: worker, generation: worker.generation}) {
-		logger.Debug("忽略已退役 Worker 的 SIM 身份持久化", "device", worker.ID)
+		logger.Debug("ignoring SIM identity persistence for retired worker", "device", worker.ID)
 		return
 	}
 
@@ -2919,29 +2919,29 @@ func (p *Pool) PersistIdentityState(worker *Worker) {
 			operator = strings.TrimSpace(status.NativeSPN)
 		}
 		if err := db.UpsertSIMCard(iccid, imsi, "", operator, nil); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 更新 SIM 卡信息失败", worker.ID), "err", err)
+			logger.Warn(fmt.Sprintf("[%s] update SIM info failed", worker.ID), "err", err)
 		}
 		return
 	}
 
 	if imei == "" {
-		logger.Warn(fmt.Sprintf("[%s] 无法同步设备 SIM 身份：IMEI 为空", worker.ID))
+		logger.Warn(fmt.Sprintf("[%s] cannot sync device SIM identity: IMEI is empty", worker.ID))
 		return
 	}
 
 	if err := db.UpsertSIMCard(iccid, imsi, "", operator, &imei); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 更新 SIM 卡信息失败", worker.ID), "err", err)
+		logger.Warn(fmt.Sprintf("[%s] update SIM info failed", worker.ID), "err", err)
 	}
 	if err := db.UpdateDeviceCurrentSIM(imei, &iccid); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 更新设备 SIM 关联失败", worker.ID), "err", err)
+		logger.Warn(fmt.Sprintf("[%s] update device SIM association failed", worker.ID), "err", err)
 	}
 	if phone := strings.TrimSpace(worker.getPhoneNumberWithContext(context.Background())); phone != "" {
 		if err := db.RecordModemPhoneNumber(imsi, iccid, phone); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 更新调制解调器本机号码失败", worker.ID), "err", err)
+			logger.Warn(fmt.Sprintf("[%s] update modem own number failed", worker.ID), "err", err)
 		}
 	}
 
-	logger.Info(fmt.Sprintf("[%s] 设备 SIM 身份已同步到数据库", worker.ID),
+	logger.Info(fmt.Sprintf("[%s] device SIM identity synced to database", worker.ID),
 		"imei", imei, "iccid", iccid, "backend", func() string {
 			if worker.Backend != nil {
 				return worker.Backend.Mode()

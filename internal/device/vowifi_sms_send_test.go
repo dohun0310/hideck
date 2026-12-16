@@ -106,7 +106,7 @@ func TestSendVoWiFiSMSWhenReadySurfacesRecoveryTimeout(t *testing.T) {
 		DeviceID: "wwan1", Updates: make(chan runtimehost.State),
 		Runtime: func() voWiFiSMSRuntime { return nil },
 	})
-	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "等待短信恢复失败") {
+	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "waiting for SMS recovery failed") {
 		t.Fatalf("timeout error = %v", err)
 	}
 }

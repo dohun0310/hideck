@@ -46,26 +46,26 @@ func ProbeIMEIViaMBIMContext(ctx context.Context, controlPath string) (string, e
 
 	transport, err := openMBIMIdentityTransport(ctx, controlPath)
 	if err != nil {
-		return "", fmt.Errorf("打开 MBIM 设备 %s 失败: %w", controlPath, err)
+		return "", fmt.Errorf("open MBIM device %s failed: %w", controlPath, err)
 	}
 	dev := mbim.NewDevice(transport)
 	if err := dev.Open(ctx, mbimIdentityMaxControlTransfer); err != nil {
 		_ = dev.Close()
-		return "", fmt.Errorf("打开 MBIM 设备 %s 失败: %w", controlPath, err)
+		return "", fmt.Errorf("open MBIM device %s failed: %w", controlPath, err)
 	}
 	defer dev.Close()
 
 	caps, err := mbim.DeviceCaps(ctx, dev)
 	if err != nil {
-		return "", fmt.Errorf("MBIM DeviceCaps 获取 IMEI 失败: %w", err)
+		return "", fmt.Errorf("MBIM DeviceCaps get IMEI failed: %w", err)
 	}
 
 	imei := strings.TrimSpace(caps.DeviceID)
 	if imei == "" {
-		return "", fmt.Errorf("MBIM DeviceCaps 返回的 DeviceID 为空")
+		return "", fmt.Errorf("MBIM DeviceCaps returned empty DeviceID")
 	}
 
-	logger.Debug("MBIM IMEI 探测成功", "control_path", controlPath, "imei", imei)
+	logger.Debug("MBIM IMEI probe succeeded", "control_path", controlPath, "imei", imei)
 	return imei, nil
 }
 
@@ -127,12 +127,12 @@ func ensureMBIMProxyRunningContext(ctx context.Context) {
 	}
 	bin := resolveMBIMProxyBinary()
 	if bin == "" {
-		logger.Debug("未找到 mbim-proxy 二进制(PATH 及已知位置均无),MBIM IMEI 探测将回退 direct")
+		logger.Debug("mbim-proxy binary not found (not in PATH or known locations), MBIM IMEI probe falls back to direct")
 		return
 	}
 	cmd := exec.Command(bin)
 	if err := cmd.Start(); err != nil {
-		logger.Debug("拉起 mbim-proxy 失败,MBIM IMEI 探测将回退 direct", "bin", bin, "err", err)
+		logger.Debug("failed to launch mbim-proxy, MBIM IMEI probe falls back to direct", "bin", bin, "err", err)
 		return
 	}
 	// 让它脱离本次探测的生命周期,作为常驻守护进程(空闲后自行退出)。
@@ -149,7 +149,7 @@ func ensureMBIMProxyRunningContext(ctx context.Context) {
 		case <-timer.C:
 		}
 	}
-	logger.Debug("等待 mbim-proxy 抽象套接字就绪超时,MBIM IMEI 探测将回退 direct")
+	logger.Debug("timed out waiting for mbim-proxy abstract socket, MBIM IMEI probe falls back to direct")
 }
 
 func mbimProxySocketReady() bool {

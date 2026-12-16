@@ -19,11 +19,11 @@ func (s *Service) preflight(session Session, op *Operation) error {
 		return s.validateImport(session.Owner(), r, current)
 	case "trial":
 		if !current.AutoSel && current.Active() == "" {
-			return errors.New("无法确认原配置，不能开始需要恢复能力的试配")
+			return errors.New("cannot confirm the original config; a trial that requires restore capability cannot start")
 		}
 		for _, name := range r.Candidates {
 			if err := validateApply(current, name, false, ""); err != nil {
-				return fmt.Errorf("候选 %q: %w", name, err)
+				return fmt.Errorf("candidate %q: %w", name, err)
 			}
 		}
 	case "delete":
@@ -43,7 +43,7 @@ func (s *Service) preflight(session Session, op *Operation) error {
 
 func validateApply(current Snapshot, name string, auto bool, version string) error {
 	if !current.Capabilities.AutoSel || (!auto && !current.Capabilities.Select) {
-		return errors.New("固件未声明所需 MBN 写入能力")
+		return errors.New("firmware does not declare the required MBN write capability")
 	}
 	if auto {
 		return nil
@@ -53,33 +53,33 @@ func validateApply(current Snapshot, name string, auto bool, version string) err
 			continue
 		}
 		if version != "" && p.Version != version {
-			return errors.New("目标 MBN 的版本与固定策略不匹配")
+			return errors.New("target MBN version does not match the pinned policy")
 		}
 		return nil
 	}
-	return errors.New("目标配置不在模组当前列表中")
+	return errors.New("target config is not in the modem's current list")
 }
 
 func (s *Service) validateImport(owner Owner, r Request, current Snapshot) error {
 	if !current.Capabilities.Add {
-		return errors.New("固件未声明 Add 能力")
+		return errors.New("firmware does not declare the Add capability")
 	}
 	a, _, err := s.Asset(s.ctx, r.AssetID)
 	if err != nil {
 		return err
 	}
 	if (a.Model != "" && a.Model != owner.Model) || (a.Firmware != "" && a.Firmware != owner.Firmware) {
-		return errors.New("文件声明的型号/固件与当前模组不匹配")
+		return errors.New("the model/firmware declared by the file does not match the current modem")
 	}
 	if !r.AcceptUnknownCompatibility {
-		return errors.New("必须确认外部 MBN 未经本系统验证，可能不兼容当前固件")
+		return errors.New("you must confirm that the external MBN has not been verified by HiDeck and may be incompatible with the current firmware")
 	}
 	return nil
 }
 
 func (s *Service) validateDelete(op *Operation) error {
 	if !op.Original.Capabilities.Delete || !hasProfile(op.Original, op.Request.Profile) {
-		return errors.New("固件不支持删除或待删除配置不存在")
+		return errors.New("firmware does not support deletion or the config to delete does not exist")
 	}
 	policies, err := s.store.Policies(s.ctx)
 	if err != nil {
@@ -87,7 +87,7 @@ func (s *Service) validateDelete(op *Operation) error {
 	}
 	for _, p := range policies {
 		if p.Mode == "fixed" && p.Profile == op.Request.Profile && p.Model == op.Original.Owner.Model && p.Firmware == op.Original.Owner.Firmware {
-			return errors.New("配置仍被 MBN 策略引用，请先明确修改策略")
+			return errors.New("config is still referenced by an MBN policy; change the policy first")
 		}
 	}
 	for _, p := range op.Original.Profiles {
@@ -95,7 +95,7 @@ func (s *Service) validateDelete(op *Operation) error {
 			continue
 		}
 		if op.Request.Replacement == p.Name {
-			return errors.New("使用中的 MBN 必须指定不同的替代配置")
+			return errors.New("an MBN in use requires a different replacement config")
 		}
 		return validateApply(op.Original, op.Request.Replacement, false, "")
 	}

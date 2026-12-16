@@ -25,7 +25,7 @@ func TestNotifySMSReceiptNamesTheReceivingSIM(t *testing.T) {
 		want string
 	}{
 		{"stored number", device.InboundSMS{IMSI: "234870000000001", ICCID: "8944000000000001234"}, "+447700900123"},
-		{"ICCID tail only", device.InboundSMS{ICCID: "8964050000000005678"}, "ICCID 尾号 5678"},
+		{"ICCID tail only", device.InboundSMS{ICCID: "8964050000000005678"}, "ICCID ending 5678"},
 		{"no identity", device.InboundSMS{}, ""},
 	}
 	for _, tt := range tests {
@@ -41,12 +41,12 @@ func TestNotifySMSReceiptNamesTheReceivingSIM(t *testing.T) {
 				t.Fatalf("LocalNumber=%q, want %q", ctx.LocalNumber, tt.want)
 			}
 			if tt.want == "" {
-				if strings.Contains(text, "本机") {
+				if strings.Contains(text, "Local") {
 					t.Fatalf("text names a local SIM without identity: %q", text)
 				}
 				return
 			}
-			if !strings.Contains(text, "本机    ") || !strings.Contains(text, tt.want) {
+			if !strings.Contains(text, "Local    ") || !strings.Contains(text, tt.want) {
 				t.Fatalf("text missing local SIM %q: %q", tt.want, text)
 			}
 			if strings.Contains(text, sms.ICCID) && sms.ICCID != "" {
@@ -113,7 +113,7 @@ func TestLocalSIMLabelRejectsPhoneBoundToDifferentICCID(t *testing.T) {
 	if err := db.UpdateSIMCardVoWiFiPhoneNumberByIMSI(imsi, "+447700900047"); err != nil {
 		t.Fatal(err)
 	}
-	if got := localSIMLabel(imsi, oldICCID, "GB"); got != "ICCID 尾号 0046" {
+	if got := localSIMLabel(imsi, oldICCID, "GB"); got != "ICCID ending 0046" {
 		t.Fatalf("localSIMLabel()=%q, want captured ICCID fallback", got)
 	}
 }

@@ -105,14 +105,14 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 		st, idx, ok := parseCMTI(s)
 		if ok {
 			out.Level = urcLogInfo
-			out.Msg = "URC: 新短信通知"
+			out.Msg = "URC: new SMS notification"
 			out.Fields = append(out.Fields, "storage", st, "index", idx)
 			out.CMTIIndex = idx
 			out.CMTIStorage = st
 			return out
 		}
 		out.Level = urcLogInfo
-		out.Msg = "URC: 新短信通知"
+		out.Msg = "URC: new SMS notification"
 		out.Fields = append(out.Fields, "raw", s)
 		return out
 
@@ -126,7 +126,7 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 			}
 		}
 		out.Level = urcLogInfo
-		out.Msg = "URC: 注册状态变更"
+		out.Msg = "URC: registration status changed"
 		out.Fields = append(out.Fields, "domain", strings.TrimPrefix(key, "+"), "stat", stat)
 		if stat >= 0 && key == "+CREG" {
 			out.Fields = append(out.Fields, "stat_text", m.getRegStatusText(stat))
@@ -142,7 +142,7 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 	case "+CPIN":
 		rest := parseURCAfterColon(s)
 		out.Level = urcLogInfo
-		out.Msg = "URC: SIM 状态"
+		out.Msg = "URC: SIM status"
 		out.Fields = append(out.Fields, "state", strings.Trim(strings.TrimSpace(rest), "\""))
 		return out
 
@@ -156,7 +156,7 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 			}
 		}
 		out.Level = urcLogInfo
-		out.Msg = "URC: SIM 插拔"
+		out.Msg = "URC: SIM hot-swap"
 		out.Fields = append(out.Fields, "inserted", inserted)
 		return out
 
@@ -168,7 +168,7 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 			name = fields[0]
 		}
 		out.Level = urcLogInfo
-		out.Msg = "URC: Quectel 事件"
+		out.Msg = "URC: Quectel event"
 		if name != "" {
 			out.Fields = append(out.Fields, "event", name)
 		}
@@ -203,7 +203,7 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 			number = fields[0]
 		}
 		out.Level = urcLogInfo
-		out.Msg = "URC: 来电显示"
+		out.Msg = "URC: caller ID"
 		if number != "" {
 			out.Fields = append(out.Fields, "number", number)
 		}
@@ -213,7 +213,7 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 	case "+QPCMV":
 		rest := parseURCAfterColon(s)
 		out.Level = urcLogInfo
-		out.Msg = "URC: PCM 流控"
+		out.Msg = "URC: PCM flow control"
 		out.Fields = append(out.Fields, "state", strings.TrimSpace(rest))
 		return out
 
@@ -221,12 +221,12 @@ func (m *Manager) formatURC(line string) urcFormatResult {
 		switch s {
 		case "RING", "RDY", "SMS Ready", "Call Ready", "NORMAL POWER DOWN", "NO CARRIER", "BUSY", "NO ANSWER":
 			out.Level = urcLogInfo
-			out.Msg = "URC: 事件"
+			out.Msg = "URC: event"
 			out.Fields = append(out.Fields, "raw", s)
 			return out
 		}
 		out.Level = urcLogDebug
-		out.Msg = "URC: 未分类"
+		out.Msg = "URC: unclassified"
 		out.Fields = append(out.Fields, "raw", s)
 		return out
 	}

@@ -72,7 +72,7 @@ func TestQQQRHandlersApplyCredentialsWithoutLeakingSecret(t *testing.T) {
 	assertQQQRState(t, stateStore)
 	assertQQQRConfig(t, configPath, cfg)
 	if welcome.target != "openid-1" || !strings.Contains(welcome.message, "/help") ||
-		!strings.Contains(welcome.message, "当前没有已配置设备") {
+		!strings.Contains(welcome.message, "No devices configured") {
 		t.Fatalf("registration help target=%q message=%q", welcome.target, welcome.message)
 	}
 }

@@ -207,7 +207,7 @@ func SIMCardHoldsIMSI(iccid, imsi string) (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("查询卡的当前 IMSI 失败: %w", err)
+		return false, fmt.Errorf("failed to query the card's current IMSI: %w", err)
 	}
 	return strings.TrimSpace(sim.IMSI) == imsi, nil
 }
@@ -235,7 +235,7 @@ func imsiKnownForICCIDTx(tx *gorm.DB, iccid, imsi string) (bool, error) {
 		Where("imsi = ? AND current_iccid IN ?", imsi, iccidLookupVariants(iccid)).
 		Count(&count).Error
 	if err != nil {
-		return false, fmt.Errorf("查询 ICCID 已知 IMSI 失败: %w", err)
+		return false, fmt.Errorf("failed to query known IMSIs for ICCID: %w", err)
 	}
 	return count > 0, nil
 }

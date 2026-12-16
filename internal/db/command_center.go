@@ -115,7 +115,7 @@ func GetCustomCarrierQueryRule(id string) (*carrierquery.Rule, error) {
 func DeleteCustomCarrierQueryRule(id string) error {
 	id = strings.TrimSpace(id)
 	if id == "" {
-		return errors.New("规则 ID 不能为空")
+		return errors.New("rule ID must not be empty")
 	}
 	return DB.Delete(&CustomCarrierQueryRule{}, "id = ?", id).Error
 }

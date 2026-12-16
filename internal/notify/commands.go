@@ -25,24 +25,24 @@ func switchProfileIndexLabel(idx int) string {
 }
 
 func commandUsageBlock(title, usage, example string) string {
-	return fmt.Sprintf("%s / 用法\n用法    %s\n示例    %s", title, usage, example)
+	return fmt.Sprintf("%s / Usage\nUsage    %s\nExample    %s", title, usage, example)
 }
 
 func commandFailureBlock(title, deviceID, reason string) string {
-	return fmt.Sprintf("%s / 失败\n设备    %s\n原因    %s", title, strings.TrimSpace(deviceID), strings.TrimSpace(reason))
+	return fmt.Sprintf("%s / Failed\nDevice    %s\nReason    %s", title, strings.TrimSpace(deviceID), strings.TrimSpace(reason))
 }
 
 func commandEmptyBlock(title, result string) string {
-	return fmt.Sprintf("%s / 空\n结果    %s", title, strings.TrimSpace(result))
+	return fmt.Sprintf("%s / Empty\nResult    %s", title, strings.TrimSpace(result))
 }
 
 func unknownCommandReply(command string) string {
-	return fmt.Sprintf("未知命令 / %s\n提示    请检查命令名或使用 /list、/status、/send 等已注册命令", strings.TrimSpace(command))
+	return fmt.Sprintf("Unknown command / %s\nHint    check the command name or use a registered command such as /list, /status, /send", strings.TrimSpace(command))
 }
 
 func commandValidationBlock(title string, fields ...string) string {
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("%s / 参数错误", strings.TrimSpace(title)))
+	sb.WriteString(fmt.Sprintf("%s / Invalid arguments", strings.TrimSpace(title)))
 	for i := 0; i+1 < len(fields); i += 2 {
 		sb.WriteString(fmt.Sprintf("\n%s    %s", strings.TrimSpace(fields[i]), strings.TrimSpace(fields[i+1])))
 	}
@@ -50,14 +50,14 @@ func commandValidationBlock(title string, fields ...string) string {
 }
 
 func switchAcceptedBlock(deviceID, profileName string) string {
-	return fmt.Sprintf("切换 eSIM / 已受理\n设备    %s\n目标    %s", strings.TrimSpace(deviceID), strings.TrimSpace(profileName))
+	return fmt.Sprintf("Switch eSIM / Accepted\nDevice    %s\nTarget    %s", strings.TrimSpace(deviceID), strings.TrimSpace(profileName))
 }
 
 // handleCmdSendSMS 处理 /send 命令
 // 命令格式: /send <device_id> <phone> <message>
 func (m *Manager) handleCmdSendSMS(cmdCtx CommandContext, args []string) string {
 	if len(args) < 3 {
-		return commandUsageBlock("发送短信", "/send [设备ID] [手机号] [消息]", "/send ec20_1 +8613812345678 测试短信")
+		return commandUsageBlock("Send SMS", "/send [deviceID] [phone] [message]", "/send ec20_1 +861****5678 test message")
 	}
 
 	deviceID := args[0]
@@ -66,7 +66,7 @@ func (m *Manager) handleCmdSendSMS(cmdCtx CommandContext, args []string) string 
 
 	worker := m.pool.GetWorker(deviceID)
 	if worker == nil {
-		return commandFailureBlock("发送短信", deviceID, "设备未找到")
+		return commandFailureBlock("Send SMS", deviceID, "device not found")
 	}
 
 	displayName := m.deviceLabel(worker.ID)
@@ -84,7 +84,7 @@ func (m *Manager) handleCmdSendSMS(cmdCtx CommandContext, args []string) string 
 		unconfirmed := routed.Via == device.RoutedSMSViaCS &&
 			(state == db.SMSDeliveryStateUnknown || state == db.SMSDeliveryStatePartialAck)
 		if sendErr != nil && !unconfirmed {
-			cmdCtx.Reply(fmt.Sprintf("发送短信 / 失败\n设备    %s\n号码    %s\n通道    %s\n原因    %v", displayName, phone, channel, sendErr))
+			cmdCtx.Reply(fmt.Sprintf("Send SMS / Failed\nDevice    %s\nNumber    %s\nChannel    %s\nReason    %v", displayName, phone, channel, sendErr))
 			return
 		}
 		if routed.Via == device.RoutedSMSViaCS {
@@ -98,28 +98,28 @@ func (m *Manager) handleCmdSendSMS(cmdCtx CommandContext, args []string) string 
 				Type: 2, Status: status, Timestamp: time.Now(),
 			})
 			if err != nil {
-				logger.Warn("短信发送记录入库失败", "device", deviceID, "err", err)
+				logger.Warn("failed to save sent SMS record", "device", deviceID, "err", err)
 			}
 		}
 		if unconfirmed {
-			cmdCtx.Reply(fmt.Sprintf("发送短信 / 提交未完全确认\n设备    %s\n号码    %s\n通道    %s\n结果    %v\n请勿重发整条", displayName, phone, channel, sendErr))
+			cmdCtx.Reply(fmt.Sprintf("Send SMS / Submission not fully confirmed\nDevice    %s\nNumber    %s\nChannel    %s\nResult    %v\nDo not resend the whole message", displayName, phone, channel, sendErr))
 			return
 		}
-		cmdCtx.Reply(fmt.Sprintf("发送短信 / 完成\n设备    %s\n号码    %s\n通道    %s\n内容    %s", displayName, phone, channel, message))
+		cmdCtx.Reply(fmt.Sprintf("Send SMS / Done\nDevice    %s\nNumber    %s\nChannel    %s\nContent    %s", displayName, phone, channel, message))
 	}()
 
-	channel := "蜂窝"
+	channel := "Cellular"
 	if isVoWiFi {
 		channel = "VoWiFi"
 	}
-	return fmt.Sprintf("发送短信 / 已受理\n设备    %s\n号码    %s\n通道    %s", displayName, phone, channel)
+	return fmt.Sprintf("Send SMS / Accepted\nDevice    %s\nNumber    %s\nChannel    %s", displayName, phone, channel)
 }
 
 func smsRouteChannelLabel(via string) string {
 	if via == device.RoutedSMSViaVoWiFi {
 		return "VoWiFi"
 	}
-	return "蜂窝"
+	return "Cellular"
 }
 
 func summarizeVoWiFiReady(st runtimehost.State) string {
@@ -140,9 +140,9 @@ func summarizeVoWiFiReady(st runtimehost.State) string {
 		notReady = append(notReady, "SMS")
 	}
 	if len(notReady) == 0 {
-		return "SIM / Access / Tunnel / IMS / SMS 全部就绪"
+		return "SIM / Access / Tunnel / IMS / SMS all ready"
 	}
-	return strings.Join(notReady, " / ") + " 未就绪"
+	return strings.Join(notReady, " / ") + " not ready"
 }
 
 func formatVoWiFiDataplane(mode string) string {
@@ -157,15 +157,15 @@ func formatVoWiFiDataplane(mode string) string {
 func (m *Manager) handleCmdStatus(cmdCtx CommandContext, args []string) string {
 	if len(args) == 0 {
 		if len(m.pool.GetAllWorkers()) == 0 {
-			return "设备状态 / 空\n结果    没有可用设备"
+			return "Device status / Empty\nResult    no devices available"
 		}
-		return "设备状态 / 用法\n用法    /status [设备ID]\n提示    如需查看总览请使用 /list"
+		return "Device status / Usage\nUsage    /status [deviceID]\nHint    use /list for an overview"
 	}
 
 	deviceID := args[0]
 	worker := m.pool.GetWorker(deviceID)
 	if worker == nil {
-		return commandFailureBlock("设备状态", deviceID, "设备未找到")
+		return commandFailureBlock("Device status", deviceID, "device not found")
 	}
 
 	status := worker.GetDeviceStatus()
@@ -196,7 +196,7 @@ func (m *Manager) handleCmdStatus(cmdCtx CommandContext, args []string) string {
 	isVoWiFiActive := m.pool.IsVoWiFiActive(worker.ID)
 	operator := device.DisplayOperatorName(status, isVoWiFiActive)
 	if operator == "" {
-		operator = "未知网络"
+		operator = "Unknown network"
 	}
 	regStatus := strings.TrimSpace(status.RegStatusText)
 	if regStatus == "" {
@@ -222,9 +222,9 @@ func (m *Manager) handleCmdStatus(cmdCtx CommandContext, args []string) string {
 		}
 		lacCell = fmt.Sprintf("%s / %s", lac, cellID)
 	}
-	healthText := "异常"
+	healthText := "Unhealthy"
 	if worker.IsDeviceHealthy() {
-		healthText = "正常"
+		healthText = "Healthy"
 	}
 	voWiFiState, hasVoWiFiState := m.pool.GetVoWiFiRuntimeState(worker.ID)
 	lastReason := "--"
@@ -233,46 +233,46 @@ func (m *Manager) handleCmdStatus(cmdCtx CommandContext, args []string) string {
 	}
 
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("设备详情 / %s\n\n", displayName))
-	sb.WriteString("基本信息\n")
-	sb.WriteString(fmt.Sprintf("健康    %s\n", healthText))
+	sb.WriteString(fmt.Sprintf("Device details / %s\n\n", displayName))
+	sb.WriteString("Basics\n")
+	sb.WriteString(fmt.Sprintf("Health    %s\n", healthText))
 	sb.WriteString(fmt.Sprintf("IMEI    %s\n", status.IMEI))
 	sb.WriteString(fmt.Sprintf("ICCID   %s\n", status.ICCID))
-	sb.WriteString(fmt.Sprintf("本机号码  %s\n", localPhone))
-	sb.WriteString(fmt.Sprintf("固件    %s\n", firmware))
+	sb.WriteString(fmt.Sprintf("Local number    %s\n", localPhone))
+	sb.WriteString(fmt.Sprintf("Firmware    %s\n", firmware))
 	if activeESIMProfileName != "" {
 		sb.WriteString(fmt.Sprintf("eSIM   %s\n", activeESIMProfileName))
 	}
-	sb.WriteString("\n网络状态\n")
+	sb.WriteString("\nNetwork\n")
 	if isVoWiFiActive {
 		readySummary := summarizeVoWiFiReady(voWiFiState)
 		dataplane := "--"
 		if hasVoWiFiState {
 			dataplane = formatVoWiFiDataplane(voWiFiState.DataplaneMode)
 		}
-		sb.WriteString("模式    VoWiFi\n")
-		sb.WriteString(fmt.Sprintf("数据平面  %s\n", dataplane))
-		sb.WriteString(fmt.Sprintf("就绪项  %s\n", readySummary))
-		sb.WriteString(fmt.Sprintf("最后原因  %s\n", lastReason))
+		sb.WriteString("Mode    VoWiFi\n")
+		sb.WriteString(fmt.Sprintf("Data plane    %s\n", dataplane))
+		sb.WriteString(fmt.Sprintf("Readiness    %s\n", readySummary))
+		sb.WriteString(fmt.Sprintf("Last reason    %s\n", lastReason))
 		mwi := m.pool.GetVoWiFiMWI(worker.ID)
 		if mwi.Known {
-			waiting := "无"
+			waiting := "None"
 			if mwi.MessagesWaiting {
-				waiting = fmt.Sprintf("有（新 %d / 旧 %d）", mwi.VoiceNew, mwi.VoiceOld)
+				waiting = fmt.Sprintf("Yes (new %d / old %d)", mwi.VoiceNew, mwi.VoiceOld)
 			}
-			sb.WriteString(fmt.Sprintf("语音信箱  %s\n", waiting))
+			sb.WriteString(fmt.Sprintf("Voicemail    %s\n", waiting))
 		} else {
-			sb.WriteString("语音信箱  未订阅\n")
+			sb.WriteString("Voicemail    not subscribed\n")
 		}
 	} else {
-		sb.WriteString(fmt.Sprintf("运营商  %s\n", operator))
-		sb.WriteString(fmt.Sprintf("注册    %s\n", regStatus))
-		sb.WriteString(fmt.Sprintf("信号    %d dBm (RSRP: %d, RSRQ: %d)\n", status.SignalDBM, status.SignalRSRP, status.SignalRSRQ))
+		sb.WriteString(fmt.Sprintf("Carrier    %s\n", operator))
+		sb.WriteString(fmt.Sprintf("Registration    %s\n", regStatus))
+		sb.WriteString(fmt.Sprintf("Signal    %d dBm (RSRP: %d, RSRQ: %d)\n", status.SignalDBM, status.SignalRSRP, status.SignalRSRQ))
 		sb.WriteString(fmt.Sprintf("LAC/CI  %s\n", lacCell))
 		sb.WriteString(fmt.Sprintf("APN     %s\n", apn))
-		sb.WriteString("\n连接\n")
-		sb.WriteString(fmt.Sprintf("公网 IP  %s\n", publicIP))
-		sb.WriteString(fmt.Sprintf("内网 IP  %s\n", privateIP))
+		sb.WriteString("\nConnection\n")
+		sb.WriteString(fmt.Sprintf("Public IP    %s\n", publicIP))
+		sb.WriteString(fmt.Sprintf("Private IP    %s\n", privateIP))
 	}
 
 	return sb.String()
@@ -287,7 +287,7 @@ func (m *Manager) handleCmdRotate(cmdCtx CommandContext, args []string) string {
 		if len(workers) == 1 {
 			deviceID = workers[0].ID
 		} else {
-			return commandUsageBlock("切换公网 IP", "/rotate [设备ID]", "/rotate ec20_1")
+			return commandUsageBlock("Rotate public IP", "/rotate [deviceID]", "/rotate ec20_1")
 		}
 	} else {
 		deviceID = args[0]
@@ -295,35 +295,35 @@ func (m *Manager) handleCmdRotate(cmdCtx CommandContext, args []string) string {
 
 	worker := m.pool.GetWorker(deviceID)
 	if worker == nil {
-		return fmt.Sprintf("切换公网 IP / 失败\n设备    %s\n原因    设备未找到", deviceID)
+		return fmt.Sprintf("Rotate public IP / Failed\nDevice    %s\nReason    device not found", deviceID)
 	}
 
 	go func() {
 		oldIP, newIP, err := worker.Rotate()
 		if err != nil {
-			cmdCtx.Reply(fmt.Sprintf("切换公网 IP / 失败\n设备    %s\n旧 IP   %s\n原因    %v", deviceID, oldIP, err))
+			cmdCtx.Reply(fmt.Sprintf("Rotate public IP / Failed\nDevice    %s\nOld IP    %s\nReason    %v", deviceID, oldIP, err))
 			return
 		}
-		cmdCtx.Reply(fmt.Sprintf("切换公网 IP / 完成\n设备    %s\n旧 IP   %s\n新 IP   %s", deviceID, oldIP, newIP))
+		cmdCtx.Reply(fmt.Sprintf("Rotate public IP / Done\nDevice    %s\nOld IP    %s\nNew IP    %s", deviceID, oldIP, newIP))
 	}()
 
-	return fmt.Sprintf("切换公网 IP / 已受理\n设备    %s", deviceID)
+	return fmt.Sprintf("Rotate public IP / Accepted\nDevice    %s", deviceID)
 }
 
 // handleCmdList 处理 /list 命令
 func (m *Manager) handleCmdList(cmdCtx CommandContext, args []string) string {
 	workers := m.pool.GetAllWorkers()
 	if len(workers) == 0 {
-		return commandEmptyBlock("设备列表", "没有可用设备")
+		return commandEmptyBlock("Devices", "no devices available")
 	}
 
 	var sb strings.Builder
-	sb.WriteString("设备列表\n\n")
+	sb.WriteString("Devices\n\n")
 	for _, w := range workers {
 		status := w.GetDeviceStatus()
-		healthy := "正常"
+		healthy := "Healthy"
 		if !w.IsDeviceHealthy() {
-			healthy = "异常"
+			healthy = "Unhealthy"
 		}
 		displayName := m.deviceLabel(w.ID)
 
@@ -356,7 +356,7 @@ func (m *Manager) handleCmdList(cmdCtx CommandContext, args []string) string {
 		}
 
 		if opName == "" || opName == "Unknown" {
-			opName = "未知网络"
+			opName = "Unknown network"
 		}
 
 		iccidShort := status.ICCID
@@ -379,7 +379,7 @@ func (m *Manager) handleCmdList(cmdCtx CommandContext, args []string) string {
 
 		netDisplay := opName
 		if netMode != "" {
-			if opName == "未知网络" && strings.HasPrefix(netMode, "VoWiFi") {
+			if opName == "Unknown network" && strings.HasPrefix(netMode, "VoWiFi") {
 				netDisplay = netMode
 			} else {
 				netDisplay = opName + " " + netMode
@@ -387,16 +387,16 @@ func (m *Manager) handleCmdList(cmdCtx CommandContext, args []string) string {
 		}
 
 		sb.WriteString(fmt.Sprintf("%s / %s\n", displayName, healthy))
-		sb.WriteString(fmt.Sprintf("本号   %s\n", phone))
+		sb.WriteString(fmt.Sprintf("Number    %s\n", phone))
 		sb.WriteString(fmt.Sprintf("ICCID  *%s\n", iccidShort))
 		if vowifiActive {
-			sb.WriteString(fmt.Sprintf("网络   %s\n", netDisplay))
+			sb.WriteString(fmt.Sprintf("Network    %s\n", netDisplay))
 		} else {
-			sb.WriteString(fmt.Sprintf("网络   %s\n", netDisplay))
-			sb.WriteString(fmt.Sprintf("信号   %d dBm\n", status.SignalDBM))
+			sb.WriteString(fmt.Sprintf("Network    %s\n", netDisplay))
+			sb.WriteString(fmt.Sprintf("Signal    %d dBm\n", status.SignalDBM))
 		}
-		sb.WriteString(fmt.Sprintf("公网   %s\n", publicIP))
-		sb.WriteString(fmt.Sprintf("内网   %s\n\n", privateIP))
+		sb.WriteString(fmt.Sprintf("Public    %s\n", publicIP))
+		sb.WriteString(fmt.Sprintf("Private    %s\n\n", privateIP))
 	}
 	return sb.String()
 }
@@ -414,7 +414,7 @@ func (m *Manager) handleCmdSMSInbox(cmdCtx CommandContext, args []string) string
 		phoneRegion = m.phoneNumberRegion(deviceID)
 		worker := m.pool.GetWorker(deviceID)
 		if worker == nil {
-			return commandFailureBlock("短信列表", deviceID, "设备未找到")
+			return commandFailureBlock("SMS list", deviceID, "device not found")
 		}
 
 		// By ICCID: a multi-IMSI card stores SMS under each IMSI it used.
@@ -423,7 +423,7 @@ func (m *Manager) handleCmdSMSInbox(cmdCtx CommandContext, args []string) string
 		} else {
 			imsi := worker.GetIMSI()
 			if imsi == "" {
-				return fmt.Sprintf("❌ 无法获取设备 %s 的 IMSI", deviceID)
+				return fmt.Sprintf("❌ Could not get the IMSI of device %s", deviceID)
 			}
 			smsList, err = db.GetSMSByIMSI(imsi, limit)
 		}
@@ -432,20 +432,20 @@ func (m *Manager) handleCmdSMSInbox(cmdCtx CommandContext, args []string) string
 	}
 
 	if err != nil {
-		return fmt.Sprintf("❌ 获取短信失败: %v", err)
+		return fmt.Sprintf("❌ Failed to fetch SMS: %v", err)
 	}
 
 	if len(smsList) == 0 {
-		return "短信列表 / 空\n结果    暂无短信"
+		return "SMS list / Empty\nResult    no SMS yet"
 	}
 
 	var sb strings.Builder
-	sb.WriteString("短信列表\n\n")
+	sb.WriteString("SMS list\n\n")
 	for i, sms := range smsList {
-		direction := "来信"
+		direction := "Received"
 		peer := sms.Sender
 		if sms.Type == 2 {
-			direction = "去信"
+			direction = "Sent"
 			peer = sms.Recipient
 		}
 
@@ -460,10 +460,10 @@ func (m *Manager) handleCmdSMSInbox(cmdCtx CommandContext, args []string) string
 		}
 		sb.WriteString(fmt.Sprintf("%d. %s / %s\n", i+1, direction, label))
 		if attr := strings.TrimSpace(id.Subtitle); attr != "" {
-			sb.WriteString(fmt.Sprintf("归属  %s\n", attr))
+			sb.WriteString(fmt.Sprintf("Region    %s\n", attr))
 		}
-		sb.WriteString(fmt.Sprintf("内容  %s\n", sms.Content))
-		sb.WriteString(fmt.Sprintf("时间  %s\n\n", timeStr))
+		sb.WriteString(fmt.Sprintf("Content    %s\n", sms.Content))
+		sb.WriteString(fmt.Sprintf("Time    %s\n\n", timeStr))
 	}
 
 	return sb.String()
@@ -479,7 +479,7 @@ func (m *Manager) handleCmdEsim(cmdCtx CommandContext, args []string) string {
 		if len(workers) == 1 {
 			deviceID = workers[0].ID
 		} else {
-			return commandUsageBlock("查看 eSIM", "/esim [设备ID]", "/esim ec20_1")
+			return commandUsageBlock("Show eSIM", "/esim [deviceID]", "/esim ec20_1")
 		}
 	} else {
 		deviceID = args[0]
@@ -487,24 +487,24 @@ func (m *Manager) handleCmdEsim(cmdCtx CommandContext, args []string) string {
 
 	worker := m.pool.GetWorker(deviceID)
 	if worker == nil {
-		return commandFailureBlock("查看 eSIM", deviceID, "设备未找到")
+		return commandFailureBlock("Show eSIM", deviceID, "device not found")
 	}
 	if worker.EsimMgr == nil {
-		return commandFailureBlock("查看 eSIM", deviceID, "设备不支持 eSIM")
+		return commandFailureBlock("Show eSIM", deviceID, "device does not support eSIM")
 	}
 
 	profileGroups, err := worker.EsimMgr.GetProfiles()
 	if err != nil {
-		return fmt.Sprintf("❌ 获取 eSIM profiles 失败: %v", err)
+		return fmt.Sprintf("❌ Failed to fetch eSIM profiles: %v", err)
 	}
 
 	if len(profileGroups) == 0 {
-		return fmt.Sprintf("eSIM 列表 / 空\n设备    %s\n结果    未发现 eUICC", deviceID)
+		return fmt.Sprintf("eSIM list / Empty\nDevice    %s\nResult    no eUICC found", deviceID)
 	}
 
 	var sb strings.Builder
 	displayName := m.deviceLabel(deviceID)
-	sb.WriteString(fmt.Sprintf("eSIM 列表 / %s\n\n", displayName))
+	sb.WriteString(fmt.Sprintf("eSIM list / %s\n\n", displayName))
 
 	idx := 1
 	for _, group := range profileGroups {
@@ -516,9 +516,9 @@ func (m *Manager) handleCmdEsim(cmdCtx CommandContext, args []string) string {
 			sb.WriteString(fmt.Sprintf("eUICC  %s\n", eidShort))
 		}
 		for _, p := range group.Profiles {
-			stateText := "未启用"
+			stateText := "Disabled"
 			if p.State == 1 {
-				stateText = "已启用"
+				stateText = "Enabled"
 			}
 			iccidShort := p.ICCID
 			if len(iccidShort) > 10 {
@@ -526,19 +526,19 @@ func (m *Manager) handleCmdEsim(cmdCtx CommandContext, args []string) string {
 			}
 			name := p.Name
 			if name == "" {
-				name = "未命名"
+				name = "Unnamed"
 			}
 			sb.WriteString(fmt.Sprintf("%s %s / %s\n", switchProfileIndexLabel(idx), stateText, name))
 			sb.WriteString(fmt.Sprintf("ICCID  %s\n", iccidShort))
 			if strings.TrimSpace(p.ServiceProviderName) != "" {
-				sb.WriteString(fmt.Sprintf("运营商  %s\n", p.ServiceProviderName))
+				sb.WriteString(fmt.Sprintf("Carrier    %s\n", p.ServiceProviderName))
 			}
 			sb.WriteString("\n")
 			idx++
 		}
 	}
 
-	sb.WriteString(fmt.Sprintf("切换    /switch %s [序号或最后四位ICCID]", deviceID))
+	sb.WriteString(fmt.Sprintf("Switch    /switch %s [index or last 4 digits of ICCID]", deviceID))
 	return sb.String()
 }
 
@@ -546,7 +546,7 @@ func (m *Manager) handleCmdEsim(cmdCtx CommandContext, args []string) string {
 // 命令格式: /switch <设备ID> <序号或ICCID>
 func (m *Manager) handleCmdSwitch(cmdCtx CommandContext, args []string) string {
 	if len(args) < 2 {
-		return commandUsageBlock("切换 eSIM", "/switch [设备ID] [序号或ICCID]", "/switch ec20_1 2")
+		return commandUsageBlock("Switch eSIM", "/switch [deviceID] [index or ICCID]", "/switch ec20_1 2")
 	}
 
 	deviceID := args[0]
@@ -554,16 +554,16 @@ func (m *Manager) handleCmdSwitch(cmdCtx CommandContext, args []string) string {
 
 	worker := m.pool.GetWorker(deviceID)
 	if worker == nil {
-		return commandFailureBlock("切换 eSIM", deviceID, "设备未找到")
+		return commandFailureBlock("Switch eSIM", deviceID, "device not found")
 	}
 	if worker.EsimMgr == nil {
-		return commandFailureBlock("切换 eSIM", deviceID, "设备不支持 eSIM")
+		return commandFailureBlock("Switch eSIM", deviceID, "device does not support eSIM")
 	}
 
 	// 获取当前 profiles 列表（用于序号匹配和获取 aidHex）
 	profileGroups, err := worker.EsimMgr.GetProfiles()
 	if err != nil {
-		return fmt.Sprintf("❌ 获取 eSIM profiles 失败: %v", err)
+		return fmt.Sprintf("❌ Failed to fetch eSIM profiles: %v", err)
 	}
 
 	// 将所有 profiles 展平为有序列表，同时记录每个 profile 的 aidHex
@@ -584,7 +584,7 @@ func (m *Manager) handleCmdSwitch(cmdCtx CommandContext, args []string) string {
 	}
 
 	if len(allProfiles) == 0 {
-		return commandFailureBlock("切换 eSIM", deviceID, "没有可用的 eSIM 配置")
+		return commandFailureBlock("Switch eSIM", deviceID, "no eSIM profiles available")
 	}
 
 	// 解析目标：序号或 ICCID
@@ -599,7 +599,7 @@ func (m *Manager) handleCmdSwitch(cmdCtx CommandContext, args []string) string {
 			targetProfile = allProfiles[idx-1]
 			found = true
 		} else {
-			return commandValidationBlock("切换 eSIM", "序号", strconv.Itoa(idx), "范围", fmt.Sprintf("1-%d", len(allProfiles)))
+			return commandValidationBlock("Switch eSIM", "Index", strconv.Itoa(idx), "Range", fmt.Sprintf("1-%d", len(allProfiles)))
 		}
 	}
 
@@ -615,12 +615,12 @@ func (m *Manager) handleCmdSwitch(cmdCtx CommandContext, args []string) string {
 	}
 
 	if !found {
-		return fmt.Sprintf("❌ 未找到匹配的 profile: %s\n请使用 /esim %s 查看可用列表", target, deviceID)
+		return fmt.Sprintf("❌ No matching profile: %s\nUse /esim %s to see the available list", target, deviceID)
 	}
 
 	profileName := targetProfile.name
 	if profileName == "" {
-		profileName = "未命名"
+		profileName = "Unnamed"
 	}
 
 	// 异步执行切卡
@@ -629,11 +629,11 @@ func (m *Manager) handleCmdSwitch(cmdCtx CommandContext, args []string) string {
 		defer cancel()
 
 		if err := worker.EsimMgr.SwitchProfile(ctx, targetProfile.iccid, targetProfile.aidHex); err != nil {
-			cmdCtx.Reply(fmt.Sprintf("❌ eSIM 切换失败 [%s]\nProfile: %s\nICCID: %s\n错误: %v",
+			cmdCtx.Reply(fmt.Sprintf("❌ eSIM switch failed [%s]\nProfile: %s\nICCID: %s\nError: %v",
 				deviceID, profileName, targetProfile.iccid, err))
 		} else {
 
-			cmdCtx.Reply(fmt.Sprintf("✅ eSIM 切换成功 [%s]\n新 Profile: %s\nICCID: %s\n",
+			cmdCtx.Reply(fmt.Sprintf("✅ eSIM switched [%s]\nNew profile: %s\nICCID: %s\n",
 				deviceID, profileName, targetProfile.iccid))
 		}
 	}()
@@ -654,7 +654,7 @@ func (m *Manager) broadcast(text string) {
 // 命令格式: /vocall <设备ID> <号码> [保持秒数]
 func (m *Manager) handleCmdCall(cmdCtx CommandContext, args []string) string {
 	if len(args) < 2 || len(args) > 3 {
-		return commandUsageBlock("发起 VoWiFi 呼叫", "/vocall [设备ID] [接收号码] [保持秒数(可选)]", "/vocall ec20_1 888 15")
+		return commandUsageBlock("Place VoWiFi call", "/vocall [deviceID] [number] [hold seconds (optional)]", "/vocall ec20_1 888 15")
 	}
 
 	deviceID := args[0]
@@ -663,7 +663,7 @@ func (m *Manager) handleCmdCall(cmdCtx CommandContext, args []string) string {
 	if len(args) == 3 {
 		parsedHold, err := strconv.Atoi(strings.TrimSpace(args[2]))
 		if err != nil || parsedHold <= 0 {
-			return fmt.Sprintf("发起 VoWiFi 呼叫 / 参数错误\n保持秒数  %s\n要求      正整数", args[2])
+			return fmt.Sprintf("Place VoWiFi call / Invalid arguments\nHold seconds    %s\nRequired    positive integer", args[2])
 		}
 		if parsedHold > voicehost.MaxSimulateCallHoldSeconds {
 			parsedHold = voicehost.MaxSimulateCallHoldSeconds
@@ -673,16 +673,16 @@ func (m *Manager) handleCmdCall(cmdCtx CommandContext, args []string) string {
 
 	worker := m.pool.GetWorker(deviceID)
 	if worker == nil {
-		return fmt.Sprintf("发起 VoWiFi 呼叫 / 失败\n设备    %s\n原因    设备未找到", deviceID)
+		return fmt.Sprintf("Place VoWiFi call / Failed\nDevice    %s\nReason    device not found", deviceID)
 	}
 
 	voiceGW := m.pool.GetVoiceGateway()
 	if voiceGW == nil || voiceGW.GetAgentCurrent(deviceID) == nil {
-		return fmt.Sprintf("发起 VoWiFi 呼叫 / 失败\n设备    %s\n原因    VoWiFi 未就绪", deviceID)
+		return fmt.Sprintf("Place VoWiFi call / Failed\nDevice    %s\nReason    VoWiFi not ready", deviceID)
 	}
 
 	displayName := m.deviceLabel(worker.ID)
-	caller := "未知"
+	caller := "Unknown"
 	status := worker.GetCachedDeviceStatus()
 	if phone, err := db.GetPhoneNumberForSMSIdentity(db.SMSIdentity{ICCID: status.ICCID, IMSI: status.IMSI}); err == nil && strings.TrimSpace(phone) != "" {
 		caller = strings.TrimSpace(phone)
@@ -696,7 +696,7 @@ func (m *Manager) handleCmdCall(cmdCtx CommandContext, args []string) string {
 			Callee:      callee,
 			HoldSeconds: holdSeconds,
 			OnConnected: func() {
-				reportProgress(cmdCtx, fmt.Sprintf("发起 VoWiFi 呼叫 / 已接通\n设备    %s\n主叫    %s\n被叫    %s\n保持    %d 秒", displayName, caller, callee, holdSeconds))
+				reportProgress(cmdCtx, fmt.Sprintf("Place VoWiFi call / Connected\nDevice    %s\nCaller    %s\nCallee    %s\nHold    %d s", displayName, caller, callee, holdSeconds))
 				if holdSeconds >= 12 {
 					go exerciseVocallHold(deviceID)
 				}
@@ -705,7 +705,7 @@ func (m *Manager) handleCmdCall(cmdCtx CommandContext, args []string) string {
 
 		res, err := m.pool.SimulateCallWithCellularData(ctx, deviceID, req)
 		if err != nil {
-			cmdCtx.Reply(fmt.Sprintf("发起 VoWiFi 呼叫 / 失败\n设备    %s\n主叫    %s\n被叫    %s\n原因    %v", displayName, caller, callee, err))
+			cmdCtx.Reply(fmt.Sprintf("Place VoWiFi call / Failed\nDevice    %s\nCaller    %s\nCallee    %s\nReason    %v", displayName, caller, callee, err))
 			return
 		}
 
@@ -714,18 +714,18 @@ func (m *Manager) handleCmdCall(cmdCtx CommandContext, args []string) string {
 			if res.DurationMs > 0 && durationSeconds == 0 {
 				durationSeconds = 1
 			}
-			message := fmt.Sprintf("发起 VoWiFi 呼叫 / 完成\n设备    %s\n主叫    %s\n被叫    %s\n时长    %d 秒", displayName, caller, callee, durationSeconds)
+			message := fmt.Sprintf("Place VoWiFi call / Done\nDevice    %s\nCaller    %s\nCallee    %s\nDuration    %d s", displayName, caller, callee, durationSeconds)
 			replyVoiceCallCompletion(cmdCtx, message, res)
 		} else {
-			cmdCtx.Reply(fmt.Sprintf("发起 VoWiFi 呼叫 / 未接通\n设备    %s\n主叫    %s\n被叫    %s\n原因    %s", displayName, caller, callee, res.Reason))
+			cmdCtx.Reply(fmt.Sprintf("Place VoWiFi call / Not connected\nDevice    %s\nCaller    %s\nCallee    %s\nReason    %s", displayName, caller, callee, res.Reason))
 		}
 	}()
 
-	return fmt.Sprintf("发起 VoWiFi 呼叫 / 已受理\n设备    %s\n主叫    %s\n被叫    %s\n保持    %d 秒", displayName, caller, callee, holdSeconds)
+	return fmt.Sprintf("Place VoWiFi call / Accepted\nDevice    %s\nCaller    %s\nCallee    %s\nHold    %d s", displayName, caller, callee, holdSeconds)
 }
 
 func exerciseVocallHold(deviceID string) {
-	logger.Info("VoWiFi hold 暂未对齐，已跳过", "device", deviceID)
+	logger.Info("VoWiFi hold not supported yet; skipped", "device", deviceID)
 }
 
 func replyVoiceCallCompletion(cmdCtx CommandContext, message string, result *voicehost.SimulateCallResult) {
@@ -734,7 +734,7 @@ func replyVoiceCallCompletion(cmdCtx CommandContext, message string, result *voi
 		cmdCtx.Reply(message)
 		return
 	}
-	message += "\n录音    " + attachment.Recording
+	message += "\nRecording    " + attachment.Recording
 	replyWithAttachments(cmdCtx, message, []CommandAttachment{attachment})
 }
 
@@ -793,7 +793,7 @@ func voiceRecordingIsAttachable(codec string) bool {
 // 命令格式: /cellcall <设备ID> <号码> [保持秒数]
 func (m *Manager) handleCmdCellCall(cmdCtx CommandContext, args []string) string {
 	if len(args) < 2 || len(args) > 3 {
-		return commandUsageBlock("发起蜂窝通话", "/cellcall [设备ID] [接收号码] [保持秒数(可选)]", "/cellcall ec20_1 888 15")
+		return commandUsageBlock("Place cellular call", "/cellcall [deviceID] [number] [hold seconds (optional)]", "/cellcall ec20_1 888 15")
 	}
 
 	deviceID := args[0]
@@ -802,7 +802,7 @@ func (m *Manager) handleCmdCellCall(cmdCtx CommandContext, args []string) string
 	if len(args) == 3 {
 		parsedHold, err := strconv.Atoi(strings.TrimSpace(args[2]))
 		if err != nil || parsedHold <= 0 {
-			return fmt.Sprintf("发起蜂窝通话 / 参数错误\n保持秒数  %s\n要求      正整数", args[2])
+			return fmt.Sprintf("Place cellular call / Invalid arguments\nHold seconds    %s\nRequired    positive integer", args[2])
 		}
 		if parsedHold > voicehost.MaxSimulateCallHoldSeconds {
 			parsedHold = voicehost.MaxSimulateCallHoldSeconds
@@ -812,20 +812,20 @@ func (m *Manager) handleCmdCellCall(cmdCtx CommandContext, args []string) string
 
 	worker := m.pool.GetWorker(deviceID)
 	if worker == nil {
-		return commandFailureBlock("发起蜂窝通话", deviceID, "设备未找到")
+		return commandFailureBlock("Place cellular call", deviceID, "device not found")
 	}
 
 	if worker.Config.PhoneMode != "cellular" {
-		return commandFailureBlock("发起蜂窝通话", deviceID, "设备未处于蜂窝模式，请先切换到蜂窝模式")
+		return commandFailureBlock("Place cellular call", deviceID, "device is not in cellular mode; switch to cellular mode first")
 	}
 
 	voiceGW := m.pool.GetVoiceGateway()
 	if voiceGW == nil || voiceGW.GetAgentCurrent(deviceID) == nil {
-		return commandFailureBlock("发起蜂窝通话", deviceID, "蜂窝模式未就绪，请先启用蜂窝模式")
+		return commandFailureBlock("Place cellular call", deviceID, "cellular mode is not ready; enable cellular mode first")
 	}
 
 	displayName := m.deviceLabel(worker.ID)
-	caller := "未知"
+	caller := "Unknown"
 	status := worker.GetCachedDeviceStatus()
 	if phone, err := db.GetPhoneNumberForSMSIdentity(db.SMSIdentity{ICCID: status.ICCID, IMSI: status.IMSI}); err == nil && strings.TrimSpace(phone) != "" {
 		caller = strings.TrimSpace(phone)
@@ -840,20 +840,20 @@ func (m *Manager) handleCmdCellCall(cmdCtx CommandContext, args []string) string
 	if userKey != "" && m.confirmRegistry != nil {
 		// Supported channel: block and wait for /y or /n.
 		prompt := fmt.Sprintf(
-			"即将使用蜂窝数据流量拨号\n设备    %s\n主叫    %s\n被叫    %s\n保持    %d 秒\n将消耗少量数据流量，回复 /y 确认或 /n 取消",
+			"About to dial over cellular data\nDevice    %s\nCaller    %s\nCallee    %s\nHold    %d s\nThis uses a small amount of mobile data. Reply /y to confirm or /n to cancel",
 			displayName, caller, callee, holdSeconds,
 		)
 		if !m.confirmRegistry.register(userKey, prompt, cmdCtx.Reply, 30*time.Second) {
-			return "蜂窝通话 / 已取消"
+			return "Cellular call / Cancelled"
 		}
 	} else {
 		// Unsupported channel: ask the context to confirm.
 		prompt := fmt.Sprintf(
-			"即将使用蜂窝数据流量拨号\n设备    %s\n主叫    %s\n被叫    %s\n保持    %d 秒\n将消耗少量数据流量",
+			"About to dial over cellular data\nDevice    %s\nCaller    %s\nCallee    %s\nHold    %d s\nThis uses a small amount of mobile data",
 			displayName, caller, callee, holdSeconds,
 		)
 		if !cmdCtx.Confirm(prompt) {
-			return "蜂窝通话 / 已取消（当前渠道不支持交互确认）"
+			return "Cellular call / Cancelled (this channel does not support interactive confirmation)"
 		}
 	}
 
@@ -865,13 +865,13 @@ func (m *Manager) handleCmdCellCall(cmdCtx CommandContext, args []string) string
 			Callee:      callee,
 			HoldSeconds: holdSeconds,
 			OnConnected: func() {
-				reportProgress(cmdCtx, fmt.Sprintf("发起蜂窝通话 / 已接通\n设备    %s\n主叫    %s\n被叫    %s\n保持    %d 秒", displayName, caller, callee, holdSeconds))
+				reportProgress(cmdCtx, fmt.Sprintf("Place cellular call / Connected\nDevice    %s\nCaller    %s\nCallee    %s\nHold    %d s", displayName, caller, callee, holdSeconds))
 			},
 		}
 
 		res, err := m.pool.SimulateCallWithCellularData(ctx, deviceID, req)
 		if err != nil {
-			cmdCtx.Reply(fmt.Sprintf("发起蜂窝通话 / 失败\n设备    %s\n主叫    %s\n被叫    %s\n原因    %v", displayName, caller, callee, err))
+			cmdCtx.Reply(fmt.Sprintf("Place cellular call / Failed\nDevice    %s\nCaller    %s\nCallee    %s\nReason    %v", displayName, caller, callee, err))
 			return
 		}
 
@@ -880,14 +880,14 @@ func (m *Manager) handleCmdCellCall(cmdCtx CommandContext, args []string) string
 			if res.DurationMs > 0 && durationSeconds == 0 {
 				durationSeconds = 1
 			}
-			message := fmt.Sprintf("发起蜂窝通话 / 完成\n设备    %s\n主叫    %s\n被叫    %s\n时长    %d 秒", displayName, caller, callee, durationSeconds)
+			message := fmt.Sprintf("Place cellular call / Done\nDevice    %s\nCaller    %s\nCallee    %s\nDuration    %d s", displayName, caller, callee, durationSeconds)
 			replyVoiceCallCompletion(cmdCtx, message, res)
 		} else {
-			cmdCtx.Reply(fmt.Sprintf("发起蜂窝通话 / 未接通\n设备    %s\n主叫    %s\n被叫    %s\n原因    %s", displayName, caller, callee, res.Reason))
+			cmdCtx.Reply(fmt.Sprintf("Place cellular call / Not connected\nDevice    %s\nCaller    %s\nCallee    %s\nReason    %s", displayName, caller, callee, res.Reason))
 		}
 	}()
 
-	return fmt.Sprintf("发起蜂窝通话 / 已受理\n设备    %s\n主叫    %s\n被叫    %s\n保持    %d 秒", displayName, caller, callee, holdSeconds)
+	return fmt.Sprintf("Place cellular call / Accepted\nDevice    %s\nCaller    %s\nCallee    %s\nHold    %d s", displayName, caller, callee, holdSeconds)
 }
 
 // handleCmdConfirmYes handles /y to resolve a pending confirmation as confirmed.

@@ -51,12 +51,12 @@ func detectServiceStopCommands(lookPath func(string) (string, error), statFile f
 // handleCheckUpdate 检查系统更新
 func (s *Server) handleCheckUpdate(c *gin.Context) {
 	if s.updateChecker == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "更新检查器未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Update checker is not initialized"})
 		return
 	}
 	info, err := s.updateChecker.CheckUpdate(c.Request.Context())
 	if err != nil {
-		logger.Error("检查系统更新失败", "err", err)
+		logger.Error("Failed to check for system updates", "err", err)
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
 	}
@@ -70,7 +70,7 @@ func (s *Server) handleApplyUpdate(c *gin.Context) {
 		if errors.Is(err, updater.ErrDisabled) {
 			status = http.StatusConflict
 		} else {
-			logger.Error("应用更新失败", "err", err)
+			logger.Error("Failed to apply update", "err", err)
 		}
 		c.JSON(status, gin.H{
 			"status":  "error",
@@ -78,7 +78,7 @@ func (s *Server) handleApplyUpdate(c *gin.Context) {
 		})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "正在后台下载更新，系统稍后将自动重启..."})
+	c.JSON(http.StatusOK, gin.H{"message": "Downloading the update in the background; the system will restart automatically..."})
 }
 
 // handleUninstall 自毁/卸载接口，用于用户拒绝免责声明时
@@ -89,14 +89,14 @@ func (s *Server) handleUninstall(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"status":     "error",
 			"code":       "unauthorized",
-			"message":    "未授权",
+			"message":    "Unauthorized",
 			"request_id": requestID(c),
 		})
 		return
 	}
 
-	logger.Warn("用户拒绝了免责声明，正在触发自毁/卸载逻辑")
-	c.JSON(http.StatusOK, gin.H{"message": "正在卸载软件..."})
+	logger.Warn("User declined the disclaimer; triggering self-destruct/uninstall")
+	c.JSON(http.StatusOK, gin.H{"message": "Uninstalling..."})
 
 	// 在后台异步执行自毁，以免请求无法返回
 	go func() {
@@ -109,7 +109,7 @@ func (s *Server) handleUninstall(c *gin.Context) {
 		for _, args := range detectServiceStopCommands(exec.LookPath, fileExists) {
 			cmd := exec.Command(args[0], args[1:]...)
 			if err := cmd.Start(); err != nil {
-				logger.Warn("通知服务管理器停止失败", "cmd", args, "err", err)
+				logger.Warn("Failed to stop notification service manager", "cmd", args, "err", err)
 				continue
 			}
 			go cmd.Wait()
@@ -118,20 +118,20 @@ func (s *Server) handleUninstall(c *gin.Context) {
 		dataDir, configFile := resolveUninstallTargets(config.GetConfigPath())
 
 		if err := os.RemoveAll(dataDir); err != nil {
-			logger.Warn("清理数据目录失败", "dir", dataDir, "err", err)
+			logger.Warn("Failed to clean up data directory", "dir", dataDir, "err", err)
 		}
 		if configFile != "" {
 			if err := os.Remove(configFile); err != nil && !os.IsNotExist(err) {
-				logger.Warn("清理配置文件失败", "file", configFile, "err", err)
+				logger.Warn("Failed to clean up config file", "file", configFile, "err", err)
 			}
 		}
 		if executable, err := os.Executable(); err == nil {
 			if err := os.Remove(executable); err != nil {
-				logger.Warn("删除可执行文件失败", "file", executable, "err", err)
+				logger.Warn("Failed to delete executable", "file", executable, "err", err)
 			}
 		}
 
-		logger.Warn("自毁流程结束，退出进程")
+		logger.Warn("Self-destruct finished; exiting process")
 		os.Exit(0)
 	}()
 }

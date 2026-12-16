@@ -26,10 +26,10 @@ func (s *Service) Asset(ctx context.Context, id string) (Asset, []byte, error) {
 }
 func (s *Service) Upload(ctx context.Context, a Asset, data []byte) (Asset, error) {
 	if len(data) == 0 {
-		return a, errors.New("不能上传空 MBN")
+		return a, errors.New("cannot upload an empty MBN")
 	}
 	if filepath.Base(a.Name) != a.Name || !strings.EqualFold(filepath.Ext(a.Name), ".mbn") {
-		return a, errors.New("请选择 .mbn 原始文件")
+		return a, errors.New("select a raw .mbn file")
 	}
 	// No universal public MBN container validator is available. Never infer
 	// device compatibility or trust from the extension or the supplied metadata.
@@ -48,7 +48,7 @@ func (s *Service) Upload(ctx context.Context, a Asset, data []byte) (Asset, erro
 			return existing, nil
 		}
 		if existing.Name == a.Name {
-			return a, fmt.Errorf("%w: 同名文件内容不同，请改名后上传", ErrConflict)
+			return a, fmt.Errorf("%w: a file with the same name has different content; rename it and upload again", ErrConflict)
 		}
 	}
 	if err := s.files.Put(a.SHA256, data); err != nil {
@@ -68,7 +68,7 @@ func (s *Service) DeleteAsset(ctx context.Context, id string) error {
 	}
 	for _, p := range policies {
 		if p.AssetID == id {
-			return fmt.Errorf("%w: 文件被策略引用", ErrConflict)
+			return fmt.Errorf("%w: file is referenced by a policy", ErrConflict)
 		}
 	}
 	jobs, err := s.store.Operations(ctx, "")
@@ -77,7 +77,7 @@ func (s *Service) DeleteAsset(ctx context.Context, id string) error {
 	}
 	for _, job := range jobs {
 		if job.Running() && job.Request.AssetID == id {
-			return fmt.Errorf("%w: 文件正被运行中的操作使用", ErrConflict)
+			return fmt.Errorf("%w: file is in use by a running operation", ErrConflict)
 		}
 	}
 	a, data, err := s.Asset(ctx, id)
@@ -103,7 +103,7 @@ func (s *Service) importFile(session Session, op *Operation) error {
 	}
 	digest := sha256.Sum256(data)
 	if hex.EncodeToString(digest[:]) != a.SHA256 {
-		return errors.New("MBN 文件摘要校验失败")
+		return errors.New("MBN file digest verification failed")
 	}
 	if err := s.checkpoint(op, "uploading_to_modem"); err != nil {
 		return err
@@ -115,7 +115,7 @@ func (s *Service) importFile(session Session, op *Operation) error {
 	defer func() {
 		_, cleanupErr := execute(context.WithoutCancel(s.ctx), session, fmt.Sprintf(`AT+QFDEL="%s"`, path))
 		if cleanupErr != nil {
-			op.Warning = "临时文件清理失败: " + cleanupErr.Error()
+			op.Warning = "temporary file cleanup failed: " + cleanupErr.Error()
 		}
 	}()
 	if err := s.cancelled(op); err != nil {
@@ -142,7 +142,7 @@ func (s *Service) importFile(session Session, op *Operation) error {
 		}
 	}
 	if newProfiles == 0 {
-		return errors.New("Add 后未发现新增 MBN；不把命令成功当成导入成功")
+		return errors.New("no new MBN found after Add; command success is not treated as import success")
 	}
 	return nil
 }

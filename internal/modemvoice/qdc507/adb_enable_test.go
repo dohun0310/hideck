@@ -201,7 +201,7 @@ func TestEnsureADBEnabledBitDoesNotCauseRepeatedWrites(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	err := EnsureADB(ctx, f.options)
-	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "连接未出现") {
+	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "no connection appeared") {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(f.commands, []string{`AT+QCFG="usbcfg"?`}) {

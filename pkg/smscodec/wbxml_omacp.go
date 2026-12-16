@@ -52,7 +52,7 @@ func IsOmaCPMessage(udh tpdu.UserDataHeader) bool {
 // data 是 UDH 已剥离后的用户数据（可能包含 WSP Push header + WBXML body）。
 func DecodeOmaCPFromTPDU(data []byte) (*OmaCPConfig, error) {
 	if len(data) < 4 {
-		return nil, fmt.Errorf("OMA CP 数据过短 (%d bytes)", len(data))
+		return nil, fmt.Errorf("OMA CP data too short (%d bytes)", len(data))
 	}
 
 	// 尝试多个偏移量定位 WBXML 起始位置
@@ -67,7 +67,7 @@ func DecodeOmaCPFromTPDU(data []byte) (*OmaCPConfig, error) {
 // FormatOmaCPSummary 将解码后的 OMA CP 配置格式化为人类可读摘要
 func FormatOmaCPSummary(cfg *OmaCPConfig) string {
 	if cfg == nil || len(cfg.Characteristics) == 0 {
-		return "(空配置)"
+		return "(empty config)"
 	}
 	var sb strings.Builder
 	for i, c := range cfg.Characteristics {
@@ -101,7 +101,7 @@ func findWBXMLStart(data []byte) ([]byte, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("未找到 WBXML 文档头（可能是加密的 OMA CP 配置短信）")
+	return nil, fmt.Errorf("WBXML document header not found (possibly an encrypted OMA CP provisioning SMS)")
 }
 
 // isWBXMLHeader 检测字节流起始是否为合法的 WBXML 文档头
@@ -184,7 +184,7 @@ func (r *wbxmlReader) eof() bool      { return r.pos >= len(r.data) }
 
 func (r *wbxmlReader) readByte() (byte, error) {
 	if r.eof() {
-		return 0, fmt.Errorf("WBXML: 意外的文件结束 (pos=%d)", r.pos)
+		return 0, fmt.Errorf("WBXML: unexpected end of data (pos=%d)", r.pos)
 	}
 	b := r.data[r.pos]
 	r.pos++
@@ -204,7 +204,7 @@ func (r *wbxmlReader) readMBUint32() (uint32, error) {
 			return result, nil
 		}
 	}
-	return 0, fmt.Errorf("WBXML: mb_uint32 编码超长")
+	return 0, fmt.Errorf("WBXML: mb_uint32 encoding too long")
 }
 
 // readStrI 读取 inline null-terminated 字符串
@@ -236,7 +236,7 @@ func (r *wbxmlReader) readStrT(offset uint32) string {
 // readBytes 读取指定长度的原始字节
 func (r *wbxmlReader) readBytes(n int) ([]byte, error) {
 	if r.pos+n > len(r.data) {
-		return nil, fmt.Errorf("WBXML: 数据不足 (need %d, have %d)", n, r.remaining())
+		return nil, fmt.Errorf("WBXML: insufficient data (need %d, have %d)", n, r.remaining())
 	}
 	b := make([]byte, n)
 	copy(b, r.data[r.pos:r.pos+n])
@@ -251,32 +251,32 @@ func decodeWBXML(data []byte) (*OmaCPConfig, error) {
 	// 1. 读取 WBXML header
 	version, err := r.readByte()
 	if err != nil {
-		return nil, fmt.Errorf("WBXML header 读取失败: %w", err)
+		return nil, fmt.Errorf("WBXML header read failed: %w", err)
 	}
 
 	publicID, err := r.readMBUint32()
 	if err != nil {
-		return nil, fmt.Errorf("WBXML publicID 读取失败: %w", err)
+		return nil, fmt.Errorf("WBXML publicID read failed: %w", err)
 	}
 	if publicID != 0x0B {
-		return nil, fmt.Errorf("WBXML publicID=0x%X 不是 OMA CP (预期 0x0B)", publicID)
+		return nil, fmt.Errorf("WBXML publicID=0x%X is not OMA CP (expected 0x0B)", publicID)
 	}
 
 	charset, err := r.readMBUint32()
 	if err != nil {
-		return nil, fmt.Errorf("WBXML charset 读取失败: %w", err)
+		return nil, fmt.Errorf("WBXML charset read failed: %w", err)
 	}
 	_ = charset
 
 	// 2. 读取字符串表
 	strTableLen, err := r.readMBUint32()
 	if err != nil {
-		return nil, fmt.Errorf("WBXML 字符串表长度读取失败: %w", err)
+		return nil, fmt.Errorf("WBXML string table length read failed: %w", err)
 	}
 	if strTableLen > 0 {
 		r.strTable, err = r.readBytes(int(strTableLen))
 		if err != nil {
-			return nil, fmt.Errorf("WBXML 字符串表读取失败: %w", err)
+			return nil, fmt.Errorf("WBXML string table read failed: %w", err)
 		}
 	}
 
@@ -296,7 +296,7 @@ func decodeWBXML(data []byte) (*OmaCPConfig, error) {
 	}
 
 	if len(cfg.Characteristics) == 0 {
-		return nil, fmt.Errorf("WBXML 解码未得到任何配置项")
+		return nil, fmt.Errorf("WBXML decoding produced no configuration items")
 	}
 
 	return cfg, nil
@@ -818,16 +818,16 @@ func init() {
 
 // appIDNames 常见 APPID 的人类可读名称
 var appIDNames = map[string]string{
-	"w2":              "WAP 浏览器",
-	"w4":              "浏览器书签",
-	"w5":              "MMS 彩信",
+	"w2":              "WAP browser",
+	"w4":              "Browser bookmarks",
+	"w5":              "MMS",
 	"w7":              "SyncML DM",
-	"25":              "SMTP 邮件",
-	"110":             "POP3 邮件",
-	"143":             "IMAP4 邮件",
+	"25":              "SMTP email",
+	"110":             "POP3 email",
+	"143":             "IMAP4 email",
 	"ap0004":          "MMS",
 	"ap0005":          "SyncML DM",
-	"APSERVICE":       "通用应用服务",
+	"APSERVICE":       "Generic application service",
 	"OTA-HTTP-TO":     "OTA HTTP",
 	"OTA-HTTP-TLS-TO": "OTA HTTPS",
 }

@@ -57,7 +57,7 @@ func (s *DatabaseStore) Finish(ctx context.Context, id, state, message string, a
 		return result.Error
 	}
 	if result.RowsAffected == 0 {
-		return errors.New("命令执行状态已结束: " + id)
+		return errors.New("command execution already finished: " + id)
 	}
 	return nil
 }

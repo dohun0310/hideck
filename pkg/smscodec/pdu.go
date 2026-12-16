@@ -55,7 +55,7 @@ func NormalizeSMSEncoding(raw string) (SMSEncoding, error) {
 func DecodeBodyMaybeHex(body []byte) ([]byte, error) {
 	s := strings.TrimSpace(string(body))
 	if s == "" {
-		return nil, errors.New("body 为空")
+		return nil, errors.New("body is empty")
 	}
 	if IsHexString(s) {
 		b, err := hex.DecodeString(s)
@@ -84,39 +84,39 @@ func IsHexString(s string) bool {
 // ParseRPData 解析 RP-DATA（RPDU）并提取 RP-MR 与 TPDU。
 func ParseRPData(body []byte) (byte, []byte, error) {
 	if len(body) < 3 {
-		return 0, nil, fmt.Errorf("RPDU 过短")
+		return 0, nil, fmt.Errorf("RPDU too short")
 	}
 	i := 0
 	i++
 	rpMr := body[i]
 	i++
 	if i >= len(body) {
-		return 0, nil, fmt.Errorf("RP-DA 缺失")
+		return 0, nil, fmt.Errorf("RP-DA missing")
 	}
 	daLen := int(body[i])
 	i++
 	if i+daLen > len(body) {
-		return 0, nil, fmt.Errorf("RP-DA 超界")
+		return 0, nil, fmt.Errorf("RP-DA out of bounds")
 	}
 	i += daLen
 
 	if i >= len(body) {
-		return 0, nil, fmt.Errorf("RP-OA 缺失")
+		return 0, nil, fmt.Errorf("RP-OA missing")
 	}
 	oaLen := int(body[i])
 	i++
 	if i+oaLen > len(body) {
-		return 0, nil, fmt.Errorf("RP-OA 超界")
+		return 0, nil, fmt.Errorf("RP-OA out of bounds")
 	}
 	i += oaLen
 
 	if i >= len(body) {
-		return 0, nil, fmt.Errorf("RP-UD 缺失")
+		return 0, nil, fmt.Errorf("RP-UD missing")
 	}
 	udLen := int(body[i])
 	i++
 	if i+udLen > len(body) {
-		return 0, nil, fmt.Errorf("RP-UD 超界")
+		return 0, nil, fmt.Errorf("RP-UD out of bounds")
 	}
 	tpduBytes := body[i : i+udLen]
 	return rpMr, tpduBytes, nil
@@ -152,17 +152,17 @@ func ClassifyRPDU(body []byte) RPDUInfo {
 // ParseRPErrorCause 解析 RP-ERROR cause（支持可变长度 Cause IE）。
 func ParseRPErrorCause(body []byte) (byte, error) {
 	if len(body) < 4 {
-		return 0, fmt.Errorf("RP-ERROR 长度不足")
+		return 0, fmt.Errorf("RP-ERROR too short")
 	}
 	if body[0] != 0x04 && body[0] != 0x05 {
-		return 0, fmt.Errorf("非 RP-ERROR: mti=0x%02x", body[0])
+		return 0, fmt.Errorf("not an RP-ERROR: mti=0x%02x", body[0])
 	}
 	causeIELen := int(body[2])
 	if causeIELen <= 0 {
-		return 0, fmt.Errorf("RP-ERROR cause IE 为空")
+		return 0, fmt.Errorf("RP-ERROR cause IE is empty")
 	}
 	if 3+causeIELen > len(body) {
-		return 0, fmt.Errorf("RP-ERROR cause IE 越界")
+		return 0, fmt.Errorf("RP-ERROR cause IE out of bounds")
 	}
 	// 3GPP TS 24.011 cause 为首字节低 7 位，后续诊断字节按需忽略。
 	return body[3] & 0x7F, nil
@@ -170,7 +170,7 @@ func ParseRPErrorCause(body []byte) (byte, error) {
 
 func ParseRPDataWithAddresses(body []byte) (byte, string, string, []byte, error) {
 	if len(body) < 5 {
-		return 0, "", "", nil, fmt.Errorf("RPDU 过短")
+		return 0, "", "", nil, fmt.Errorf("RPDU too short")
 	}
 	i := 0
 	i++
@@ -179,12 +179,12 @@ func ParseRPDataWithAddresses(body []byte) (byte, string, string, []byte, error)
 
 	var oa, da string
 	if i >= len(body) {
-		return 0, "", "", nil, fmt.Errorf("RP-OA 缺失")
+		return 0, "", "", nil, fmt.Errorf("RP-OA missing")
 	}
 	oaLen := int(body[i])
 	i++
 	if i+oaLen > len(body) {
-		return 0, "", "", nil, fmt.Errorf("RP-OA 超界")
+		return 0, "", "", nil, fmt.Errorf("RP-OA out of bounds")
 	}
 	if oaLen > 0 {
 		oa, _ = DecodeAddressValue(body[i : i+oaLen])
@@ -192,12 +192,12 @@ func ParseRPDataWithAddresses(body []byte) (byte, string, string, []byte, error)
 	i += oaLen
 
 	if i >= len(body) {
-		return 0, oa, "", nil, fmt.Errorf("RP-DA 缺失")
+		return 0, oa, "", nil, fmt.Errorf("RP-DA missing")
 	}
 	daLen := int(body[i])
 	i++
 	if i+daLen > len(body) {
-		return 0, oa, "", nil, fmt.Errorf("RP-DA 超界")
+		return 0, oa, "", nil, fmt.Errorf("RP-DA out of bounds")
 	}
 	if daLen > 0 {
 		da, _ = DecodeAddressValue(body[i : i+daLen])
@@ -205,12 +205,12 @@ func ParseRPDataWithAddresses(body []byte) (byte, string, string, []byte, error)
 	i += daLen
 
 	if i >= len(body) {
-		return 0, oa, da, nil, fmt.Errorf("RP-UD 缺失")
+		return 0, oa, da, nil, fmt.Errorf("RP-UD missing")
 	}
 	udLen := int(body[i])
 	i++
 	if i+udLen > len(body) {
-		return 0, oa, da, nil, fmt.Errorf("RP-UD 超界")
+		return 0, oa, da, nil, fmt.Errorf("RP-UD out of bounds")
 	}
 	tpduBytes := body[i : i+udLen]
 	return rpMr, oa, da, tpduBytes, nil
@@ -218,7 +218,7 @@ func ParseRPDataWithAddresses(body []byte) (byte, string, string, []byte, error)
 
 func DecodeAddressValue(v []byte) (string, error) {
 	if len(v) < 1 {
-		return "", errors.New("address value 为空")
+		return "", errors.New("address value is empty")
 	}
 	ton := v[0]
 	bcd := v[1:]
@@ -237,13 +237,13 @@ func DecodeAddressValue(v []byte) (string, error) {
 			sb.WriteByte('0' + lo)
 		} else if lo == 0x0F {
 		} else {
-			return "", fmt.Errorf("非法 BCD digit: %x", lo)
+			return "", fmt.Errorf("invalid BCD digit: %x", lo)
 		}
 		if hi <= 9 {
 			sb.WriteByte('0' + hi)
 		} else if hi == 0x0F {
 		} else {
-			return "", fmt.Errorf("非法 BCD digit: %x", hi)
+			return "", fmt.Errorf("invalid BCD digit: %x", hi)
 		}
 	}
 	return sb.String(), nil
@@ -497,7 +497,7 @@ func BuildSubmitTPDUsWithOptions(to, text string, opts SubmitOptions) ([][]byte,
 		return nil, nil, err
 	}
 	if len(tpdus) == 0 {
-		return nil, nil, errors.New("TPDU 编码结果为空")
+		return nil, nil, errors.New("TPDU encoding produced no output")
 	}
 
 	var bytesList [][]byte

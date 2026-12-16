@@ -16,7 +16,7 @@ var dtmfPattern = regexp.MustCompile(`^[0-9*#]$`)
 var errActiveCallNotFound = errors.New("phone: active call not found")
 
 // ErrHoldUnavailable is returned when originating hold/resume is refused as not aligned.
-var ErrHoldUnavailable = errors.New("保持未对齐，暂不可用")
+var ErrHoldUnavailable = errors.New("hold is not supported yet")
 
 func (s *Service) StartCall(request StartCallRequest) (CallView, error) {
 	request.DeviceID, request.Callee = strings.TrimSpace(request.DeviceID), strings.TrimSpace(request.Callee)

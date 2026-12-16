@@ -13,58 +13,66 @@ import (
 
 // 来电条上过长的官方中文名改成常用短名。
 var isoShortNames = map[string]string{
-	"AE": "阿联酋",
-	"AG": "安提瓜",
-	"BA": "波黑",
-	"BQ": "荷属加勒比",
-	"CC": "科科斯群岛",
-	"CD": "刚果（金）",
-	"CG": "刚果（布）",
-	"CZ": "捷克",
-	"DO": "多米尼加",
-	"FM": "密克罗尼西亚",
-	"GB": "英国",
-	"HK": "香港",
-	"IO": "英属印度洋领地",
-	"KG": "吉尔吉斯",
-	"KN": "圣基茨",
-	"KP": "朝鲜",
-	"KR": "韩国",
-	"MO": "澳门",
-	"MP": "北马里亚纳",
-	"NC": "新喀里多尼亚",
-	"PF": "法属波利尼西亚",
-	"PG": "巴新",
-	"PM": "圣皮埃尔",
-	"PS": "巴勒斯坦",
-	"RU": "俄罗斯",
-	"SJ": "斯瓦尔巴",
-	"ST": "圣普",
-	"TA": "特里斯坦",
-	"TC": "特克斯和凯科斯",
-	"TT": "特立尼达",
-	"TW": "台湾",
-	"US": "美国",
-	"VC": "圣文森特",
-	"VG": "英属维京",
-	"VI": "美属维京",
-	"WF": "瓦利斯和富图纳",
+	"AE": "UAE",
+	"AG": "Antigua and Barbuda",
+	"BA": "Bosnia and Herzegovina",
+	"BQ": "Caribbean Netherlands",
+	"CC": "Cocos Islands",
+	"CD": "DR Congo",
+	"CG": "Congo",
+	"CZ": "Czechia",
+	"DO": "Dominican Republic",
+	"FM": "Micronesia",
+	"GB": "United Kingdom",
+	"HK": "Hong Kong",
+	"IO": "British Indian Ocean Territory",
+	"KG": "Kyrgyzstan",
+	"KN": "St. Kitts and Nevis",
+	"KP": "North Korea",
+	"KR": "South Korea",
+	"MO": "Macao",
+	"MP": "Northern Mariana Islands",
+	"NC": "New Caledonia",
+	"PF": "French Polynesia",
+	"PG": "Papua New Guinea",
+	"PM": "St. Pierre and Miquelon",
+	"PS": "Palestine",
+	"RU": "Russia",
+	"SJ": "Svalbard and Jan Mayen",
+	"ST": "São Tomé and Príncipe",
+	"TA": "Tristan da Cunha",
+	"TC": "Turks and Caicos Islands",
+	"TT": "Trinidad and Tobago",
+	"TW": "Taiwan",
+	"US": "United States",
+	"VC": "St. Vincent and Grenadines",
+	"VG": "British Virgin Islands",
+	"VI": "U.S. Virgin Islands",
+	"WF": "Wallis and Futuna",
 }
 
-var nonGeoCallingCodes = map[int]string{
-	800: "国际免费电话",
-	808: "国际共享电话",
-	870: "海事卫星电话",
-	878: "通用个人号码",
-	881: "全球卫星电话",
-	882: "国际网络号码",
-	883: "国际网络号码",
-	888: "国际号码",
-	979: "国际费率电话",
+// nonGeoCallingCode describes an ITU calling code that has no country.
+// Key is a stable identifier the web UI localizes; Label is the English text.
+type nonGeoCallingCode struct {
+	Key   string
+	Label string
+}
+
+var nonGeoCallingCodes = map[int]nonGeoCallingCode{
+	800: {Key: "toll_free", Label: "International toll-free"},
+	808: {Key: "shared_cost", Label: "International shared cost"},
+	870: {Key: "inmarsat", Label: "Inmarsat satellite"},
+	878: {Key: "personal", Label: "Universal personal number"},
+	881: {Key: "satellite", Label: "Global satellite phone"},
+	882: {Key: "network", Label: "International network"},
+	883: {Key: "network", Label: "International network"},
+	888: {Key: "international", Label: "International number"},
+	979: {Key: "premium_rate", Label: "International premium rate"},
 }
 
 type intlInfo struct {
 	ISO     string
+	NonGeo  string
 	Country string
 	Region  string
 	Carrier string
@@ -88,8 +96,9 @@ func lookupIntl(e164 string) intlInfo {
 	}
 
 	out := intlInfo{}
-	if label, ok := nonGeoCallingCodes[cc]; ok {
-		out.Country = label
+	if code, ok := nonGeoCallingCodes[cc]; ok {
+		out.Country = code.Label
+		out.NonGeo = code.Key
 		out.Kind = "international"
 		if num != nil {
 			if k := kindFromNumberType(phonenumbers.GetNumberType(num)); k != "" {
@@ -149,11 +158,6 @@ func callingCodePrefix(e164 string) (cc int, rest string) {
 }
 
 func carrierName(num *phonenumbers.PhoneNumber) string {
-	if name, err := carrier.GetNameForNumber(num, "zh"); err == nil {
-		if s := strings.TrimSpace(name); s != "" {
-			return s
-		}
-	}
 	if name, err := carrier.GetNameForNumber(num, "en"); err == nil {
 		return strings.TrimSpace(name)
 	}
@@ -172,22 +176,19 @@ func countryNameForISO(iso string) string {
 	if err != nil {
 		return ""
 	}
-	return strings.TrimSpace(display.Regions(language.Chinese).Name(reg))
+	return strings.TrimSpace(display.Regions(language.English).Name(reg))
 }
 
 func geoArea(num *phonenumbers.PhoneNumber, country, iso string) string {
-	for _, lang := range []string{"zh", "en"} {
-		desc, err := geocoding.GetDescriptionForNumber(num, lang)
-		if err != nil {
-			continue
-		}
-		desc = strings.TrimSpace(desc)
-		if desc == "" || isCountryLevelDescription(desc, country, iso) {
-			continue
-		}
-		return desc
+	desc, err := geocoding.GetDescriptionForNumber(num, "en")
+	if err != nil {
+		return ""
 	}
-	return ""
+	desc = strings.TrimSpace(desc)
+	if desc == "" || isCountryLevelDescription(desc, country, iso) {
+		return ""
+	}
+	return desc
 }
 
 func isCountryLevelDescription(desc, country, iso string) bool {
@@ -205,9 +206,7 @@ func isCountryLevelDescription(desc, country, iso string) bool {
 	if err != nil {
 		return false
 	}
-	en := display.Regions(language.English).Name(reg)
-	zh := display.Regions(language.Chinese).Name(reg)
-	return desc == en || desc == zh
+	return desc == display.Regions(language.English).Name(reg)
 }
 
 func kindFromNumberType(t phonenumbers.PhoneNumberType) string {

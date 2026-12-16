@@ -72,14 +72,14 @@ func (m *Mapper) SetEnabled(enabled bool) {
 
 func (m *Mapper) Validate() error {
 	if m == nil || m.env == nil || m.executor == nil {
-		return errors.New("OpenWrt 动态接口映射器未初始化")
+		return errors.New("OpenWrt dynamic interface mapper not initialized")
 	}
 	return m.env.Validate()
 }
 
 func (m *Mapper) Add(ctx context.Context, deviceID, dataInterface string) error {
 	if m == nil {
-		return errors.New("OpenWrt 动态接口映射器未初始化")
+		return errors.New("OpenWrt dynamic interface mapper not initialized")
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -108,10 +108,10 @@ func (m *Mapper) Add(ctx context.Context, deviceID, dataInterface string) error 
 		"auto":   true,
 	})
 	if err != nil {
-		return fmt.Errorf("序列化 OpenWrt 动态接口参数失败: %w", err)
+		return fmt.Errorf("failed to serialize OpenWrt dynamic interface parameters: %w", err)
 	}
 	if err := m.run(ctx, "call", "network", "add_dynamic", string(payload)); err != nil {
-		return fmt.Errorf("添加 OpenWrt 动态接口 %s 失败: %w", LogicalName(deviceID), err)
+		return fmt.Errorf("failed to add OpenWrt dynamic interface %s: %w", LogicalName(deviceID), err)
 	}
 	m.bindings[deviceID] = dataInterface
 	return nil
@@ -138,7 +138,7 @@ func (m *Mapper) Remove(ctx context.Context, deviceID string) error {
 func (m *Mapper) removeLocked(ctx context.Context, deviceID string) error {
 	target := "network.interface." + LogicalName(deviceID)
 	if err := m.run(ctx, "call", target, "remove", "{}"); err != nil {
-		return fmt.Errorf("移除 OpenWrt 动态接口 %s 失败: %w", LogicalName(deviceID), err)
+		return fmt.Errorf("failed to remove OpenWrt dynamic interface %s: %w", LogicalName(deviceID), err)
 	}
 	delete(m.bindings, deviceID)
 	return nil
@@ -168,14 +168,14 @@ func validateBinding(deviceID, dataInterface string) error {
 		return err
 	}
 	if !interfacePattern.MatchString(dataInterface) {
-		return fmt.Errorf("无效的数据网卡名: %q", dataInterface)
+		return fmt.Errorf("invalid data interface name: %q", dataInterface)
 	}
 	return nil
 }
 
 func validateDeviceID(deviceID string) error {
 	if !deviceIDPattern.MatchString(deviceID) {
-		return fmt.Errorf("无效的设备 ID: %q", deviceID)
+		return fmt.Errorf("invalid device ID: %q", deviceID)
 	}
 	return nil
 }
@@ -185,12 +185,12 @@ type systemEnvironment struct{}
 func (systemEnvironment) Validate() error {
 	if _, err := os.Stat(openWRTReleasePath); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return errors.New("当前系统不是 OpenWrt，不能启用动态接口映射")
+			return errors.New("this system is not OpenWrt; dynamic interface mapping cannot be enabled")
 		}
-		return fmt.Errorf("检查 OpenWrt 系统标识失败: %w", err)
+		return fmt.Errorf("failed to check OpenWrt system identity: %w", err)
 	}
 	if _, err := exec.LookPath("ubus"); err != nil {
-		return fmt.Errorf("OpenWrt 缺少 ubus 命令: %w", err)
+		return fmt.Errorf("OpenWrt is missing the ubus command: %w", err)
 	}
 	return nil
 }

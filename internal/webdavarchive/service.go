@@ -39,7 +39,7 @@ type archiveItem struct {
 
 func NewService(options ServiceOptions) (*Service, error) {
 	if options.Store == nil || options.Remote == nil {
-		return nil, errors.New("WebDAV 归档存储未初始化")
+		return nil, errors.New("WebDAV archive store not initialized")
 	}
 	now := options.Now
 	if now == nil {
@@ -54,7 +54,7 @@ func NewService(options ServiceOptions) (*Service, error) {
 func (service *Service) Run(ctx context.Context, settings Settings) (RunSummary, error) {
 	var summary RunSummary
 	if !settings.IncludeSMS && !settings.IncludeCalls && !settings.IncludeRecordings {
-		return summary, errors.New("至少选择一种归档内容")
+		return summary, errors.New("select at least one type of content to archive")
 	}
 	if settings.IncludeSMS {
 		if err := service.archiveSMS(ctx, &summary); err != nil {
@@ -64,7 +64,7 @@ func (service *Service) Run(ctx context.Context, settings Settings) (RunSummary,
 	if settings.IncludeCalls || settings.IncludeRecordings {
 		calls, err := service.store.ListCalls(ctx)
 		if err != nil {
-			return summary, fmt.Errorf("读取通话记录失败: %w", err)
+			return summary, fmt.Errorf("failed to read call records: %w", err)
 		}
 		if settings.IncludeCalls {
 			if err := service.archiveCalls(ctx, calls, &summary); err != nil {
@@ -83,12 +83,12 @@ func (service *Service) Run(ctx context.Context, settings Settings) (RunSummary,
 func (service *Service) archiveSMS(ctx context.Context, summary *RunSummary) error {
 	rows, err := service.store.ListSMS(ctx)
 	if err != nil {
-		return fmt.Errorf("读取短信记录失败: %w", err)
+		return fmt.Errorf("failed to read SMS records: %w", err)
 	}
 	for _, row := range rows {
 		data, err := marshalArchiveJSON(row)
 		if err != nil {
-			return fmt.Errorf("编码短信 %d 失败: %w", row.ID, err)
+			return fmt.Errorf("failed to encode SMS %d: %w", row.ID, err)
 		}
 		item := newDataItem(KindSMS, strconv.FormatUint(uint64(row.ID), 10), row.Timestamp, data)
 		if err := service.archiveItem(ctx, item, summary); err != nil {
@@ -102,7 +102,7 @@ func (service *Service) archiveCalls(ctx context.Context, rows []CallRecord, sum
 	for _, row := range rows {
 		data, err := marshalArchiveJSON(row)
 		if err != nil {
-			return fmt.Errorf("编码通话记录 %d 失败: %w", row.ID, err)
+			return fmt.Errorf("failed to encode call record %d: %w", row.ID, err)
 		}
 		item := newDataItem(KindCall, strconv.FormatUint(row.ID, 10), row.StartedAt, data)
 		if err := service.archiveItem(ctx, item, summary); err != nil {
@@ -125,7 +125,7 @@ func (service *Service) archiveRecordings(ctx context.Context, rows []CallRecord
 		seen[name] = struct{}{}
 		item, err := service.recordingItem(row)
 		if err != nil {
-			return fmt.Errorf("准备录音 %q 失败: %w", name, err)
+			return fmt.Errorf("failed to prepare recording %q: %w", name, err)
 		}
 		if err := service.archiveItem(ctx, item, summary); err != nil {
 			return err
@@ -137,7 +137,7 @@ func (service *Service) archiveRecordings(ctx context.Context, rows []CallRecord
 func (service *Service) archiveItem(ctx context.Context, item archiveItem, summary *RunSummary) error {
 	stored, found, err := service.store.FindObject(ctx, item.object.Kind, item.object.LocalKey)
 	if err != nil {
-		return fmt.Errorf("读取归档台账失败: %w", err)
+		return fmt.Errorf("failed to read archive ledger: %w", err)
 	}
 	if found && stored.Checksum == item.object.Checksum && stored.RemotePath == item.object.RemotePath {
 		summary.Skipped++
@@ -156,11 +156,11 @@ func (service *Service) archiveItem(ctx context.Context, item archiveItem, summa
 		})
 	}
 	if err != nil {
-		return fmt.Errorf("上传 %s/%s 失败: %w", item.object.Kind, item.object.LocalKey, err)
+		return fmt.Errorf("failed to upload %s/%s: %w", item.object.Kind, item.object.LocalKey, err)
 	}
 	item.object.ArchivedAt = service.now().UTC()
 	if err := service.store.UpsertObject(ctx, item.object); err != nil {
-		return fmt.Errorf("保存归档台账失败: %w", err)
+		return fmt.Errorf("failed to save archive ledger: %w", err)
 	}
 	summary.Uploaded++
 	summary.Bytes += item.object.SizeBytes
@@ -224,10 +224,10 @@ func datedRemotePath(kind string, at time.Time, name string) string {
 
 func safeRecordingPath(directory, name string) (string, error) {
 	if directory == "" {
-		return "", errors.New("录音目录未配置")
+		return "", errors.New("recording directory not configured")
 	}
 	if name == "" || filepath.Base(name) != name || strings.ContainsAny(name, "/\\") {
-		return "", errors.New("录音文件名无效")
+		return "", errors.New("invalid recording file name")
 	}
 	return filepath.Join(directory, name), nil
 }
@@ -248,10 +248,10 @@ func hashFile(path string) (string, int64, error) {
 func verifyFileUnchanged(path string, expected Object) error {
 	checksum, size, err := hashFile(path)
 	if err != nil {
-		return fmt.Errorf("上传后重新读取录音失败: %w", err)
+		return fmt.Errorf("failed to re-read recording after upload: %w", err)
 	}
 	if checksum != expected.Checksum || size != expected.SizeBytes {
-		return errors.New("录音在上传期间发生变化，请等待录音完成后重试")
+		return errors.New("recording changed during upload; wait for the recording to finish and try again")
 	}
 	return nil
 }
@@ -262,7 +262,7 @@ func openRegularFile(path string) (*os.File, os.FileInfo, error) {
 		return nil, nil, err
 	}
 	if pathInfo.Mode()&os.ModeSymlink != 0 || !pathInfo.Mode().IsRegular() {
-		return nil, nil, errors.New("归档路径不是普通文件")
+		return nil, nil, errors.New("archive path is not a regular file")
 	}
 	file, err := os.Open(path)
 	if err != nil {
@@ -274,7 +274,7 @@ func openRegularFile(path string) (*os.File, os.FileInfo, error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		return nil, nil, errors.New("归档文件在打开时发生变化")
+		return nil, nil, errors.New("archive file changed while being opened")
 	}
 	return file, openedInfo, nil
 }

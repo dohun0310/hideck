@@ -51,14 +51,14 @@ func (p *Pool) convergeQMIIdentity(ctx context.Context, worker *Worker, reason s
 				EventType: "qmi_identity_ready",
 				Reason:    reason,
 			})
-			logger.Info("QMI 身份收敛完成", "device", worker.ID, "reason", reason)
+			logger.Info("QMI identity convergence complete", "device", worker.ID, "reason", reason)
 			return nil
 		}
 
 		if qmiErrorIndicatesTransportDown(err.Error()) {
 			transportFailures++
 			if qmiConvergenceShouldEscalate(transportFailures, qmiConvergenceTransportFailureLimit) {
-				logger.Warn("QMI 身份收敛检测到控制面持续断开，升级为 Worker 重建",
+				logger.Warn("QMI identity convergence detected persistent control plane disconnect, escalating to worker rebuild",
 					"device", worker.ID,
 					"reason", reason,
 					"transport_failures", transportFailures,
@@ -73,7 +73,7 @@ func (p *Pool) convergeQMIIdentity(ctx context.Context, worker *Worker, reason s
 		select {
 		case <-ctx.Done():
 			if ctx.Err() == context.DeadlineExceeded {
-				logger.Warn("QMI 身份收敛超时，升级为 Worker 重建",
+				logger.Warn("QMI identity convergence timed out, escalating to worker rebuild",
 					"device", worker.ID,
 					"reason", reason)
 				escalateQMIConvergence(p, worker, "convergence_timeout", ctx.Err())
@@ -108,7 +108,7 @@ func (p *Pool) startQMIIdentityConvergence(worker *Worker, reason string) {
 		ctx, cancel := context.WithTimeout(p.ctx, qmiIdentityConvergenceTimeout)
 		defer cancel()
 		if err := p.convergeQMIIdentity(ctx, worker, reason); err != nil {
-			logger.Warn("QMI 身份收敛未完成", "device", worker.ID, "reason", reason, "err", err)
+			logger.Warn("QMI identity convergence incomplete", "device", worker.ID, "reason", reason, "err", err)
 		} else {
 			p.resolveAndApplyPolicy(worker, "identity_ready")
 		}

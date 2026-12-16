@@ -22,8 +22,8 @@ func (s *Server) handleSMSEvents(c *gin.Context) {
 	defer cancel()
 	replay, err := loadSMSReplay(c.Request.Context(), afterID)
 	if err != nil {
-		slog.Error("查询短信事件补发失败", "err", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "短信事件查询失败，请稍后重试"})
+		slog.Error("Failed to query SMS events for replay", "err", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "SMS event query failed; try again later"})
 		return
 	}
 	c.Header("Content-Type", "text/event-stream")
@@ -36,11 +36,11 @@ func (s *Server) handleSMSEvents(c *gin.Context) {
 	}
 	c.Writer.Flush()
 	if err := replay.write(c); err != nil {
-		slog.Error("短信事件补发中断", "err", err)
+		slog.Error("SMS event replay interrupted", "err", err)
 		return
 	}
 	if err := s.streamSMSEvents(c, stream, replay); err != nil {
-		slog.Error("短信事件推送中断", "err", err)
+		slog.Error("SMS event push interrupted", "err", err)
 	}
 }
 

@@ -191,7 +191,7 @@ func TestHandleDeviceMgmtExecuteUSSDRejectsUnsupportedBackend(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status=%d want=%d body=%s", rec.Code, http.StatusBadRequest, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "当前设备后端不支持 USSD") {
+	if !strings.Contains(rec.Body.String(), "The current device backend does not support USSD") {
 		t.Fatalf("body=%s want capability error", rec.Body.String())
 	}
 }
@@ -390,7 +390,7 @@ func TestHandleDeviceMgmtRebootRejectsMismatchedQMIIdentity(t *testing.T) {
 	if be.rebooted {
 		t.Fatal("backend Reboot was called despite IMEI mismatch")
 	}
-	if !strings.Contains(rec.Body.String(), "设备路径已漂移") {
+	if !strings.Contains(rec.Body.String(), "Device path has drifted") {
 		t.Fatalf("body=%s want identity drift message", rec.Body.String())
 	}
 }
@@ -420,7 +420,7 @@ devices:
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status=%d want=%d body=%s", rec.Code, http.StatusInternalServerError, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "VoWiFi 重连失败") {
+	if !strings.Contains(rec.Body.String(), "VoWiFi reconnect failed") {
 		t.Fatalf("body=%s want reconnect failure", rec.Body.String())
 	}
 }

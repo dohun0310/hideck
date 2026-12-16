@@ -38,7 +38,7 @@ func cleanupWorkerStartupSIMAuthLogicalChannels(w *Worker) {
 	}
 	auth, ok := w.Backend.(backend.SIMAuthProvider)
 	if !ok {
-		logger.Debug("启动期跳过 SIMAuth 逻辑通道清理：backend 不支持 SIMAuthProvider",
+		logger.Debug("startup skipping SIMAuth logical channel cleanup: backend does not support SIMAuthProvider",
 			"device", w.ID)
 		return
 	}
@@ -47,7 +47,7 @@ func cleanupWorkerStartupSIMAuthLogicalChannels(w *Worker) {
 		err := auth.CloseLogicalChannel(closeCtx, channelID)
 		cancel()
 		if err != nil {
-			logger.Debug("启动期 SIMAuth 逻辑通道清理失败",
+			logger.Debug("startup SIMAuth logical channel cleanup failed",
 				"device", w.ID,
 				"backend", w.Backend.Mode(),
 				"channel", channelID,
@@ -78,7 +78,7 @@ func performStartupQMIUIMReset(deviceID string, resetter startupUIMResetter, ens
 		ready, err := readyCheck(peekCtx)
 		peekCancel()
 		if err == nil && ready {
-			logger.Debug("启动期跳过 QMI UIM reset：SIM 已 ready",
+			logger.Debug("startup skipping QMI UIM reset: SIM already ready",
 				"device", deviceID)
 			return true
 		}
@@ -87,17 +87,17 @@ func performStartupQMIUIMReset(deviceID string, resetter startupUIMResetter, ens
 	err := resetter.UIMReset(resetCtx)
 	cancel()
 	if err != nil {
-		logger.Debug("启动期 QMI UIM reset 失败",
+		logger.Debug("startup QMI UIM reset failed",
 			"device", deviceID,
 			"err", err)
 		return false
 	}
-	logger.Debug("启动期 QMI UIM reset 已完成",
+	logger.Debug("startup QMI UIM reset complete",
 		"device", deviceID)
 	if ensurer != nil {
 		ensureCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		if _, err := ensurer.EnsureSIMProvisioned(ensureCtx, qmimanager.EnsureSIMProvisionedOptions{}); err != nil {
-			logger.Debug("启动期 QMI provisioning 收敛 best-effort 失败", "device", deviceID, "err", err)
+			logger.Debug("startup QMI provisioning convergence best-effort failed", "device", deviceID, "err", err)
 		}
 		cancel()
 	}
@@ -116,12 +116,12 @@ func performStartupQMIUIMReset(deviceID string, resetter startupUIMResetter, ens
 		ready, err := readyCheck(checkCtx)
 		cancel()
 		if err == nil && ready {
-			logger.Debug("启动期 QMI UIM reset 后 SIM ready",
+			logger.Debug("SIM ready after startup QMI UIM reset",
 				"device", deviceID)
 			return true
 		}
 		if time.Now().After(deadline) {
-			logger.Warn("启动期 QMI UIM reset 后等待 SIM ready 超时",
+			logger.Warn("timed out waiting for SIM ready after startup QMI UIM reset",
 				"device", deviceID,
 				"timeout", waitTimeout.String(),
 				"last_err", err)

@@ -7,10 +7,10 @@ import (
 )
 
 var (
-	ErrConflict       = errors.New("MBN 操作冲突")
-	ErrOwnerChanged   = errors.New("MBN 操作所属模组或 SIM 已改变")
-	ErrNotFound       = errors.New("MBN 记录不存在")
-	ErrNeedsAttention = errors.New("MBN 操作结果待确认")
+	ErrConflict       = errors.New("MBN operation conflict")
+	ErrOwnerChanged   = errors.New("the modem or SIM of the MBN operation has changed")
+	ErrNotFound       = errors.New("MBN record not found")
+	ErrNeedsAttention = errors.New("MBN operation result pending confirmation")
 )
 
 const (

@@ -52,7 +52,7 @@ func (p *Pool) buildVoWiFiStartProfile(ctx context.Context, worker *Worker, trac
 		// a drift wait recorded the roaming IMSI.
 		held, heldErr := db.SIMCardHoldsIMSI(iccid, imsi)
 		if heldErr != nil {
-			logger.Warn("查询卡的当前 IMSI 失败", "trace_id", traceID, "device", worker.ID, "err", heldErr)
+			logger.Warn("query SIM current IMSI failed", "trace_id", traceID, "device", worker.ID, "err", heldErr)
 		}
 		persistIdentity = heldErr == nil && !held
 	}
@@ -65,17 +65,17 @@ func (p *Pool) buildVoWiFiStartProfile(ctx context.Context, worker *Worker, trac
 	status := worker.ProjectDeviceStatus()
 	mcc, mnc, plmnSource := resolveVoWiFiProfileMCCMNC(liveCtx, worker, status, imsi, traceID)
 	if mcc == "" || mnc == "" {
-		return identity.Profile{}, fmt.Errorf("缺少 SIM 归属 MCC/MNC，无法构建 VoWiFi 启动画像: %s", imsi)
+		return identity.Profile{}, fmt.Errorf("missing SIM home MCC/MNC, cannot build VoWiFi start profile: %s", imsi)
 	}
 
 	imei := strings.TrimSpace(status.IMEI)
 
 	smsc := p.resolveVoWiFiSMSC(worker, imsi, iccid, traceID)
 	if err := p.validatePolicyOwner(owner, p.policyTransitionFor(worker.ID)); err != nil {
-		return identity.Profile{}, fmt.Errorf("VoWiFi 启动期间设备或 SIM 已更换: %w", err)
+		return identity.Profile{}, fmt.Errorf("device or SIM changed during VoWiFi start: %w", err)
 	}
 
-	logger.Info("VoWiFi 启动画像将基于实时 IMSI 构建",
+	logger.Info("VoWiFi start profile will be built from live IMSI",
 		"trace_id", traceID,
 		"device", worker.ID,
 		"source", "live_imsi",
@@ -100,17 +100,17 @@ func (p *Pool) lockVoWiFiStartOwnership(ctx context.Context, worker *Worker, tra
 	}
 	if p.GetWorker(worker.ID) != worker {
 		transition.Unlock()
-		return policyOwner{}, nil, fmt.Errorf("VoWiFi 启动设备已被移除或替换")
+		return policyOwner{}, nil, fmt.Errorf("VoWiFi start device was removed or replaced")
 	}
 	owner := capturePolicyOwner(worker, transition)
 	if err := p.validatePolicyOwner(owner, transition); err != nil {
 		transition.Unlock()
-		return policyOwner{}, nil, fmt.Errorf("VoWiFi 启动设备或 SIM 状态已失效: %w", err)
+		return policyOwner{}, nil, fmt.Errorf("VoWiFi start device or SIM state invalidated: %w", err)
 	}
 	return owner, transition.Unlock, nil
 }
 
-var errVoWiFiStartSuperseded = errors.New("VoWiFi 启动等待卡策略锁期间已被停用或抢占")
+var errVoWiFiStartSuperseded = errors.New("VoWiFi start was disabled or preempted while waiting for SIM policy lock")
 
 // lockTransitionForVoWiFiStart gives up when the start is cancelled while it
 // waits. Card policy projection and eSIM switching hold this lock while they
@@ -122,7 +122,7 @@ func lockTransitionForVoWiFiStart(ctx context.Context, deviceID, traceID string,
 	waitStart := time.Now()
 	for {
 		if err := ctx.Err(); err != nil {
-			logger.Warn("VoWiFi 启动等待卡策略锁时被取消，放弃本次启动",
+			logger.Warn("VoWiFi start cancelled while waiting for SIM policy lock, abandoning this start",
 				"trace_id", traceID, "device", deviceID, "waited", time.Since(waitStart).Round(time.Millisecond).String(), "err", err)
 			return fmt.Errorf("%w: %w", errVoWiFiStartSuperseded, err)
 		}
@@ -142,7 +142,7 @@ func readVoWiFiStartIdentity(ctx context.Context, worker *Worker) (string, strin
 	if reader, ok := worker.Backend.(liveSIMIdentitySnapshotReader); ok {
 		snapshot, err := reader.ReadSIMIdentityLive(ctx)
 		if err != nil {
-			return "", "", fmt.Errorf("实时读取 SIM 身份快照失败: %w", err)
+			return "", "", fmt.Errorf("live read of SIM identity snapshot failed: %w", err)
 		}
 		return validateVoWiFiStartIdentity(snapshot.ICCID, snapshot.IMSI)
 	}
@@ -152,11 +152,11 @@ func readVoWiFiStartIdentity(ctx context.Context, worker *Worker) (string, strin
 	}
 	imsi, err := reader.GetIMSILive(ctx)
 	if err != nil {
-		return "", "", fmt.Errorf("实时读取 IMSI 失败: %w", err)
+		return "", "", fmt.Errorf("live read of IMSI failed: %w", err)
 	}
 	iccid, err := reader.GetICCIDLive(ctx)
 	if err != nil {
-		return "", "", fmt.Errorf("实时读取 ICCID 失败: %w", err)
+		return "", "", fmt.Errorf("live read of ICCID failed: %w", err)
 	}
 	return validateVoWiFiStartIdentity(iccid, imsi)
 }
@@ -171,9 +171,9 @@ func syncVoWiFiStartIdentity(worker *Worker, iccid, imsi, traceID string) (bool,
 	cachedIMSI := strings.TrimSpace(worker.state.Identity.IMSI)
 	if cachedICCID != "" && normalizeSIMIdentityForCompare(cachedICCID) != normalizeSIMIdentityForCompare(iccid) {
 		worker.cacheMu.Unlock()
-		logger.Warn("VoWiFi 启动实时 ICCID 与缓存不一致，放弃本次启动",
+		logger.Warn("VoWiFi start live ICCID differs from cache, abandoning this start",
 			"trace_id", traceID, "device", worker.ID)
-		return false, fmt.Errorf("VoWiFi 启动期间 SIM 已更换")
+		return false, fmt.Errorf("SIM changed during VoWiFi start")
 	}
 	// An empty cache is filled by the identity refresh; writing the ICCID here
 	// would invalidate the policy owner captured for this start.
@@ -186,7 +186,7 @@ func syncVoWiFiStartIdentity(worker *Worker, iccid, imsi, traceID string) (bool,
 	worker.state.Identity.NativeMCC = ""
 	worker.state.Identity.NativeMNC = ""
 	worker.cacheMu.Unlock()
-	logger.Warn("VoWiFi 启动实时 IMSI 与缓存不一致，按实时值更新",
+	logger.Warn("VoWiFi start live IMSI differs from cache, updating to live value",
 		"trace_id", traceID, "device", worker.ID,
 		"cached_imsi", maskIMSIPrefix(cachedIMSI), "live_imsi", maskIMSIPrefix(imsi))
 	return true, nil
@@ -195,11 +195,11 @@ func syncVoWiFiStartIdentity(worker *Worker, iccid, imsi, traceID string) (bool,
 func validateVoWiFiStartIdentity(iccid, imsi string) (string, string, error) {
 	imsi = strings.TrimSpace(imsi)
 	if imsi == "" {
-		return "", "", fmt.Errorf("实时 IMSI 为空")
+		return "", "", fmt.Errorf("live IMSI is empty")
 	}
 	iccid = strings.TrimSpace(iccid)
 	if iccid == "" {
-		return "", "", fmt.Errorf("实时 ICCID 为空")
+		return "", "", fmt.Errorf("live ICCID is empty")
 	}
 	return iccid, imsi, nil
 }
@@ -231,7 +231,7 @@ func (p *Pool) resolveVoWiFiSMSC(worker *Worker, imsi, iccid, traceID string) st
 			p.smscCache[cacheKey] = smsc
 			p.smscCacheMu.Unlock()
 		}
-		logger.Info("VoWiFi 启动前获取 SMSC 成功", "trace_id", traceID, "device", worker.ID)
+		logger.Info("got SMSC before VoWiFi start", "trace_id", traceID, "device", worker.ID)
 		return smsc
 	}
 	if p != nil && cacheKey != "" {
@@ -239,14 +239,14 @@ func (p *Pool) resolveVoWiFiSMSC(worker *Worker, imsi, iccid, traceID string) st
 		cached := p.smscCache[cacheKey]
 		p.smscCacheMu.RUnlock()
 		if cached != "" {
-			logger.Warn("VoWiFi 启动前读取 SMSC 失败，使用缓存", "trace_id", traceID, "device", worker.ID, "err", err)
+			logger.Warn("read SMSC before VoWiFi start failed, using cache", "trace_id", traceID, "device", worker.ID, "err", err)
 			return cached
 		}
 	}
 	if err != nil {
-		logger.Warn("VoWiFi 启动前获取 SMSC 失败，将以空 SMSC 继续启动", "trace_id", traceID, "device", worker.ID, "err", err)
+		logger.Warn("get SMSC before VoWiFi start failed, continuing with empty SMSC", "trace_id", traceID, "device", worker.ID, "err", err)
 	} else {
-		logger.Warn("VoWiFi 启动前未获取到 SMSC，将以空 SMSC 继续启动", "trace_id", traceID, "device", worker.ID)
+		logger.Warn("no SMSC obtained before VoWiFi start, continuing with empty SMSC", "trace_id", traceID, "device", worker.ID)
 	}
 	return ""
 }
@@ -274,7 +274,7 @@ func resolveVoWiFiProfileMCCMNC(ctx context.Context, worker *Worker, status mode
 			// multi-IMSI SIM; re-parse the live IMSI instead of trusting it.
 			if liveMCC != "" && liveMNC != "" && imsi != "" && !strings.HasPrefix(imsi, liveMCC+liveMNC) {
 				parsedMCC, parsedMNC, _, _, parseErr := modem.HomeMCCMNCFromIMSIAndEFAD(imsi, nil)
-				logger.Warn("VoWiFi 启动 SIM 归属 MCC/MNC 与实时 IMSI 不一致，按实时 IMSI 重算",
+				logger.Warn("VoWiFi start SIM home MCC/MNC differs from live IMSI, recalculating from live IMSI",
 					"trace_id", traceID, "device", worker.ID,
 					"backend_plmn", liveMCC+liveMNC, "live_imsi", maskIMSIPrefix(imsi), "err", parseErr)
 				liveMCC, liveMNC = parsedMCC, parsedMNC
@@ -284,7 +284,7 @@ func resolveVoWiFiProfileMCCMNC(ctx context.Context, worker *Worker, status mode
 				return liveMCC, liveMNC, "sim_home"
 			}
 		} else {
-			logger.Debug("VoWiFi 启动前读取 SIM 归属 MCC/MNC 失败，将回退已缓存 SIM 归属信息",
+			logger.Debug("read SIM home MCC/MNC before VoWiFi start failed, falling back to cached SIM home info",
 				"trace_id", traceID, "device", worker.ID, "err", err)
 		}
 	}

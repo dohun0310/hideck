@@ -31,7 +31,7 @@ func ReloadFromFile() error {
 	configMu.Lock()
 	globalConfig = cfg
 	configMu.Unlock()
-	logger.Info("配置文件已从磁盘热加载到内存", "path", configPath)
+	logger.Info("config file hot-reloaded from disk", "path", configPath)
 	return nil
 }
 

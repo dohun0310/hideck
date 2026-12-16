@@ -65,7 +65,7 @@ func (w *Worker) readIncomingSMSQMI(storage uint8, index uint32) (*qmimanager.De
 			alternate = 0
 		}
 		if w.qmiSMSStorageHasIndex(alternate, index) {
-			logger.Warn(fmt.Sprintf("[%s] 主存储读取失败，切换备用存储重试", w.ID),
+			logger.Warn(fmt.Sprintf("[%s] primary storage read failed, retrying with fallback storage", w.ID),
 				"index", index,
 				"primary_storage", storage,
 				"fallback_storage", alternate,
@@ -87,12 +87,12 @@ func (w *Worker) readIncomingSMSQMI(storage uint8, index uint32) (*qmimanager.De
 		}
 	}
 
-	return nil, storage, fmt.Errorf("QMI 短信读取失败: index=%d", index)
+	return nil, storage, fmt.Errorf("QMI SMS read failed: index=%d", index)
 }
 
 func (w *Worker) CheckAllSMSQMI() error {
 	if w.cellularRadioIsSuppressed() {
-		logger.Debug("QMI 短信轮询跳过：蜂窝射频被 VoWiFi/飞行策略抑制", "device", w.ID)
+		logger.Debug("QMI SMS polling skipped: cellular radio suppressed by VoWiFi/flight policy", "device", w.ID)
 		return nil
 	}
 	smsCore := w.smsQMICore()
@@ -151,81 +151,81 @@ func (w *Worker) CheckAllSMSQMI() error {
 	}
 
 	if len(discovered) > 0 {
-		logger.Info(fmt.Sprintf("[%s] QMI 轮询发现 %d 条未读短信", w.ID, len(discovered)))
+		logger.Info(fmt.Sprintf("[%s] QMI polling found %d unread SMS", w.ID, len(discovered)))
 	}
 	for _, msg := range discovered {
 		w.handleNewSMSQMI(msg.storage, msg.index)
 	}
 	if len(readResiduals) > 0 {
-		logger.Info(fmt.Sprintf("[%s] QMI 轮询清理 %d 条已读残留短信", w.ID, len(readResiduals)))
+		logger.Info(fmt.Sprintf("[%s] QMI polling cleaning up %d read leftover SMS", w.ID, len(readResiduals)))
 	}
 	if len(readResiduals) > 0 {
 		if _, err := w.resolveSMSIdentity(); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] QMI 短信身份未就绪，保留已读残留短信", w.ID),
+			logger.Warn(fmt.Sprintf("[%s] QMI SMS identity not ready, keeping read leftover SMS", w.ID),
 				"count", len(readResiduals), "err", err)
 			return nil
 		}
 	}
 	for _, msg := range readResiduals {
 		if err := smsCore.WMSDeleteMessage(context.Background(), msg.storage, msg.index); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 清理已读残留短信失败 (QMI)", w.ID), "index", msg.index, "storage", msg.storage, "err", err)
+			logger.Warn(fmt.Sprintf("[%s] cleaning up read leftover SMS failed (QMI)", w.ID), "index", msg.index, "storage", msg.storage, "err", err)
 		}
 	}
 	return nil
 }
 
 func (w *Worker) handleNewSMSQMI(storage uint8, index uint32) {
-	logger.Info(fmt.Sprintf("[%s] 收到新短信通知 (QMI)", w.ID), "index", index, "storage", storage)
+	logger.Info(fmt.Sprintf("[%s] new SMS notification received (QMI)", w.ID), "index", index, "storage", storage)
 	if w.cellularRadioIsSuppressed() {
-		logger.Info("QMI 短信通知保留在模组：蜂窝射频被 VoWiFi/飞行策略抑制",
+		logger.Info("QMI SMS notification kept on modem: cellular radio suppressed by VoWiFi/flight policy",
 			"device", w.ID, "index", index, "storage", storage)
 		return
 	}
 	identity, err := w.resolveSMSIdentity()
 	if err != nil {
-		logger.Warn(fmt.Sprintf("[%s] QMI 短信身份未就绪，保留在模组", w.ID),
+		logger.Warn(fmt.Sprintf("[%s] QMI SMS identity not ready, kept on modem", w.ID),
 			"index", index, "storage", storage, "err", err)
 		return
 	}
 
 	sms, actualStorage, err := w.readIncomingSMSQMI(storage, index)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 读取短信失败 (QMI)", w.ID), "index", index, "storage", storage, "err", err)
+		logger.Error(fmt.Sprintf("[%s] read SMS failed (QMI)", w.ID), "index", index, "storage", storage, "err", err)
 		return
 	}
 
 	if err := w.processDecodedSMSQMIWithIdentity(identity, sms); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] QMI 短信未处理，保留在模组", w.ID),
+		logger.Warn(fmt.Sprintf("[%s] QMI SMS not processed, kept on modem", w.ID),
 			"index", index, "storage", actualStorage, "err", err)
 		return
 	}
 
 	if smsCore := w.smsQMICore(); smsCore != nil {
 		if err := smsCore.WMSDeleteMessage(context.Background(), actualStorage, index); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 删除短信失败 (QMI)", w.ID), "index", index, "storage", actualStorage, "err", err)
+			logger.Warn(fmt.Sprintf("[%s] delete SMS failed (QMI)", w.ID), "index", index, "storage", actualStorage, "err", err)
 		}
 		return
 	}
 	if w.Backend != nil {
 		if err := w.Backend.DeleteSMS(context.Background(), int(index)); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 删除短信失败 (Backend)", w.ID), "index", index, "err", err)
+			logger.Warn(fmt.Sprintf("[%s] delete SMS failed (Backend)", w.ID), "index", index, "err", err)
 		}
 	} else if w.Modem != nil {
 		if err := w.Modem.DeleteSMS(index); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 删除短信失败", w.ID), "index", index, "err", err)
+			logger.Warn(fmt.Sprintf("[%s] delete SMS failed", w.ID), "index", index, "err", err)
 		}
 	}
 }
 
 func (w *Worker) handleNewSMSRawQMI(info qmicore.RawSMSIndication) {
-	logger.Info(fmt.Sprintf("[%s] 收到新短信通知 (QMI Raw)", w.ID),
+	logger.Info(fmt.Sprintf("[%s] new SMS notification received (QMI Raw)", w.ID),
 		"pdu_len", len(info.PDU),
 		"ack_required", info.AckRequired,
 		"transaction_id", info.TransactionID,
 		"format", info.Format,
 	)
 	if w.cellularRadioIsSuppressed() {
-		logger.Info("QMI 原始短信通知未处理：蜂窝射频被 VoWiFi/飞行策略抑制",
+		logger.Info("QMI raw SMS notification not processed: cellular radio suppressed by VoWiFi/flight policy",
 			"device", w.ID,
 			"ack_required", info.AckRequired,
 			"transaction_id", info.TransactionID,
@@ -235,7 +235,7 @@ func (w *Worker) handleNewSMSRawQMI(info qmicore.RawSMSIndication) {
 
 	sms, err := qmimanager.DecodeIncomingSMSPDU(info.PDU, qmiSMSStorageUnknown, ^uint32(0))
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 解析原始短信失败 (QMI)", w.ID),
+		logger.Error(fmt.Sprintf("[%s] parse raw SMS failed (QMI)", w.ID),
 			"pdu_len", len(info.PDU),
 			"pdu_hex", rawSMSPDUHexForLog(info.PDU),
 			"ack_required", info.AckRequired,
@@ -248,7 +248,7 @@ func (w *Worker) handleNewSMSRawQMI(info qmicore.RawSMSIndication) {
 	}
 
 	if err := w.processDecodedSMSQMI(sms); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] QMI 原始短信未处理，不发送 ACK", w.ID),
+		logger.Warn(fmt.Sprintf("[%s] QMI raw SMS not processed, not sending ACK", w.ID),
 			"transaction_id", info.TransactionID, "err", err)
 		return
 	}
@@ -261,7 +261,7 @@ func (w *Worker) ackRawSMSQMI(info qmicore.RawSMSIndication, reason string) {
 	}
 	smsCore := w.smsQMICore()
 	if smsCore == nil {
-		logger.Warn(fmt.Sprintf("[%s] QMI 原始短信需要 ACK 但 SMS Core 不可用", w.ID),
+		logger.Warn(fmt.Sprintf("[%s] QMI raw SMS requires ACK but SMS Core unavailable", w.ID),
 			"transaction_id", info.TransactionID,
 			"reason", reason,
 		)
@@ -270,7 +270,7 @@ func (w *Worker) ackRawSMSQMI(info qmicore.RawSMSIndication, reason string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := smsCore.AckRawSMS(ctx, info, true); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] QMI 原始短信 ACK 失败", w.ID),
+		logger.Warn(fmt.Sprintf("[%s] QMI raw SMS ACK failed", w.ID),
 			"transaction_id", info.TransactionID,
 			"reason", reason,
 			"err", err,
@@ -296,7 +296,7 @@ func (w *Worker) processDecodedSMSQMI(sms *qmimanager.DecodedSMS) error {
 
 func (w *Worker) processDecodedSMSQMIWithIdentity(identity SMSIdentity, sms *qmimanager.DecodedSMS) error {
 	if sms == nil {
-		return errors.New("QMI 短信为空")
+		return errors.New("QMI SMS is empty")
 	}
 
 	if sms.IsConcat {
@@ -306,13 +306,13 @@ func (w *Worker) processDecodedSMSQMIWithIdentity(identity SMSIdentity, sms *qmi
 			Total:    sms.ConcatTotal,
 			Seq:      sms.ConcatSeq,
 		}
-		logger.Debug(fmt.Sprintf("[%s] 收到 QMI 短信分片", w.ID), "ref", sms.ConcatRef, "seq", sms.ConcatSeq, "total", sms.ConcatTotal)
+		logger.Debug(fmt.Sprintf("[%s] received QMI SMS segment", w.ID), "ref", sms.ConcatRef, "seq", sms.ConcatSeq, "total", sms.ConcatTotal)
 		complete, full := w.reassembler.Add(sms.Sender, concat, sms.Message)
 		if !complete {
 			return nil
 		}
 		sms.Message = full
-		logger.Info(fmt.Sprintf("[%s] QMI 长短信重组完成", w.ID), "total", sms.ConcatTotal)
+		logger.Info(fmt.Sprintf("[%s] QMI long SMS reassembly complete", w.ID), "total", sms.ConcatTotal)
 	}
 
 	return w.processSMSWithIdentity(identity, inboundSMSRecord{
@@ -354,7 +354,7 @@ func (w *Worker) getSMSCWithContext(ctx context.Context) (string, error) {
 		ctx = context.Background()
 	}
 	if w == nil {
-		return "", fmt.Errorf("worker 为空")
+		return "", fmt.Errorf("worker is nil")
 	}
 	if w.Backend != nil {
 		if provider, ok := w.Backend.(backend.SMSCProvider); ok {
@@ -362,7 +362,7 @@ func (w *Worker) getSMSCWithContext(ctx context.Context) (string, error) {
 			return strings.TrimSpace(v), err
 		}
 		if w.Backend.Mode() != backend.BackendAT {
-			return "", fmt.Errorf("backend=%s 未实现 SMSCProvider", w.Backend.Mode())
+			return "", fmt.Errorf("backend=%s does not implement SMSCProvider", w.Backend.Mode())
 		}
 	}
 	if w.Modem != nil {
@@ -407,7 +407,7 @@ func (w *Worker) SendSMSWithOptions(phone, message string, opts smscodec.SubmitO
 // SendSMSForIdentity binds a SIM selector to a direct backend send.
 func (w *Worker) SendSMSForIdentity(ctx context.Context, phone, message string, opts smscodec.SubmitOptions, selector SMSIdentity) error {
 	if w == nil || w.Pool == nil {
-		return errors.New("短信发送需要有效的设备池")
+		return errors.New("sending SMS requires a valid device pool")
 	}
 	release, err := w.Pool.acquireOutboundOperation(w)
 	if err != nil {
@@ -459,14 +459,14 @@ func (w *Worker) sendSMSWithOptions(phone, message string, opts smscodec.SubmitO
 			return sender.SendSMSWithOptions(ctx, phone, message, opts)
 		}
 		if encoding, _ := smscodec.NormalizeSMSEncoding(string(opts.Encoding)); encoding != smscodec.SMSEncodingAuto {
-			return fmt.Errorf("设备 %s 的短信后端不支持编码选项: %s", w.ID, opts.Encoding)
+			return fmt.Errorf("device %s SMS backend does not support encoding option: %s", w.ID, opts.Encoding)
 		}
 		return w.Backend.SendSMS(ctx, phone, message)
 	}
 	if w.Modem != nil {
 		return w.Modem.SendSMSWithOptions(phone, message, opts)
 	}
-	return fmt.Errorf("设备 %s 无可用的短信发送后端", w.ID)
+	return fmt.Errorf("device %s has no available SMS send backend", w.ID)
 }
 
 func (w *Worker) GetIMSI() string {
@@ -505,7 +505,7 @@ func (w *Worker) ProbeDeviceHealth() (bool, error) {
 		defer cancel()
 		_, err := w.Backend.GetOperatingMode(ctx)
 		if err != nil {
-			logger.Debug(fmt.Sprintf("[%s] 控制面健康探测失败", w.ID),
+			logger.Debug(fmt.Sprintf("[%s] control plane health probe failed", w.ID),
 				"event", "control_health_check_failed",
 				"backend", w.Backend.Mode(),
 				"recovery_remaining_ms", w.healthRecoveryRemaining(time.Now()).Milliseconds(),
@@ -531,23 +531,23 @@ func (w *Worker) processSMS(sender, content string, timestamp time.Time) error {
 }
 
 func (w *Worker) processSMSWithIdentity(identity SMSIdentity, message inboundSMSRecord) error {
-	logger.Info(fmt.Sprintf("[%s] 处理新短信", w.ID), "sender", message.Sender, "content_len", len(message.Content))
+	logger.Info(fmt.Sprintf("[%s] processing new SMS", w.ID), "sender", message.Sender, "content_len", len(message.Content))
 
 	if smsnotify.ShouldSuppressReceivedSMS(message.Content) {
-		logger.Info(fmt.Sprintf("[%s] 短信已过滤（运营商 OTA/不可解码二进制包）", w.ID), "sender", message.Sender)
+		logger.Info(fmt.Sprintf("[%s] SMS filtered (carrier OTA/undecodable binary)", w.ID), "sender", message.Sender)
 		return nil
 	}
 	// QMI 入站路径只交付解码后的字符串，原始 PDU/UDH 字节在此不可得，
 	// 无法复用 smscodec 的字节级分类器；对乱码的二进制/WAP push/MMS
 	// 通知载荷做保守的字符串级替换，避免 Web 面板展示原始字节。
 	if summarized := smsnotify.SummarizeBinaryNotification(message.Sender, message.Content); summarized != message.Content {
-		logger.Info(fmt.Sprintf("[%s] 二进制/MMS 通知短信已替换为可读摘要", w.ID), "sender", message.Sender)
+		logger.Info(fmt.Sprintf("[%s] binary/MMS notification SMS replaced with readable summary", w.ID), "sender", message.Sender)
 		message.Content = summarized
 	}
 	message.Timestamp = correctSMSCTimestamp(w.ID, identity.IMSI, message.Timestamp, time.Now())
 
 	if err := w.persistReceivedSMS(identity, message); err != nil {
-		return fmt.Errorf("保存短信到数据库失败: %w", err)
+		return fmt.Errorf("save SMS to database failed: %w", err)
 	}
 	inbound := InboundSMS{
 		DeviceID: w.ID, ICCID: identity.ICCID, IMSI: identity.IMSI, Sender: message.Sender,

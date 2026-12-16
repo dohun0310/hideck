@@ -7,7 +7,6 @@ import (
 	"encoding/binary"
 	"io"
 	"strconv"
-	"strings"
 	"sync"
 )
 
@@ -29,14 +28,14 @@ const (
 )
 
 var phoneDatCardTypes = map[byte]string{
-	1: "中国移动",
-	2: "中国联通",
-	3: "中国电信",
-	4: "中国电信",
-	5: "中国联通",
-	6: "中国移动",
-	7: "中国广电",
-	8: "中国广电",
+	1: "China Mobile",
+	2: "China Unicom",
+	3: "China Telecom",
+	4: "China Telecom",
+	5: "China Unicom",
+	6: "China Mobile",
+	7: "China Broadnet",
+	8: "China Broadnet",
 }
 
 var (
@@ -120,7 +119,7 @@ func parseCNHLRRecord(recOff int32, card byte) (cnHLRRecord, bool) {
 		CardType: phoneDatCardTypes[card],
 	}
 	if rec.CardType == "" {
-		rec.CardType = "未知运营商"
+		rec.CardType = "Unknown carrier"
 	}
 	if len(parts) > 2 {
 		rec.ZipCode = string(parts[2])
@@ -129,19 +128,4 @@ func parseCNHLRRecord(recOff int32, card byte) (cnHLRRecord, bool) {
 		rec.AreaZone = string(parts[3])
 	}
 	return rec, true
-}
-
-func formatCNRegion(province, city string) string {
-	province = strings.TrimSpace(province)
-	city = strings.TrimSpace(city)
-	switch {
-	case province == "" && city == "":
-		return ""
-	case city == "" || city == province:
-		return province
-	case strings.Contains(city, province):
-		return city
-	default:
-		return province + city
-	}
 }

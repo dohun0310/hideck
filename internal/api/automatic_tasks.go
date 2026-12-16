@@ -34,12 +34,12 @@ func (s *Server) initializeAutomaticTasks() {
 		db.NewAutomaticTaskStore(db.DB),
 		&automaticTaskExecutor{server: s},
 		automation.Options{
-			OnError: func(err error) { logger.Error("自动任务后台执行失败", "err", err) },
+			OnError: func(err error) { logger.Error("Automatic task background run failed", "err", err) },
 			Notify:  s.notifyAutomaticTaskRun,
 		},
 	)
 	if err := service.Start(context.Background()); err != nil {
-		logger.Error("自动任务调度器启动失败", "err", err)
+		logger.Error("Failed to start automatic task scheduler", "err", err)
 		return
 	}
 	s.automaticTasks = service
@@ -49,9 +49,9 @@ func (s *Server) notifyAutomaticTaskRun(_ context.Context, task automation.Task,
 	if s == nil || s.notifyMgr == nil {
 		return errors.New("notification manager is unavailable")
 	}
-	message := fmt.Sprintf("自动任务 / %s\n设备  %s\n状态  %s", task.Name, task.DeviceID, run.Status)
+	message := fmt.Sprintf("Automatic task / %s\nDevice  %s\nStatus  %s", task.Name, task.DeviceID, run.Status)
 	if run.Error != "" {
-		message += "\n错误  " + run.Error
+		message += "\nError  " + run.Error
 	}
 	s.notifyMgr.NotifyRaw(message)
 	return nil

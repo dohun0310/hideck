@@ -35,8 +35,8 @@ func (s *Server) serveMCP(c *gin.Context) {
 	}
 	s.ensureMCPHandler()
 	if s.mcpError != nil {
-		logger.Error("MCP 初始化失败", "err", s.mcpError)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "MCP 初始化失败: " + s.mcpError.Error()})
+		logger.Error("MCP initialization failed", "err", s.mcpError)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "MCP initialization failed: " + s.mcpError.Error()})
 		return
 	}
 	s.mcpHandler.ServeHTTP(c.Writer, c.Request)
@@ -60,7 +60,7 @@ func (s *Server) newMCPHandler() (*mcpserver.Handler, error) {
 		return nil, err
 	}
 	tools = append(tools, s.mcpFileTools()...)
-	tools = append(tools, mcpserver.Tool{Name: "hideck_phone_audio_connections", Description: "查询当前令牌获准使用的网页音频连接。返回连接 ID、名称和状态。", Schema: json.RawMessage(`{"type":"object","additionalProperties":false}`), ReadOnly: true,
+	tools = append(tools, mcpserver.Tool{Name: "hideck_phone_audio_connections", Description: "List the web audio connections the current token may use. Returns connection ID, name and status.", Schema: json.RawMessage(`{"type":"object","additionalProperties":false}`), ReadOnly: true,
 		Execute: func(ctx context.Context, _ json.RawMessage, _ mcpserver.Progress) (mcpserver.Result, error) {
 			return mcpserver.Result{Data: map[string]any{"connections": s.mcpConnections.List(mcpserver.TokenID(ctx))}}, nil
 		}})
@@ -112,7 +112,7 @@ func (s *Server) prepareMCPTool(tool mcpserver.Tool) (mcpserver.Tool, error) {
 			return mcpserver.Result{}, err
 		}
 		if !accepted {
-			return mcpserver.Result{}, errors.New("请先在网页阅读并确认当前版本的免责声明")
+			return mcpserver.Result{}, errors.New("read and accept the disclaimer for the current version in the web UI first")
 		}
 		return execute(ctx, raw, progress)
 	}
@@ -150,7 +150,7 @@ func (s *Server) executeMCPBusiness(ctx context.Context, operation mcpOperation,
 		call.headers.Set("X-Phone-Lease", credentials.Lease)
 	}
 	if s.pool == nil && mcpRequiresPool(operation.name) {
-		return mcpserver.Result{}, errors.New("设备池未初始化")
+		return mcpserver.Result{}, errors.New("device pool not initialized")
 	}
 	operation.run(call)
 	if call.progressErr != nil {
@@ -226,28 +226,28 @@ func (s *Server) readMCPRecording(ctx context.Context, name string) ([]byte, err
 		return nil, err
 	}
 	if !validVoiceRecordingName(name) {
-		return nil, errors.New("录音文件名无效")
+		return nil, errors.New("invalid recording file name")
 	}
 	if strings.TrimSpace(s.voiceRecordingDirectory) == "" {
-		return nil, errors.New("通话录音目录未配置")
+		return nil, errors.New("call recording directory not configured")
 	}
 	root, err := os.OpenRoot(s.voiceRecordingDirectory)
 	if err != nil {
-		return nil, errors.New("通话录音目录不可用")
+		return nil, errors.New("call recording directory unavailable")
 	}
 	defer root.Close()
 	file, err := root.Open(name)
 	if err != nil {
-		return nil, errors.New("通话录音不存在或不可读")
+		return nil, errors.New("call recording does not exist or is not readable")
 	}
 	defer file.Close()
 	stat, err := file.Stat()
 	if err != nil || !stat.Mode().IsRegular() {
-		return nil, errors.New("通话录音不可读")
+		return nil, errors.New("call recording is not readable")
 	}
 	data, err := io.ReadAll(file)
 	if err != nil {
-		return nil, fmt.Errorf("读取通话录音失败")
+		return nil, fmt.Errorf("failed to read call recording")
 	}
 	return data, ctx.Err()
 }

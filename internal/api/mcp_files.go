@@ -28,10 +28,10 @@ type mcpFileInput struct {
 
 func (s *Server) mcpFileTools() []mcpserver.Tool {
 	return []mcpserver.Tool{
-		{Name: "hideck_esim_decode_activation", Description: "从二维码图片或 PDF 的 base64 文件内容识别 eSIM 激活码，沿用现有解码服务与 12 MiB 限制。", ReadOnly: true, Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64","device_id"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"content_type":{"type":"string"},"device_id":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpDecodeActivation},
-		{Name: "hideck_phone_auto_answer_audio", Destructive: true, Description: "上传自动接听音频（WAV、AMR、AMR-WB、MP3），沿用网页 16 MiB 限制和转换流程。提供 base64 文件内容。", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpAutoAnswerAudio},
-		{Name: "hideck_contact_import", Destructive: true, Description: "导入 vcf 或 csv 联系人。提供文件名和 base64 文件内容，沿用网页导入规则与 8 MiB 限制。", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"device_id":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpImportContacts},
-		{Name: "hideck_mbn_file_upload", Description: "上传原始 MBN 文件到现有文件库。提供 base64 文件内容，不接受服务器路径。", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"model":{"type":"string"},"firmware":{"type":"string"},"source":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpUploadMBN},
+		{Name: "hideck_esim_decode_activation", Description: "Decode an eSIM activation code from the base64 content of a QR code image or PDF, using the existing decoder and its 12 MiB limit.", ReadOnly: true, Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64","device_id"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"content_type":{"type":"string"},"device_id":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpDecodeActivation},
+		{Name: "hideck_phone_auto_answer_audio", Destructive: true, Description: "Upload auto-answer audio (WAV, AMR, AMR-WB, MP3) with the same 16 MiB limit and conversion as the web UI. Provide the file content as base64.", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpAutoAnswerAudio},
+		{Name: "hideck_contact_import", Destructive: true, Description: "Import contacts from a vcf or csv file. Provide the filename and base64 file content; the web import rules and 8 MiB limit apply.", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"device_id":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpImportContacts},
+		{Name: "hideck_mbn_file_upload", Description: "Upload a raw MBN file to the existing file library. Provide base64 file content; server paths are not accepted.", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"model":{"type":"string"},"firmware":{"type":"string"},"source":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpUploadMBN},
 	}
 }
 func mcpDecodeFile(raw json.RawMessage) (mcpFileInput, []byte, error) {
@@ -40,11 +40,11 @@ func mcpDecodeFile(raw json.RawMessage) (mcpFileInput, []byte, error) {
 		return input, nil, err
 	}
 	if input.Filename == "" || filepath.Base(input.Filename) != input.Filename || strings.ContainsAny(input.Filename, `\/`) {
-		return input, nil, errors.New("filename 必须是文件名，不接受宿主机路径")
+		return input, nil, errors.New("filename must be a file name, not a host path")
 	}
 	content, err := base64.StdEncoding.DecodeString(input.Content)
 	if err != nil {
-		return input, nil, errors.New("content_base64 必须是有效的 base64 文件内容")
+		return input, nil, errors.New("content_base64 must be valid base64 file content")
 	}
 	return input, content, nil
 }
@@ -54,7 +54,7 @@ func (s *Server) mcpImportContacts(ctx context.Context, raw json.RawMessage, _ m
 		return mcpserver.Result{}, err
 	}
 	if len(data) > maxContactImportBytes {
-		return mcpserver.Result{}, errors.New("导入文件不能超过 8MB")
+		return mcpserver.Result{}, errors.New("import file must not exceed 8MB")
 	}
 	result, err := s.importContactContent(ctx, contactImportInput{Name: input.Filename, DeviceID: input.DeviceID, Data: data})
 	if err != nil {
@@ -72,7 +72,7 @@ func (s *Server) mcpUploadMBN(ctx context.Context, raw json.RawMessage, _ mcpser
 		return mcpserver.Result{}, err
 	}
 	if s.pool == nil || s.pool.MBNService() == nil {
-		return mcpserver.Result{}, errors.New("MBN 服务未初始化")
+		return mcpserver.Result{}, errors.New("MBN service not initialized")
 	}
 	asset, err := s.pool.MBNService().Upload(ctx, mbn.Asset{Name: input.Filename, Model: input.Model, Firmware: input.Firmware, Source: input.Source}, data)
 	if err != nil {
@@ -87,7 +87,7 @@ func (s *Server) mcpAutoAnswerAudio(ctx context.Context, raw json.RawMessage, pr
 		return mcpserver.Result{}, err
 	}
 	if len(data) > maxAutoAnswerAudioBytes {
-		return mcpserver.Result{}, errors.New("自动接听录音不能超过 16 MiB")
+		return mcpserver.Result{}, errors.New("auto-answer audio must not exceed 16 MiB")
 	}
 	call := &businessCall{ctx: ctx, headers: make(http.Header), status: http.StatusOK, progress: progress}
 	if !s.requirePhone(call) {
@@ -103,10 +103,10 @@ func (s *Server) mcpDecodeActivation(ctx context.Context, raw json.RawMessage, _
 		return mcpserver.Result{}, err
 	}
 	if s.pool == nil || s.pool.GetWorker(input.DeviceID) == nil {
-		return mcpserver.Result{}, errors.New("设备未找到")
+		return mcpserver.Result{}, errors.New("device not found")
 	}
 	if len(data) > maxActivationUploadBytes {
-		return mcpserver.Result{}, errors.New("文件太大，请换一张截图或更小的 PDF")
+		return mcpserver.Result{}, errors.New("file too large; use another screenshot or a smaller PDF")
 	}
 	if err := ctx.Err(); err != nil {
 		return mcpserver.Result{}, err

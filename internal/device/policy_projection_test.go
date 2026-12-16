@@ -852,9 +852,9 @@ func TestAirplaneATFallbackStopsOnATError(t *testing.T) {
 		message string
 	}{
 		// SerialAT returns as soon as it sees ERROR, with a nil error.
-		{"ERROR\r\n", nil, "AT+CFUN=4 没有返回 OK"},
+		{"ERROR\r\n", nil, "AT+CFUN=4 did not return OK"},
 		// +CME ERROR does not end its read early: it times out with an error.
-		{"+CME ERROR: 3\r\n", errors.New("timeout"), "AT+CFUN=4 也失败"},
+		{"+CME ERROR: 3\r\n", errors.New("timeout"), "AT+CFUN=4 also failed"},
 	} {
 		p, w, commands := radioOffATTestPool(t, backend.BackendQMI, "+CFUN: 4\r\nOK")
 		p.openATSession = func(string) (atSerialSession, error) {
@@ -919,7 +919,7 @@ func TestAirplaneATFallbackFailsWhenQueryFails(t *testing.T) {
 		t.Fatalf("AT commands = %s", got)
 	}
 	entry := waitLogEntry(t, logs, func(entry logger.LogEntry) bool {
-		return strings.Contains(entry.Message, "读回 AT+CFUN? 失败")
+		return strings.Contains(entry.Message, "reading back AT+CFUN? after AT+CFUN=4 failed")
 	})
 	if fields := readLogFields(t, entry); fields["set_response"] != "OK" || fields["query_response"] != "+CF" ||
 		fields["at_err"] == nil {
@@ -941,7 +941,7 @@ func TestAirplaneATFallbackSkippedDuringShutdown(t *testing.T) {
 	for drained := false; !drained; {
 		select {
 		case entry := <-logs:
-			if strings.Contains(entry.Message, "明确失败") {
+			if strings.Contains(entry.Message, "explicit failure") {
 				t.Fatalf("shutdown was logged as an explicit QMI failure: %s", entry.Message)
 			}
 		default:

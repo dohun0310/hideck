@@ -36,7 +36,7 @@ func (hub *eventHub) publish(event Event) Event {
 		// 诊断：DB 已正确落接通/结束，但前端偶发停在"响铃中/通话中"。
 		// 记录发布瞬间的订阅者数，区分"SSE 已断（订阅者 0）"与"有订阅但
 		// 前端未消费"。
-		logger.Info("通话事件发布", "type", event.Type, "call_id", event.Call.CallID,
+		logger.Info("call event published", "type", event.Type, "call_id", event.Call.CallID,
 			"event_id", event.ID, "subscribers", len(hub.subscribers),
 			"status", event.Call.Status)
 	}

@@ -36,7 +36,7 @@ func TestCheckerFindsLatestStableDockerTagAcrossPages(t *testing.T) {
 	if !info.HasUpdate || info.LatestVer != "2.1.0" || !info.IsDocker {
 		t.Fatalf("CheckUpdate() = %+v, want Docker update 2.1.0", info)
 	}
-	if !strings.Contains(info.ReleaseNote, "拉取最新镜像") {
+	if !strings.Contains(info.ReleaseNote, "Pull the latest image") {
 		t.Fatalf("ReleaseNote = %q, want Docker deployment instructions", info.ReleaseNote)
 	}
 	if requests.Load() != 2 {
@@ -75,7 +75,7 @@ func TestCheckerReportsInvalidCurrentVersionWithoutNetworkRequest(t *testing.T) 
 	})
 
 	_, err := checker.CheckUpdate(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "当前构建版本无效") {
+	if err == nil || !strings.Contains(err.Error(), "invalid current build version") {
 		t.Fatalf("CheckUpdate() error = %v, want invalid current version", err)
 	}
 	if requested.Load() {
@@ -91,8 +91,8 @@ func TestCheckerExposesDockerHubFailures(t *testing.T) {
 		wantError  string
 	}{
 		{name: "http status", statusCode: http.StatusTooManyRequests, body: `{}`, wantError: "HTTP 429"},
-		{name: "malformed json", statusCode: http.StatusOK, body: `{`, wantError: "解析 Docker Hub"},
-		{name: "no stable tags", statusCode: http.StatusOK, body: `{"results":[{"name":"latest"}]}`, wantError: "未返回可用的稳定版本标签"},
+		{name: "malformed json", statusCode: http.StatusOK, body: `{`, wantError: "failed to parse Docker Hub"},
+		{name: "no stable tags", statusCode: http.StatusOK, body: `{"results":[{"name":"latest"}]}`, wantError: "returned no usable stable version tag"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -113,7 +113,7 @@ func TestCheckerExposesDockerHubFailures(t *testing.T) {
 func TestResolveNextPageRejectsUnexpectedService(t *testing.T) {
 	current := mustParseURL(t, "https://hub.docker.com/v2/repositories/yibaiba/hideck/tags")
 	_, err := resolveNextPage(current, "https://example.com/tags?page=2")
-	if err == nil || !strings.Contains(err.Error(), "非预期服务") {
+	if err == nil || !strings.Contains(err.Error(), "unexpected service") {
 		t.Fatalf("resolveNextPage() error = %v, want unexpected service", err)
 	}
 }

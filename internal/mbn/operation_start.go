@@ -76,7 +76,7 @@ func (s *Service) replayOperation(ctx context.Context, deviceID string, request 
 	a, _ := json.Marshal(previous.Request)
 	b, _ := json.Marshal(request)
 	if string(a) != string(b) {
-		return Operation{}, false, fmt.Errorf("%w: request_id 已用于不同请求", ErrConflict)
+		return Operation{}, false, fmt.Errorf("%w: request_id already used for a different request", ErrConflict)
 	}
 	return previous, true, nil
 }

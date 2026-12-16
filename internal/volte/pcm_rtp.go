@@ -35,8 +35,8 @@ func parsePCMURTP(raw []byte) (*rtp.Packet, bool) {
 		return nil, false
 	}
 	if firstPacketOnce.CompareAndSwap(false, true) {
-		logger.Info("VoLTE 收到首个 RTP 包", "总长度", len(raw), "载荷长度", len(packet.Payload),
-			"扩展", len(packet.Extensions) > 0, "填充", packet.Padding)
+		logger.Info("VoLTE received first RTP packet", "total_len", len(raw), "payload_len", len(packet.Payload),
+			"extension", len(packet.Extensions) > 0, "padding", packet.Padding)
 	}
 	return &packet, true
 }

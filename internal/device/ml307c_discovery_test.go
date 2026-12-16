@@ -60,7 +60,7 @@ func TestConfiguredATPortSelectsDialectWithoutIMEI(t *testing.T) {
 	}
 	p.AttachWorkerForTest(&Worker{ID: managed.ID, Pool: p, Config: managed, Modem: m})
 	_, err = p.AddWorkerFromConfig(config.DeviceConfig{ID: "duplicate", DeviceBackend: "at", ManagePort: alias})
-	if err == nil || !strings.Contains(err.Error(), "已由现有设备接管") {
+	if err == nil || !strings.Contains(err.Error(), "already taken by an existing device") {
 		t.Fatalf("startup over a second AT interface returned %v", err)
 	}
 }
@@ -336,9 +336,9 @@ func TestBootstrapExplicitATIMEI(t *testing.T) {
 		name, expected, wantError string
 		owned                     bool
 	}{
-		{name: "same tty different vendor", expected: expectedIMEI, wantError: "实时 IMEI 与配置不匹配"},
-		{name: "legacy configuration", wantError: "打开串口"},
-		{name: "owned tty alias", expected: expectedIMEI, wantError: "已由现有设备接管", owned: true},
+		{name: "same tty different vendor", expected: expectedIMEI, wantError: "does not match configuration"},
+		{name: "legacy configuration", wantError: "failed to open serial port"},
+		{name: "owned tty alias", expected: expectedIMEI, wantError: "already taken by an existing device", owned: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			startWorkerModem = func(m *modem.Manager, expected string) error {

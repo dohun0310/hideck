@@ -160,7 +160,7 @@ func TestProbeSOCKS5RejectsAssociateOnlyProxy(t *testing.T) {
 	if !result.UDPAssociationOK() || result.UDPRelayOK || result.OK() {
 		t.Fatalf("associate-only proxy must not pass: %+v", result)
 	}
-	if result.Diagnosis != "代理接受 UDP Associate，但公共 DNS UDP 数据无法完成往返" {
+	if result.Diagnosis != "the proxy accepted UDP Associate, but the public DNS UDP round trip failed" {
 		t.Fatalf("unexpected diagnosis: %q", result.Diagnosis)
 	}
 }

@@ -24,11 +24,11 @@ func (s *WeComQRService) getJSON(ctx context.Context, endpoint string, target an
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
-		return fmt.Errorf("企业微信扫码服务返回 HTTP %d", response.StatusCode)
+		return fmt.Errorf("WeCom QR service returned HTTP %d", response.StatusCode)
 	}
 	decoder := json.NewDecoder(io.LimitReader(response.Body, weComQRResponseLimit))
 	if err := decoder.Decode(target); err != nil {
-		return errors.New("企业微信扫码服务返回无效 JSON")
+		return errors.New("WeCom QR service returned invalid JSON")
 	}
 	return nil
 }
@@ -36,10 +36,10 @@ func (s *WeComQRService) getJSON(ctx context.Context, endpoint string, target an
 func appendWeComQRQuery(rawURL, key, value string) (string, error) {
 	parsed, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || parsed.Host == "" || parsed.User != nil {
-		return "", errors.New("企业微信扫码服务地址无效")
+		return "", errors.New("invalid WeCom QR service URL")
 	}
 	if parsed.Scheme != "https" && !(parsed.Scheme == "http" && isLoopbackHTTP(parsed)) {
-		return "", errors.New("企业微信扫码服务地址必须使用 HTTPS")
+		return "", errors.New("WeCom QR service URL must use HTTPS")
 	}
 	query := parsed.Query()
 	query.Set(key, value)
@@ -50,10 +50,10 @@ func appendWeComQRQuery(rawURL, key, value string) (string, error) {
 func validateWeComQRDisplayURL(raw string) (string, error) {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || parsed.Host == "" || parsed.User != nil {
-		return "", errors.New("企业微信二维码地址无效")
+		return "", errors.New("invalid WeCom QR code URL")
 	}
 	if parsed.Scheme != "https" && !(parsed.Scheme == "http" && isLoopbackHTTP(parsed)) {
-		return "", errors.New("企业微信二维码地址必须使用 HTTPS")
+		return "", errors.New("WeCom QR code URL must use HTTPS")
 	}
 	return parsed.String(), nil
 }

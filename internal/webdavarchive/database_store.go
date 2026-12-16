@@ -91,20 +91,20 @@ func validateSMSDeleteChecksums(tx *gorm.DB, ids []uint, expected map[uint]strin
 		return nil
 	}
 	if len(expected) != len(ids) {
-		return fmt.Errorf("短信清理校验信息不完整，请重新预览")
+		return fmt.Errorf("SMS cleanup verification data is incomplete; preview again")
 	}
 	var rows []db.SMS
 	if err := tx.Where("id IN ?", ids).Find(&rows).Error; err != nil {
 		return err
 	}
 	if len(rows) != len(expected) {
-		return fmt.Errorf("短信记录在清理期间发生变化，请重新预览")
+		return fmt.Errorf("SMS records changed during cleanup; preview again")
 	}
 	for _, row := range rows {
 		data, err := marshalArchiveJSON(smsRecordFromDB(row))
 		expectedChecksum, found := expected[row.ID]
 		if err != nil || !found || checksumBytes(data) != expectedChecksum {
-			return fmt.Errorf("短信 %d 在清理期间发生变化，请重新预览", row.ID)
+			return fmt.Errorf("SMS %d changed during cleanup; preview again", row.ID)
 		}
 	}
 	return nil
@@ -115,20 +115,20 @@ func validateCallDeleteChecksums(tx *gorm.DB, ids []uint64, expected map[uint64]
 		return nil
 	}
 	if len(expected) != len(ids) {
-		return fmt.Errorf("通话清理校验信息不完整，请重新预览")
+		return fmt.Errorf("call cleanup verification data is incomplete; preview again")
 	}
 	var rows []db.VoiceCallRecord
 	if err := tx.Where("id IN ?", ids).Find(&rows).Error; err != nil {
 		return err
 	}
 	if len(rows) != len(expected) {
-		return fmt.Errorf("通话记录在清理期间发生变化，请重新预览")
+		return fmt.Errorf("call records changed during cleanup; preview again")
 	}
 	for _, row := range rows {
 		data, err := marshalArchiveJSON(callRecordFromDB(row))
 		expectedChecksum, found := expected[row.ID]
 		if err != nil || !found || checksumBytes(data) != expectedChecksum {
-			return fmt.Errorf("通话记录 %d 在清理期间发生变化，请重新预览", row.ID)
+			return fmt.Errorf("call record %d changed during cleanup; preview again", row.ID)
 		}
 	}
 	return nil

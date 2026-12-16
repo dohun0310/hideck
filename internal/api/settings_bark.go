@@ -27,12 +27,12 @@ type testBarkResponse struct {
 func (s *Server) handleTestBarkNotification(c *gin.Context) {
 	var req testBarkRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid parameters"})
 		return
 	}
 
 	if !req.Enabled {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "请先启用 Bark 后再测试"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Enable Bark before testing"})
 		return
 	}
 
@@ -45,7 +45,7 @@ func (s *Server) handleTestBarkNotification(c *gin.Context) {
 		urls = append(urls, trimmed)
 	}
 	if len(urls) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "至少需要一个有效的 Bark URL"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "At least one valid Bark URL is required"})
 		return
 	}
 
@@ -57,11 +57,11 @@ func (s *Server) handleTestBarkNotification(c *gin.Context) {
 		Level:   strings.TrimSpace(req.Level),
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "初始化 Bark 测试发送器失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to initialize Bark test sender: " + err.Error()})
 		return
 	}
 	if ch == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "Bark 测试发送器未初始化"})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Bark test sender is not initialized"})
 		return
 	}
 	defer ch.Close()
@@ -69,9 +69,9 @@ func (s *Server) handleTestBarkNotification(c *gin.Context) {
 	now := time.Now()
 	ctx := notify.NotificationContext{
 		Event:      "bark_test",
-		Text:       "这是一条 Bark 测试通知",
+		Text:       "This is a Bark test notification",
 		DeviceID:   "test_device_001",
-		DeviceName: "测试设备",
+		DeviceName: "Test device",
 		Timestamp:  now,
 	}
 
@@ -79,7 +79,7 @@ func (s *Server) handleTestBarkNotification(c *gin.Context) {
 	if sendErr != nil {
 		c.JSON(http.StatusOK, testBarkResponse{
 			OK:         false,
-			Message:    "测试通知发送失败: " + sendErr.Error(),
+			Message:    "Failed to send test notification: " + sendErr.Error(),
 			FailedURLs: result.FailedURLs,
 		})
 		return
@@ -87,6 +87,6 @@ func (s *Server) handleTestBarkNotification(c *gin.Context) {
 
 	c.JSON(http.StatusOK, testBarkResponse{
 		OK:      true,
-		Message: "测试通知已发送",
+		Message: "Test notification sent",
 	})
 }

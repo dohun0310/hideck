@@ -118,7 +118,7 @@ func (c *qqCommandContext) release() {
 			continue
 		}
 		if err := c.respond(context.Background(), reply); err != nil {
-			logger.Warn("回复 QQ 命令消息失败", "err", err)
+			logger.Warn("failed to reply to QQ command", "err", err)
 		}
 	}
 }
@@ -129,10 +129,10 @@ func (c *qqCommandContext) respond(ctx context.Context, reply qqCommandReply) er
 	for _, attachment := range reply.attachments {
 		delivery, err := qqVoiceDelivery(attachment)
 		if err != nil {
-			return fmt.Errorf("准备 QQ 录音附件失败: %w", err)
+			return fmt.Errorf("failed to prepare QQ recording attachment: %w", err)
 		}
 		if _, err := c.conversation.Respond(ctx, delivery); err != nil {
-			return fmt.Errorf("上传或发送 QQ 录音附件失败: %w", c.deliveryError(err))
+			return fmt.Errorf("failed to upload or send QQ recording attachment: %w", c.deliveryError(err))
 		}
 	}
 	if strings.TrimSpace(reply.text) == "" {
@@ -144,10 +144,10 @@ func (c *qqCommandContext) respond(ctx context.Context, reply qqCommandReply) er
 
 func (c *qqCommandContext) respondAndReport(reply qqCommandReply) {
 	if err := c.respond(context.Background(), reply); err != nil {
-		logger.Warn("回复 QQ 命令录音失败", "err", err)
-		failure := "录音发送失败\n原因    " + err.Error()
+		logger.Warn("failed to reply with QQ command recording", "err", err)
+		failure := "Recording delivery failed\nReason    " + err.Error()
 		if _, sendErr := c.conversation.RespondText(context.Background(), failure); sendErr != nil {
-			logger.Warn("发送 QQ 录音失败说明失败", "err", c.deliveryError(sendErr))
+			logger.Warn("failed to send QQ recording failure notice", "err", c.deliveryError(sendErr))
 		}
 	}
 }
@@ -162,11 +162,11 @@ func (c *qqCommandContext) deliveryError(err error) error {
 func qqVoiceDelivery(attachment CommandAttachment) (qqbot.Delivery, error) {
 	path := strings.TrimSpace(attachment.Path)
 	if path == "" {
-		return qqbot.Delivery{}, errors.New("录音路径为空")
+		return qqbot.Delivery{}, errors.New("recording path is empty")
 	}
 	if !strings.EqualFold(strings.TrimSpace(attachment.Codec), "MP3") ||
 		!strings.EqualFold(filepath.Ext(path), ".mp3") {
-		return qqbot.Delivery{}, errors.New("QQ 语音附件必须是 MP3")
+		return qqbot.Delivery{}, errors.New("QQ voice attachment must be MP3")
 	}
 	fileName := strings.TrimSpace(attachment.Recording)
 	if fileName == "" {

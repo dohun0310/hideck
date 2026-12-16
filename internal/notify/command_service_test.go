@@ -99,14 +99,14 @@ func TestHelpShowsLiveSortedDeviceIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute(/help) error = %v", err)
 	}
-	wantPrefix := "可用设备（2）\n- wwan0  主卡\n- wwan2\n\n命令帮助"
+	wantPrefix := "Available devices (2)\n- wwan0  主卡\n- wwan2\n\nCommand help"
 	if !strings.HasPrefix(got, wantPrefix) {
 		t.Fatalf("help = %q, want prefix %q", got, wantPrefix)
 	}
 
 	devices = []HelpDevice{{ID: "wwan1", Name: "备用卡"}}
 	got, err = service.Execute(&commandCapture{}, "/help")
-	if err != nil || !strings.HasPrefix(got, "可用设备（1）\n- wwan1  备用卡") {
+	if err != nil || !strings.HasPrefix(got, "Available devices (1)\n- wwan1  备用卡") {
 		t.Fatalf("live help = %q, err = %v", got, err)
 	}
 }
@@ -117,7 +117,7 @@ func TestHelpShowsEmptyDeviceState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute(/help) error = %v", err)
 	}
-	if !strings.HasPrefix(got, "可用设备（0）\n当前没有已配置设备\n\n命令帮助") {
+	if !strings.HasPrefix(got, "Available devices (0)\nNo devices configured\n\nCommand help") {
 		t.Fatalf("help = %q", got)
 	}
 }

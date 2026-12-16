@@ -1630,16 +1630,16 @@ func TestPatchCachedActiveProfileClearsAllOtherProfilesOnDevice(t *testing.T) {
 	if got.ChipInfo == nil || got.ChipInfo.SkuName != "chip" {
 		t.Fatalf("chipInfo = %#v, want unchanged chip info", got.ChipInfo)
 	}
-	if got.Profiles[0].Profiles[0].State != 0 || got.Profiles[0].Profiles[0].StateText != "已禁用" {
+	if got.Profiles[0].Profiles[0].State != 0 || got.Profiles[0].Profiles[0].StateText != "Disabled" {
 		t.Fatalf("first profile in target group = %#v, want disabled", got.Profiles[0].Profiles[0])
 	}
-	if got.Profiles[0].Profiles[1].State != 1 || got.Profiles[0].Profiles[1].StateText != "已启用" {
+	if got.Profiles[0].Profiles[1].State != 1 || got.Profiles[0].Profiles[1].StateText != "Enabled" {
 		t.Fatalf("target profile = %#v, want enabled", got.Profiles[0].Profiles[1])
 	}
-	if got.Profiles[1].Profiles[0].State != 0 || got.Profiles[1].Profiles[0].StateText != "已禁用" {
+	if got.Profiles[1].Profiles[0].State != 0 || got.Profiles[1].Profiles[0].StateText != "Disabled" {
 		t.Fatalf("other group's previously enabled profile = %#v, want disabled", got.Profiles[1].Profiles[0])
 	}
-	if got.Profiles[1].Profiles[1].State != 0 || got.Profiles[1].Profiles[1].StateText != "已禁用" {
+	if got.Profiles[1].Profiles[1].State != 0 || got.Profiles[1].Profiles[1].StateText != "Disabled" {
 		t.Fatalf("other group's inactive profile = %#v, want stay disabled", got.Profiles[1].Profiles[1])
 	}
 }
@@ -1674,10 +1674,10 @@ func TestPatchCachedActiveProfileClearsPreviouslyEnabledProfileAcrossAIDsWithinS
 	if got == nil {
 		t.Fatal("cachedOverview() = nil, want cached overview")
 	}
-	if got.Profiles[0].Profiles[0].State != 0 || got.Profiles[0].Profiles[0].StateText != "已禁用" {
+	if got.Profiles[0].Profiles[0].State != 0 || got.Profiles[0].Profiles[0].StateText != "Disabled" {
 		t.Fatalf("previously enabled profile = %#v, want disabled after cross-AID switch within same EID", got.Profiles[0].Profiles[0])
 	}
-	if got.Profiles[1].Profiles[0].State != 1 || got.Profiles[1].Profiles[0].StateText != "已启用" {
+	if got.Profiles[1].Profiles[0].State != 1 || got.Profiles[1].Profiles[0].StateText != "Enabled" {
 		t.Fatalf("target profile = %#v, want enabled", got.Profiles[1].Profiles[0])
 	}
 }
@@ -2018,7 +2018,7 @@ func TestNotifyModemResetSkipsReloadDuringSwitchSuppressionWindow(t *testing.T) 
 
 func TestDeleteProfileResultPreservesWarningDetails(t *testing.T) {
 	result := DeleteProfileResult{
-		Warning:     "Profile 已删除，但删除通知发送未完全确认",
+		Warning:     "Profile deleted, but sending the delete notification was not fully confirmed",
 		WarningCode: "delete_notification_not_observed",
 		SpaceDelta: &SpaceDelta{
 			Direction: SpaceDeltaDirectionReleased,
@@ -2026,7 +2026,7 @@ func TestDeleteProfileResultPreservesWarningDetails(t *testing.T) {
 		},
 	}
 
-	if result.Warning != "Profile 已删除，但删除通知发送未完全确认" {
+	if result.Warning != "Profile deleted, but sending the delete notification was not fully confirmed" {
 		t.Fatalf("Warning=%q want delete warning", result.Warning)
 	}
 	if result.WarningCode != "delete_notification_not_observed" {
@@ -2205,7 +2205,7 @@ func TestResolveDownloadIMEIRejectsInvalidExplicitCustomIMEI(t *testing.T) {
 	if err == nil {
 		t.Fatal("resolveDownloadIMEI() error=nil, want invalid IMEI error")
 	}
-	if !strings.Contains(err.Error(), "无效的 IMEI") {
+	if !strings.Contains(err.Error(), "invalid IMEI") {
 		t.Fatalf("error=%q want invalid IMEI message", err)
 	}
 }
@@ -2220,7 +2220,7 @@ func TestResolveDownloadIMEIDoesNotGenerateSyntheticIMEIForCustomTransport(t *te
 	if err == nil {
 		t.Fatal("resolveDownloadIMEI() error=nil, want missing IMEI error")
 	}
-	if !strings.Contains(err.Error(), "无法获取设备 IMEI") {
+	if !strings.Contains(err.Error(), "cannot get device IMEI") {
 		t.Fatalf("error=%q want missing IMEI message", err)
 	}
 }
@@ -2235,7 +2235,7 @@ func TestClassifyDownloadErrorIdentifiesInsufficientMemory(t *testing.T) {
 	if info.BPPCommandID != 5 || info.BPPErrorReason != 10 {
 		t.Fatalf("BPP fields=(%d,%d) want (5,10)", info.BPPCommandID, info.BPPErrorReason)
 	}
-	if !strings.Contains(info.Message, "空间不足") {
+	if !strings.Contains(info.Message, "Not enough eUICC space") {
 		t.Fatalf("Message=%q want mention space shortage", info.Message)
 	}
 }
@@ -2247,7 +2247,7 @@ func TestClassifyDownloadErrorDoesNotTreatNonLoadProfileElementsReason10AsInsuff
 	if info.Code != DownloadErrorEUICCProfileInstallFailed {
 		t.Fatalf("Code=%q want %q", info.Code, DownloadErrorEUICCProfileInstallFailed)
 	}
-	if strings.Contains(info.Message, "空间不足") {
+	if strings.Contains(info.Message, "Not enough eUICC space") {
 		t.Fatalf("Message=%q should not mention space shortage for command id 2", info.Message)
 	}
 }
@@ -2468,7 +2468,7 @@ func TestSafeListNotificationConvertsMalformedResponsePanicToError(t *testing.T)
 	if notifications != nil {
 		t.Fatalf("notifications=%v want nil on malformed response", notifications)
 	}
-	if !strings.Contains(err.Error(), "解析通知列表响应失败") {
+	if !strings.Contains(err.Error(), "failed to parse notification list response") {
 		t.Fatalf("error=%q want parse failure context", err)
 	}
 }

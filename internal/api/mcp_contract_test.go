@@ -31,7 +31,7 @@ func TestMCPOutputContractsAndInstructionsWithRealSDK(t *testing.T) {
 		contracts[tool.Name] = resolveMCPTestOutput(t, tool.OutputSchema)
 	}
 	instructions := session.InitializeResult().Instructions
-	if !strings.Contains(instructions, "202") || !strings.Contains(instructions, "不自动重试") || !strings.Contains(instructions, "401") {
+	if !strings.Contains(instructions, "202") || !strings.Contains(instructions, "retried automatically") || !strings.Contains(instructions, "401") {
 		t.Fatalf("missing workflow/error instructions: %s", instructions)
 	}
 	for _, name := range regexp.MustCompile(`hideck_[a-z_]+`).FindAllString(instructions, -1) {
@@ -119,7 +119,7 @@ func TestMCPOutputMismatchIsExplicitAndNeverRetries(t *testing.T) {
 	if err != nil || !result.IsError || calls.Load() != 1 {
 		t.Fatalf("result=%+v err=%v calls=%d", result, err, calls.Load())
 	}
-	if !strings.Contains(result.Content[0].(*mcp.TextContent).Text, "操作可能已执行") {
+	if !strings.Contains(result.Content[0].(*mcp.TextContent).Text, "the operation may have run") {
 		t.Fatal("write outcome ambiguity hidden")
 	}
 	list, err := session.ListTools(t.Context(), nil)

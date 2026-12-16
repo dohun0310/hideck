@@ -53,7 +53,7 @@ func (p *Pool) reconcileDesiredVoWiFiOnce(now time.Time) {
 	for _, w := range workers {
 		class, err := ClassifyWorkerLebaraUK(w)
 		if err != nil {
-			logger.Warn("VoWiFi 目标态检查失败：无法识别 Lebara UK 状态",
+			logger.Warn("VoWiFi desired-state check failed: cannot identify Lebara UK state",
 				"event", "VOWIFI_DESIRED_RECOVER_CLASSIFY_FAILED", "device", w.ID, "err", err)
 			continue
 		}
@@ -126,18 +126,18 @@ func (p *Pool) shouldReconcileVoWiFiForReason(w *Worker, reason string) bool {
 		reason == vowifiDesiredReconcileReason ||
 		reason == vowifiInitialAutoStartReason
 	if identityRequired && iccid == "" && imsi == "" {
-		logger.Warn("VoWiFi 目标态恢复跳过：SIM 身份未就绪", "event", "VOWIFI_DESIRED_RECOVER_SKIPPED_IDENTITY", "device", deviceID)
+		logger.Warn("VoWiFi desired-state recovery skipped: SIM identity not ready", "event", "VOWIFI_DESIRED_RECOVER_SKIPPED_IDENTITY", "device", deviceID)
 		return false
 	}
 	class, err := ClassifyWorkerLebaraUK(w)
 	if err != nil {
-		logger.Warn("VoWiFi 目标态恢复跳过：无法识别 Lebara UK 状态",
+		logger.Warn("VoWiFi desired-state recovery skipped: cannot identify Lebara UK state",
 			"event", "VOWIFI_DESIRED_RECOVER_CLASSIFY_FAILED", "device", deviceID, "err", err)
 		return false
 	}
 	if class.BlocksVoWiFi() {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Warn("VoWiFi 目标态恢复跳过：Lebara UK IMSI 已切卡",
+		logger.Warn("VoWiFi desired-state recovery skipped: Lebara UK IMSI flipped",
 			"event", "VOWIFI_DESIRED_RECOVER_SKIPPED_POLICY",
 			"device", deviceID, "imsi", class.LiveIMSI)
 		return false
@@ -148,7 +148,7 @@ func (p *Pool) shouldReconcileVoWiFiForReason(w *Worker, reason string) bool {
 	mcc, _, _ := vowifiProfileMCCMNC(status)
 	if mcc != "" && carrier.IsVoWiFiBlockedMCC(mcc) {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Warn("VoWiFi 目标态恢复跳过：MCC 策略禁止", "event", "VOWIFI_DESIRED_RECOVER_SKIPPED_POLICY", "device", deviceID, "mcc", formatVoWiFiPLMN3(mcc), "imsi", imsi)
+		logger.Warn("VoWiFi desired-state recovery skipped: MCC policy forbids", "event", "VOWIFI_DESIRED_RECOVER_SKIPPED_POLICY", "device", deviceID, "mcc", formatVoWiFiPLMN3(mcc), "imsi", imsi)
 		return false
 	}
 	return true
@@ -162,12 +162,12 @@ func (p *Pool) stopLebaraUKFlippedVoWiFi(w *Worker, class LebaraUKClass) {
 	if !p.IsVoWiFiActive(w.ID) && p.GetVoWiFiAppForDevice(w.ID) == nil {
 		return
 	}
-	logger.Warn("停止误匹配的 VoWiFi：Lebara UK IMSI 已切卡",
+	logger.Warn("stopping mismatched VoWiFi: Lebara UK IMSI flipped",
 		"event", "VOWIFI_LEBARA_UK_FLIPPED_STOP",
 		"device", w.ID,
 		"imsi", class.LiveIMSI)
 	if err := p.voWiFiHost().Disable(p.Context(), w.ID, "lebara_uk_imsi_flipped", true); err != nil {
-		logger.Warn("停止 Lebara UK 切卡后的 VoWiFi 失败", "device", w.ID, "err", err)
+		logger.Warn("stopping VoWiFi after Lebara UK IMSI flip failed", "device", w.ID, "err", err)
 	}
 }
 
@@ -198,7 +198,7 @@ func (p *Pool) currentCardPolicyAllowsVoWiFi(w *Worker, statusICCID, reason stri
 		if deviceID != "" {
 			p.clearDesiredVoWiFiRecoverState(deviceID)
 		}
-		logger.Warn("VoWiFi 目标态恢复跳过：ICCID 未就绪，无法解析卡策略",
+		logger.Warn("VoWiFi desired-state recovery skipped: ICCID not ready, cannot resolve SIM policy",
 			"event", "VOWIFI_DESIRED_RECOVER_SKIPPED_CARD_POLICY",
 			"device", deviceID,
 			"reason", strings.TrimSpace(reason))
@@ -209,7 +209,7 @@ func (p *Pool) currentCardPolicyAllowsVoWiFi(w *Worker, statusICCID, reason stri
 	p.mu.RUnlock()
 	if resolver == nil {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Warn("VoWiFi 目标态恢复跳过：卡策略解析器未配置",
+		logger.Warn("VoWiFi desired-state recovery skipped: SIM policy resolver not configured",
 			"event", "VOWIFI_DESIRED_RECOVER_SKIPPED_CARD_POLICY",
 			"device", deviceID,
 			"iccid", iccid,
@@ -219,7 +219,7 @@ func (p *Pool) currentCardPolicyAllowsVoWiFi(w *Worker, statusICCID, reason stri
 	pol, err := resolver.Resolve(iccid)
 	if err != nil {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Warn("VoWiFi 目标态恢复跳过：解析卡策略失败",
+		logger.Warn("VoWiFi desired-state recovery skipped: resolve SIM policy failed",
 			"event", "VOWIFI_DESIRED_RECOVER_SKIPPED_CARD_POLICY",
 			"device", deviceID,
 			"iccid", iccid,
@@ -243,7 +243,7 @@ func (p *Pool) currentCardPolicyAllowsVoWiFi(w *Worker, statusICCID, reason stri
 	}
 	if cellularSoftwarePhoneHeld(w, pol) {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Debug("VoWiFi 目标态恢复跳过：蜂窝待机不建隧道",
+		logger.Debug("VoWiFi desired-state recovery skipped: cellular standby does not build tunnel",
 			"event", "VOWIFI_DESIRED_RECOVER_SKIPPED_CELLULAR_IDLE",
 			"device", deviceID,
 			"iccid", iccid,
@@ -290,24 +290,24 @@ func (p *Pool) markDesiredVoWiFiRecoverResult(deviceID string, err error) {
 	}
 	if err == nil {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Info("VoWiFi 目标态恢复成功", "event", "VOWIFI_DESIRED_RECOVER_SUCCESS", "device", deviceID)
+		logger.Info("VoWiFi desired-state recovery succeeded", "event", "VOWIFI_DESIRED_RECOVER_SUCCESS", "device", deviceID)
 		return
 	}
 	if isCellularOnDemandIdleError(err) {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Info("VoWiFi 目标态恢复跳过：蜂窝 on_demand 待机不建隧道",
+		logger.Info("VoWiFi desired-state recovery skipped: cellular on_demand standby does not build tunnel",
 			"event", "VOWIFI_DESIRED_RECOVER_SKIPPED_CELLULAR_IDLE",
 			"device", deviceID)
 		return
 	}
 	if carrier.IsVoWiFiPolicyBlockedError(err) || IsLebaraUKPolicyError(err) {
 		p.clearDesiredVoWiFiRecoverState(deviceID)
-		logger.Warn("VoWiFi 目标态恢复跳过：策略禁止", "event", "VOWIFI_DESIRED_RECOVER_SKIPPED_POLICY", "device", deviceID, "err", err)
+		logger.Warn("VoWiFi desired-state recovery skipped: policy forbids", "event", "VOWIFI_DESIRED_RECOVER_SKIPPED_POLICY", "device", deviceID, "err", err)
 		return
 	}
 	snapshot := p.voWiFiHost().MarkDesiredRecoverFailed(deviceID, time.Now(), err)
 
-	logger.Warn("VoWiFi 目标态恢复失败，等待低频重试", "event", "VOWIFI_DESIRED_RETRY_DELAY", "device", deviceID, "attempt", snapshot.Attempt, "delay", snapshot.Delay.String(), "err", err)
+	logger.Warn("VoWiFi desired-state recovery failed, waiting for low-frequency retry", "event", "VOWIFI_DESIRED_RETRY_DELAY", "device", deviceID, "attempt", snapshot.Attempt, "delay", snapshot.Delay.String(), "err", err)
 }
 
 // clearDesiredVoWiFiRecoverState 清除设备的目标态恢复退避状态。

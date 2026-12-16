@@ -17,17 +17,17 @@ func (s *Server) handleSMSMessageTarget(c *gin.Context) {
 func (s *Server) useSMSMessageTarget(c businessContext) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, smsNotificationCursorBits)
 	if err != nil || id == 0 || uint64(uint(id)) != id {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "短信 ID 必须是有效的正整数"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "SMS ID must be a valid positive integer"})
 		return
 	}
 	result, err := db.GetSMSMessageTarget(businessRequestContext(c), uint(id))
 	if errors.Is(err, db.ErrSMSNotFound) {
-		c.JSON(http.StatusNotFound, gin.H{"message": "目标短信或会话已不存在，可能已被删除"})
+		c.JSON(http.StatusNotFound, gin.H{"message": "The target SMS or conversation no longer exists; it may have been deleted"})
 		return
 	}
 	if err != nil {
-		slog.Error("定位短信失败", "err", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "目标短信加载失败，请稍后重试"})
+		slog.Error("Failed to locate SMS", "err", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to load the target SMS; try again later"})
 		return
 	}
 	info := s.smsDeviceInfoByICCID()[result.Message.ICCID]

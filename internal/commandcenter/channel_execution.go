@@ -14,10 +14,10 @@ func (s *Service) ExecuteChannelCommand(
 	handler notify.CommandHandler,
 ) string {
 	if reply == nil {
-		return commandFailure(errors.New("命令回复上下文不能为空"))
+		return commandFailure(errors.New("command reply context must not be nil"))
 	}
 	if handler == nil {
-		return commandFailure(errors.New("命令处理器不能为空"))
+		return commandFailure(errors.New("command handler must not be nil"))
 	}
 	name := strings.ToLower(strings.TrimSpace(request.Name))
 	definition, _, err := s.commands.DefinitionForInput("/" + name)
@@ -60,7 +60,7 @@ func normalizeSource(source string) string {
 }
 
 func commandFailure(err error) string {
-	return "命令执行失败\n原因    " + err.Error()
+	return "Command failed\nReason    " + err.Error()
 }
 
 func (c *replyContext) forward(content eventContent) {

@@ -137,7 +137,7 @@ func GetCardPolicy(iccid string) (CardPolicy, error) {
 // UpsertCardPolicy 写入/覆盖一行（归一化不变式后落库）。
 func UpsertCardPolicy(p CardPolicy) error {
 	if DB == nil {
-		return errors.New("db 未初始化")
+		return errors.New("db not initialized")
 	}
 	NormalizeCardPolicy(&p)
 	phone, err := NormalizeManualPhoneNumber(p.LocalPhoneOverride)
@@ -146,7 +146,7 @@ func UpsertCardPolicy(p CardPolicy) error {
 	}
 	p.LocalPhoneOverride = phone
 	if p.ICCID == "" {
-		return errors.New("ICCID 为空")
+		return errors.New("ICCID is empty")
 	}
 	now := time.Now()
 	if p.CreatedAt.IsZero() {

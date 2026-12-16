@@ -293,7 +293,7 @@ func (m *Manager) QuerySMSC() (string, error) {
 func (m *Manager) SetSMSC(smsc string) error {
 	smsc = strings.TrimSpace(smsc)
 	if !validSMSCNumber(smsc) {
-		return fmt.Errorf("无效的 SMSC 号码: %q", smsc)
+		return fmt.Errorf("invalid SMSC number: %q", smsc)
 	}
 	_, err := m.ExecuteAT(fmt.Sprintf("AT+CSCA=\"%s\"", smsc), 5*time.Second)
 	return err
@@ -391,11 +391,11 @@ func (m *Manager) openLogicalChannel(aid, leaseOwner, sessionOwner string, class
 	cmd := fmt.Sprintf("AT+CCHO=\"%s\"", aid)
 	resp, err := m.ExecuteAT(cmd, 5*time.Second)
 	if err != nil {
-		return -1, fmt.Errorf("打开 logical channel 失败: %w", err)
+		return -1, fmt.Errorf("failed to open logical channel: %w", err)
 	}
 	channel, ok := m.atProfile.dialect().parseCCHO(resp)
 	if !ok {
-		return -1, fmt.Errorf("解析 logical channel 响应失败: %s", resp)
+		return -1, fmt.Errorf("failed to parse logical channel response: %s", resp)
 	}
 	if lease != nil {
 		lease.Touch()
@@ -433,11 +433,11 @@ func (m *Manager) TransmitAPDU(channel int, apduHex string) (string, error) {
 	cmd := fmt.Sprintf("AT+CGLA=%d,%d,\"%s\"", channel, len(apduHex), apduHex)
 	resp, err := m.ExecuteATSilent(cmd, 10*time.Second)
 	if err != nil {
-		return "", fmt.Errorf("APDU 透传失败: %w", err)
+		return "", fmt.Errorf("APDU passthrough failed: %w", err)
 	}
 	apduResp, ok := parseCGLA(resp)
 	if !ok {
-		return "", fmt.Errorf("解析 APDU 响应失败: %s", resp)
+		return "", fmt.Errorf("failed to parse APDU response: %s", resp)
 	}
 	if lease != nil {
 		lease.Touch()
@@ -480,7 +480,7 @@ func (m *Manager) closeLogicalChannel(channel int, defaultOwner string, defaultC
 	cmd := fmt.Sprintf("AT+CCHC=%d", channel)
 	_, err = m.ExecuteAT(cmd, 5*time.Second)
 	if err != nil {
-		return fmt.Errorf("关闭 logical channel %d 失败: %w", channel, err)
+		return fmt.Errorf("failed to close logical channel %d: %w", channel, err)
 	}
 	if lease != nil {
 		lease.Touch()
@@ -523,7 +523,7 @@ func (m *Manager) TransmitBasicAPDU(apduHex string) (string, error) {
 	send := func(currentAPDUHex string) (string, error) {
 		apduBytes, err := hex.DecodeString(currentAPDUHex)
 		if err != nil {
-			return "", fmt.Errorf("APDU hex 解码失败: %w", err)
+			return "", fmt.Errorf("APDU hex decode failed: %w", err)
 		}
 		try := func(length int) (string, bool, error) {
 			cmd := fmt.Sprintf("AT+CSIM=%d,\"%s\"", length, currentAPDUHex)
@@ -533,7 +533,7 @@ func (m *Manager) TransmitBasicAPDU(apduHex string) (string, error) {
 			}
 			parsed, ok := parseCSIM(resp)
 			if !ok {
-				return "", false, fmt.Errorf("解析 CSIM 响应失败: %s", resp)
+				return "", false, fmt.Errorf("failed to parse CSIM response: %s", resp)
 			}
 			return parsed, false, nil
 		}
@@ -557,9 +557,9 @@ func (m *Manager) TransmitBasicAPDU(apduHex string) (string, error) {
 			return parsed, nil
 		}
 		if hexErr != nil {
-			return "", fmt.Errorf("CSIM 执行失败: hexlen_err=%v bytelen_err=%v", hexErr, byteErr)
+			return "", fmt.Errorf("CSIM failed: hexlen_err=%v bytelen_err=%v", hexErr, byteErr)
 		}
-		return "", fmt.Errorf("CSIM 执行失败: hexlen_resp=%s bytelen_err=%v", parsed, byteErr)
+		return "", fmt.Errorf("CSIM failed: hexlen_resp=%s bytelen_err=%v", parsed, byteErr)
 	}
 
 	parsed, err := send(apduHex)
@@ -573,7 +573,7 @@ func followUpBasicAPDU(send func(string) (string, error), originalAPDUHex string
 	rspHex = strings.TrimSpace(rspHex)
 	rsp, err := hex.DecodeString(rspHex)
 	if err != nil {
-		return "", fmt.Errorf("APDU hex 解码失败: %w", err)
+		return "", fmt.Errorf("APDU hex decode failed: %w", err)
 	}
 	if len(rsp) < 2 || remaining <= 0 {
 		return rspHex, nil
@@ -592,10 +592,10 @@ func followUpBasicAPDU(send func(string) (string, error), originalAPDUHex string
 	case 0x6C:
 		original, err := hex.DecodeString(originalAPDUHex)
 		if err != nil {
-			return "", fmt.Errorf("APDU hex 解码失败: %w", err)
+			return "", fmt.Errorf("APDU hex decode failed: %w", err)
 		}
 		if len(original) < 5 {
-			return "", fmt.Errorf("APDU 收到 6C%02X 但原命令无 Le: %s", sw2, originalAPDUHex)
+			return "", fmt.Errorf("APDU got 6C%02X but the original command has no Le: %s", sw2, originalAPDUHex)
 		}
 		original[len(original)-1] = sw2
 		nextAPDU := strings.ToLower(hex.EncodeToString(original))

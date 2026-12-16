@@ -23,19 +23,19 @@ func (f *FeishuChannel) handleMessageEvent(event *larkim.P2MessageReceiveV1) {
 	senderID := feishuSenderID(event)
 	text, msgType, err := feishuInboundText(msg)
 	if err != nil {
-		logger.Debug("忽略飞书消息", "chat_id", chatID, "type", msgType, "err", err)
+		logger.Debug("ignoring Feishu message", "chat_id", chatID, "type", msgType, "err", err)
 		return
 	}
 	allowed, bound, authErr := f.authorizeMessage(event)
 	if authErr != nil {
-		logger.Warn("飞书消息鉴权失败", "chat_id", chatID, "err", authErr)
+		logger.Warn("Feishu message authorization failed", "chat_id", chatID, "err", authErr)
 		return
 	}
 	if !allowed {
-		logger.Warn("忽略未授权的飞书消息", "chat_id", chatID, "type", msgType)
+		logger.Warn("ignoring unauthorized Feishu message", "chat_id", chatID, "type", msgType)
 		return
 	}
-	logger.Info("收到飞书消息", "chat_id", chatID, "type", msgType, "chars", len([]rune(text)))
+	logger.Info("received Feishu message", "chat_id", chatID, "type", msgType, "chars", len([]rune(text)))
 	ctx := &feishuCommandContext{channel: f, msg: msg, senderID: senderID}
 	if bound && !isHelpCommand(text) && f.handlers != nil {
 		if help := f.handlers["help"]; help != nil {
@@ -47,7 +47,7 @@ func (f *FeishuChannel) handleMessageEvent(event *larkim.P2MessageReceiveV1) {
 	name, args, err := parseCommand(text)
 	if errors.Is(err, ErrInvalidCommand) {
 		if !bound {
-			ctx.Reply("请发送 /help 查看可用命令")
+			ctx.Reply("Send /help to see available commands")
 		}
 		return
 	}
@@ -62,7 +62,7 @@ func (f *FeishuChannel) handleMessageEvent(event *larkim.P2MessageReceiveV1) {
 		ctx.Reply(unknownCommandReply(name))
 		return
 	}
-	logger.Info("收到飞书命令", "command", name, "args", args)
+	logger.Info("received Feishu command", "command", name, "args", args)
 	if response := handler(ctx, args); response != "" {
 		ctx.Reply(response)
 	}
@@ -70,14 +70,14 @@ func (f *FeishuChannel) handleMessageEvent(event *larkim.P2MessageReceiveV1) {
 
 func feishuInboundText(msg *larkim.EventMessage) (string, string, error) {
 	if msg == nil {
-		return "", "", errors.New("消息为空")
+		return "", "", errors.New("message is empty")
 	}
 	msgType := strings.TrimSpace(ptrText(msg.MessageType))
 	if msgType != "" && !strings.EqualFold(msgType, "text") {
-		return "", msgType, errors.New("只处理文本消息")
+		return "", msgType, errors.New("only text messages are handled")
 	}
 	if msg.Content == nil {
-		return "", msgType, errors.New("消息内容为空")
+		return "", msgType, errors.New("message content is empty")
 	}
 	var textContent struct {
 		Text string `json:"text"`
@@ -87,7 +87,7 @@ func feishuInboundText(msg *larkim.EventMessage) (string, string, error) {
 	}
 	text := stripFeishuMentions(textContent.Text)
 	if text == "" {
-		return "", msgType, errors.New("去掉 @ 之后没有文本")
+		return "", msgType, errors.New("no text left after removing @ mentions")
 	}
 	return text, valueOrDefault(msgType, "text"), nil
 }

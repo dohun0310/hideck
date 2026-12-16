@@ -27,7 +27,7 @@ const (
 	WeixinQRError     WeixinQRStatus = "error"
 )
 
-var ErrWeixinQRSessionNotFound = errors.New("微信二维码会话不存在")
+var ErrWeixinQRSessionNotFound = errors.New("WeChat QR session not found")
 
 type WeixinQRCredentials struct {
 	AccountID string
@@ -100,7 +100,7 @@ func (s *WeixinQRService) Start(ctx context.Context, baseURL string) (WeixinQRVi
 	}
 	sessionID, err := randomHex(16)
 	if err != nil {
-		return WeixinQRView{}, fmt.Errorf("生成微信二维码会话 ID 失败: %w", err)
+		return WeixinQRView{}, fmt.Errorf("failed to generate WeChat QR session ID: %w", err)
 	}
 	session := &weixinQRSession{
 		id: sessionID, baseURL: baseURL, pollBaseURL: baseURL,
@@ -239,7 +239,7 @@ func (s *WeixinQRService) pollLocked(ctx context.Context, session *weixinQRSessi
 	case "confirmed":
 		return confirmWeixinQRSession(session, response)
 	default:
-		return fmt.Errorf("微信二维码返回未知状态: %q", response.Status)
+		return fmt.Errorf("WeChat QR returned an unknown status: %q", response.Status)
 	}
 	return nil
 }
@@ -251,7 +251,7 @@ func (s *WeixinQRService) refreshLocked(ctx context.Context, session *weixinQRSe
 	}
 	qrToken, qrURL, err := s.client.fetchQRCode(ctx, session.baseURL)
 	if err != nil {
-		return fmt.Errorf("刷新微信二维码失败: %w", err)
+		return fmt.Errorf("failed to refresh WeChat QR code: %w", err)
 	}
 	session.refreshCount++
 	session.qrToken, session.qrURL = qrToken, qrURL
@@ -274,7 +274,7 @@ func applyWeixinQRRedirect(session *weixinQRSession, host string) error {
 
 func confirmWeixinQRSession(session *weixinQRSession, response weixinQRPlatformStatus) error {
 	if strings.TrimSpace(response.AccountID) == "" || strings.TrimSpace(response.Token) == "" {
-		return errors.New("微信二维码已确认，但凭证信息不完整")
+		return errors.New("WeChat QR confirmed, but credentials are incomplete")
 	}
 	baseURL := strings.TrimSpace(response.BaseURL)
 	if baseURL == "" {
@@ -282,7 +282,7 @@ func confirmWeixinQRSession(session *weixinQRSession, response weixinQRPlatformS
 	}
 	var err error
 	if baseURL, err = normalizeWeixinBaseURL(baseURL); err != nil {
-		return fmt.Errorf("微信凭证 base_url 无效: %w", err)
+		return fmt.Errorf("invalid WeChat credential base_url: %w", err)
 	}
 	session.credentials = WeixinQRCredentials{
 		AccountID: strings.TrimSpace(response.AccountID), Token: strings.TrimSpace(response.Token),

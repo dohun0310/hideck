@@ -9,7 +9,7 @@ import (
 	"github.com/yibaiba/hideck/internal/pcsc"
 )
 
-var ErrPCSCReaderInUse = errors.New("PC/SC 读卡器已被其他设备占用")
+var ErrPCSCReaderInUse = errors.New("PC/SC reader already in use by another device")
 
 type pcscReaderSelection struct {
 	reader  pcsc.Reader

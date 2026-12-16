@@ -62,7 +62,7 @@ func (s *Server) useProxyOverview(c businessContext) {
 
 	instances, err := s.proxyRepo.List(ctx)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "加载实例失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to load instances: " + err.Error()})
 		return
 	}
 	resp.Instances = make([]proxyInstanceDTO, 0, len(instances))
@@ -102,11 +102,11 @@ func (s *Server) useProxyInstanceGet(c businessContext) {
 	id := proxyInstanceIDParam(c)
 	inst, err := s.proxyRepo.Get(ctx, id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "加载实例失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to load instances: " + err.Error()})
 		return
 	}
 	if inst == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "实例不存在: " + id})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Instance does not exist: " + id})
 		return
 	}
 	c.JSON(http.StatusOK, instanceToDTO(*inst, false))
@@ -127,14 +127,14 @@ func (s *Server) useProxyUpdateConfig(c businessContext) {
 	ctx := businessRequestContext(c)
 	var req proxyConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters: " + err.Error()})
 		return
 	}
 
 	oldInstMap := make(map[string]config.ProxyInstance)
 	oldInstances, err := s.proxyRepo.List(ctx)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "读取旧配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to read previous config: " + err.Error()})
 		return
 	}
 	for _, oldInst := range oldInstances {
@@ -157,7 +157,7 @@ func (s *Server) useProxyUpdateConfig(c businessContext) {
 	}
 
 	if err := s.proxyRepo.ReplaceAll(ctx, normalizedInstances); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "写入数据库失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to write database: " + err.Error()})
 		return
 	}
 
@@ -180,10 +180,10 @@ func restoreProxySecrets(inst *config.ProxyInstance, oldInst config.ProxyInstanc
 
 func normalizeProxyInstanceForSave(inst config.ProxyInstance, oldInst *config.ProxyInstance) (config.ProxyInstance, error) {
 	if strings.TrimSpace(inst.ID) == "" {
-		return config.ProxyInstance{}, errors.New("实例 id 不能为空")
+		return config.ProxyInstance{}, errors.New("Instance id is required")
 	}
 	if strings.TrimSpace(inst.DeviceID) == "" {
-		return config.ProxyInstance{}, errors.New("device_id 不能为空")
+		return config.ProxyInstance{}, errors.New("device_id is required")
 	}
 	mode, err := normalizeProxyMode(inst.Mode)
 	if err != nil {
@@ -191,7 +191,7 @@ func normalizeProxyInstanceForSave(inst config.ProxyInstance, oldInst *config.Pr
 	}
 	inst.Mode = mode
 	if inst.ListenPort <= 0 || inst.ListenPort > 65535 {
-		return config.ProxyInstance{}, errors.New("listen_port 无效")
+		return config.ProxyInstance{}, errors.New("Invalid listen_port")
 	}
 	if strings.TrimSpace(inst.ListenAddr) == "" {
 		inst.ListenAddr = "0.0.0.0"
@@ -207,7 +207,7 @@ func normalizeProxyInstanceForSave(inst config.ProxyInstance, oldInst *config.Pr
 	inst.Username = strings.TrimSpace(inst.Username)
 	inst.Password = strings.TrimSpace(inst.Password)
 	if inst.Username == "" || inst.Password == "" {
-		return config.ProxyInstance{}, errors.New("启用认证时 username/password 不能为空")
+		return config.ProxyInstance{}, errors.New("username/password are required when authentication is enabled")
 	}
 	return inst, nil
 }
@@ -221,7 +221,7 @@ func normalizeProxyMode(mode string) (string, error) {
 	case server.ModeSocks5, server.ModeHTTP:
 		return m, nil
 	default:
-		return "", errors.New("mode 仅支持 socks5 或 http")
+		return "", errors.New("mode must be socks5 or http")
 	}
 }
 
@@ -239,7 +239,7 @@ func (s *Server) useProxyInstanceStart(c businessContext) {
 
 	id := proxyInstanceIDParam(c)
 	if s.proxyMgr == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "代理管理未启用"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Proxy management is not enabled"})
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -265,7 +265,7 @@ func (s *Server) useProxyInstanceStop(c businessContext) {
 
 	id := proxyInstanceIDParam(c)
 	if s.proxyMgr == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "代理管理未启用"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Proxy management is not enabled"})
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -291,7 +291,7 @@ func (s *Server) useProxyInstanceRestart(c businessContext) {
 
 	id := proxyInstanceIDParam(c)
 	if s.proxyMgr == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "代理管理未启用"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Proxy management is not enabled"})
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -349,7 +349,7 @@ func (s *Server) buildProxyConfigs(ctx context.Context) ([]server.InstanceConfig
 	out := make([]server.InstanceConfig, 0, len(instances))
 	for _, inst := range instances {
 		if strings.TrimSpace(inst.DeviceID) == "" {
-			return nil, errors.New("device_id 不能为空")
+			return nil, errors.New("device_id is required")
 		}
 		mode, err := normalizeProxyMode(inst.Mode)
 		if err != nil {
@@ -360,20 +360,20 @@ func (s *Server) buildProxyConfigs(ctx context.Context) ([]server.InstanceConfig
 			inst.ListenAddr = "0.0.0.0"
 		}
 		if inst.ListenPort <= 0 || inst.ListenPort > 65535 {
-			return nil, errors.New("listen_port 无效")
+			return nil, errors.New("Invalid listen_port")
 		}
 		if inst.AuthEnabled {
 			if strings.TrimSpace(inst.Username) == "" || strings.TrimSpace(inst.Password) == "" {
-				return nil, errors.New("启用认证时 username/password 不能为空")
+				return nil, errors.New("username/password are required when authentication is enabled")
 			}
 		}
 
 		iface := strings.TrimSpace(deviceInterface[inst.DeviceID])
 		if iface == "" {
-			return nil, errors.New("device_id 无效: " + inst.DeviceID)
+			return nil, errors.New("Invalid device_id: " + inst.DeviceID)
 		}
 
-		logger.Info("代理实例绑定信息",
+		logger.Info("Proxy instance binding info",
 			"instance_id", inst.ID,
 			"mode", inst.Mode,
 			"device_id", inst.DeviceID,

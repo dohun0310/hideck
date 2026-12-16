@@ -22,13 +22,13 @@ func (s *Server) serveHTTP() error {
 	httpServer := newManagedHTTPServer(s.cfg.Port, handler)
 	httpListener, err := net.Listen("tcp", httpServer.Addr)
 	if err != nil {
-		return fmt.Errorf("监听 HTTP %s: %w", httpServer.Addr, err)
+		return fmt.Errorf("listen HTTP %s: %w", httpServer.Addr, err)
 	}
 	httpServer.Addr = httpListener.Addr().String()
 	s.httpSrvMu.Lock()
 	s.httpSrv, s.httpsSrv = httpServer, nil
 	s.httpSrvMu.Unlock()
-	logger.Info("启动 HTTP 管理服务器", "address", httpListener.Addr().String())
+	logger.Info("Starting HTTP management server", "address", httpListener.Addr().String())
 	return serverFailure(httpServer.Serve(httpListener))
 }
 
@@ -42,11 +42,11 @@ func (s *Server) serveHTTPAndHTTPS(certificate tls.Certificate) error {
 	httpsServer := newManagedHTTPServer(httpsAddress, handler)
 	httpListener, err := net.Listen("tcp", httpServer.Addr)
 	if err != nil {
-		return fmt.Errorf("监听 HTTP %s: %w", httpServer.Addr, err)
+		return fmt.Errorf("listen HTTP %s: %w", httpServer.Addr, err)
 	}
 	httpsListener, err := net.Listen("tcp", httpsServer.Addr)
 	if err != nil {
-		return errors.Join(fmt.Errorf("监听 HTTPS %s: %w", httpsServer.Addr, err), httpListener.Close())
+		return errors.Join(fmt.Errorf("listen HTTPS %s: %w", httpsServer.Addr, err), httpListener.Close())
 	}
 	tlsListener := tls.NewListener(httpsListener, &tls.Config{
 		Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12,
@@ -56,8 +56,8 @@ func (s *Server) serveHTTPAndHTTPS(certificate tls.Certificate) error {
 	s.httpSrvMu.Lock()
 	s.httpSrv, s.httpsSrv = httpServer, httpsServer
 	s.httpSrvMu.Unlock()
-	logger.Info("启动 HTTP 管理服务器", "address", httpListener.Addr().String())
-	logger.Info("启动 HTTPS 电话服务器", "address", httpsListener.Addr().String())
+	logger.Info("Starting HTTP management server", "address", httpListener.Addr().String())
+	logger.Info("Starting HTTPS phone server", "address", httpsListener.Addr().String())
 	return serveServerPair(httpServer, httpListener, httpsServer, tlsListener)
 }
 

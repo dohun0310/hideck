@@ -497,7 +497,7 @@ func TestEsimDeleteSuccessBodyIncludesWarningFields(t *testing.T) {
 		},
 	})
 
-	if body["status"] != "ok" || body["message"] != "Profile 删除成功" {
+	if body["status"] != "ok" || body["message"] != "Profile deleted" {
 		t.Fatalf("body=%v want ok delete success base fields", body)
 	}
 	if body["warning"] != "Profile 已删除，但删除通知发送未完全确认" {
@@ -527,7 +527,7 @@ func TestFormatEsimDownloadDoneEventIncludesSpaceDelta(t *testing.T) {
 		},
 	})
 
-	if !containsAll(event, `"step":"done"`, `"msg":"Profile 下载完成"`, `"pct":100`, `"space_delta":{"direction":"consumed","bytes":8192}`) {
+	if !containsAll(event, `"step":"done"`, `"msg":"Profile download completed"`, `"pct":100`, `"space_delta":{"direction":"consumed","bytes":8192}`) {
 		t.Fatalf("event=%q want done payload with space_delta", event)
 	}
 }
@@ -538,7 +538,7 @@ func TestFormatEsimDownloadDoneEventIncludesWarningFields(t *testing.T) {
 		WarningCode: "download_notification_handle_failed",
 	})
 
-	if !containsAll(event, `"step":"done"`, `"msg":"Profile 下载完成"`, `"pct":100`, `"warning":"Profile 下载完成，但通知未完全确认"`, `"warning_code":"download_notification_handle_failed"`) {
+	if !containsAll(event, `"step":"done"`, `"msg":"Profile download completed"`, `"pct":100`, `"warning":"Profile 下载完成，但通知未完全确认"`, `"warning_code":"download_notification_handle_failed"`) {
 		t.Fatalf("event=%q want done payload with warning fields", event)
 	}
 }
@@ -565,7 +565,7 @@ func TestFormatEsimDownloadErrorEventKeepsLegacyFieldsAndAddsCode(t *testing.T) 
 
 	if !containsAll(event,
 		`"step":"error"`,
-		`"msg":"下载失败: eUICC 安装 profile 时空间不足，请删除未使用的 profile 后重试"`,
+		`"msg":"Download failed: Not enough eUICC space to install the profile; delete unused profiles and try again"`,
 		`"pct":-1`,
 		`"code":"euicc_insufficient_memory"`,
 		`"details":"loadProfileElements,installFailedDueToInsufficientMemoryForProfile"`,
@@ -577,7 +577,7 @@ func TestFormatEsimDownloadErrorEventKeepsLegacyFieldsAndAddsCode(t *testing.T) 
 func TestFormatEsimDownloadErrorEventSupportsPlainError(t *testing.T) {
 	event := formatEsimDownloadErrorEvent(errors.New("network down"))
 
-	if !containsAll(event, `"step":"error"`, `"msg":"下载失败: network down"`, `"pct":-1`) {
+	if !containsAll(event, `"step":"error"`, `"msg":"Download failed: network down"`, `"pct":-1`) {
 		t.Fatalf("event=%q want legacy plain error fields", event)
 	}
 	if strings.Contains(event, `"code"`) || strings.Contains(event, `"details"`) {
@@ -596,7 +596,7 @@ func TestWriteEsimDeleteSuccessJSONWritesWarningFields(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status=%d want=%d body=%s", recorder.Code, http.StatusOK, recorder.Body.String())
 	}
-	if body := recorder.Body.String(); body == "" || !containsAll(body, `"status":"ok"`, `"message":"Profile 删除成功"`, `"warning":"Profile 已删除，但删除通知发送未完全确认"`, `"warning_code":"delete_notification_not_observed"`) {
+	if body := recorder.Body.String(); body == "" || !containsAll(body, `"status":"ok"`, `"message":"Profile deleted"`, `"warning":"Profile 已删除，但删除通知发送未完全确认"`, `"warning_code":"delete_notification_not_observed"`) {
 		t.Fatalf("body=%q want success-with-warning delete payload", body)
 	}
 }
@@ -795,7 +795,7 @@ func TestHandleEsimRetryNotificationMapsStatusCodes(t *testing.T) {
 		wantStatus int
 		wantParts  []string
 	}{
-		{name: "success", err: nil, wantStatus: http.StatusOK, wantParts: []string{`"status":"ok"`, `"message":"通知重试发送成功"`}},
+		{name: "success", err: nil, wantStatus: http.StatusOK, wantParts: []string{`"status":"ok"`, `"message":"Notification retry sent"`}},
 		{name: "busy", err: esim.ErrOperationInProgress, wantStatus: http.StatusConflict, wantParts: []string{`"busy":true`, `"code":"ESIM_BUSY"`, `"reason":"retry_notification"`}},
 		{name: "invalid", err: esim.NewNotificationError(esim.NotificationErrorInvalidSequence, "bad seq", nil), wantStatus: http.StatusBadRequest, wantParts: []string{`bad seq`}},
 		{name: "not found", err: esim.NewNotificationError(esim.NotificationErrorNotFound, "missing", nil), wantStatus: http.StatusNotFound, wantParts: []string{`missing`}},

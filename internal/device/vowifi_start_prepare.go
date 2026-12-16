@@ -28,7 +28,7 @@ func (p *Pool) startVoWiFiOwned(ctx context.Context, req voWiFiStartRequest) (*V
 		return nil, err
 	}
 	if p.IsESIMSwitching(req.deviceID) {
-		return nil, fmt.Errorf("设备 %s 正在切卡，暂不允许启动 VoWiFi", req.deviceID)
+		return nil, fmt.Errorf("device %s is switching SIM, VoWiFi start not allowed yet", req.deviceID)
 	}
 	p.voWiFiStartMu.Lock()
 	if err := ctx.Err(); err != nil {
@@ -45,7 +45,7 @@ func (p *Pool) startVoWiFiOwned(ctx context.Context, req voWiFiStartRequest) (*V
 	}
 	if p.liveVoWiFiCommandLocked(req.deviceID) || stoppedRuntime(p.voWiFiHost(), req.deviceID) {
 		p.voWiFiStartMu.Unlock()
-		return nil, fmt.Errorf("%w: 设备 %s", ErrVoWiFiOldTaskExiting, req.deviceID)
+		return nil, fmt.Errorf("%w: device %s", ErrVoWiFiOldTaskExiting, req.deviceID)
 	}
 	task := p.registerVoWiFiStartLocked(vowifihost.LifecycleCommand{
 		DeviceID: req.deviceID, Kind: vowifihost.LifecycleCommandEnable,

@@ -47,7 +47,7 @@ func (p *Pool) handleTransportRecoveryExhausted(worker *Worker, generation uint6
 	if err == nil {
 		err = fmt.Errorf("qmi recovery exhausted: %s", reason)
 	}
-	logger.Warn("传输核心恢复已彻底失败，调度 worker 重建",
+	logger.Warn("transport core recovery failed completely, scheduling worker rebuild",
 		"device", worker.ID, "layer", layer, "reason", reason, "err", err)
 	p.clearDesiredVoWiFiRecoverState(worker.ID)
 	return p.scheduleWorkerRecoveryWithTransportEvent(worker.ID, qmiTransportFailureRecoveryReason, &TransportRecoveryEvent{
@@ -67,7 +67,7 @@ func (p *Pool) maybeScheduleTransportRebuild(worker *Worker, layer HealthLayer, 
 		return false
 	}
 	if p.transportRecovery != nil && !p.transportRecovery.AllowRebuild(worker.ID) {
-		logger.Warn("传输恢复重建超过滑窗上限，置 Failed 等待人工/重枚举",
+		logger.Warn("transport recovery rebuilds exceeded sliding window limit, set Failed awaiting manual action/re-enumeration",
 			"device", worker.ID, "layer", layer, "reason", reason, "err", err)
 		worker.RecordWatchdogEvent(WatchdogEvent{
 			Layer:     layer,

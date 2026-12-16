@@ -917,14 +917,14 @@ func ListIMSIsForICCID(iccid string) ([]string, error) {
 	}
 	var subs []SIMSubscription
 	if err := DB.Where("current_iccid IN ?", keys).Find(&subs).Error; err != nil {
-		return nil, fmt.Errorf("查询 ICCID 历史订阅 IMSI 失败: %w", err)
+		return nil, fmt.Errorf("failed to query historical subscription IMSIs for ICCID: %w", err)
 	}
 	for _, sub := range subs {
 		add(sub.IMSI)
 	}
 	var cards []SIMCard
 	if err := DB.Where("iccid IN ?", keys).Find(&cards).Error; err != nil {
-		return nil, fmt.Errorf("查询 ICCID 当前 IMSI 失败: %w", err)
+		return nil, fmt.Errorf("failed to query current IMSI for ICCID: %w", err)
 	}
 	for _, card := range cards {
 		add(card.IMSI)

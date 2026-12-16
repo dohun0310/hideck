@@ -19,6 +19,26 @@ func TestShouldSuppressReceivedSMS(t *testing.T) {
 			want:    true,
 		},
 		{
+			name:    "possibly encrypted marker",
+			content: "[Binary data]\nsecurity=possibly_encrypted\nraw=0011",
+			want:    true,
+		},
+		{
+			name:    "oma cp decode failed english marker",
+			content: "[OMA CP carrier provisioning SMS]\nwbxml_decode=failed (possibly encrypted/not plaintext)\nraw=0011",
+			want:    true,
+		},
+		{
+			name:    "legacy undecodable marker",
+			content: "[二进制数据]\n加密/不可解码\nraw=0011",
+			want:    true,
+		},
+		{
+			name:    "decoded english oma summary",
+			content: "[OMA CP carrier provisioning SMS]\n📋 NAPDEF\nraw=0011",
+			want:    false,
+		},
+		{
 			name:    "normal text sms",
 			content: "hello world",
 			want:    false,

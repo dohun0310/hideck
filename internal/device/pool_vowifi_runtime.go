@@ -50,7 +50,7 @@ func (p *Pool) waitWorkerReady(deviceID string, timeout time.Duration) error {
 func (p *Pool) waitRadioRecoveryReady(deviceID string, timeout time.Duration) error {
 	w := p.GetWorker(deviceID)
 	if w == nil {
-		return fmt.Errorf("设备 %s 不存在", deviceID)
+		return fmt.Errorf("device %s does not exist", deviceID)
 	}
 	waitCtx, cancel := context.WithTimeout(p.ctx, timeout)
 	defer cancel()
@@ -85,7 +85,7 @@ func (p *Pool) waitQMICoreReady(deviceID string, timeout time.Duration) error {
 func (p *Pool) waitQMICoreReadyContext(ctx context.Context, deviceID string, timeout time.Duration) error {
 	w := p.GetWorker(deviceID)
 	if w == nil {
-		return fmt.Errorf("设备 %s 不存在", deviceID)
+		return fmt.Errorf("device %s does not exist", deviceID)
 	}
 	waitCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -114,7 +114,7 @@ func (p *Pool) WaitQMICoreReady(deviceID string, timeout time.Duration) error {
 func (p *Pool) waitQMIControlReady(deviceID string, timeout time.Duration) error {
 	w := p.GetWorker(deviceID)
 	if w == nil {
-		return fmt.Errorf("设备 %s 不存在", deviceID)
+		return fmt.Errorf("device %s does not exist", deviceID)
 	}
 	waitCtx, cancel := context.WithTimeout(p.ctx, timeout)
 	defer cancel()
@@ -168,24 +168,24 @@ func (p *Pool) captureVoWiFiReadyStart(worker *Worker) voWiFiReadyStart {
 // ownership-bound lifecycle command. Removal invalidates its generation.
 func (p *Pool) enableVoWiFiWhenReady(start voWiFiReadyStart, timeout time.Duration, reason string) error {
 	if !p.workerLifecycleOwnerCurrent(start.owner) || start.lifecycleGeneration == 0 {
-		return fmt.Errorf("等待启动 VoWiFi 的设备已被移除或替换")
+		return fmt.Errorf("device waiting to start VoWiFi was removed or replaced")
 	}
 	deviceID := start.owner.worker.ID
 	if err := p.waitQMICoreReady(deviceID, timeout); err != nil {
-		return fmt.Errorf("等待设备 %s 身份就绪失败(%s): %w", deviceID, reason, err)
+		return fmt.Errorf("waiting for device %s identity failed (%s): %w", deviceID, reason, err)
 	}
 	if err := p.waitWorkerReady(deviceID, timeout); err != nil {
-		return fmt.Errorf("等待设备 %s 就绪失败(%s): %w", deviceID, reason, err)
+		return fmt.Errorf("waiting for device %s ready failed (%s): %w", deviceID, reason, err)
 	}
 	if !p.workerLifecycleOwnerCurrent(start.owner) {
-		return fmt.Errorf("设备 %s 就绪期间已被移除或替换", deviceID)
+		return fmt.Errorf("device %s was removed or replaced while waiting for ready", deviceID)
 	}
 	if err := p.enableVoWiFi(deviceID, start.lifecycleGeneration); err != nil {
 		return err
 	}
 	if !p.workerLifecycleOwnerCurrent(start.owner) ||
 		p.voWiFiHost().CurrentLifecycleGeneration(deviceID) != start.lifecycleGeneration {
-		return fmt.Errorf("设备 %s 的 VoWiFi 自动启动已因设备生命周期变化而失效", deviceID)
+		return fmt.Errorf("VoWiFi auto-start for device %s invalidated by device lifecycle change", deviceID)
 	}
 	return nil
 }
@@ -206,7 +206,7 @@ func (p *Pool) prepareVoWiFiEnable(ctx context.Context, deviceID string, owned f
 		return false, err
 	}
 	if p.IsESIMSwitching(deviceID) {
-		return false, fmt.Errorf("设备 %s 正在切卡，暂不允许启动 VoWiFi", deviceID)
+		return false, fmt.Errorf("device %s is switching SIM, VoWiFi start not allowed yet", deviceID)
 	}
 	if w := p.GetWorker(deviceID); w != nil {
 		cfg := p.workerConfig(w)
@@ -220,7 +220,7 @@ func (p *Pool) prepareVoWiFiEnable(ctx context.Context, deviceID string, owned f
 			return false, p.EnableNativeVoLTE(deviceID)
 		}
 		if IsModemVoiceMode(cfg.PhoneMode) {
-			return false, fmt.Errorf("设备 %s: %w", deviceID, ErrModemVoiceSoftwareIMS)
+			return false, fmt.Errorf("device %s: %w", deviceID, ErrModemVoiceSoftwareIMS)
 		}
 	}
 	if err := owned(); err != nil {
@@ -236,12 +236,12 @@ func (p *Pool) prepareVoWiFiEnable(ctx context.Context, deviceID string, owned f
 		}
 		cfg := p.workerConfig(w)
 		if cfg.AirplaneEnabled {
-			logger.Info("蜂窝飞行：待机不建 SWu 隧道", "device", deviceID)
+			logger.Info("cellular flight: standby does not build SWu tunnel", "device", deviceID)
 			return false, p.stopCellularIdleDuringPreparation(ctx, deviceID)
 		}
 		if cfg.DataStrategy != "always" {
 			if nc := w.NetworkController(); nc == nil || !nc.IsConnected() {
-				logger.Info("蜂窝 on_demand：待机不建 SWu 隧道，拨号时再连数据", "device", deviceID)
+				logger.Info("cellular on_demand: standby does not build SWu tunnel, data connects when dialing", "device", deviceID)
 				return false, p.stopCellularIdleDuringPreparation(ctx, deviceID)
 			}
 		} else if err := p.EnsureCellularData(ctx, deviceID); err != nil {

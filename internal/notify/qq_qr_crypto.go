@@ -14,29 +14,29 @@ const qqQRGCMNonceSize = 12
 
 func decryptQQQRSecret(encryptedBase64 string, key []byte) (string, error) {
 	if len(key) != 32 {
-		return "", errors.New("QQ 扫码 AES-256 密钥长度无效")
+		return "", errors.New("invalid QQ QR AES-256 key length")
 	}
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encryptedBase64))
 	if err != nil {
-		return "", errors.New("QQ 扫码加密 Secret 不是有效 Base64")
+		return "", errors.New("QQ QR encrypted secret is not valid Base64")
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		return "", fmt.Errorf("创建 QQ 扫码 AES 解密器失败: %w", err)
+		return "", fmt.Errorf("failed to create QQ QR AES decrypter: %w", err)
 	}
 	gcm, err := cipher.NewGCM(block)
 	if err != nil {
-		return "", fmt.Errorf("创建 QQ 扫码 GCM 解密器失败: %w", err)
+		return "", fmt.Errorf("failed to create QQ QR GCM decrypter: %w", err)
 	}
 	if len(raw) < qqQRGCMNonceSize+gcm.Overhead() {
-		return "", errors.New("QQ 扫码加密 Secret 长度无效")
+		return "", errors.New("invalid QQ QR encrypted secret length")
 	}
 	plaintext, err := gcm.Open(nil, raw[:qqQRGCMNonceSize], raw[qqQRGCMNonceSize:], nil)
 	if err != nil {
-		return "", errors.New("QQ 扫码 Secret 解密认证失败")
+		return "", errors.New("QQ QR secret decryption authentication failed")
 	}
 	if len(plaintext) == 0 || !utf8.Valid(plaintext) {
-		return "", errors.New("QQ 扫码 Secret 明文无效")
+		return "", errors.New("QQ QR secret plaintext is invalid")
 	}
 	return string(plaintext), nil
 }

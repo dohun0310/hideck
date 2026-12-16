@@ -66,7 +66,7 @@ func TestDispatcherRecordsMWIAndNotifiesCallWaiting(t *testing.T) {
 
 func TestFormatCallWaitingNotify(t *testing.T) {
 	got := formatCallWaitingNotify("wwan0", "+1", "10010")
-	if !strings.Contains(got, "呼叫等待") || !strings.Contains(got, "wwan0") {
+	if !strings.Contains(got, "Call waiting") || !strings.Contains(got, "wwan0") {
 		t.Fatalf("notify=%q", got)
 	}
 }

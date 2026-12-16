@@ -52,7 +52,7 @@ func TestClassifyBinarySMS_OmaCPByPort(t *testing.T) {
 		t.Fatalf("应识别为 OMA CP，实际: %s", c.Kind)
 	}
 	out := formatBinaryClassification(c)
-	if !strings.Contains(out, "[OMA CP 运营商配置短信]") {
+	if !strings.Contains(out, "[OMA CP carrier provisioning SMS]") {
 		t.Fatalf("输出缺少 OMA CP 标签: %s", out)
 	}
 	if !strings.Contains(out, "raw=") {
@@ -137,7 +137,7 @@ func TestClassifyBinarySMS_UnknownFallback(t *testing.T) {
 		t.Fatalf("应回退 unknown，实际: %s", c.Kind)
 	}
 	out := formatBinaryClassification(c)
-	if !strings.Contains(out, "[二进制数据]") || !strings.Contains(out, "raw=deadbeef") {
+	if !strings.Contains(out, "[Binary data]") || !strings.Contains(out, "raw=deadbeef") {
 		t.Fatalf("unknown 输出不符合预期: %s", out)
 	}
 }

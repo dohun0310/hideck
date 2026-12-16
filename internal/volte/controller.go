@@ -146,7 +146,7 @@ func (c *Controller) EnableChecked(ctx context.Context, request EnableRequest) e
 			return c.fail(deviceID, fmt.Errorf("stop software IMS: %w", err))
 		}
 		if _, err := execAT(c.host, deviceID, COPSNumericFormatCommand()); err != nil {
-			logger.Debug("AT+COPS=3,2 失败，继续用当前 COPS 格式", "device", deviceID, "err", err)
+			logger.Debug("AT+COPS=3,2 failed; continuing with the current COPS format", "device", deviceID, "err", err)
 		}
 		if err := c.waitLTE(ctx, deviceID); err != nil {
 			return c.fail(deviceID, err)
@@ -155,7 +155,7 @@ func (c *Controller) EnableChecked(ctx context.Context, request EnableRequest) e
 			return err
 		}
 		if err := c.activateIMSPDN(deviceID); err != nil {
-			logger.Warn("IMS PDN 未激活，继续等注册", "device", deviceID, "err", err)
+			logger.Warn("IMS PDN not active; still waiting for registration", "device", deviceID, "err", err)
 			c.setError(deviceID, err)
 		}
 		c.patch(deviceID, func(st *Status) {
@@ -225,7 +225,7 @@ func (c *Controller) Disable(deviceID string) {
 		}
 		if c.host != nil {
 			if err := c.host.ReleaseIMSClients(deviceID); err != nil {
-				logger.Warn("释放原生 IMS 客户端失败", "device", deviceID, "err", err)
+				logger.Warn("failed to release the native IMS client", "device", deviceID, "err", err)
 			}
 		}
 		return nil
@@ -295,7 +295,7 @@ func (c *Controller) provisionConfig(ctx context.Context, deviceID string) error
 			st.RebootRequired = false
 			st.QMIIMSUnavailable = true
 		})
-		return c.fail(deviceID, errors.New("设备没有 QMI 语音接口，无法启用 VoLTE；该设备请使用模组直拨"))
+		return c.fail(deviceID, errors.New("the device has no QMI voice interface, so VoLTE cannot be enabled; use modem direct calling for this device"))
 	}
 	mcc, mnc, plmnErr := c.readPLMN(deviceID)
 	if plmnErr != nil {
@@ -318,12 +318,12 @@ func (c *Controller) provisionConfig(ctx context.Context, deviceID string) error
 		c.setError(deviceID, err)
 	}
 	if err := c.host.EnsureIMSClients(ctx, deviceID); err != nil {
-		logger.Warn("QMI IMS/IMSA 客户端不可用", "device", deviceID, "err", err)
+		logger.Warn("QMI IMS/IMSA client unavailable", "device", deviceID, "err", err)
 		c.patch(deviceID, func(st *Status) { st.QMIIMSUnavailable = true })
 		return c.fail(deviceID, err)
 	}
 	if err := c.host.SetNativeIMS(ctx, deviceID, true); err != nil {
-		logger.Warn("QMI 打开原生 IMS 失败，继续用 AT 结果", "device", deviceID, "err", err)
+		logger.Warn("QMI failed to enable native IMS; continuing with the AT result", "device", deviceID, "err", err)
 	}
 	if err := c.ensureVoiceIndications(ctx, deviceID, "enable"); err != nil {
 		return c.fail(deviceID, err)
@@ -392,7 +392,7 @@ func (c *Controller) applyVoicePCM(deviceID string, force bool) {
 		s.status.QPCMVFailed = false
 		c.mu.Unlock()
 		if c.usbAudioUnusable(deviceID) {
-			logger.Info("VoLTE 跳过不支持的模组声卡，继续无音频通话", "device", deviceID)
+			logger.Info("VoLTE skipping unsupported modem sound card; continuing the call without audio", "device", deviceID)
 		}
 		return
 	}
@@ -407,7 +407,7 @@ func (c *Controller) applyVoicePCM(deviceID string, force bool) {
 		// 占用、超时）不代表声卡不可用，绝不能因此把整通电话降级成无音频：
 		// 这里只保留状态位与告警，是否真的没声音交给端点激活和 XRUN 统计去
 		// 暴露。此前这条路径会置 alsaUnavailable → callPCM 直接返回 nullPCM。
-		logger.Warn("VoLTE 下发 QPCMV 失败，继续尝试打开声卡", "device", deviceID, "err", err)
+		logger.Warn("VoLTE failed to send QPCMV; still trying to open the sound card", "device", deviceID, "err", err)
 		return
 	}
 	if force {
@@ -417,7 +417,7 @@ func (c *Controller) applyVoicePCM(deviceID string, force bool) {
 		s = c.ensureLocked(deviceID)
 		s.alsaUnavailable = false
 		c.mu.Unlock()
-		logger.Info("VoLTE 拨号前重新下发 QPCMV", "device", deviceID)
+		logger.Info("VoLTE resending QPCMV before dialing", "device", deviceID)
 	}
 }
 
@@ -622,7 +622,7 @@ func (c *Controller) refreshVoiceIndications(deviceID string, s *session, gen ui
 	ctx, cancel := context.WithTimeout(context.Background(), voiceIndicationTimeout)
 	defer cancel()
 	if err := c.ensureVoiceIndicationsForSession(ctx, deviceID, s, gen, reason); err != nil {
-		logger.Warn("QMI VOICE 指示恢复失败", "device", deviceID, "reason", reason, "err", err)
+		logger.Warn("QMI VOICE indication recovery failed", "device", deviceID, "reason", reason, "err", err)
 	}
 }
 
@@ -657,7 +657,7 @@ func (c *Controller) ensureVoiceIndicationsForSession(ctx context.Context, devic
 			st.LastError = ""
 		}
 	})
-	logger.Info("QMI VOICE 指示已就绪", "device", deviceID, "reason", reason)
+	logger.Info("QMI VOICE indications ready", "device", deviceID, "reason", reason)
 	return nil
 }
 

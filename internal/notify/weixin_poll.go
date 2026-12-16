@@ -9,7 +9,7 @@ import (
 )
 
 func (w *WeixinChannel) pollLoop(ctx context.Context) error {
-	logger.Info("个人微信命令监听已启动")
+	logger.Info("personal WeChat command listener started")
 	failures := 0
 	for {
 		state := w.snapshotState()
@@ -19,14 +19,14 @@ func (w *WeixinChannel) pollLoop(ctx context.Context) error {
 				return nil
 			}
 			failures++
-			logger.Warn("个人微信长轮询失败", "attempt", failures, "err", err)
+			logger.Warn("personal WeChat long poll failed", "attempt", failures, "err", err)
 			if !waitContext(ctx, pollRetryDelay(failures)) {
 				return nil
 			}
 			continue
 		}
 		if delay, err := weixinResponseError(response); err != nil {
-			logger.Warn("个人微信长轮询返回错误", "err", err)
+			logger.Warn("personal WeChat long poll returned an error", "err", err)
 			if !waitContext(ctx, delay) {
 				return nil
 			}
@@ -34,7 +34,7 @@ func (w *WeixinChannel) pollLoop(ctx context.Context) error {
 		}
 		failures = 0
 		if err := w.processUpdates(ctx, response); err != nil {
-			logger.Warn("处理个人微信消息失败，保留旧游标等待重试", "err", err)
+			logger.Warn("failed to handle personal WeChat message; keeping old cursor for retry", "err", err)
 			if !waitContext(ctx, weixinRetryDelay) {
 				return nil
 			}
@@ -62,11 +62,11 @@ func (w *WeixinChannel) processMessage(ctx context.Context, message weixinMessag
 	state := w.snapshotState()
 	if sender == "" || sender == state.Weixin.AccountID || text == "" {
 		if sender != "" && sender != state.Weixin.AccountID && text == "" {
-			logger.Debug("个人微信消息没有文本，已忽略", "sender", sender)
+			logger.Debug("personal WeChat message has no text; ignored", "sender", sender)
 		}
 		return nil
 	}
-	logger.Info("收到个人微信消息", "sender", sender, "chars", len([]rune(text)))
+	logger.Info("received personal WeChat message", "sender", sender, "chars", len([]rune(text)))
 	chatKind, chatID := message.chat(state.Weixin.AccountID)
 	allowed, bound, err := w.authorizeMessage(weixinAuthorizationRequest{
 		Kind: chatKind, ChatID: chatID, Sender: sender, ContextToken: message.ContextToken,
@@ -76,7 +76,7 @@ func (w *WeixinChannel) processMessage(ctx context.Context, message weixinMessag
 	}
 	if bound && !isHelpCommand(text) {
 		if err := w.executeMessage(ctx, chatID, "/help"); err != nil {
-			return fmt.Errorf("发送个人微信注册帮助失败: %w", err)
+			return fmt.Errorf("failed to send personal WeChat registration help: %w", err)
 		}
 	}
 	return w.executeMessage(ctx, chatID, text)

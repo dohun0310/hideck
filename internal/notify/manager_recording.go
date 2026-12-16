@@ -20,11 +20,11 @@ func (m *Manager) NotifyAutoAnswerRecording(notification phone.AutoAnswerRecordi
 		return
 	}
 	region := m.phoneNumberRegion(deviceID)
-	fields := []string{"自动接听录音", "设备    " + m.deviceLabel(deviceID)}
-	fields = append(fields, phoneIdentityFieldsWithRegion("来电", peer, region)...)
-	fields = append(fields, "录音    "+recordingName)
+	fields := []string{"Auto-answer recording", "Device    " + m.deviceLabel(deviceID)}
+	fields = append(fields, phoneIdentityFieldsWithRegion("Caller", peer, region)...)
+	fields = append(fields, "Recording    "+recordingName)
 	ctx := NotificationContext{
-		Event: "call_recording", Title: "自动接听录音", Text: strings.Join(fields, "\n"),
+		Event: "call_recording", Title: "Auto-answer recording", Text: strings.Join(fields, "\n"),
 		DeviceID: deviceID, DeviceName: m.resolveDeviceName(deviceID), Number: peer, Timestamp: notification.At,
 	}
 	fillPhoneIdentityWithRegion(&ctx, peer, region)

@@ -104,7 +104,7 @@ func (b *PCMBridge) Close() error {
 		jitter := b.jitterStats()
 		// 挂断即打模组侧统计：toPCM/overflow 才是"音频是否真的进了模组"的
 		// 证据，phone 包的 to_modem 只是回环 UDP 写成功计数，不等于送达模组。
-		logger.Info("VoLTE 模组音频统计",
+		logger.Info("VoLTE modem audio stats",
 			"to_modem", b.toPCM.Load(), "from_modem", b.fromPCM.Load(),
 			"silent", b.silent.Load(), "lost", b.lost.Load(), "overflow", b.overflow.Load(),
 			"alsa_xrun", diagnostics.XRUN, "alsa_recovered", diagnostics.Recovered,
@@ -207,7 +207,7 @@ func (b *PCMBridge) reportPCMWriteFailure(err error, state *pcmWriteLogState) {
 	}
 	state.overflowLogged, state.lastOverflow = true, time.Now()
 	diagnostics := diagnosticsForPCM(b.pcm)
-	logger.Warn("VoLTE 上行音频写入模组失败",
+	logger.Warn("VoLTE failed to write uplink audio to the modem",
 		"to_modem", b.toPCM.Load(), "overflow", b.overflow.Load(),
 		"alsa_xrun", diagnostics.XRUN, "alsa_recovered", diagnostics.Recovered,
 		"alsa_unrecovered", diagnostics.Unrecovered, "err", err)

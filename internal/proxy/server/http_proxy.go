@@ -16,7 +16,7 @@ func newHTTPProxyServer(id string, dialer *net.Dialer, stats *TrafficStats, auth
 	user := strings.TrimSpace(username)
 	pass := strings.TrimSpace(password)
 	if authEnabled && (user == "" || pass == "") {
-		return nil, fmt.Errorf("代理鉴权已启用但用户名或密码为空")
+		return nil, fmt.Errorf("proxy authentication is enabled but the username or password is empty")
 	}
 
 	h := &httpProxyHandler{
@@ -97,7 +97,7 @@ func (h *httpProxyHandler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 func (h *httpProxyHandler) handleConnect(w http.ResponseWriter, r *http.Request) {
 	targetAddr := strings.TrimSpace(r.Host)
 	if targetAddr == "" {
-		h.writeProxyError(w, http.StatusBadRequest, fmt.Errorf("CONNECT 缺少目标地址"))
+		h.writeProxyError(w, http.StatusBadRequest, fmt.Errorf("CONNECT is missing the target address"))
 		return
 	}
 	if !strings.Contains(targetAddr, ":") {
@@ -113,7 +113,7 @@ func (h *httpProxyHandler) handleConnect(w http.ResponseWriter, r *http.Request)
 	hj, ok := w.(http.Hijacker)
 	if !ok {
 		_ = upstream.Close()
-		h.writeProxyError(w, http.StatusInternalServerError, fmt.Errorf("响应不支持 hijack"))
+		h.writeProxyError(w, http.StatusInternalServerError, fmt.Errorf("response does not support hijacking"))
 		return
 	}
 

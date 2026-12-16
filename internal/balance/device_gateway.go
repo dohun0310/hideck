@@ -75,7 +75,7 @@ func (g *PoolGateway) SendBackendUSSD(ctx context.Context, deviceID, code string
 	}
 	provider, ok := worker.Backend.(backend.USSDProvider)
 	if !ok || provider == nil {
-		return USSDResponse{}, fmt.Errorf("设备 %s 的当前后端不支持 USSD", deviceID)
+		return USSDResponse{}, fmt.Errorf("the current backend of device %s does not support USSD", deviceID)
 	}
 	result, err := provider.ExecuteUSSD(ctx, code, backendUSSDTimeout)
 	if err != nil {

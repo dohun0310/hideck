@@ -29,7 +29,7 @@ const (
 	WeComQRError     WeComQRStatus = "error"
 )
 
-var ErrWeComQRSessionNotFound = errors.New("企业微信二维码会话不存在")
+var ErrWeComQRSessionNotFound = errors.New("WeCom QR session not found")
 
 type WeComQRCredentials struct {
 	BotID  string
@@ -111,16 +111,16 @@ func (s *WeComQRService) Start(ctx context.Context) (WeComQRView, error) {
 		} `json:"data"`
 	}
 	if err := s.getJSON(ctx, endpoint, &response); err != nil {
-		return WeComQRView{}, fmt.Errorf("获取企业微信二维码失败: %w", err)
+		return WeComQRView{}, fmt.Errorf("failed to get WeCom QR code: %w", err)
 	}
 	scode := strings.TrimSpace(response.Data.SCode)
 	qrURL, err := validateWeComQRDisplayURL(response.Data.AuthURL)
 	if err != nil || scode == "" {
-		return WeComQRView{}, errors.New("企业微信扫码服务返回的数据不完整，请手工填写 Bot ID 与 Secret")
+		return WeComQRView{}, errors.New("WeCom QR service returned incomplete data; enter the Bot ID and Secret manually")
 	}
 	sessionID, err := randomHex(16)
 	if err != nil {
-		return WeComQRView{}, fmt.Errorf("生成企业微信二维码会话 ID 失败: %w", err)
+		return WeComQRView{}, fmt.Errorf("failed to generate WeCom QR session ID: %w", err)
 	}
 	session := &weComQRSession{
 		id: sessionID, scode: scode, qrURL: qrURL,
@@ -258,7 +258,7 @@ func (s *WeComQRService) pollLocked(ctx context.Context, session *weComQRSession
 		} `json:"data"`
 	}
 	if err := s.getJSON(ctx, endpoint, &response); err != nil {
-		return fmt.Errorf("查询企业微信扫码状态失败: %w", err)
+		return fmt.Errorf("failed to query WeCom QR status: %w", err)
 	}
 	return applyWeComQRStatus(session, response.Data.Status, response.Data.BotInfo.BotID, response.Data.BotInfo.BotID2, response.Data.BotInfo.Secret)
 }
@@ -272,18 +272,18 @@ func applyWeComQRStatus(session *weComQRSession, rawStatus, botID, alternateBotI
 	case "expired", "timeout":
 		session.status = WeComQRExpired
 	case "failed", "error":
-		return errors.New("企业微信扫码服务返回失败，请重试或手工填写 Bot ID 与 Secret")
+		return errors.New("WeCom QR service returned a failure; retry or enter the Bot ID and Secret manually")
 	case "success":
 		if strings.TrimSpace(botID) == "" {
 			botID = alternateBotID
 		}
 		if strings.TrimSpace(botID) == "" || strings.TrimSpace(secret) == "" {
-			return errors.New("企业微信扫码成功但未返回完整凭证，请手工填写 Bot ID 与 Secret")
+			return errors.New("WeCom QR login succeeded but returned incomplete credentials; enter the Bot ID and Secret manually")
 		}
 		session.credentials = WeComQRCredentials{BotID: strings.TrimSpace(botID), Secret: strings.TrimSpace(secret)}
 		session.status = WeComQRConfirmed
 	default:
-		return fmt.Errorf("企业微信扫码服务返回未知状态: %q", rawStatus)
+		return fmt.Errorf("WeCom QR service returned an unknown status: %q", rawStatus)
 	}
 	return nil
 }

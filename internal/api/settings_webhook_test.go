@@ -33,7 +33,7 @@ func TestWebhookTestEndpointUsesPayloadTemplate(t *testing.T) {
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"ok":true`) {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
-	if received["title"] == "" || received["desp"] != "这是一条 Webhook 测试通知" {
+	if received["title"] == "" || received["desp"] != "This is a Webhook test notification" {
 		t.Fatalf("payload = %#v", received)
 	}
 }

@@ -54,7 +54,7 @@ func (p *Pool) stopModemVoice(id string) error {
 	defer cancel()
 	err := p.modemVoiceCtl.Disable(ctx, id)
 	if err != nil {
-		logger.Warn("模组直拨停止失败", "device", id, "err", err)
+		logger.Warn("modem voice stop failed", "device", id, "err", err)
 	}
 	return err
 }
@@ -85,7 +85,7 @@ func (p *Pool) stopNativeVoLTEForModemVoice(id string) error {
 	defer cancel()
 	err := p.volteCtl.DisableForHandoff(ctx, id)
 	if err != nil {
-		logger.Warn("VoLTE 交接模组直拨失败", "device", id, "err", err)
+		logger.Warn("VoLTE handoff to modem voice failed", "device", id, "err", err)
 	}
 	return err
 }
@@ -98,10 +98,10 @@ func (p *Pool) prepareModemVoice(ctx context.Context, id string) (*host.Resource
 		return nil, err
 	}
 	if runtime.GOOS != "linux" {
-		return nil, errors.New("模组直拨音频目前仅支持 Linux")
+		return nil, errors.New("modem voice audio currently supports Linux only")
 	}
 	if w == nil || w.CurrentICCID() == "" {
-		return nil, errors.New("模组直拨需要已识别的 SIM 卡")
+		return nil, errors.New("modem voice requires a recognized SIM")
 	}
 	sim := currentSIMOwnership(w)
 	port := &modemVoicePort{pool: p, worker: w, iccid: sim.iccid, identityGeneration: sim.generation}
@@ -112,10 +112,10 @@ func (p *Pool) prepareModemVoice(ctx context.Context, id string) (*host.Resource
 	// QDC507 就绝不进入 QDC 的 ADB/insmod 初始化流程。
 	identity, err := port.ExecuteATContext(ctx, "ATI", 5*time.Second)
 	if err != nil {
-		return nil, fmt.Errorf("读取模组型号失败: %w", err)
+		return nil, fmt.Errorf("read modem model failed: %w", err)
 	}
 	model, firmware := parseATI(identity)
-	logger.Info("模组直拨音频适配器", "device", id, "adapter", string(modemVoiceAdapter(identity)),
+	logger.Info("modem voice audio adapter", "device", id, "adapter", string(modemVoiceAdapter(identity)),
 		"model", model, "firmware", firmware)
 	switch modemVoiceAdapter(identity) {
 	case modemVoiceAdapterQDC507:
@@ -123,16 +123,16 @@ func (p *Pool) prepareModemVoice(ctx context.Context, id string) (*host.Resource
 		// CGMR 复核一次，避免把 ADB/insmod 序列跑到未验证固件上。
 		revision, err := port.ExecuteATContext(ctx, "AT+CGMR", 5*time.Second)
 		if err != nil {
-			return nil, fmt.Errorf("读取模组固件失败: %w", err)
+			return nil, fmt.Errorf("read modem firmware failed: %w", err)
 		}
 		if !hasFirmware(revision, qdc507VoiceFirmware) {
-			return nil, errors.New("QDC507 模组固件未验证，拒绝模组直拨初始化")
+			return nil, errors.New("QDC507 modem firmware not verified, refusing modem voice initialization")
 		}
 		return prepareQDC507Voice(ctx, port)
 	case modemVoiceAdapterNative:
 		return prepareNativeVoice(ctx, port)
 	default:
-		return nil, errors.New("当前模组没有已验证的模组直拨音频适配器")
+		return nil, errors.New("current modem has no verified modem voice audio adapter")
 	}
 }
 
@@ -193,11 +193,11 @@ func prepareQDC507Voice(ctx context.Context, port *modemVoicePort) (*host.Resour
 	}
 	capture, err := exec.LookPath("arecord")
 	if err != nil {
-		return nil, errors.New("未找到 arecord，请安装 alsa-utils 后重试")
+		return nil, errors.New("arecord is missing; install alsa-utils and retry")
 	}
 	playback, err := exec.LookPath("aplay")
 	if err != nil {
-		return nil, errors.New("未找到 aplay，请安装 alsa-utils 后重试")
+		return nil, errors.New("aplay is missing; install alsa-utils and retry")
 	}
 	root, err := filepath.Abs(filepath.Join("data", "modem-voice"))
 	if err != nil {

@@ -83,12 +83,12 @@ func TestAutomaticCellularSMSPreservesNativePhoneEnvironment(t *testing.T) {
 			var steps []string
 			output, err := f.executor.Execute(context.Background(), f.task, func(step string) error {
 				steps = append(steps, step)
-				if strings.Contains(step, "准备") {
+				if strings.Contains(step, "Preparing") {
 					return errors.New("unexpected environment projection")
 				}
 				return nil
 			})
-			if err != nil || f.backend.sends != 1 || !strings.Contains(output, "短信") {
+			if err != nil || f.backend.sends != 1 || !strings.Contains(output, "SMS") {
 				t.Fatalf("SMS did not use existing runtime: sends=%d output=%q err=%v steps=%v", f.backend.sends, output, err, steps)
 			}
 			f.assertPolicyUnchanged(t)

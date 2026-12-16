@@ -39,9 +39,9 @@ func (h *webRTCPublicHost) resolve(ctx context.Context) ([]string, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.last == nil {
-		logger.Info("WebRTC 公网地址", "host", h.host, "ips", publicIPs)
+		logger.Info("WebRTC public address", "host", h.host, "ips", publicIPs)
 	} else if !sameIPSet(h.last, publicIPs) {
-		logger.Info("WebRTC 公网地址已变化", "host", h.host, "old", h.last, "new", publicIPs)
+		logger.Info("WebRTC public address changed", "host", h.host, "old", h.last, "new", publicIPs)
 	}
 	h.last = publicIPs
 	return publicIPs, nil

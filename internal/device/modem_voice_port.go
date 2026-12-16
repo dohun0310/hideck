@@ -23,7 +23,7 @@ func (port *modemVoicePort) check(ctx context.Context) error {
 		return err
 	}
 	if !port.pool.IsModemVoice(port.worker.ID) || port.worker.Config.AirplaneEnabled {
-		return errors.New("模组直拨已关闭或设备处于飞行模式")
+		return errors.New("modem voice disabled or device in flight mode")
 	}
 	return nil
 }
@@ -34,7 +34,7 @@ func (port *modemVoicePort) checkIdentity(ctx context.Context) error {
 	}
 	w := port.worker
 	if port.pool.GetWorker(w.ID) != w || currentSIMOwnership(w) != (simOwnership{port.iccid, port.identityGeneration}) || port.pool.IsESIMSwitching(w.ID) {
-		return errors.New("模组或 SIM 已更换，模组直拨会话已失效")
+		return errors.New("modem or SIM changed, modem voice session invalidated")
 	}
 	class, err := ClassifyWorkerLebaraUK(w)
 	if err != nil {
@@ -45,7 +45,7 @@ func (port *modemVoicePort) checkIdentity(ctx context.Context) error {
 	}
 	select {
 	case <-w.stop:
-		return errors.New("设备正在停止")
+		return errors.New("device is stopping")
 	default:
 		return nil
 	}

@@ -87,7 +87,7 @@ func (s *Server) useStatusDetail(c businessContext) {
 	deviceID := deviceIDParam(c)
 	worker := s.pool.GetWorker(deviceID)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 
@@ -215,20 +215,20 @@ func (s *Server) useDeviceRescan(c businessContext) {
 	defer releaseOperation()
 
 	if s.pool == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "服务未就绪"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Service is not ready"})
 		return
 	}
 
 	if err := s.pool.RescanAndReconnect(); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
-			"message": "重新扫描失败: " + err.Error(),
+			"message": "Rescan failed: " + err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "ok",
-		"message": "设备重新扫描完成",
+		"message": "Device rescan completed",
 	})
 }

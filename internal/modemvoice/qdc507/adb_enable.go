@@ -15,7 +15,7 @@ const adbPollInterval = 250 * time.Millisecond
 const adbATTimeout = 5 * time.Second
 const adbUSBSettleTimeout = 10 * time.Second
 
-var ErrADBRestarting = errors.New("已请求模组重启，等待设备重新发现后继续准备 ADB")
+var ErrADBRestarting = errors.New("modem restart requested; ADB setup will continue after the device is rediscovered")
 
 type ADBEnableOptions struct {
 	USB, Firmware string
@@ -49,7 +49,7 @@ func ensureADB(ctx context.Context, options ADBEnableOptions, settle time.Durati
 		return err
 	}
 	if options.Disabled {
-		return fmt.Errorf("qdc507: 自动开启 ADB 已禁用: %w", err)
+		return fmt.Errorf("qdc507: automatic ADB enabling is disabled: %w", err)
 	}
 	config, err := options.readUSB(ctx)
 	if err != nil {
@@ -71,10 +71,10 @@ func ensureADB(ctx context.Context, options ADBEnableOptions, settle time.Durati
 
 func (options ADBEnableOptions) validate() error {
 	if options.AT == nil || options.Probe == nil || options.Check == nil || options.Backup == nil {
-		return fmt.Errorf("qdc507: ADB 准备依赖不完整")
+		return fmt.Errorf("qdc507: ADB setup dependencies are incomplete")
 	}
 	if options.Firmware != "QDC507GLEFM21" || !usbLocation.MatchString(options.USB) {
-		return fmt.Errorf("qdc507: 未适配的 ADB 固件或 USB 路径")
+		return fmt.Errorf("qdc507: unsupported ADB firmware or USB path")
 	}
 	return nil
 }
@@ -82,7 +82,7 @@ func (options ADBEnableOptions) validate() error {
 func (options ADBEnableOptions) readUSB(ctx context.Context) (usbConfig, error) {
 	response, err := options.command(ctx, `AT+QCFG="usbcfg"?`)
 	if err != nil {
-		return usbConfig{}, fmt.Errorf("qdc507: 查询 USB 配置失败: %w", err)
+		return usbConfig{}, fmt.Errorf("qdc507: failed to query USB config: %w", err)
 	}
 	return parseUSBConfig(response)
 }
@@ -93,7 +93,7 @@ func (options ADBEnableOptions) idle(ctx context.Context) error {
 	}
 	response, err := options.command(ctx, "AT+CLCC")
 	if err != nil {
-		return fmt.Errorf("qdc507: 检查通话状态失败: %w", err)
+		return fmt.Errorf("qdc507: failed to check call state: %w", err)
 	}
 	calls, err := modemvoice.ParseCLCC(response)
 	if err != nil {
@@ -103,7 +103,7 @@ func (options ADBEnableOptions) idle(ctx context.Context) error {
 		// This firmware reports its standing packet-data bearers as mode 1
 		// CLCC entries. They are not voice calls; keep fax/unknown modes guarded.
 		if call.Mode != 1 {
-			return fmt.Errorf("qdc507: 当前有通话，不能修改 USB 配置")
+			return fmt.Errorf("qdc507: a call is in progress; cannot change the USB config")
 		}
 	}
 	return nil
@@ -114,7 +114,7 @@ func (options ADBEnableOptions) enable(ctx context.Context, original usbConfig) 
 		return err
 	}
 	if err := options.Backup(original.command()); err != nil {
-		return fmt.Errorf("qdc507: 备份 USB 配置失败，未修改模组: %w", err)
+		return fmt.Errorf("qdc507: failed to back up the USB config; modem not modified: %w", err)
 	}
 	if err := options.authorize(ctx); err != nil {
 		return err
@@ -124,7 +124,7 @@ func (options ADBEnableOptions) enable(ctx context.Context, original usbConfig) 
 		return err
 	}
 	if current != original {
-		return fmt.Errorf("qdc507: USB 配置已变化，取消写入，请重新准备")
+		return fmt.Errorf("qdc507: USB config changed; write cancelled, run setup again")
 	}
 	if err := options.idle(ctx); err != nil {
 		return err
@@ -132,14 +132,14 @@ func (options ADBEnableOptions) enable(ctx context.Context, original usbConfig) 
 	updated := original
 	updated.flags[adbUSBFlag] = 1
 	if _, err := options.command(ctx, updated.command()); err != nil {
-		return fmt.Errorf("qdc507: 开启 ADB 的 USB 写入失败（可能已生效，请检查 USB 重枚举；未自动重启）: %w", err)
+		return fmt.Errorf("qdc507: USB write to enable ADB failed (it may have taken effect; check USB re-enumeration; no automatic restart): %w", err)
 	}
 	actual, err := options.readUSB(ctx)
 	if err != nil {
-		return fmt.Errorf("qdc507: USB 写入后复核失败（未自动重启）: %w", err)
+		return fmt.Errorf("qdc507: verification after USB write failed (no automatic restart): %w", err)
 	}
 	if actual != updated {
-		return fmt.Errorf("qdc507: 模组未应用预期的 USB 配置，ADB 准备失败")
+		return fmt.Errorf("qdc507: the modem did not apply the expected USB config; ADB setup failed")
 	}
 	return nil
 }
@@ -147,7 +147,7 @@ func (options ADBEnableOptions) enable(ctx context.Context, original usbConfig) 
 func (options ADBEnableOptions) authorize(ctx context.Context) error {
 	response, err := options.command(ctx, "AT+QADBKEY?")
 	if err != nil {
-		return adbAuthorizationError(ctx, "读取挑战失败")
+		return adbAuthorizationError(ctx, "failed to read the challenge")
 	}
 	challenge, err := parseADBChallenge(response)
 	if err != nil {
@@ -161,7 +161,7 @@ func (options ADBEnableOptions) authorize(ctx context.Context) error {
 		return err
 	}
 	if _, err := options.command(ctx, `AT+QADBKEY="`+key+`"`); err != nil {
-		return adbAuthorizationError(ctx, "提交失败，模组拒绝或 AT 传输异常")
+		return adbAuthorizationError(ctx, "submission failed: rejected by the modem or AT transport error")
 	}
 	return nil
 }
@@ -179,7 +179,7 @@ func (options ADBEnableOptions) command(ctx context.Context, command string) (st
 	for _, line := range strings.Split(response, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "ERROR" || strings.HasPrefix(line, "+CME ERROR:") || strings.HasPrefix(line, "+CMS ERROR:") {
-			return "", fmt.Errorf("qdc507: 模组拒绝 AT 指令（响应内容已隐藏）")
+			return "", fmt.Errorf("qdc507: the modem rejected the AT command (response hidden)")
 		}
 	}
 	return response, options.Check(ctx)
@@ -187,7 +187,7 @@ func (options ADBEnableOptions) command(ctx context.Context, command string) (st
 
 func adbAuthorizationError(ctx context.Context, stage string) error {
 	// Raw AT errors may contain the echoed challenge/key.
-	return errors.Join(fmt.Errorf("qdc507: ADB 授权%s（授权数据已隐藏），请检查固件及 AT 连接", stage), ctx.Err())
+	return errors.Join(fmt.Errorf("qdc507: ADB authorization: %s (authorization data hidden); check the firmware and AT connection", stage), ctx.Err())
 }
 
 func (options ADBEnableOptions) waitForADB(parent context.Context, settle time.Duration) error {
@@ -205,7 +205,7 @@ func (options ADBEnableOptions) waitForADB(parent context.Context, settle time.D
 		}
 		select {
 		case <-ctx.Done():
-			return errors.Join(fmt.Errorf("qdc507: USB 已开启 ADB，但连接未出现: %w", ErrADBNotFound), ctx.Err())
+			return errors.Join(fmt.Errorf("qdc507: ADB enabled over USB, but no connection appeared: %w", ErrADBNotFound), ctx.Err())
 		case <-ticker.C:
 		}
 	}
@@ -217,7 +217,7 @@ func (options ADBEnableOptions) rebootForADB(ctx context.Context, expected usbCo
 		return err
 	}
 	if current != expected {
-		return fmt.Errorf("qdc507: 重启前 USB 配置已变化，取消自动重启")
+		return fmt.Errorf("qdc507: USB config changed before restart; automatic restart cancelled")
 	}
 	if err := options.idle(ctx); err != nil {
 		return err

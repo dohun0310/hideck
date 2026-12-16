@@ -26,7 +26,7 @@ func (s *Server) installAutoAnswerAudio(temporaryPath, target string) error {
 	}
 	if hadPreviousFile {
 		if err := os.Remove(backupPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			logger.Warn("清理自动接听录音备份失败", "err", err)
+			logger.Warn("Failed to clean up auto-answer recording backup", "err", err)
 		}
 	}
 	return nil
@@ -68,7 +68,7 @@ func restoreAutoAnswerAudioFile(target, backupPath string, hadPreviousFile bool)
 	}
 	restoreErr := os.Rename(backupPath, target)
 	if restoreErr != nil {
-		restoreErr = fmt.Errorf("恢复原自动接听录音失败，备份保留在 %s: %w", backupPath, restoreErr)
+		restoreErr = fmt.Errorf("restore original auto-answer recording (backup kept at %s): %w", backupPath, restoreErr)
 	}
 	return errors.Join(removeErr, restoreErr)
 }
@@ -76,7 +76,7 @@ func restoreAutoAnswerAudioFile(target, backupPath string, hadPreviousFile bool)
 func (s *Server) restoreAutoAnswerRuntime(previous phone.AutoAnswerStatus) error {
 	config := phone.AutoAnswerConfig{AudioPath: previous.AudioPath, Devices: previous.Devices}
 	if err := s.phone.ConfigureAutoAnswer(config); err != nil {
-		return fmt.Errorf("恢复自动接听运行时失败: %w", err)
+		return fmt.Errorf("restore auto-answer runtime: %w", err)
 	}
 	return nil
 }

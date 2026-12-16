@@ -52,23 +52,23 @@ var ruleIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 
 func (r Rule) Validate() error {
 	if !ruleIDPattern.MatchString(strings.TrimSpace(r.ID)) {
-		return errors.New("规则 ID 只能包含字母、数字、点、下划线和连字符")
+		return errors.New("rule ID may only contain letters, digits, dots, underscores, and hyphens")
 	}
 	if _, err := PLMNKey(r.MCC, r.MNC); err != nil {
 		return err
 	}
 	if strings.TrimSpace(r.Operator) == "" {
-		return errors.New("运营商名称不能为空")
+		return errors.New("operator name is required")
 	}
 	if err := validateTransport(r); err != nil {
 		return err
 	}
 	if r.ResponseMode == ResponseSMS && !hasExpectedSender(r.ExpectedSenders) {
-		return errors.New("短信回复规则必须至少设置一个预期发送者")
+		return errors.New("SMS reply rules need at least one expected sender")
 	}
 	if strings.TrimSpace(r.ParserPattern) != "" {
 		if _, err := regexp.Compile(r.ParserPattern); err != nil {
-			return fmt.Errorf("余额解析正则无效: %w", err)
+			return fmt.Errorf("invalid balance parser pattern: %w", err)
 		}
 	}
 	return validateEvidenceURL(r.EvidenceURL)
@@ -87,27 +87,27 @@ func validateTransport(r Rule) error {
 	switch r.Transport {
 	case TransportSMS:
 		if strings.TrimSpace(r.Destination) == "" || strings.TrimSpace(r.Payload) == "" {
-			return errors.New("SMS 规则必须设置目标号码和短信内容")
+			return errors.New("SMS rules need a destination number and message text")
 		}
 		if r.ResponseMode != ResponseSMS {
-			return errors.New("SMS 余额规则必须等待短信回复")
+			return errors.New("SMS balance rules must wait for an SMS reply")
 		}
 	case TransportUSSD:
 		if strings.TrimSpace(r.Payload) == "" {
-			return errors.New("USSD 规则必须设置查询代码")
+			return errors.New("USSD rules need a query code")
 		}
 		if r.ResponseMode != ResponseDirect && r.ResponseMode != ResponseSMS {
-			return errors.New("USSD 回复模式必须是 direct 或 sms")
+			return errors.New("USSD response mode must be direct or sms")
 		}
 	case TransportUnsupported:
 		if strings.TrimSpace(r.Alternative) == "" {
-			return errors.New("不支持的规则必须说明官方替代方式")
+			return errors.New("unsupported rules must describe the official alternative")
 		}
 		if r.ResponseMode != ResponseNone {
-			return errors.New("不支持的规则回复模式必须是 none")
+			return errors.New("unsupported rules must use response mode none")
 		}
 	default:
-		return fmt.Errorf("不支持的查询传输方式 %q", r.Transport)
+		return fmt.Errorf("unsupported query transport %q", r.Transport)
 	}
 	return nil
 }
@@ -118,7 +118,7 @@ func validateEvidenceURL(raw string) error {
 	}
 	parsed, err := url.ParseRequestURI(raw)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		return errors.New("证据链接必须是有效的 HTTP(S) URL")
+		return errors.New("evidence link must be a valid HTTP(S) URL")
 	}
 	return nil
 }
@@ -127,11 +127,11 @@ func PLMNKey(mcc, mnc string) (string, error) {
 	mcc = strings.TrimSpace(mcc)
 	mnc = strings.TrimSpace(mnc)
 	if !digitsWithLength(mcc, 3, 3) || !digitsWithLength(mnc, 2, 3) {
-		return "", errors.New("MCC 必须是 3 位数字，MNC 必须是 2 或 3 位数字")
+		return "", errors.New("MCC must be 3 digits and MNC must be 2 or 3 digits")
 	}
 	numericMNC, err := strconv.Atoi(mnc)
 	if err != nil {
-		return "", errors.New("MNC 格式无效")
+		return "", errors.New("invalid MNC format")
 	}
 	return fmt.Sprintf("%s:%d", mcc, numericMNC), nil
 }

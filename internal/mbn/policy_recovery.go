@@ -16,7 +16,7 @@ func (s *Service) recoveryForStart(ctx context.Context, owner Owner, input opera
 		return nil, err
 	}
 	if input.policy && len(pending) != 0 {
-		return nil, fmt.Errorf("%w：任务 %s 尚未处理，请读取当前配置后手动应用或恢复；不会自动重发写命令", ErrNeedsAttention, pending[0])
+		return nil, fmt.Errorf("%w: task %s has not been resolved; read the current config and apply or restore manually (write commands are not resent automatically)", ErrNeedsAttention, pending[0])
 	}
 	return pending, nil
 }
@@ -40,7 +40,7 @@ func (s *Service) pendingPolicyRecovery(ctx context.Context, owner Owner) ([]str
 			continue
 		}
 		if op.Running() {
-			return nil, fmt.Errorf("%w：同一模组与 SIM 的任务 %s 尚未结束", ErrConflict, op.ID)
+			return nil, fmt.Errorf("%w: task %s for the same modem and SIM has not finished", ErrConflict, op.ID)
 		}
 		if op.Status == "needs_attention" && !resolved[op.ID] {
 			pending = append(pending, op.ID)

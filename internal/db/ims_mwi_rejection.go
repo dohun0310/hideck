@@ -63,7 +63,7 @@ func SaveIMSMWIRejection(iccid, identity string, status int) error {
 func DeleteIMSMWIRejections(iccid string) (bool, error) {
 	iccid = CanonicalICCID(iccid)
 	if iccid == "" {
-		return false, errors.New("ICCID 为空")
+		return false, errors.New("ICCID is empty")
 	}
 	if DB == nil {
 		return false, gorm.ErrInvalidDB
@@ -88,7 +88,7 @@ func DeleteIMSMWIRejections(iccid string) (bool, error) {
 func normalizeIMSMWIRejectionKey(iccid, identity string) (string, string, error) {
 	iccid = CanonicalICCID(iccid)
 	if iccid == "" {
-		return "", "", errors.New("ICCID 为空")
+		return "", "", errors.New("ICCID is empty")
 	}
 	identityHash, _, err := normalizeIMSSubscriptionRejectionKey(identity, "message-summary")
 	return iccid, identityHash, err

@@ -37,7 +37,7 @@ func (p *Pool) NativeVoLTEStatus(deviceID string) volte.Status {
 
 func (p *Pool) RestoreNativeVoLTE(ctx context.Context, deviceID string) error {
 	if p == nil || p.volteCtl == nil {
-		return fmt.Errorf("VoLTE 控制器未初始化")
+		return fmt.Errorf("VoLTE controller not initialized")
 	}
 	return p.volteCtl.Restore(ctx, strings.TrimSpace(deviceID))
 }
@@ -47,12 +47,12 @@ func (p *Pool) EnableNativeVoLTE(deviceID string) error {
 		return err
 	}
 	if p == nil || p.volteCtl == nil {
-		return fmt.Errorf("VoLTE 控制器未初始化")
+		return fmt.Errorf("VoLTE controller not initialized")
 	}
 	deviceID = strings.TrimSpace(deviceID)
 	start := p.beginNativeVoLTESchedule(deviceID)
 	if start == nil {
-		return fmt.Errorf("设备 %s 正在启动 VoLTE 或切换模式", deviceID)
+		return fmt.Errorf("device %s is starting VoLTE or switching mode", deviceID)
 	}
 	defer p.endNativeVoLTESchedule(deviceID, start)
 	return p.enableNativeVoLTE(deviceID, start)
@@ -76,7 +76,7 @@ func (p *Pool) enableNativeVoLTE(deviceID string, start *nativeVoLTEStart) error
 		if start.ctx.Err() != nil {
 			return start.ctx.Err()
 		}
-		logger.Warn("VoLTE 等待 QMI 就绪失败，继续尝试 AT", "device", deviceID, "err", err)
+		logger.Warn("VoLTE waiting for QMI ready failed, still trying AT", "device", deviceID, "err", err)
 	}
 	release, err := p.AcquireDeviceOperation(deviceID)
 	if err != nil {
@@ -95,7 +95,7 @@ func (p *Pool) enableNativeVoLTE(deviceID string, start *nativeVoLTEStart) error
 	// IMS PDN 起来后 qmi_wwan 可能把上网口拉起来。未开「网络」时主机不能走 3gnet。
 	if w := p.GetWorker(deviceID); w != nil && !w.Config.NetworkEnabled {
 		if err := p.applyNetworkPreference(w); err != nil {
-			logger.Warn("VoLTE 已启用，抑制上网数据失败", "device", deviceID, "err", err)
+			logger.Warn("VoLTE enabled, suppressing internet data failed", "device", deviceID, "err", err)
 		}
 	}
 	return nil
@@ -155,10 +155,10 @@ func (p *Pool) scheduleNativeVoLTE(deviceID, reason string) {
 				return
 			}
 			if !isTransientVoLTEStartError(err) || attempt == nativeVoLTEStartAttempts {
-				logger.Warn("启动原生 VoLTE 失败", "device", deviceID, "reason", reason, "attempt", attempt, "err", err)
+				logger.Warn("start native VoLTE failed", "device", deviceID, "reason", reason, "attempt", attempt, "err", err)
 				return
 			}
-			logger.Warn("启动原生 VoLTE 将重试", "device", deviceID, "reason", reason, "attempt", attempt, "err", err)
+			logger.Warn("start native VoLTE will retry", "device", deviceID, "reason", reason, "attempt", attempt, "err", err)
 			timer := time.NewTimer(nativeVoLTERetryDelay(attempt))
 			select {
 			case <-start.ctx.Done():
@@ -176,7 +176,7 @@ func (p *Pool) stopNativeVoLTE(deviceID, reason string) {
 	}
 	p.cancelNativeVoLTEStart(deviceID)
 	p.volteCtl.Disable(deviceID)
-	logger.Debug("已停止原生 VoLTE 会话", "device", deviceID, "reason", reason)
+	logger.Debug("native VoLTE session stopped", "device", deviceID, "reason", reason)
 }
 
 func (p *Pool) StopSoftwareIMS(deviceID string) error {
@@ -199,7 +199,7 @@ func (p *Pool) stopSoftwareIMS(deviceID string, restoreRadio bool) error {
 func (p *Pool) SetNativeIMS(ctx context.Context, deviceID string, enabled bool) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI", deviceID)
+		return fmt.Errorf("device %s has no QMI", deviceID)
 	}
 	return w.QMICore.SetIMSServiceEnabled(ctx, enabled)
 }
@@ -215,7 +215,7 @@ func (p *Pool) HasQMIVoice(deviceID string) bool {
 func (p *Pool) EnsureIMSClients(ctx context.Context, deviceID string) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI", deviceID)
+		return fmt.Errorf("device %s has no QMI", deviceID)
 	}
 	return w.QMICore.EnsureIMSClients(ctx)
 }
@@ -223,7 +223,7 @@ func (p *Pool) EnsureIMSClients(ctx context.Context, deviceID string) error {
 func (p *Pool) EnsureVoiceIndications(ctx context.Context, deviceID string) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	return w.QMICore.EnsureVOICEIndications(ctx)
 }
@@ -239,7 +239,7 @@ func (p *Pool) ReleaseIMSClients(deviceID string) error {
 func (p *Pool) SubscribeIMSRegistration(deviceID string, handler func(*qmi.IMSARegistrationStatus)) (func(), error) {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return nil, fmt.Errorf("设备 %s 没有 QMI", deviceID)
+		return nil, fmt.Errorf("device %s has no QMI", deviceID)
 	}
 	return w.QMICore.SubscribeIMSRegistrationStatus(handler)
 }
@@ -247,7 +247,7 @@ func (p *Pool) SubscribeIMSRegistration(deviceID string, handler func(*qmi.IMSAR
 func (p *Pool) SubscribeIMSServices(deviceID string, handler func(*qmi.IMSAServicesStatus)) (func(), error) {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return nil, fmt.Errorf("设备 %s 没有 QMI", deviceID)
+		return nil, fmt.Errorf("device %s has no QMI", deviceID)
 	}
 	return w.QMICore.SubscribeIMSServicesStatus(handler)
 }
@@ -255,7 +255,7 @@ func (p *Pool) SubscribeIMSServices(deviceID string, handler func(*qmi.IMSAServi
 func (p *Pool) IMSAStatus(ctx context.Context, deviceID string) (volte.Registration, error) {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return volte.Registration{}, fmt.Errorf("设备 %s 没有 QMI", deviceID)
+		return volte.Registration{}, fmt.Errorf("device %s has no QMI", deviceID)
 	}
 	reg, err := w.QMICore.IMSAGetIMSRegistrationStatus(ctx)
 	if err != nil {
@@ -311,7 +311,7 @@ func (p *Pool) VOICEDial(ctx context.Context, deviceID, number string) (uint8, e
 	defer release()
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return 0, fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return 0, fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	return w.QMICore.VOICEDialCall(ctx, number)
 }
@@ -319,7 +319,7 @@ func (p *Pool) VOICEDial(ctx context.Context, deviceID, number string) (uint8, e
 func (p *Pool) VOICEAnswer(ctx context.Context, deviceID string, callID uint8) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	_, err := w.QMICore.VOICEAnswerCall(ctx, callID)
 	return err
@@ -328,7 +328,7 @@ func (p *Pool) VOICEAnswer(ctx context.Context, deviceID string, callID uint8) e
 func (p *Pool) VOICEHangup(ctx context.Context, deviceID string, callID uint8) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	_, err := w.QMICore.VOICEEndCall(ctx, callID)
 	return err
@@ -337,7 +337,7 @@ func (p *Pool) VOICEHangup(ctx context.Context, deviceID string, callID uint8) e
 func (p *Pool) VOICEManageCalls(ctx context.Context, deviceID string, req qmi.VoiceManageCallsRequest) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	return w.QMICore.VOICEManageCalls(ctx, req)
 }
@@ -345,7 +345,7 @@ func (p *Pool) VOICEManageCalls(ctx context.Context, deviceID string, req qmi.Vo
 func (p *Pool) VOICEBurstDTMF(ctx context.Context, deviceID string, callID uint8, digits string) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	_, err := w.QMICore.VOICEBurstDTMF(ctx, callID, digits)
 	return err
@@ -354,7 +354,7 @@ func (p *Pool) VOICEBurstDTMF(ctx context.Context, deviceID string, callID uint8
 func (p *Pool) BindVoiceDTMF(deviceID string) (volte.DTMFTransport, error) {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return nil, fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return nil, fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	return w.QMICore, nil
 }
@@ -362,7 +362,7 @@ func (p *Pool) BindVoiceDTMF(deviceID string) (volte.DTMFTransport, error) {
 func (p *Pool) VOICEStartContinuousDTMF(ctx context.Context, deviceID string, callID, digit uint8) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	_, err := w.QMICore.VOICEStartContinuousDTMF(ctx, callID, digit)
 	return err
@@ -371,7 +371,7 @@ func (p *Pool) VOICEStartContinuousDTMF(ctx context.Context, deviceID string, ca
 func (p *Pool) VOICEStopContinuousDTMF(ctx context.Context, deviceID string, callID uint8) error {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	_, err := w.QMICore.VOICEStopContinuousDTMF(ctx, callID)
 	return err
@@ -380,7 +380,7 @@ func (p *Pool) VOICEStopContinuousDTMF(ctx context.Context, deviceID string, cal
 func (p *Pool) SubscribeVoiceStatus(deviceID string, handler func(*qmi.VoiceAllCallInfo)) (func(), error) {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return nil, fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return nil, fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	return w.QMICore.SubscribeVoiceCallStatus(handler)
 }
@@ -388,7 +388,7 @@ func (p *Pool) SubscribeVoiceStatus(deviceID string, handler func(*qmi.VoiceAllC
 func (p *Pool) VOICEGetAllCallInfo(ctx context.Context, deviceID string) (*qmi.VoiceAllCallInfo, error) {
 	w := p.GetWorker(deviceID)
 	if w == nil || w.QMICore == nil {
-		return nil, fmt.Errorf("设备 %s 没有 QMI VOICE", deviceID)
+		return nil, fmt.Errorf("device %s has no QMI VOICE", deviceID)
 	}
 	return w.QMICore.VOICEGetAllCallInfo(ctx)
 }

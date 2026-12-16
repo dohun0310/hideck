@@ -130,8 +130,8 @@ func TestManagerVerifiesTheOpenedPortBeforeATInitialization(t *testing.T) {
 		replies         [][]string
 	}{
 		{name: "matched", profile: ATProfileML307C, replies: [][]string{match}},
-		{name: "replacement", profile: ATProfileML307C, replies: [][]string{{"+CGSN: 490154203237526\r\n", "OK\r", "\n"}}, wantError: "实时 IMEI 与配置不匹配"},
-		{name: "unreadable after retry", profile: ATProfileML307C, replies: [][]string{empty, empty}, wantError: "无法验证"},
+		{name: "replacement", profile: ATProfileML307C, replies: [][]string{{"+CGSN: 490154203237526\r\n", "OK\r", "\n"}}, wantError: "does not match configuration"},
+		{name: "unreadable after retry", profile: ATProfileML307C, replies: [][]string{empty, empty}, wantError: "cannot verify"},
 		{name: "default AT retries ERROR", profile: ATProfileDefault, replies: [][]string{{"ERROR\r", "\n"}, {expected + "\r\n", "OK\r", "\n"}}},
 		{name: "timeout then matched", profile: ATProfileML307C, replies: [][]string{nil, match}},
 	} {

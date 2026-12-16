@@ -51,16 +51,16 @@ func ParseActivationCode(raw string) (ParsedActivationCode, error) {
 	if parsed, ok := parseTwoLineActivation(raw); ok {
 		return parsed, nil
 	}
-	return ParsedActivationCode{}, fmt.Errorf("不是可识别的 eSIM 激活码，请粘贴 LPA:1$ 二维码内容，或包含 SM-DP+ 地址和激活码的文本")
+	return ParsedActivationCode{}, fmt.Errorf("Not a recognizable eSIM activation code; paste the LPA:1$ QR code content or text containing the SM-DP+ address and activation code")
 }
 
 func unmarshalActivationCode(code string) (ParsedActivationCode, error) {
 	var ac lpa.ActivationCode
 	if err := ac.UnmarshalText([]byte(code)); err != nil {
-		return ParsedActivationCode{}, fmt.Errorf("无效的 eSIM 激活码")
+		return ParsedActivationCode{}, fmt.Errorf("Invalid eSIM activation code")
 	}
 	if ac.SMDP == nil || strings.TrimSpace(ac.SMDP.Host) == "" {
-		return ParsedActivationCode{}, fmt.Errorf("激活码里没有 SM-DP+ 地址")
+		return ParsedActivationCode{}, fmt.Errorf("Activation code has no SM-DP+ address")
 	}
 	parts := strings.Split(code, "$")
 	confirmationRequired := false
@@ -86,7 +86,7 @@ func unmarshalActivationCode(code string) (ParsedActivationCode, error) {
 func ResolveDownloadAddress(smdpOrCode, matchingID string) (string, string, error) {
 	raw := strings.TrimSpace(smdpOrCode)
 	if raw == "" {
-		return "", "", fmt.Errorf("请提供激活码或 SM-DP+ 地址")
+		return "", "", fmt.Errorf("Provide an activation code or SM-DP+ address")
 	}
 	if looksLikeActivationCode(raw) {
 		parsed, err := ParseActivationCode(raw)
@@ -101,7 +101,7 @@ func ResolveDownloadAddress(smdpOrCode, matchingID string) (string, string, erro
 	}
 	host := stripDownloadScheme(raw)
 	if !looksLikeHost(host) {
-		return "", "", fmt.Errorf("请提供激活码或 SM-DP+ 地址")
+		return "", "", fmt.Errorf("Provide an activation code or SM-DP+ address")
 	}
 	return host, strings.TrimSpace(matchingID), nil
 }
@@ -119,7 +119,7 @@ func ResolveDownloadQuery(activationCode, smdp, matchingID string) (string, stri
 			if err != nil {
 				return "", "", err
 			}
-			return "", "", fmt.Errorf("请提供激活码或 SM-DP+ 地址")
+			return "", "", fmt.Errorf("Provide an activation code or SM-DP+ address")
 		}
 	}
 	return ResolveDownloadAddress(smdp, matchingID)
@@ -167,7 +167,7 @@ func parseTwoLineActivation(raw string) (ParsedActivationCode, bool) {
 func extractActivationCode(raw string) (string, error) {
 	value := compactActivationText(raw)
 	if value == "" {
-		return "", fmt.Errorf("激活码不能为空")
+		return "", fmt.Errorf("Activation code must not be empty")
 	}
 	if strings.Contains(value, "%") {
 		if decoded, err := url.QueryUnescape(value); err == nil && decoded != "" {
@@ -193,11 +193,11 @@ func extractActivationCode(raw string) (string, error) {
 		parts := hostTokenPattern.FindStringSubmatch(value)
 		value = strings.Join([]string{"LPA:1", stripDownloadScheme(parts[1]), parts[2], parts[3], parts[4]}, "$")
 	default:
-		return "", fmt.Errorf("不是可识别的 eSIM 激活码，请粘贴 LPA:1$ 二维码内容，或包含 SM-DP+ 地址和激活码的文本")
+		return "", fmt.Errorf("Not a recognizable eSIM activation code; paste the LPA:1$ QR code content or text containing the SM-DP+ address and activation code")
 	}
 	value = normalizeLPAPrefix(value)
 	if !strings.HasPrefix(value, "LPA:1") {
-		return "", fmt.Errorf("无效的 eSIM 激活码")
+		return "", fmt.Errorf("Invalid eSIM activation code")
 	}
 	return value, nil
 }

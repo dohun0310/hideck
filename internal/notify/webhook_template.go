@@ -33,7 +33,7 @@ func (w *WebhookChannel) renderPayload(ctx NotificationContext) ([]byte, error) 
 	}
 	body, err := json.Marshal(defaultWebhookPayload(ctx))
 	if err != nil {
-		return nil, fmt.Errorf("序列化 webhook payload 失败: %w", err)
+		return nil, fmt.Errorf("failed to serialize webhook payload: %w", err)
 	}
 	return body, nil
 }
@@ -57,12 +57,12 @@ func renderWebhookPayloadTemplate(template string, ctx NotificationContext) ([]b
 	rendered := webhookPlaceholderPattern.ReplaceAllStringFunc(template, func(token string) string {
 		name := webhookPlaceholderPattern.FindStringSubmatch(token)[1]
 		if _, supported := webhookPayloadTemplateVariables[name]; !supported {
-			renderErr = fmt.Errorf("Webhook JSON 模板包含不支持的变量 %q", name)
+			renderErr = fmt.Errorf("Webhook JSON template contains unsupported variable %q", name)
 			return token
 		}
 		encoded, err := json.Marshal(values[name])
 		if err != nil {
-			renderErr = fmt.Errorf("编码 Webhook 模板变量 %q 失败: %w", name, err)
+			renderErr = fmt.Errorf("failed to encode Webhook template variable %q: %w", name, err)
 			return token
 		}
 		return string(encoded)
@@ -71,11 +71,11 @@ func renderWebhookPayloadTemplate(template string, ctx NotificationContext) ([]b
 		return nil, renderErr
 	}
 	if strings.Contains(rendered, "{{") {
-		return nil, errors.New("Webhook JSON 模板包含无法识别的变量")
+		return nil, errors.New("Webhook JSON template contains an unrecognized variable")
 	}
 	var payload map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(rendered), &payload); err != nil || len(payload) == 0 {
-		return nil, errors.New("Webhook JSON 模板必须渲染为非空对象")
+		return nil, errors.New("Webhook JSON template must render to a non-empty object")
 	}
 	return []byte(rendered), nil
 }
@@ -95,7 +95,7 @@ func webhookPayloadTemplateValues(ctx NotificationContext) map[string]string {
 func (w *WebhookChannel) renderText(ctx NotificationContext) (rendered string, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = fmt.Errorf("模板渲染异常: %v", recovered)
+			err = fmt.Errorf("template rendering panicked: %v", recovered)
 		}
 	}()
 	values := map[string]string{

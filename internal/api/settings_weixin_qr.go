@@ -38,7 +38,7 @@ func (s *Server) handleStartWeixinQR(c *gin.Context) {
 	var request startWeixinQRRequest
 	if c.Request.ContentLength != 0 {
 		if err := c.ShouldBindJSON(&request); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 			return
 		}
 	}
@@ -59,7 +59,7 @@ func (s *Server) handleStartWeixinQR(c *gin.Context) {
 func (s *Server) handleWeixinQRStatus(c *gin.Context) {
 	sessionID := strings.TrimSpace(c.Query("session_id"))
 	if sessionID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.weixinQRMu.Lock()
@@ -91,7 +91,7 @@ func (s *Server) handleWeixinQRStatus(c *gin.Context) {
 func (s *Server) handleCancelWeixinQR(c *gin.Context) {
 	var request cancelWeixinQRRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.weixinQRMu.Lock()
@@ -105,7 +105,7 @@ func (s *Server) handleCancelWeixinQR(c *gin.Context) {
 
 func (s *Server) applyWeixinQRCredentials(credentials notify.WeixinQRCredentials) string {
 	if s.notifyMgr == nil {
-		return "通知管理器不可用，凭证尚未保存"
+		return "Notification manager is unavailable; credentials were not saved"
 	}
 	if err := s.notifyMgr.UpdateRuntimeState(func(state *notify.RuntimeState) error {
 		if weixinCredentialsChanged(state.Weixin, credentials) {
@@ -139,9 +139,9 @@ func (s *Server) applyWeixinQRCredentials(credentials notify.WeixinQRCredentials
 	}
 	s.fullCfg.Weixin = nextConfig.Weixin
 	if err := s.notifyMgr.UpdateConfig(s.fullCfg); err != nil {
-		return "凭证已保存，但渠道启动失败: " + err.Error()
+		return "Credentials saved, but starting the channel failed: " + err.Error()
 	}
-	logger.Info("个人微信扫码绑定已保存", "account_id", credentials.AccountID, "user_id", credentials.UserID)
+	logger.Info("WeChat QR binding saved", "account_id", credentials.AccountID, "user_id", credentials.UserID)
 	return ""
 }
 

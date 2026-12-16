@@ -14,7 +14,7 @@ import (
 	"github.com/yibaiba/hideck/internal/simaid"
 )
 
-var errPCSCOperationUnsupported = errors.New("PC/SC 读卡器不支持蜂窝网络操作")
+var errPCSCOperationUnsupported = errors.New("PC/SC reader does not support cellular network operations")
 
 type pcscDeviceBackend struct {
 	service  *pcsc.Service

@@ -54,7 +54,7 @@ func (r ProbeResult) UDPAssociationOK() bool {
 
 func (r ProbeResult) FailureSummary() string {
 	if r.OK() {
-		return "前置代理探测通过"
+		return "upstream proxy probe passed"
 	}
 
 	parts := make([]string, 0, 3)
@@ -62,12 +62,12 @@ func (r ProbeResult) FailureSummary() string {
 		parts = append(parts, r.Diagnosis)
 	}
 	if strings.TrimSpace(r.Hint) != "" {
-		parts = append(parts, "建议: "+r.Hint)
+		parts = append(parts, "hint: "+r.Hint)
 	}
 	if strings.TrimSpace(r.Error) != "" {
-		parts = append(parts, "细节: "+r.Error)
+		parts = append(parts, "details: "+r.Error)
 	}
-	return strings.Join(parts, "；")
+	return strings.Join(parts, "; ")
 }
 
 func ProbeSOCKS5(ctx context.Context, cfg ProbeConfig) (ProbeResult, error) {
@@ -92,14 +92,14 @@ func ProbeSOCKS5(ctx context.Context, cfg ProbeConfig) (ProbeResult, error) {
 	dialer := &net.Dialer{Deadline: deadline}
 	conn, err := dialer.DialContext(probeCtx, "tcp", result.ProxyAddr)
 	if err != nil {
-		result.Error = fmt.Sprintf("代理 TCP 连接失败: %v", err)
+		result.Error = fmt.Sprintf("proxy TCP connection failed: %v", err)
 		return finalizeProbeResult(result, startedAt), err
 	}
 	defer conn.Close()
 
 	result.Reachable = true
 	if err := conn.SetDeadline(deadline); err != nil {
-		result.Error = fmt.Sprintf("设置探测超时失败: %v", err)
+		result.Error = fmt.Sprintf("failed to set probe timeout: %v", err)
 		return finalizeProbeResult(result, startedAt), err
 	}
 
@@ -153,64 +153,64 @@ func annotateProbeResult(result *ProbeResult) {
 		return
 	}
 	if result.OK() {
-		result.Diagnosis = "代理公共 DNS UDP 数据往返正常"
+		result.Diagnosis = "public DNS UDP round trip through the proxy works"
 		return
 	}
 
 	errText := strings.ToLower(strings.TrimSpace(result.Error))
 	switch result.Stage {
 	case ProbeStageTCPConnect:
-		result.Diagnosis = "无法与代理建立 TCP 连接"
+		result.Diagnosis = "cannot establish a TCP connection to the proxy"
 		switch {
 		case strings.Contains(errText, "connection refused"):
-			result.Hint = "代理地址可达，但目标端口没有监听 SOCKS5 服务"
+			result.Hint = "the proxy host is reachable, but no SOCKS5 service is listening on the target port"
 		case strings.Contains(errText, "i/o timeout"):
-			result.Hint = "检查代理地址、端口、防火墙或 ACL，确认当前主机可以访问该端口"
+			result.Hint = "check the proxy address, port, firewall or ACL, and make sure this host can reach the port"
 		default:
-			result.Hint = "检查代理地址、端口和网络连通性"
+			result.Hint = "check the proxy address, port and network connectivity"
 		}
 	case ProbeStageHandshake:
 		switch {
 		case strings.Contains(errText, "0xff"):
-			result.Diagnosis = "代理拒绝了当前提供的认证方式"
-			result.Hint = "检查代理是否要求用户名密码，或当前凭据是否与服务端配置一致"
-		case strings.Contains(errText, "用户名密码鉴权但未提供凭据"):
-			result.Diagnosis = "代理要求用户名密码认证"
-			result.Hint = "为该前置代理填写正确的用户名和密码"
-		case strings.Contains(errText, "鉴权失败"):
-			result.Diagnosis = "代理用户名或密码错误"
-			result.Hint = "检查保存的用户名密码是否正确"
-		case strings.Contains(errText, "版本不匹配"):
-			result.Diagnosis = "目标端口不是标准 SOCKS5 服务"
-			result.Hint = "确认这里填写的是 SOCKS5 端口，而不是 HTTP、混合端口或其他协议端口"
-		case strings.Contains(errText, "响应读取失败: eof"):
-			result.Diagnosis = "代理在 SOCKS5 握手阶段直接断开了连接"
-			result.Hint = "通常表示该端口并非标准 SOCKS5，或服务端策略直接拒绝当前来源连接"
+			result.Diagnosis = "the proxy rejected the offered authentication methods"
+			result.Hint = "check whether the proxy requires a username and password, or whether the credentials match the server config"
+		case strings.Contains(errText, "requires username/password authentication but no credentials were provided"):
+			result.Diagnosis = "the proxy requires username/password authentication"
+			result.Hint = "enter the correct username and password for this upstream proxy"
+		case strings.Contains(errText, "authentication failed:"):
+			result.Diagnosis = "wrong proxy username or password"
+			result.Hint = "check that the saved username and password are correct"
+		case strings.Contains(errText, "version mismatch"):
+			result.Diagnosis = "the target port is not a standard SOCKS5 service"
+			result.Hint = "make sure this is the SOCKS5 port, not an HTTP, mixed or other protocol port"
+		case strings.Contains(errText, "response read failed: eof"):
+			result.Diagnosis = "the proxy closed the connection during the SOCKS5 handshake"
+			result.Hint = "this usually means the port is not standard SOCKS5, or the server policy rejects connections from this source"
 		default:
-			result.Diagnosis = "SOCKS5 握手失败"
-			result.Hint = "检查代理协议类型、认证方式和服务端访问策略"
+			result.Diagnosis = "SOCKS5 handshake failed"
+			result.Hint = "check the proxy protocol, authentication method and server access policy"
 		}
 	case ProbeStageUDPAssociate:
 		switch {
-		case strings.Contains(errText, "被拒绝: 状态码"):
-			result.Diagnosis = "代理明确拒绝了 UDP Associate"
-			result.Hint = "通常表示代理未开启 UDP 转发，或当前策略禁止 UDP relay"
-		case strings.Contains(errText, "响应解析失败: 读取响应头失败: eof"):
-			result.Diagnosis = "代理在 UDP Associate 阶段直接断开了连接"
-			result.Hint = "通常表示该 SOCKS5 只支持 TCP，不支持 UDP Associate，或 UDP relay 未开启"
-		case strings.Contains(errText, "版本不匹配"):
-			result.Diagnosis = "代理返回了非标准的 UDP Associate 响应"
-			result.Hint = "确认目标端口是标准 SOCKS5 UDP Associate 端口，而不是其他混合协议端口"
+		case strings.Contains(errText, "rejected: status"):
+			result.Diagnosis = "the proxy explicitly rejected UDP Associate"
+			result.Hint = "this usually means UDP forwarding is not enabled on the proxy, or its policy forbids UDP relay"
+		case strings.Contains(errText, "response parse failed: read header failed: eof"):
+			result.Diagnosis = "the proxy closed the connection during UDP Associate"
+			result.Hint = "this usually means the SOCKS5 proxy only supports TCP, not UDP Associate, or UDP relay is not enabled"
+		case strings.Contains(errText, "version mismatch"):
+			result.Diagnosis = "the proxy returned a non-standard UDP Associate response"
+			result.Hint = "make sure the target port is a standard SOCKS5 UDP Associate port, not a mixed protocol port"
 		default:
-			result.Diagnosis = "UDP Associate 失败"
-			result.Hint = "检查代理是否支持 SOCKS5 UDP Associate，以及是否允许当前来源使用 UDP relay"
+			result.Diagnosis = "UDP Associate failed"
+			result.Hint = "check whether the proxy supports SOCKS5 UDP Associate and allows UDP relay from this source"
 		}
 	case ProbeStageUDPRelay:
-		result.Diagnosis = "代理接受 UDP Associate，但公共 DNS UDP 数据无法完成往返"
-		result.Hint = "检查代理服务端的 UDP 监听、防火墙、安全组和 UDP 转发链路"
+		result.Diagnosis = "the proxy accepted UDP Associate, but the public DNS UDP round trip failed"
+		result.Hint = "check the proxy server's UDP listener, firewall, security groups and UDP forwarding path"
 	default:
-		result.Diagnosis = "前置代理探测失败"
-		result.Hint = "请检查代理协议、认证和 UDP 转发能力"
+		result.Diagnosis = "upstream proxy probe failed"
+		result.Hint = "check the proxy protocol, authentication and UDP forwarding support"
 	}
 }
 

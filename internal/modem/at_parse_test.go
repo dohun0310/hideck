@@ -191,7 +191,7 @@ func TestParseCOPSOperator(t *testing.T) {
 		{
 			name: "known plmn mapped to display name",
 			resp: "\r\n+COPS: 0,2,\"46011\",7\r\n\r\nOK\r\n",
-			want: "中国电信",
+			want: "China Telecom",
 		},
 		{
 			name: "unknown plmn falls back to raw code",

@@ -22,7 +22,7 @@ func (invocation registeredTool) call(ctx context.Context, req *mcp.CallToolRequ
 	result, err := invocation.invoke(ctx, req)
 	if err == nil && !result.IsError && invocation.output.resolved != nil {
 		if validation := validateSerializedOutput(result, invocation.output.resolved); validation != nil {
-			result = failure(fmt.Errorf("%s 输出不符合契约；操作可能已执行，请查询当前状态，不要直接重试", invocation.tool.Name))
+			result = failure(fmt.Errorf("%s output does not match its contract; the operation may have run. Query the current state instead of retrying", invocation.tool.Name))
 		}
 	}
 	activity := ToolActivity{Name: invocation.tool.Name, At: time.Now().UTC(), DurationMS: time.Since(start).Milliseconds(), Failed: err != nil || result.IsError}
@@ -69,7 +69,7 @@ func (invocation registeredTool) invoke(ctx context.Context, req *mcp.CallToolRe
 		return failure(err), nil
 	}
 	if err := schema.Validate(arguments); err != nil {
-		return failure(fmt.Errorf("参数不符合工具契约: %w", err)), nil
+		return failure(fmt.Errorf("arguments do not match the tool contract: %w", err)), nil
 	}
 	progress := requestProgress(ctx, req)
 	result, err := tool.Execute(ctx, raw, progress)

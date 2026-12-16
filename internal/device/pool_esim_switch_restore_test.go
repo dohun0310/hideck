@@ -921,7 +921,7 @@ func TestPostSwitchSIMAuthPrewarmFailureDoesNotRequireModemReboot(t *testing.T) 
 	p.prewarmPostSwitchSIMAuth("dev-1", p.workers["dev-1"])
 
 	entry := waitLogEntry(t, ch, func(entry logger.LogEntry) bool {
-		return strings.Contains(entry.Message, "切卡后 SIMAuth 预热未就绪")
+		return strings.Contains(entry.Message, "SIMAuth warm-up not ready after switch")
 	})
 	fields := readLogFields(t, entry)
 	if fields["need_modem_reboot"] == true {
@@ -1173,7 +1173,7 @@ func TestHandleESIMSwitchAfterLogsIdentitySemanticsAndStageDurations(t *testing.
 	p.handleESIMSwitchAfter("dev-1", 0)
 
 	identityEntry := waitLogEntry(t, ch, func(entry logger.LogEntry) bool {
-		return entry.Message == "[dev-1] 切卡后身份刷新完成，VoWiFi 恢复前已同步当前设备身份"
+		return entry.Message == "[dev-1] identity refresh after switch complete, current device identity synced before VoWiFi recovery"
 	})
 	identityFields := readLogFields(t, identityEntry)
 	if identityFields["identity_ready"] != true {
@@ -1187,7 +1187,7 @@ func TestHandleESIMSwitchAfterLogsIdentitySemanticsAndStageDurations(t *testing.
 	}
 
 	timingEntry := waitLogEntry(t, ch, func(entry logger.LogEntry) bool {
-		return entry.Message == "[dev-1] 切卡后 finalize 阶段耗时"
+		return entry.Message == "[dev-1] post-switch finalize phase duration"
 	})
 	timingFields := readLogFields(t, timingEntry)
 	assertLogHasFieldNumber(t, timingFields, "core_ready_wait_ms")
@@ -1528,7 +1528,7 @@ func TestHandleESIMSwitchAfterMarksDegradedWhenTargetICCIDStaysOld(t *testing.T)
 	p.handleESIMSwitchAfter("dev-1", 0)
 
 	degradedEntry := waitLogEntry(t, ch, func(entry logger.LogEntry) bool {
-		if entry.Message != "[dev-1] eSIM 切卡阶段更新" {
+		if entry.Message != "[dev-1] eSIM switch phase update" {
 			return false
 		}
 		fields := readLogFields(t, entry)
@@ -1631,12 +1631,12 @@ func TestHandleESIMSwitchAfterRestoreDoesNotSelfBlockOnSwitchGate(t *testing.T) 
 	for {
 		select {
 		case entry := <-ch:
-			if entry.Message != "切卡后恢复 VoWiFi 失败" {
+			if entry.Message != "restoring VoWiFi after switch failed" {
 				continue
 			}
 			fields := readLogFields(t, entry)
 			errMsg, _ := fields["err"].(string)
-			if strings.Contains(errMsg, "正在切卡") {
+			if strings.Contains(errMsg, "is switching SIM") {
 				t.Fatalf("unexpected restore failure blocked by switch gate: %v", fields["err"])
 			}
 		case <-timeout:

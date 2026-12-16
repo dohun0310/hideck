@@ -22,7 +22,7 @@ type Resources struct {
 }
 
 // ErrPrepareRestarting hands preparation to hotplug/recovery without reporting ready.
-var ErrPrepareRestarting = errors.New("模组重启准备中")
+var ErrPrepareRestarting = errors.New("modem restart in progress")
 
 type Options struct {
 	Prepare  func(context.Context, string) (*Resources, error)

@@ -20,7 +20,7 @@ const (
 func (c *Controller) lockReady(ctx context.Context, id string) (*device, error) {
 	d := c.get(id)
 	if d == nil {
-		return nil, errors.New("模组直拨尚未启动")
+		return nil, errors.New("modem direct calling has not started")
 	}
 	d.op.Lock()
 	d.mu.Lock()
@@ -28,7 +28,7 @@ func (c *Controller) lockReady(ctx context.Context, id string) (*device, error) 
 	d.mu.Unlock()
 	if !ready {
 		d.op.Unlock()
-		return nil, errors.New("模组直拨尚未就绪，请查看设备状态")
+		return nil, errors.New("modem direct calling is not ready; check the device status")
 	}
 	if err := d.resources.Check(ctx); err != nil {
 		d.op.Unlock()
@@ -53,7 +53,7 @@ func (c *Controller) BeginCall(ctx context.Context, req voicehost.BeginCallReque
 	}
 	defer d.op.Unlock()
 	if c.ActiveCall(d.id) != nil {
-		return voicehost.CallSnapshot{}, errors.New("模组已有通话")
+		return voicehost.CallSnapshot{}, errors.New("the modem already has a call")
 	}
 	conn, err := c.options.Listen()
 	if err != nil {
@@ -95,7 +95,7 @@ func (c *Controller) AnswerIncomingCall(ctx context.Context, req voicehost.Answe
 		return c.answerWaiting(ctx, d, waitingAnswerRequest{current: current, sdp: req.SDP})
 	}
 	if current.snapshot.State == "connected" {
-		return voicehost.AnswerResult{}, errors.New("通话已接听或正在接听")
+		return voicehost.AnswerResult{}, errors.New("the call is already answered or being answered")
 	}
 	if err := c.prepareAnswerMedia(d, current, req.SDP); err != nil {
 		return voicehost.AnswerResult{}, err
@@ -121,13 +121,13 @@ func matchingCall(d *device, id string) (*call, error) {
 	if other := d.otherCalls[id]; other != nil {
 		return other, nil
 	}
-	return nil, errors.New("模组通话已结束或已更换")
+	return nil, errors.New("the modem call has ended or was replaced")
 }
 
 func (c *Controller) HangupCall(ctx context.Context, id, callID string) error {
 	d := c.get(id)
 	if d == nil {
-		return errors.New("模组直拨会话不存在")
+		return errors.New("modem direct call session not found")
 	}
 	d.op.Lock()
 	defer d.op.Unlock()
@@ -149,7 +149,7 @@ func (c *Controller) hangup(ctx context.Context, d *device, current *call) error
 		return nil
 	}
 	if current.trackedID == "" {
-		return errors.New("尚未确认模组通话索引，请稍后重试挂断")
+		return errors.New("the modem call index is not confirmed yet; try hanging up again shortly")
 	}
 	update, err = d.session.Hangup(ctx, current.trackedID)
 	err = errors.Join(err, c.apply(d, update))
@@ -178,7 +178,7 @@ func (c *Controller) hangup(ctx context.Context, d *device, current *call) error
 			return nil
 		}
 	}
-	return errors.New("挂断命令已发送，但模组仍报告通话存在，请重试")
+	return errors.New("hang-up command sent, but the modem still reports the call; try again")
 }
 
 func (c *Controller) RejectIncomingCall(req voicehost.RejectRequest) error {
@@ -194,10 +194,10 @@ func (c *Controller) ResumeCall(context.Context, string, string) error {
 	return voicehost.ErrHoldNotAligned
 }
 func (c *Controller) SwitchCall(string, string) error {
-	return errors.New("模组直拨暂不支持切换通话")
+	return errors.New("modem direct calling does not support switching calls yet")
 }
 func (c *Controller) StartCallCapture(string, string, string) error {
-	return fmt.Errorf("模组直拨仅在网页接听后录音: %w", errors.ErrUnsupported)
+	return fmt.Errorf("modem direct calling only records after the call is answered in the web UI: %w", errors.ErrUnsupported)
 }
 
 func (c *Controller) apply(d *device, update modemvoice.Update) error {

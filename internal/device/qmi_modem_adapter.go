@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/yibaiba/hideck/internal/backend"
-	"github.com/yibaiba/hideck/pkg/logger"
 	"github.com/iniwex5/vowifi-go/runtimehost"
 	"github.com/iniwex5/vowifi-go/runtimehost/identity"
+	"github.com/yibaiba/hideck/internal/backend"
+	"github.com/yibaiba/hideck/pkg/logger"
 )
 
 // qmiModemAdapter 将 QMIBackend 适配为 vowifi.Modem + simauth.ATModem 接口。
@@ -39,7 +39,7 @@ func (a *qmiModemAdapter) DeviceID() string { return a.deviceID }
 
 // ExecuteATSilent 只保留接口占位；QMI VoWiFi 鉴权路径直接走逻辑通道。
 func (a *qmiModemAdapter) ExecuteATSilent(cmd string, timeout time.Duration) (string, error) {
-	return "", fmt.Errorf("QMI 模式不支持 AT 指令: %s", cmd)
+	return "", fmt.Errorf("QMI mode does not support AT commands: %s", cmd)
 }
 
 func (a *qmiModemAdapter) OpenLogicalChannel(aid string) (int, error) {
@@ -126,7 +126,7 @@ func (a *qmiModemAdapter) GetNetworkMode() string {
 }
 
 func (a *qmiModemAdapter) Stop() {
-	logger.Info("QMI modem adapter Stop() 被调用（不关闭 Backend，由 Worker 统一管理）",
+	logger.Info("QMI modem adapter Stop() called (Backend not closed, managed by Worker)",
 		"device", a.deviceID)
 }
 

@@ -19,7 +19,7 @@ const (
 
 // The confirmation gate exists per UI language, so the server accepts the
 // phrase in any supported locale (zh source, ko, en).
-const disclaimerConfirmationText = "我同意并确认"
+const disclaimerConfirmationText = "I agree and confirm"
 
 var disclaimerConfirmationTexts = []string{
 	"我同意并确认",
@@ -100,7 +100,7 @@ func disclaimerStatus(accepted bool, acceptedAt time.Time) disclaimerStatusPaylo
 }
 
 func writeDisclaimerStoreError(c *gin.Context, operation string, err error) {
-	logger.Error("免责声明数据库操作失败", "operation", operation, "err", err)
+	logger.Error("Disclaimer database operation failed", "operation", operation, "err", err)
 	status := http.StatusInternalServerError
 	code := "disclaimer_read_failed"
 	message := "Could not load the disclaimer status."

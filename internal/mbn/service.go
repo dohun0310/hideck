@@ -45,7 +45,7 @@ func (s *Service) Recover(ctx context.Context) error {
 			continue
 		}
 		operation.Status = "needs_attention"
-		operation.Error = "服务在操作期间退出；请读取当前模组状态后明确选择恢复，不自动重发写命令"
+		operation.Error = "the service exited during the operation; read the current modem state and choose a recovery explicitly (write commands are not resent automatically)"
 		if err := s.store.SaveOperation(ctx, &operation); err != nil {
 			return err
 		}
@@ -117,7 +117,7 @@ func (s *Service) Cancel(ctx context.Context, id string) (Operation, error) {
 		return op, err
 	}
 	if !op.Running() {
-		return op, fmt.Errorf("%w: 任务已结束", ErrConflict)
+		return op, fmt.Errorf("%w: task already finished", ErrConflict)
 	}
 	op.CancelRequested = true
 	op.Status = "cancelling"
@@ -159,11 +159,11 @@ func newID() string {
 
 func validateRequest(r Request) error {
 	if r.RequestID == "" {
-		return errors.New("request_id 必填")
+		return errors.New("request_id is required")
 	}
 	for _, seconds := range []int{r.RecoverySeconds, r.RegistrationSeconds, r.StabilitySeconds} {
 		if seconds < 0 || int64(seconds) > int64((1<<63-1)/time.Second)/2 {
-			return errors.New("超时超出有效时长范围")
+			return errors.New("timeout is outside the valid range")
 		}
 	}
 	switch r.Kind {
@@ -175,43 +175,43 @@ func validateRequest(r Request) error {
 		}
 	case "import":
 		if r.AssetID == "" {
-			return errors.New("请选择 MBN 文件")
+			return errors.New("select an MBN file")
 		}
 	case "delete":
 		if err := ValidateName(r.Profile); err != nil {
 			return err
 		}
 		if r.ConfirmName != r.Profile || !r.AcceptNoBackup {
-			return errors.New("删除需输入精确名称并确认无法恢复的风险")
+			return errors.New("deletion requires the exact name and confirmation that it cannot be undone")
 		}
 	case "restore":
 		if r.RestoreOperation == "" {
-			return errors.New("请选择恢复记录")
+			return errors.New("select a restore record")
 		}
 	case "trial":
 		if len(r.Candidates) == 0 {
-			return errors.New("试配候选为空")
+			return errors.New("no trial candidates")
 		}
 		if r.TargetPLMN != "" {
 			if len(r.TargetPLMN) != 5 && len(r.TargetPLMN) != 6 {
-				return errors.New("PLMN 必须是 5 或 6 位数字")
+				return errors.New("PLMN must be 5 or 6 digits")
 			}
 			for _, digit := range r.TargetPLMN {
 				if digit < '0' || digit > '9' {
-					return errors.New("PLMN 必须是 5 或 6 位数字")
+					return errors.New("PLMN must be 5 or 6 digits")
 				}
 			}
 		}
 		if r.Goal != "" && r.Goal != "registration" && r.Goal != "ims" && r.Goal != "data" {
-			return errors.New("不支持的验证目标")
+			return errors.New("unsupported verification target")
 		}
 		if r.Goal == "ims" && !r.AllowNativeIMS {
-			return errors.New("原生 IMS 目标需要明确授权")
+			return errors.New("the native IMS target requires explicit authorization")
 		}
 		if r.Goal == "data" {
 			u, err := url.Parse(r.ProbeURL)
 			if !r.AllowData || err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil {
-				return errors.New("数据验证需要授权及有效的 HTTP(S) 探测 URL（不能包含密码）")
+				return errors.New("data verification requires authorization and a valid HTTP(S) probe URL (without a password)")
 			}
 		}
 		seen := map[string]bool{}
@@ -220,12 +220,12 @@ func validateRequest(r Request) error {
 				return err
 			}
 			if seen[name] {
-				return errors.New("试配候选重复")
+				return errors.New("duplicate trial candidates")
 			}
 			seen[name] = true
 		}
 	default:
-		return errors.New("未知 MBN 任务类型")
+		return errors.New("unknown MBN task type")
 	}
 	return nil
 }

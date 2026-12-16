@@ -135,7 +135,7 @@ func (c *apduCoordinator) releaseAllSessions(controlDevice, reason string) {
 	clear(c.sessions)
 	c.leaseMu.Unlock()
 	if count > 0 {
-		logger.Warn("APDU logical session registry 已清理",
+		logger.Warn("APDU logical session registry cleared",
 			"transport", c.mode,
 			"control_device", strings.TrimSpace(controlDevice),
 			"reason", strings.TrimSpace(reason),

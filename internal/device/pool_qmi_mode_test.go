@@ -807,8 +807,8 @@ func TestBuildVoWiFiStartProfileUsesLiveIMSIOnly(t *testing.T) {
 	w.cacheMu.Unlock()
 
 	_, err := p.buildVoWiFiStartProfile(context.Background(), w, "trace-live")
-	if err == nil || !strings.Contains(err.Error(), "实时 IMSI 为空") {
-		t.Fatalf("buildVoWiFiStartProfile() err=%v, want 实时 IMSI 为空", err)
+	if err == nil || !strings.Contains(err.Error(), "live IMSI is empty") {
+		t.Fatalf("buildVoWiFiStartProfile() err=%v, want live IMSI is empty", err)
 	}
 }
 
@@ -942,8 +942,8 @@ func TestBuildVoWiFiStartProfileRequiresLiveICCID(t *testing.T) {
 	registerVoWiFiProfileWorkerForTest(p, w)
 
 	_, err := p.buildVoWiFiStartProfile(context.Background(), w, "trace-live-iccid")
-	if err == nil || !strings.Contains(err.Error(), "实时 ICCID 为空") {
-		t.Fatalf("buildVoWiFiStartProfile() err=%v, want 实时 ICCID 为空", err)
+	if err == nil || !strings.Contains(err.Error(), "live ICCID is empty") {
+		t.Fatalf("buildVoWiFiStartProfile() err=%v, want live ICCID is empty", err)
 	}
 }
 

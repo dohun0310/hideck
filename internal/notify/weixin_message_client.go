@@ -73,7 +73,7 @@ type weixinAPIError struct {
 }
 
 func (e *weixinAPIError) Error() string {
-	return fmt.Sprintf("iLink %s 失败: ret=%d errcode=%d errmsg=%s", e.operation, e.ret, e.errCode, e.errMsg)
+	return fmt.Sprintf("iLink %s failed: ret=%d errcode=%d errmsg=%s", e.operation, e.ret, e.errCode, e.errMsg)
 }
 
 type weixinSendTextRequest struct {
@@ -133,14 +133,14 @@ func (c *weixinMessageClient) notifyLifecycle(
 		return err
 	}
 	if response.Ret != 0 || response.ErrCode != 0 {
-		return fmt.Errorf("iLink %s 失败: ret=%d errcode=%d errmsg=%s", action, response.Ret, response.ErrCode, response.ErrMsg)
+		return fmt.Errorf("iLink %s failed: ret=%d errcode=%d errmsg=%s", action, response.Ret, response.ErrCode, response.ErrMsg)
 	}
 	return nil
 }
 
 func (c *weixinMessageClient) sendText(ctx context.Context, input weixinSendTextRequest) error {
 	if strings.TrimSpace(input.Text) == "" {
-		return errors.New("微信消息内容不能为空")
+		return errors.New("WeChat message content must not be empty")
 	}
 	clientID, err := randomHex(16)
 	if err != nil {
@@ -224,14 +224,14 @@ func (c *weixinMessageClient) post(ctx context.Context, input weixinPostRequest)
 	setWeixinMessageHeaders(request, input.Credentials.Token, len(body))
 	response, err := c.httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("iLink %s 请求失败: %w", input.Endpoint, err)
+		return fmt.Errorf("iLink %s request failed: %w", input.Endpoint, err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("iLink %s 请求失败: HTTP %d", input.Endpoint, response.StatusCode)
+		return fmt.Errorf("iLink %s request failed: HTTP %d", input.Endpoint, response.StatusCode)
 	}
 	if err := json.NewDecoder(io.LimitReader(response.Body, weixinQRResponseMax)).Decode(input.Target); err != nil {
-		return fmt.Errorf("解析 iLink %s 响应失败: %w", input.Endpoint, err)
+		return fmt.Errorf("failed to parse iLink %s response: %w", input.Endpoint, err)
 	}
 	return nil
 }

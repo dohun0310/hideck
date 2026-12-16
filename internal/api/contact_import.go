@@ -23,10 +23,10 @@ func (e *contactImportFailure) Unwrap() error { return e.Err }
 func (s *Server) importContactContent(ctx context.Context, input contactImportInput) (map[string]any, error) {
 	parsed := phonebook.Parse(input.Data, input.Name)
 	if len(parsed) == 0 {
-		return nil, &contactImportFailure{Code: "empty_import", Status: 400, Err: errors.New("文件里没有识别到联系人。请用手机或 Google 通讯录导出的 vcf / csv（iOS、Google、三星、小米、华为、OPPO、vivo 都可以）")}
+		return nil, &contactImportFailure{Code: "empty_import", Status: 400, Err: errors.New("No contacts were recognized in the file. Use a vcf / csv exported from your phone or Google Contacts (iOS, Google, Samsung, Xiaomi, Huawei, OPPO, and vivo all work)")}
 	}
 	if len(parsed) > maxContactBatch {
-		return nil, &contactImportFailure{Code: "batch_too_large", Status: 400, Err: errors.New("一次最多导入 5000 条，请拆分文件后重试")}
+		return nil, &contactImportFailure{Code: "batch_too_large", Status: 400, Err: errors.New("At most 5000 contacts can be imported at once; split the file and try again")}
 	}
 	inputs := make([]db.PhoneContactInput, 0, len(parsed))
 	region := s.phoneNumberRegion(input.DeviceID)

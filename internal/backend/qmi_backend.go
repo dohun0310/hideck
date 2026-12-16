@@ -155,7 +155,7 @@ func (q *QMIBackend) nasSource() (nasControlSource, error) {
 // source: QMI Core 资源提供者（通常是 qmicore.Manager）
 func NewQMIBackend(controlPath string, source QMISource) (*QMIBackend, error) {
 	if source == nil {
-		return nil, fmt.Errorf("QMI 资源源不能为空")
+		return nil, fmt.Errorf("QMI resource source must not be nil")
 	}
 
 	return &QMIBackend{
@@ -404,7 +404,7 @@ func (q *QMIBackend) GetServingSystem(ctx context.Context) (*ServingSystem, erro
 	applyQMIServingPLMN(ss, serving)
 	servingLive := modem.ServingRegistrationCurrent(ss.RegStatus)
 	if servingLive && strings.TrimSpace(ss.Operator) == "" && !operatorRetried {
-		logger.Debug("QMI serving 命中已注册但运营商为空，触发一次回源",
+		logger.Debug("QMI serving system is registered but the operator is empty; refetching once",
 			"reg_status", ss.RegStatus,
 			"mcc", ss.MCC,
 			"mnc", ss.MNC,
@@ -483,7 +483,7 @@ func qmiRadioBandAndChannel(info *qmi.RFBandInfo) (string, uint32) {
 			if number, known := band.LTEBandNumber(); known {
 				return fmt.Sprintf("LTE BAND %d", number), band.ActiveChannel
 			}
-			return fmt.Sprintf("LTE BAND CLASS %d（未识别）", band.ActiveBandClass), band.ActiveChannel
+			return fmt.Sprintf("LTE BAND CLASS %d (unrecognized)", band.ActiveBandClass), band.ActiveChannel
 		}
 	}
 	for _, band := range info.Bands {
@@ -502,24 +502,24 @@ func applyQMIServingRegistration(ss *ServingSystem, serving *qmi.ServingSystem) 
 	switch serving.RegistrationState {
 	case qmi.RegStateNotRegistered:
 		ss.RegStatus = 0
-		ss.RegStatusText = "未注册"
+		ss.RegStatusText = "Not registered"
 	case qmi.RegStateRegistered:
 		ss.RegStatus = 1
-		ss.RegStatusText = "已注册(本地)"
+		ss.RegStatusText = "Registered (home)"
 		ss.PSAttached = serving.PSAttached
 	case qmi.RegStateRoaming:
 		ss.RegStatus = 5
-		ss.RegStatusText = "已注册(漫游)"
+		ss.RegStatusText = "Registered (roaming)"
 		ss.PSAttached = serving.PSAttached
 	case qmi.RegStateSearching:
 		ss.RegStatus = 2
-		ss.RegStatusText = "搜索中"
+		ss.RegStatusText = "Searching"
 	case qmi.RegStateDenied:
 		ss.RegStatus = 3
-		ss.RegStatusText = "注册被拒"
+		ss.RegStatusText = "Registration denied"
 	default:
 		ss.RegStatus = 4
-		ss.RegStatusText = "未知"
+		ss.RegStatusText = "Unknown"
 	}
 }
 
@@ -835,10 +835,10 @@ func (q *QMIBackend) SendSMS(ctx context.Context, to, body string) error {
 func (q *QMIBackend) SendSMSWithOptions(ctx context.Context, to, body string, opts smscodec.SubmitOptions) error {
 	tpdus, _, err := smscodec.BuildSubmitTPDUsWithOptions(to, body, opts)
 	if err != nil {
-		return fmt.Errorf("PDU 编码失败: %w", err)
+		return fmt.Errorf("PDU encoding failed: %w", err)
 	}
 	if len(tpdus) == 0 {
-		return fmt.Errorf("PDU 编码结果为空")
+		return fmt.Errorf("PDU encoding produced no output")
 	}
 
 	// 逐段发送（支持长短信自动分段）
@@ -848,7 +848,7 @@ func (q *QMIBackend) SendSMSWithOptions(ctx context.Context, to, body string, op
 		// format=0x06 表示 GW PP (3GPP Point-to-Point)
 		sendStart := time.Now()
 		if err := q.source.WMSSendRawMessage(ctx, 0x06, pduWithSMSC); err != nil {
-			logger.Warn("QMI 短信发送失败",
+			logger.Warn("QMI SMS send failed",
 				"to", to,
 				"part", i+1,
 				"parts", len(tpdus),
@@ -857,11 +857,11 @@ func (q *QMIBackend) SendSMSWithOptions(ctx context.Context, to, body string, op
 				"elapsed_ms", time.Since(sendStart).Milliseconds(),
 				"err", err,
 			)
-			return fmt.Errorf("发送第 %d/%d 段失败: %w", i+1, len(tpdus), err)
+			return fmt.Errorf("failed to send part %d/%d: %w", i+1, len(tpdus), err)
 		}
 	}
 
-	logger.Info("QMI 短信发送成功", "to", to, "parts", len(tpdus), "encoding", opts.Encoding)
+	logger.Info("QMI SMS sent", "to", to, "parts", len(tpdus), "encoding", opts.Encoding)
 	return nil
 }
 
@@ -931,20 +931,20 @@ func (q *QMIBackend) SetOperatingMode(ctx context.Context, mode OperatingMode) e
 		for attempt := 1; attempt <= 2; attempt++ {
 			if err = q.source.SetOperatingMode(ctx, qmi.ModePersistLow); err == nil {
 				if attempt > 1 {
-					logger.Info("QMI PersistLow 重试成功", "attempt", attempt)
+					logger.Info("QMI PersistLow retry succeeded", "attempt", attempt)
 				}
 				return nil
 			}
 			// NoEffect or a lost response can still leave the modem in PersistLow.
 			cur, readErr := q.source.GetOperatingMode(ctx)
 			if readErr == nil && cur == qmi.ModePersistLow {
-				logger.Info("QMI PersistLow 返回错误，但模组已处于持久飞行", "attempt", attempt, "err", err)
+				logger.Info("QMI PersistLow returned an error, but the modem is already in persistent flight mode", "attempt", attempt, "err", err)
 				return nil
 			}
 			if readErr != nil {
-				logger.Warn("QMI PersistLow 被拒，读回模式也失败", "attempt", attempt, "err", err, "read_err", readErr)
+				logger.Warn("QMI PersistLow rejected and reading back the mode also failed", "attempt", attempt, "err", err, "read_err", readErr)
 			} else {
-				logger.Warn("QMI PersistLow 被拒", "attempt", attempt, "err", err, "mode_now", int(cur))
+				logger.Warn("QMI PersistLow rejected", "attempt", attempt, "err", err, "mode_now", int(cur))
 			}
 			if attempt == 1 {
 				select {
@@ -954,10 +954,10 @@ func (q *QMIBackend) SetOperatingMode(ctx context.Context, mode OperatingMode) e
 				}
 			}
 		}
-		logger.Warn("QMI PersistLow 飞行未被接受，回退 LowPower；模组重启后不会保持飞行", "err", err)
+		logger.Warn("QMI PersistLow flight mode not accepted; falling back to LowPower (flight mode will not persist across modem restarts)", "err", err)
 		return q.source.SetOperatingMode(ctx, qmi.ModeLowPower)
 	default:
-		return fmt.Errorf("不支持的操作模式: %d", mode)
+		return fmt.Errorf("unsupported operating mode: %d", mode)
 	}
 	return q.source.SetOperatingMode(ctx, qmiMode)
 }
@@ -1012,7 +1012,7 @@ func (q *QMIBackend) EnsureSIMProvisioned(ctx context.Context, opts manager.Ensu
 func (q *QMIBackend) OpenLogicalChannel(ctx context.Context, aid string) (int, error) {
 	aidBytes, err := hex.DecodeString(aid)
 	if err != nil {
-		return 0, fmt.Errorf("AID hex 解码失败: %w", err)
+		return 0, fmt.Errorf("AID hex decode failed: %w", err)
 	}
 	if source, ok := q.source.(qmiSIMAuthLogicalChannelSource); ok {
 		ch, err := source.OpenSIMAuthLogicalChannel(ctx, 1, aidBytes)
@@ -1021,7 +1021,7 @@ func (q *QMIBackend) OpenLogicalChannel(ctx context.Context, aid string) (int, e
 		}
 		return int(ch), nil
 	}
-	return 0, fmt.Errorf("QMI source 不支持 SIMAuth 逻辑通道")
+	return 0, fmt.Errorf("QMI source does not support SIMAuth logical channels")
 }
 
 func (q *QMIBackend) ResolveSIMAuthAID(ctx context.Context, app string, fallbackAID string) (string, string, error) {
@@ -1051,10 +1051,10 @@ func (q *QMIBackend) ResolveSIMAuthAID(ctx context.Context, app string, fallback
 	}
 	aidHex := strings.ToUpper(hex.EncodeToString(aid))
 	if !strings.HasPrefix(aidHex, expectedPrefix) {
-		return "", "sim_auth_aid_not_ready", fmt.Errorf("%w: QMI %s AID 不匹配: %s", ErrSIMAuthAIDNotReady, strings.ToUpper(strings.TrimSpace(app)), aidHex)
+		return "", "sim_auth_aid_not_ready", fmt.Errorf("%w: QMI %s AID mismatch: %s", ErrSIMAuthAIDNotReady, strings.ToUpper(strings.TrimSpace(app)), aidHex)
 	}
 	if len(aidHex) <= len(expectedPrefix) {
-		return "", "sim_auth_aid_not_ready", fmt.Errorf("%w: QMI %s AID 不是 full AID: %s", ErrSIMAuthAIDNotReady, strings.ToUpper(strings.TrimSpace(app)), aidHex)
+		return "", "sim_auth_aid_not_ready", fmt.Errorf("%w: QMI %s AID is not a full AID: %s", ErrSIMAuthAIDNotReady, strings.ToUpper(strings.TrimSpace(app)), aidHex)
 	}
 	return aidHex, "qmi_card_status", nil
 }
@@ -1063,13 +1063,13 @@ func (q *QMIBackend) CloseLogicalChannel(ctx context.Context, channelID int) err
 	if source, ok := q.source.(qmiSIMAuthLogicalChannelSource); ok {
 		return source.CloseSIMAuthLogicalChannel(ctx, 1, byte(channelID))
 	}
-	return fmt.Errorf("QMI source 不支持 SIMAuth 逻辑通道")
+	return fmt.Errorf("QMI source does not support SIMAuth logical channels")
 }
 
 func (q *QMIBackend) TransmitAPDU(ctx context.Context, channelID int, command string) (string, error) {
 	cmdBytes, err := hex.DecodeString(command)
 	if err != nil {
-		return "", fmt.Errorf("APDU hex 解码失败: %w", err)
+		return "", fmt.Errorf("APDU hex decode failed: %w", err)
 	}
 
 	resp, err := q.source.TransmitEUICCAPDU(ctx, 1, byte(channelID), cmdBytes)

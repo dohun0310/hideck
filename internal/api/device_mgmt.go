@@ -746,7 +746,7 @@ func (s *Server) buildOverviewLiteItemFromWorkerWithModem(w *device.Worker, cfg 
 	}
 	class, err := device.ClassifyWorkerLebaraUK(w)
 	if err != nil {
-		logger.Warn("设备概览识别 Lebara UK 射频策略失败", "device", w.ID, "err", err)
+		logger.Warn("Device overview failed to detect Lebara UK radio policy", "device", w.ID, "err", err)
 	}
 	item.RFLock = class.RFLock()
 	if recoverSnap := s.pool.LebaraUKIdentityRecoverSnapshot(w.ID); recoverSnap.Status != "" {
@@ -840,7 +840,7 @@ func overviewLocalPhone(imsi, iccid string) string {
 	}
 	phone, err := db.GetPhoneNumberForSMSIdentity(db.SMSIdentity{ICCID: iccid, IMSI: imsi})
 	if err != nil {
-		logger.Error("读取设备本机号码失败", "err", err)
+		logger.Error("Failed to read device phone number", "err", err)
 		return ""
 	}
 	return strings.TrimSpace(phone)
@@ -957,18 +957,18 @@ func (s *Server) useDeviceMgmtRefreshInfo(c businessContext) {
 
 	id := deviceIDParam(c)
 	if id == "" || s == nil || s.pool == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "设备参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid device parameter"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
 	defer releaseMutation()
 	if s.pool.IsESIMSwitching(id) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "设备正在切换 SIM，暂不能刷新设备信息"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "Device is switching SIM; cannot refresh device info right now"})
 		return
 	}
 	worker := s.pool.GetWorker(id)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到或未运行"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found or not running"})
 		return
 	}
 
@@ -986,7 +986,7 @@ func (s *Server) useDeviceMgmtRefreshInfo(c businessContext) {
 		s.pool.PersistIdentityState(worker)
 	}
 
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "设备信息刷新完成"})
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "Device info refreshed"})
 }
 
 func (s *Server) handleDeviceMgmtOverviewLite(c *gin.Context) {
@@ -1076,7 +1076,7 @@ func (s *Server) useDeviceMgmtOverviewLite(c businessContext) {
 			return
 		}
 
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到: " + id})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found: " + id})
 		return
 	}
 
@@ -1160,16 +1160,16 @@ func (s *Server) handleDeviceMgmtGetDeviceConfig(c *gin.Context) {
 func (s *Server) useDeviceMgmtGetDeviceConfig(c businessContext) {
 	id := deviceIDParam(c)
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	md, err := config.GetDeviceByID(id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "读取设备配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to read device config: " + err.Error()})
 		return
 	}
 	if md == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 	cfgDTO := deviceConfigToDTO(*md)
@@ -1220,7 +1220,7 @@ func ensureAddDeviceIMEI(cfg config.DeviceConfig, probe func(string) (string, er
 	}
 	probed, err := probe(cfg.ControlDevice)
 	if err != nil || strings.TrimSpace(probed) == "" {
-		return cfg, fmt.Errorf("IMEI 探测失败，请重新插拔设备或稍后重试")
+		return cfg, fmt.Errorf("IMEI probe failed; replug the device or try again later")
 	}
 	cfg.ModemIMEI = strings.TrimSpace(probed)
 	return cfg, nil
@@ -1415,9 +1415,9 @@ func isFlightModeEnabled(mode int) bool {
 
 func flightModeSuccessMessage(enabled bool) string {
 	if enabled {
-		return "飞行模式已开启"
+		return "Airplane mode enabled"
 	}
-	return "飞行模式已关闭"
+	return "Airplane mode disabled"
 }
 
 func setWorkerFlightMode(ctx context.Context, worker *device.Worker, flightModeEnabled bool) (operatingMode int, flightMode bool, err error) {
@@ -1440,7 +1440,7 @@ func setWorkerFlightMode(ctx context.Context, worker *device.Worker, flightModeE
 		return operatingMode, isFlightModeEnabled(operatingMode), nil
 	}
 
-	return 0, false, fmt.Errorf("设备后端未初始化，无法切换飞行模式")
+	return 0, false, fmt.Errorf("device backend is not initialized; cannot toggle airplane mode")
 }
 
 type updateDeviceRequest struct {
@@ -1481,7 +1481,7 @@ func validateSIMPINEnvName(name string) error {
 		if character == '_' || character >= 'A' && character <= 'Z' || character >= 'a' && character <= 'z' || index > 0 && character >= '0' && character <= '9' {
 			continue
 		}
-		return fmt.Errorf("SIM PIN 环境变量名无效: %q", name)
+		return fmt.Errorf("invalid SIM PIN environment variable name: %q", name)
 	}
 	return nil
 }
@@ -1489,7 +1489,7 @@ func validateSIMPINEnvName(name string) error {
 func normalizeManagedDeviceConfig(cfg config.DeviceConfig) (config.DeviceConfig, string) {
 	if cfg.VoWiFiEnabled && cfg.NetworkEnabled {
 		cfg.NetworkEnabled = false
-		return cfg, "VoWiFi 已启用"
+		return cfg, "VoWiFi enabled"
 	}
 	return cfg, ""
 }
@@ -1522,7 +1522,7 @@ type deviceBindingConflict struct {
 }
 
 func (e *deviceBindingConflict) Error() string {
-	return fmt.Sprintf("设备资源冲突：%s=%s 已被设备 %s 使用", e.Field, e.Value, e.OtherID)
+	return fmt.Sprintf("device resource conflict: %s=%s is already used by device %s", e.Field, e.Value, e.OtherID)
 }
 
 type deviceConfigConflictError struct{ message string }
@@ -1620,16 +1620,16 @@ func (s *Server) useDeviceMgmtUpdateDevice(c businessContext) {
 
 	id := deviceIDParam(c)
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "必须填写 id"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "id is required"})
 		return
 	}
 	var req updateDeviceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	if strings.TrimSpace(req.Config.ID) != "" && strings.TrimSpace(req.Config.ID) != id {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "不支持修改设备 ID"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Changing the device ID is not supported"})
 		return
 	}
 	mutationLeaseHeld := false
@@ -1641,11 +1641,11 @@ func (s *Server) useDeviceMgmtUpdateDevice(c businessContext) {
 
 	oldMD, err := config.GetDeviceByID(id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "读取设备配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to read device config: " + err.Error()})
 		return
 	}
 	if oldMD == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 
@@ -1699,7 +1699,7 @@ func (s *Server) useDeviceMgmtUpdateDevice(c businessContext) {
 		Device:   newCfg,
 		Validate: managedDeviceListValidator(newCfg, id, false),
 	}); err != nil {
-		writeManagedDevicePersistError(c, "写入设备配置失败", err)
+		writeManagedDevicePersistError(c, "Failed to write device config", err)
 		return
 	}
 
@@ -1716,33 +1716,33 @@ func (s *Server) useDeviceMgmtUpdateDevice(c businessContext) {
 
 	warningMessage := forcedWarning
 	if needsRebuild {
-		logger.Info("配置保存触发底盘或 VoWiFi 停止变更，将彻底重建 Worker", "device", id)
+		logger.Info("Config save changed the base setup or stopped VoWiFi; fully rebuilding Worker", "device", id)
 		if err := s.pool.RebuildWorker(id); err != nil {
-			logger.Error("重建 Worker 失败", "device", id, "err", err)
-			warningMessage = joinWarningMessages(warningMessage, "配置已保存，但运行时重建失败: "+err.Error())
+			logger.Error("Failed to rebuild Worker", "device", id, "err", err)
+			warningMessage = joinWarningMessages(warningMessage, "Config saved, but runtime rebuild failed: "+err.Error())
 		}
 	}
 
 	shouldRestoreRadio := oldCfg.VoWiFiEnabled && !newCfg.VoWiFiEnabled
 	if shouldRestoreRadio {
 		if s.pool.IsVoWiFiActive(id) {
-			warningMessage = joinWarningMessages(warningMessage, "VoWiFi 尚未完全退出，暂未恢复射频")
+			warningMessage = joinWarningMessages(warningMessage, "VoWiFi has not fully exited; radio not restored yet")
 		} else if err := s.pool.RestoreRadioAfterVoWiFi(id); err != nil {
-			logger.Warn("配置保存后恢复射频失败", "device", id, "err", err)
-			warningMessage = joinWarningMessages(warningMessage, "配置已保存，但恢复射频失败: "+err.Error())
+			logger.Warn("Failed to restore radio after config save", "device", id, "err", err)
+			warningMessage = joinWarningMessages(warningMessage, "Config saved, but restoring the radio failed: "+err.Error())
 		}
 	}
 
 	// 检测 VoWiFi 状态变化，仅对于由关到开执行热拉起
 	if newCfg.VoWiFiEnabled && !oldCfg.VoWiFiEnabled {
-		logger.Info("配置保存触发 VoWiFi 启动", "device", id)
+		logger.Info("Config save triggered VoWiFi start", "device", id)
 		if err := s.pool.EnableVoWiFi(id); err != nil {
-			logger.Error("VoWiFi 启动失败", "device", id, "err", err)
+			logger.Error("VoWiFi start failed", "device", id, "err", err)
 			c.JSON(http.StatusOK, gin.H{
 				"status":           "ok",
 				"requires_restart": requiresRestart,
-				"warning":          joinWarningMessages(warningMessage, "VoWiFi 启动失败: "+err.Error()),
-				"vowifi_error":     "VoWiFi 启动失败: " + err.Error(),
+				"warning":          joinWarningMessages(warningMessage, "VoWiFi start failed: "+err.Error()),
+				"vowifi_error":     "VoWiFi start failed: " + err.Error(),
 			})
 			return
 		}
@@ -1750,8 +1750,8 @@ func (s *Server) useDeviceMgmtUpdateDevice(c businessContext) {
 
 	if shouldApplyNetworkNow && !newCfg.VoWiFiEnabled && !s.pool.IsVoWiFiActive(id) {
 		if err := s.pool.ApplyConfiguredNetwork(id); err != nil {
-			logger.Warn("配置保存后自动应用网络偏好失败", "device", id, "err", err)
-			warningMessage = joinWarningMessages(warningMessage, "配置已保存，但自动应用网络失败: "+err.Error())
+			logger.Warn("Failed to auto-apply network preference after config save", "device", id, "err", err)
+			warningMessage = joinWarningMessages(warningMessage, "Config saved, but auto-applying the network failed: "+err.Error())
 		}
 	}
 
@@ -1775,7 +1775,7 @@ func (s *Server) useDeviceMgmtDeleteDevice(c businessContext) {
 
 	id := deviceIDParam(c)
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "必须填写 id"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "id is required"})
 		return
 	}
 	if s.pool != nil {
@@ -1805,7 +1805,7 @@ func validateDeviceBackendConfig(cfg config.DeviceConfig) error {
 	case "", "at", "qmi", "mbim", "pcsc":
 		// 合法值
 	default:
-		return fmt.Errorf("不支持的 device_backend: %q，可选值: at, qmi, mbim, pcsc", backend)
+		return fmt.Errorf("unsupported device_backend: %q; allowed values: at, qmi, mbim, pcsc", backend)
 	}
 	return nil
 }
@@ -1830,14 +1830,14 @@ func (s *Server) useDeviceMgmtAddDevice(c businessContext) {
 
 	var req addDeviceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	newCfg := deviceConfigFromDTO(req.Config)
 	newCfg = deviceConfigForAdd(newCfg)
 	newCfg, forcedWarning := normalizeManagedDeviceConfig(newCfg)
 	if strings.TrimSpace(newCfg.ID) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "必须填写 id"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "id is required"})
 		return
 	}
 	if s.pool != nil {
@@ -1850,7 +1850,7 @@ func (s *Server) useDeviceMgmtAddDevice(c businessContext) {
 	}
 
 	if existing, err := config.GetDeviceByID(newCfg.ID); err == nil && existing != nil {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "设备 ID 已存在"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "Device ID already exists"})
 		return
 	}
 	if s.pool != nil {
@@ -1882,17 +1882,17 @@ func (s *Server) useDeviceMgmtAddDevice(c businessContext) {
 		newCfg,
 		managedDeviceListValidator(newCfg, "", true),
 	); err != nil {
-		writeManagedDevicePersistError(c, "写入新设备配置失败", err)
+		writeManagedDevicePersistError(c, "Failed to write new device config", err)
 		return
 	}
 
 	if _, err := s.pool.AddWorkerFromConfig(newCfg); err != nil {
-		logger.Warn("设备配置已添加，但启动运行时设备失败", "device_id", newCfg.ID, "err", err)
+		logger.Warn("Device config added, but starting the runtime device failed", "device_id", newCfg.ID, "err", err)
 		c.JSON(http.StatusOK, gin.H{
 			"status":           "ok",
 			"started":          false,
 			"requires_restart": true,
-			"warning":          "设备配置已添加，但运行时启动失败（可尝试重启服务或检查端口/权限）: " + err.Error(),
+			"warning":          "Device config added, but runtime start failed (try restarting the service or checking ports/permissions): " + err.Error(),
 		})
 		return
 	}
@@ -1929,22 +1929,22 @@ func (s *Server) useDeviceMgmtExecuteAT(c businessContext) {
 	id := deviceIDParam(c)
 	var req executeATRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	cmd := strings.TrimSpace(req.Cmd)
 	if cmd == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "cmd 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "cmd is required"})
 		return
 	}
 	if len(cmd) > 512 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "cmd 过长"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "cmd is too long"})
 		return
 	}
 
 	worker := s.pool.GetWorker(id)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到或未运行"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found or not running"})
 		return
 	}
 
@@ -1985,12 +1985,12 @@ func (s *Server) useDeviceMgmtSetUSBNetMode(c businessContext) {
 
 	id := deviceIDParam(c)
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "必须填写 id"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "id is required"})
 		return
 	}
 	var req setUSBNetModeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 
@@ -2003,7 +2003,7 @@ func (s *Server) useDeviceMgmtSetUSBNetMode(c businessContext) {
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
-			"message": "仅支持 USBNET 0(QMI) 与 2(MBIM)，其他模式不会自动猜测",
+			"message": "Only USBNET 0 (QMI) and 2 (MBIM) are supported; other modes are not guessed",
 		})
 		return
 	}
@@ -2015,11 +2015,11 @@ func (s *Server) useDeviceMgmtSetUSBNetMode(c businessContext) {
 	}
 	current, err := config.GetDeviceByID(id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "读取设备配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to read device config: " + err.Error()})
 		return
 	}
 	if current == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 	desired := *current
@@ -2048,7 +2048,7 @@ func (s *Server) useEsimListProfiles(c businessContext) {
 	id := deviceIDParam(c)
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2193,7 +2193,7 @@ func respondEsimRetryableConflict(c businessContext, conflict esimRetryableConfl
 func esimDeleteSuccessBody(result esim.DeleteProfileResult) gin.H {
 	body := gin.H{
 		"status":  "ok",
-		"message": "Profile 删除成功",
+		"message": "Profile deleted",
 	}
 	if warning := strings.TrimSpace(result.Warning); warning != "" {
 		body["warning"] = warning
@@ -2208,7 +2208,7 @@ func esimDeleteSuccessBody(result esim.DeleteProfileResult) gin.H {
 }
 
 func formatEsimDownloadDoneEvent(result esim.DownloadProfileResult) string {
-	base := `{"step":"done","msg":"Profile 下载完成","pct":100`
+	base := `{"step":"done","msg":"Profile download completed","pct":100`
 	if result.SpaceDelta != nil {
 		spaceDeltaJSON, err := json.Marshal(result.SpaceDelta)
 		if err == nil {
@@ -2225,7 +2225,7 @@ func formatEsimDownloadDoneEvent(result esim.DownloadProfileResult) string {
 }
 
 func formatEsimDownloadErrorEvent(err error) string {
-	msg := "下载失败"
+	msg := "Download failed"
 	var downloadErr *esim.DownloadProfileError
 	if errors.As(err, &downloadErr) && downloadErr != nil {
 		if downloadErr.Message != "" {
@@ -2300,7 +2300,7 @@ func (s *Server) useEsimListNotifications(c businessContext) {
 	id := deviceIDParam(c)
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 	items, err := esimNotificationListExec(worker.EsimMgr.ListNotifications, strings.TrimSpace(c.Query("aid_hex")))
@@ -2329,18 +2329,18 @@ func (s *Server) useEsimRetryNotification(c businessContext) {
 	id := deviceIDParam(c)
 	sequence, err := strconv.ParseInt(strings.TrimSpace(c.Param("sequence")), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的通知序号"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid notification sequence number"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
 	defer releaseMutation()
 	if s.pool.IsESIMSwitching(id) {
-		c.JSON(http.StatusConflict, gin.H{"error": "设备正在切换 SIM，暂不能重试通知"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Device is switching SIM; cannot retry the notification right now"})
 		return
 	}
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 	err = esimNotificationRetryExec(worker.EsimMgr.RetryNotification, sequence, strings.TrimSpace(c.Query("aid_hex")))
@@ -2352,7 +2352,7 @@ func (s *Server) useEsimRetryNotification(c businessContext) {
 		c.JSON(esimNotificationHTTPStatus(err), gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "通知重试发送成功"})
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "Notification retry sent"})
 }
 
 // handleEsimSwitchProfile 切换 eSIM Profile
@@ -2378,7 +2378,7 @@ func (s *Server) useEsimSwitchProfile(c businessContext) {
 
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2401,14 +2401,14 @@ func (s *Server) useEsimSwitchProfile(c businessContext) {
 			return
 		}
 		c.JSON(esimSwitchHTTPStatus(err), gin.H{
-			"error": "esim配置切换失败: " + err.Error(),
+			"error": "eSIM profile switch failed: " + err.Error(),
 			"code":  esim.ClassifySwitchProfileError(err),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, esimSwitchResponse{
-		Message:            "eSIM Profile 切换指令已提交，设备信息将异步刷新",
+		Message:            "eSIM profile switch submitted; device info will refresh asynchronously",
 		TargetICCID:        result.TargetICCID,
 		SwitchToken:        result.SwitchToken,
 		SwitchPhase:        string(result.Phase),
@@ -2444,7 +2444,7 @@ func (s *Server) useEsimDisableProfile(c businessContext) {
 	req.ICCID = strings.TrimSpace(req.ICCID)
 	req.AIDHex = strings.TrimSpace(req.AIDHex)
 	if req.ICCID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "iccid 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "iccid is required"})
 		return
 	}
 	id := deviceIDParam(c)
@@ -2453,7 +2453,7 @@ func (s *Server) useEsimDisableProfile(c businessContext) {
 
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2478,7 +2478,7 @@ func (s *Server) useEsimDisableProfile(c businessContext) {
 			return
 		}
 		c.JSON(esimDisableHTTPStatus(err), gin.H{
-			"error": "esim profile 停用失败: " + err.Error(),
+			"error": "eSIM profile disable failed: " + err.Error(),
 			"code":  esim.ClassifyDisableProfileError(err),
 		})
 		return
@@ -2486,7 +2486,7 @@ func (s *Server) useEsimDisableProfile(c businessContext) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "ok",
-		"message": "eSIM Profile 停用指令已提交，设备信息将异步刷新",
+		"message": "eSIM profile disable submitted; device info will refresh asynchronously",
 	})
 }
 
@@ -2499,7 +2499,7 @@ func (s *Server) useEsimGetEID(c businessContext) {
 	id := deviceIDParam(c)
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2530,7 +2530,7 @@ func (s *Server) useEsimGetChipInfo(c businessContext) {
 	id := deviceIDParam(c)
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2562,7 +2562,7 @@ func (s *Server) useEsimGetOverview(c businessContext) {
 	id := deviceIDParam(c)
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2627,7 +2627,7 @@ func (s *Server) useEsimDownloadProfile(c businessContext) {
 	defer releaseMutation()
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2680,28 +2680,28 @@ func (s *Server) useEsimRenameProfile(c businessContext) {
 		AIDHex string `json:"aid_hex"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.Name == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "name 为必填项"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
 		return
 	}
 	req.Name = strings.TrimSpace(req.Name)
 	req.AIDHex = strings.TrimSpace(req.AIDHex)
 	if req.Name == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "name 为必填项"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
 		return
 	}
 	if len([]byte(req.Name)) > 64 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "profile 名称不能超过 64 字节"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Profile name cannot exceed 64 bytes"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
 	defer releaseMutation()
 	if s.pool.IsESIMSwitching(id) {
-		c.JSON(http.StatusConflict, gin.H{"error": "设备正在切换 SIM，暂不能修改 Profile 名称"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Device is switching SIM; cannot rename the profile right now"})
 		return
 	}
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
@@ -2710,11 +2710,11 @@ func (s *Server) useEsimRenameProfile(c businessContext) {
 			respondEsimBusy(c, "rename_profile", err)
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "修改名称失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Rename failed: " + err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "Profile 名称修改成功"})
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "Profile renamed"})
 }
 
 // handleEsimDeleteProfile 删除 eSIM profile
@@ -2735,12 +2735,12 @@ func (s *Server) useEsimDeleteProfile(c businessContext) {
 	defer releaseMutation()
 	worker := s.pool.GetWorker(id)
 	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备或esim管理器未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
 		return
 	}
 
 	if iccid == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "iccid 为必填项"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "iccid is required"})
 		return
 	}
 
@@ -2753,7 +2753,7 @@ func (s *Server) useEsimDeleteProfile(c businessContext) {
 			return
 		}
 		c.JSON(esimDeleteHTTPStatus(err), gin.H{
-			"error": "删除 profile 失败: " + err.Error(),
+			"error": "Failed to delete profile: " + err.Error(),
 			"code":  esim.ClassifyDeleteProfileError(err),
 		})
 		return
@@ -2783,19 +2783,19 @@ func (s *Server) useDeviceMgmtExecuteUSSD(c businessContext) {
 	id := deviceIDParam(c)
 	var req executeUSSDRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters: " + err.Error()})
 		return
 	}
 
 	cmd := strings.TrimSpace(req.Command)
 	if cmd == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "command 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "command is required"})
 		return
 	}
 
 	worker := s.pool.GetWorker(id)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 
@@ -2823,7 +2823,7 @@ func (s *Server) useDeviceMgmtExecuteUSSD(c businessContext) {
 	// 回退到 CS 域 USSD
 	provider, ok := worker.Backend.(backend.USSDProvider)
 	if !ok || provider == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "当前设备后端不支持 USSD"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "The current device backend does not support USSD"})
 		return
 	}
 	resp, err := provider.ExecuteUSSD(businessRequestContext(c), cmd, timeout)
@@ -2856,13 +2856,13 @@ func (s *Server) useDeviceMgmtContinueUSSD(c businessContext) {
 	id := deviceIDParam(c)
 	var req continueUSSDRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters: " + err.Error()})
 		return
 	}
 
 	input := strings.TrimSpace(req.Input)
 	if input == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "input 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "input is required"})
 		return
 	}
 
@@ -2877,12 +2877,12 @@ func (s *Server) useDeviceMgmtContinueUSSD(c businessContext) {
 	if !s.pool.IsVoWiFiActive(id) {
 		worker := s.pool.GetWorker(id)
 		if worker == nil {
-			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 			return
 		}
 		provider, ok := worker.Backend.(backend.USSDContinueProvider)
 		if !ok || provider == nil {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "当前设备后端不支持多轮 USSD"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "The current device backend does not support multi-step USSD"})
 			return
 		}
 		resp, err := provider.ContinueUSSD(businessRequestContext(c), input, timeout)
@@ -2931,19 +2931,19 @@ func (s *Server) useDeviceMgmtCancelUSSD(c businessContext) {
 	if !s.pool.IsVoWiFiActive(id) {
 		worker := s.pool.GetWorker(id)
 		if worker == nil {
-			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 			return
 		}
 		provider, ok := worker.Backend.(backend.USSDProvider)
 		if !ok || provider == nil {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "当前设备后端不支持 USSD 取消"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "The current device backend does not support USSD cancel"})
 			return
 		}
 		if err := provider.CancelUSSD(businessRequestContext(c)); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "USSD 会话已取消", "channel": "cs"})
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "USSD session canceled", "channel": "cs"})
 		return
 	}
 
@@ -2951,7 +2951,7 @@ func (s *Server) useDeviceMgmtCancelUSSD(c businessContext) {
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "USSD 会话已取消"})
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "USSD session canceled"})
 }
 
 func markCSUSSDSession(resp *backend.USSDResult) {
@@ -2974,18 +2974,18 @@ func (s *Server) useDeviceMgmtSetFlightMode(c businessContext) {
 
 	id := deviceIDParam(c)
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 
 	if s.pool == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "服务未就绪"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Service is not ready"})
 		return
 	}
 
 	var req setFlightModeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
@@ -2993,11 +2993,11 @@ func (s *Server) useDeviceMgmtSetFlightMode(c businessContext) {
 
 	worker := s.pool.GetWorker(id)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到或未运行"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found or not running"})
 		return
 	}
 	if s.pool.IsESIMSwitching(id) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "设备正在切卡，请稍后再切换飞行模式"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "Device is switching SIM; toggle airplane mode later"})
 		return
 	}
 	if !req.Enabled {
@@ -3008,7 +3008,7 @@ func (s *Server) useDeviceMgmtSetFlightMode(c businessContext) {
 	}
 
 	if s.pool.VoWiFiInUse(id) && !device.PhoneModeCampsOnCell(worker.Config.PhoneMode) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "WiFi calling 正在接管射频，请先关掉软件电话或改成蜂窝/VoLTE"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "WiFi calling is controlling the radio; turn off the software phone or switch to cellular/VoLTE first"})
 		return
 	}
 
@@ -3029,20 +3029,20 @@ func (s *Server) useDeviceMgmtSetFlightMode(c businessContext) {
 		// A start no longer holds the management lock, so the old task may
 		// still own the modem here: do not switch the radio under it.
 		if err := s.pool.StopVoWiFiRuntimeForCellularIdle(id); err != nil {
-			logger.Warn("开飞行前停止 VoWiFi 失败，未切换射频", "device", id, "err", err)
+			logger.Warn("Failed to stop VoWiFi before enabling airplane mode; radio not switched", "device", id, "err", err)
 			c.JSON(http.StatusConflict, gin.H{"status": "error", "code": "VOWIFI_OLD_TASK_EXITING",
-				"message": "飞行模式已保存，但旧 VoWiFi 任务尚未退出，运行时未应用，请稍后重试: " + err.Error()})
+				"message": "Airplane mode saved, but the old VoWiFi task has not exited yet; runtime not applied, try again later: " + err.Error()})
 			return
 		}
 	}
 
 	operatingMode, flightMode, err := setWorkerFlightMode(businessRequestContext(c), worker, flightModeEnabled)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "切换飞行模式失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to toggle airplane mode: " + err.Error()})
 		return
 	}
 	if err := s.pool.ApplyCurrentCardPolicy(id, "flight_mode_change"); err != nil {
-		logger.Debug("飞行切换后重投影卡策略失败", "device", id, "err", err)
+		logger.Debug("Failed to re-project card policy after airplane toggle", "device", id, "err", err)
 	}
 	s.scheduleFlightModeRuntimeRefresh(worker, !flightModeEnabled)
 
@@ -3080,11 +3080,11 @@ func (s *Server) useDeviceMgmtReboot(c businessContext) {
 
 	id := deviceIDParam(c)
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	if s == nil || s.pool == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "服务未就绪"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Service is not ready"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
@@ -3092,7 +3092,7 @@ func (s *Server) useDeviceMgmtReboot(c businessContext) {
 
 	worker := s.pool.GetWorker(id)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 
@@ -3107,13 +3107,13 @@ func (s *Server) useDeviceMgmtReboot(c businessContext) {
 	hadVoWiFi, err := s.pool.StopVoWiFiBeforeReboot(stopCtx, id)
 	cancelStop()
 	if err != nil {
-		logger.Warn("手动重启前停止 VoWiFi 失败，未发送重启指令", "device", id, "had_vowifi", hadVoWiFi, "err", err)
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "已请求停止 VoWiFi，但旧任务尚未确认退出，未发送重启指令，本次操作不会重新开启 VoWiFi: " + err.Error()})
+		logger.Warn("Failed to stop VoWiFi before manual reboot; reboot command not sent", "device", id, "had_vowifi", hadVoWiFi, "err", err)
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "VoWiFi stop requested, but the old task has not confirmed exit; reboot command not sent, and this operation will not re-enable VoWiFi: " + err.Error()})
 		return
 	}
 	// The wait may take seconds; reset only the Worker the VoWiFi stop was for.
 	if s.pool.GetWorker(id) != worker {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "设备实例已更换，未发送重启指令；VoWiFi 已停止，本次操作不会重新开启"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "Device instance was replaced; reboot command not sent. VoWiFi stopped and will not be re-enabled by this operation"})
 		return
 	}
 
@@ -3122,7 +3122,7 @@ func (s *Server) useDeviceMgmtReboot(c businessContext) {
 	rebootSent := false
 	vowifiNote := ""
 	if hadVoWiFi {
-		vowifiNote = "；VoWiFi 已停止，本次操作不会重新开启"
+		vowifiNote = "; VoWiFi stopped and will not be re-enabled by this operation"
 	}
 
 	useATFirst := worker.Backend == nil || shouldUseATFirstReboot(worker.Backend.Mode())
@@ -3144,27 +3144,27 @@ func (s *Server) useDeviceMgmtReboot(c businessContext) {
 	// QMI 模式设备的主路径；AT 模式设备在 AT 端口不可用/发送失败时的降级路径
 	if !rebootSent && worker.Backend != nil {
 		if err := worker.Backend.Reboot(businessRequestContext(c)); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "重启指令失败: " + err.Error() + vowifiNote})
+			c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Reboot command failed: " + err.Error() + vowifiNote})
 			return
 		}
 		rebootSent = true
 	}
 
 	if !rebootSent {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "无法发送重启指令，无可用通道" + vowifiNote})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Cannot send reboot command: no available channel" + vowifiNote})
 		return
 	}
 
 	if !s.pool.ScheduleModemRebootRecoveryAfterVoWiFiStop(worker, "manual_reboot", hadVoWiFi) {
 		c.JSON(http.StatusConflict, gin.H{
-			"status": "error", "message": "重启指令已发送，但设备实例已更换，未启动旧设备恢复任务",
+			"status": "error", "message": "Reboot command sent, but the device instance was replaced; old device recovery task not started",
 		})
 		return
 	}
 	s.pool.MarkLifecycleRecovery(id, device.LifecyclePhaseRebooting, "manual_reboot", 3*time.Minute)
 
 	// 因为重启后设备会脱网并暂时下线，前端仅需知道命令已送达
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "response": "重启指令已发送"})
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "response": "Reboot command sent"})
 }
 
 func validateRebootWorkerIdentity(ctx context.Context, worker *device.Worker) error {
@@ -3183,7 +3183,7 @@ func validateRebootWorkerIdentity(ctx context.Context, worker *device.Worker) er
 	}
 	currentIMEI = strings.TrimSpace(currentIMEI)
 	if !config.IMEIMatches(currentIMEI, expectedIMEI) {
-		return fmt.Errorf("设备路径已漂移：当前控制面 IMEI=%s，不匹配配置 IMEI=%s，请先重新扫描/重新绑定后再重启", currentIMEI, expectedIMEI)
+		return fmt.Errorf("Device path has drifted: control-plane IMEI=%s does not match configured IMEI=%s; rescan/rebind before rebooting", currentIMEI, expectedIMEI)
 	}
 	return nil
 }
@@ -3209,34 +3209,34 @@ func (s *Server) reconnectVoWiFiLocked(c businessContext) *voWiFiStart {
 
 	id := deviceIDParam(c)
 	if id == "" || s == nil || s.pool == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "设备参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid device parameter"})
 		return nil
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
 	defer releaseMutation()
 	if s.pool.IsESIMSwitching(id) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "设备正在切换 SIM，暂不能重连 VoWiFi"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "Device is switching SIM; cannot reconnect VoWiFi right now"})
 		return nil
 	}
 
 	// 验证设备存在（硬件/传输配置仍在 config.yaml）
 	md, err := config.GetDeviceByID(id)
 	if err != nil || md == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备配置不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device config does not exist"})
 		return nil
 	}
 
 	// VoWiFi 开关已跟卡走、只存在于运行时投影。门禁读 worker 的有效策略；
 	// 无 worker 时跳过友好门禁，交由 RestartVoWiFi 报告底层错误。
 	if worker := s.pool.GetWorker(id); worker != nil && !worker.Config.VoWiFiEnabled {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "设备未开启 VoWiFi，无法重连"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "VoWiFi is not enabled on the device; cannot reconnect"})
 		return nil
 	}
 
 	return &voWiFiStart{
 		task:      s.pool.RestartVoWiFiAsync(id, "api_reconnect", false),
-		message:   "已触发 VoWiFi 重连",
-		errPrefix: "VoWiFi 重连失败: ",
+		message:   "VoWiFi reconnect triggered",
+		errPrefix: "VoWiFi reconnect failed: ",
 	}
 }
 
@@ -3370,9 +3370,9 @@ func (s *Server) handleDeviceMgmtOverviewStreamSingle(c *gin.Context) {
 			}
 			switch phase {
 			case "interrupted", "error", "retrying":
-				logger.Info("overview SSE 推送 VoWiFi 状态变更", fields...)
+				logger.Info("overview SSE pushed VoWiFi state change", fields...)
 			default:
-				logger.Debug("overview SSE 推送 VoWiFi 状态变更", fields...)
+				logger.Debug("overview SSE pushed VoWiFi state change", fields...)
 			}
 		}
 

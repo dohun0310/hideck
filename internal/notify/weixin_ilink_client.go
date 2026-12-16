@@ -45,10 +45,10 @@ func (c *weixinILinkClient) fetchQRCode(ctx context.Context, baseURL string) (st
 	}
 	endpoint := "/ilink/bot/get_bot_qrcode?bot_type=" + weixinQRBotType
 	if err := c.getJSON(ctx, baseURL, endpoint, &response); err != nil {
-		return "", "", fmt.Errorf("获取微信二维码失败: %w", err)
+		return "", "", fmt.Errorf("failed to get WeChat QR code: %w", err)
 	}
 	if strings.TrimSpace(response.QRCode) == "" {
-		return "", "", errors.New("微信二维码响应缺少 qrcode")
+		return "", "", errors.New("WeChat QR response is missing qrcode")
 	}
 	qrURL := strings.TrimSpace(response.Content)
 	if qrURL == "" {
@@ -73,15 +73,15 @@ func (c *weixinILinkClient) getJSON(ctx context.Context, baseURL, endpoint strin
 	request.Header.Set("iLink-App-ClientVersion", "131584")
 	response, err := c.httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("iLink 请求失败: %w", err)
+		return fmt.Errorf("iLink request failed: %w", err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("iLink 请求失败: HTTP %d", response.StatusCode)
+		return fmt.Errorf("iLink request failed: HTTP %d", response.StatusCode)
 	}
 	decoder := json.NewDecoder(io.LimitReader(response.Body, weixinQRResponseMax))
 	if err := decoder.Decode(target); err != nil {
-		return fmt.Errorf("解析 iLink 响应失败: %w", err)
+		return fmt.Errorf("failed to parse iLink response: %w", err)
 	}
 	return nil
 }
@@ -93,7 +93,7 @@ func normalizeWeixinBaseURL(raw string) (string, error) {
 	}
 	parsed, err := url.Parse(value)
 	if err != nil || parsed.Host == "" || parsed.User != nil || (parsed.Scheme != "https" && !isLoopbackHTTP(parsed)) {
-		return "", errors.New("微信 base_url 必须是 HTTPS 地址或本机 HTTP 地址")
+		return "", errors.New("WeChat base_url must be an HTTPS URL or a local HTTP URL")
 	}
 	parsed.Path, parsed.RawPath, parsed.RawQuery, parsed.Fragment = "", "", "", ""
 	return strings.TrimRight(parsed.String(), "/"), nil
@@ -106,7 +106,7 @@ func isLoopbackHTTP(parsed *url.URL) bool {
 func redirectWeixinBaseURL(host string) (string, error) {
 	host = strings.TrimSpace(host)
 	if host == "" || strings.ContainsAny(host, "/?#@") {
-		return "", errors.New("微信二维码重定向地址无效")
+		return "", errors.New("invalid WeChat QR redirect URL")
 	}
 	return normalizeWeixinBaseURL("https://" + host)
 }

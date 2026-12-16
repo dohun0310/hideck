@@ -62,7 +62,7 @@ func (s *Service) run(op Operation) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if persistErr := s.store.SaveOperation(persistCtx, &op); persistErr != nil {
-		logger.Error("MBN 任务终态持久化失败", "operation", op.ID, "err", persistErr)
+		logger.Error("failed to persist MBN task final state", "operation", op.ID, "err", persistErr)
 	}
 }
 
@@ -90,7 +90,7 @@ func (s *Service) perform(session Session, op *Operation) error {
 			return err
 		}
 		s.keepSessionChoice(op.Current)
-		op.Warning = "已在模组生效；当前会话保留选择。要跨启动和切卡托管，请保存模组默认或 SIM 策略。"
+		op.Warning = "Applied on the modem; the selection is kept for the current session. To manage it across restarts and SIM switches, save a modem default or SIM policy."
 		return nil
 	case "import":
 		return s.importFile(session, op)
@@ -108,7 +108,7 @@ func (s *Service) perform(session Session, op *Operation) error {
 		}
 		return s.restore(session, op, previous.Original)
 	}
-	return errors.New("未知操作")
+	return errors.New("unknown operation")
 }
 
 func sameOwner(a, b Owner) bool {
@@ -168,7 +168,7 @@ func (s *Service) apply(session Session, op *Operation, name string, auto bool) 
 		return err
 	}
 	if op.Current.AutoSel != auto || (!auto && !activeProfile(op.Current, name)) {
-		return errors.New("重启读回与目标 MBN 不一致")
+		return errors.New("MBN read back after restart does not match the target")
 	}
 	return nil
 }
@@ -200,7 +200,7 @@ func (s *Service) restore(session Session, op *Operation, original Snapshot) err
 	err := s.apply(session, op, original.Active(), original.AutoSel)
 	if err != nil {
 		op.Stage = "restoring"
-		return fmt.Errorf("恢复原配置失败: %w", err)
+		return fmt.Errorf("failed to restore the original config: %w", err)
 	}
 	s.keepSessionChoice(op.Current)
 	op.Stage = "restored"
@@ -217,7 +217,7 @@ func (s *Service) deleteProfile(session Session, op *Operation) error {
 			continue
 		}
 		if op.Request.Replacement == "" || op.Request.Replacement == name {
-			return errors.New("使用中的 MBN 必须指定不同的替代配置")
+			return errors.New("an MBN in use requires a different replacement config")
 		}
 		if err := s.apply(session, op, op.Request.Replacement, false); err != nil {
 			return err
@@ -244,7 +244,7 @@ func (s *Service) deleteProfile(session Session, op *Operation) error {
 		return err
 	}
 	if hasProfile(op.Current, name) {
-		return errors.New("重启后仍存在待删除 MBN")
+		return errors.New("the MBN to delete still exists after restart")
 	}
 	s.keepSessionChoice(op.Current)
 	return nil

@@ -22,7 +22,7 @@ func (s *Server) resolveSMSICCID(deviceID, imsi string) (string, int, string) {
 	imsi = strings.TrimSpace(imsi)
 	if deviceID == "" || deviceID == "all" {
 		if imsi == "" {
-			return "", http.StatusBadRequest, "缺少 imsi 参数（device_id=all 时必须指定）"
+			return "", http.StatusBadRequest, "Missing imsi parameter (required when device_id=all)"
 		}
 		iccid, err := db.ResolveICCIDForIMSI(imsi)
 		if err != nil {
@@ -32,7 +32,7 @@ func (s *Server) resolveSMSICCID(deviceID, imsi string) (string, int, string) {
 		return iccid, 0, ""
 	}
 	if s.pool == nil {
-		return "", http.StatusServiceUnavailable, "设备服务未就绪"
+		return "", http.StatusServiceUnavailable, "Device service is not ready"
 	}
 	iccid, err := s.pool.ResolveSMSICCID(deviceID)
 	if err != nil {
@@ -54,26 +54,26 @@ func (s *Server) resolveSMSSendWorker(deviceID, imsi, iccid string) (*device.Wor
 	iccidProvided := strings.TrimSpace(iccid) != ""
 	iccid = db.CanonicalICCID(iccid)
 	if iccidProvided && iccid == "" {
-		return nil, http.StatusBadRequest, "iccid 参数无效"
+		return nil, http.StatusBadRequest, "Invalid iccid parameter"
 	}
 	if countSMSSelectors(deviceID, imsi, iccid) > 1 {
-		return nil, http.StatusBadRequest, "device_id、imsi 和 iccid 只能指定一个"
+		return nil, http.StatusBadRequest, "Specify only one of device_id, imsi, and iccid"
 	}
 	if s.pool == nil {
-		return nil, http.StatusServiceUnavailable, "设备服务未就绪"
+		return nil, http.StatusServiceUnavailable, "Device service is not ready"
 	}
 	if deviceID != "" {
 		worker := s.pool.GetWorker(deviceID)
 		if worker == nil {
-			return nil, http.StatusNotFound, "设备未找到: " + deviceID
+			return nil, http.StatusNotFound, "Device not found: " + deviceID
 		}
 		return worker, 0, ""
 	}
 	if imsi != "" {
 		return uniqueSMSWorker(s.pool.GetAllWorkers(), smsWorkerMatch{
 			matches:         func(worker *device.Worker) bool { return worker.GetIMSI() == imsi },
-			notFoundMessage: "未找到匹配 IMSI 的设备: " + imsi,
-			conflictMessage: "多个在线设备使用同一 IMSI，请改用 iccid",
+			notFoundMessage: "No device matches IMSI: " + imsi,
+			conflictMessage: "Multiple online devices use the same IMSI; use iccid instead",
 		})
 	}
 	if iccid != "" {
@@ -81,8 +81,8 @@ func (s *Server) resolveSMSSendWorker(deviceID, imsi, iccid string) (*device.Wor
 	}
 	return uniqueSMSWorker(s.pool.GetAllWorkers(), smsWorkerMatch{
 		matches:         func(*device.Worker) bool { return true },
-		notFoundMessage: "暂无可用设备",
-		conflictMessage: "存在多个设备时必须指定 device_id、imsi 或 iccid",
+		notFoundMessage: "No devices available",
+		conflictMessage: "device_id, imsi, or iccid is required when multiple devices exist",
 	})
 }
 
@@ -104,12 +104,12 @@ func (s *Server) resolveSMSWorkerByICCID(iccid string) (*device.Worker, int, str
 			continue
 		}
 		if matched != nil {
-			return nil, http.StatusConflict, "多个在线设备使用同一 ICCID"
+			return nil, http.StatusConflict, "Multiple online devices use the same ICCID"
 		}
 		matched = worker
 	}
 	if matched == nil {
-		return nil, http.StatusNotFound, "未找到匹配 ICCID 的在线设备: " + iccid
+		return nil, http.StatusNotFound, "No online device matches ICCID: " + iccid
 	}
 	return matched, 0, ""
 }
@@ -159,13 +159,13 @@ func uniqueSMSWorker(workers []*device.Worker, match smsWorkerMatch) (*device.Wo
 func smsIdentityHTTPError(err error) (int, string) {
 	switch {
 	case errors.Is(err, device.ErrSMSIdentityConflict), errors.Is(err, db.ErrSMSIdentityConflict):
-		return http.StatusConflict, "设备短信身份冲突: " + err.Error()
+		return http.StatusConflict, "Device SMS identity conflict: " + err.Error()
 	case errors.Is(err, device.ErrSMSIdentityTransitioning):
-		return http.StatusConflict, "设备 SIM 身份正在切换，请稍后重试"
+		return http.StatusConflict, "Device SIM identity is switching; try again later"
 	case errors.Is(err, device.ErrSMSIdentityUnknown), errors.Is(err, db.ErrSMSIdentityUnknown):
-		return http.StatusBadRequest, "该设备短信身份未就绪"
+		return http.StatusBadRequest, "SMS identity of this device is not ready"
 	default:
-		return http.StatusInternalServerError, "解析设备短信身份失败: " + err.Error()
+		return http.StatusInternalServerError, "Failed to resolve device SMS identity: " + err.Error()
 	}
 }
 

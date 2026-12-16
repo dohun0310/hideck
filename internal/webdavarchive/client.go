@@ -66,7 +66,7 @@ func NewClient(config ClientConfig) (*Client, error) {
 	}
 	basePath, err := cleanRelativePath(config.BasePath)
 	if err != nil {
-		return nil, fmt.Errorf("WebDAV 基础目录无效: %w", err)
+		return nil, fmt.Errorf("invalid WebDAV base directory: %w", err)
 	}
 	timeout := config.Timeout
 	if timeout <= 0 {
@@ -87,13 +87,13 @@ func NewClient(config ClientConfig) (*Client, error) {
 func parseEndpoint(raw string) (*url.URL, error) {
 	endpoint, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || endpoint == nil || endpoint.Host == "" {
-		return nil, errors.New("WebDAV 地址无效")
+		return nil, errors.New("invalid WebDAV URL")
 	}
 	if endpoint.Scheme != "http" && endpoint.Scheme != "https" {
-		return nil, errors.New("WebDAV 地址只支持 http 或 https")
+		return nil, errors.New("WebDAV URL must use http or https")
 	}
 	if endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" {
-		return nil, errors.New("WebDAV 地址不能包含凭据、查询参数或片段")
+		return nil, errors.New("WebDAV URL must not contain credentials, query parameters or a fragment")
 	}
 	return endpoint, nil
 }
@@ -101,7 +101,7 @@ func parseEndpoint(raw string) (*url.URL, error) {
 func (c *Client) Probe(ctx context.Context) error {
 	var token [8]byte
 	if _, err := rand.Read(token[:]); err != nil {
-		return fmt.Errorf("生成 WebDAV 探测标识失败: %w", err)
+		return fmt.Errorf("failed to generate WebDAV probe identifier: %w", err)
 	}
 	name := ".hideck-probe-" + hex.EncodeToString(token[:])
 	if err := c.Put(ctx, Upload{
@@ -110,7 +110,7 @@ func (c *Client) Probe(ctx context.Context) error {
 		return err
 	}
 	if err := c.delete(ctx, name); err != nil {
-		return fmt.Errorf("WebDAV 探测文件清理失败: %w", err)
+		return fmt.Errorf("WebDAV probe file cleanup failed: %w", err)
 	}
 	return nil
 }
@@ -122,7 +122,7 @@ func (c *Client) Put(ctx context.Context, upload Upload) error {
 func (c *Client) PutFile(ctx context.Context, upload FileUpload) error {
 	file, info, err := openRegularFile(upload.LocalPath)
 	if err != nil {
-		return fmt.Errorf("打开归档文件失败: %w", err)
+		return fmt.Errorf("failed to open archive file: %w", err)
 	}
 	defer file.Close()
 	return c.putReader(ctx, upload.RemotePath, file, info.Size(), upload.ContentType)
@@ -131,7 +131,7 @@ func (c *Client) PutFile(ctx context.Context, upload FileUpload) error {
 func (c *Client) putReader(ctx context.Context, remotePath string, body io.Reader, size int64, contentType string) error {
 	cleaned, err := cleanRelativePath(remotePath)
 	if err != nil || cleaned == "" {
-		return errors.New("WebDAV 文件路径无效")
+		return errors.New("invalid WebDAV file path")
 	}
 	if err := c.ensureDir(ctx, path.Dir(cleaned)); err != nil {
 		return err
@@ -159,7 +159,7 @@ func (c *Client) ensureDir(ctx context.Context, relativeDir string) error {
 			Accepted: []int{http.StatusOK, http.StatusCreated, http.StatusNoContent, http.StatusMethodNotAllowed},
 		})
 		if err != nil {
-			return fmt.Errorf("创建 WebDAV 目录 %q: %w", directory, err)
+			return fmt.Errorf("create WebDAV directory %q: %w", directory, err)
 		}
 	}
 	return nil
@@ -179,7 +179,7 @@ func (c *Client) request(ctx context.Context, options requestOptions) error {
 	}
 	request, err := http.NewRequestWithContext(ctx, options.Method, requestURL.String(), options.Body)
 	if err != nil {
-		return fmt.Errorf("创建 WebDAV 请求失败: %w", err)
+		return fmt.Errorf("failed to create WebDAV request: %w", err)
 	}
 	if options.ContentLength > 0 {
 		request.ContentLength = options.ContentLength
@@ -192,7 +192,7 @@ func (c *Client) request(ctx context.Context, options requestOptions) error {
 	}
 	response, err := c.http.Do(request)
 	if err != nil {
-		return fmt.Errorf("WebDAV %s 请求失败: %w", options.Method, err)
+		return fmt.Errorf("WebDAV %s request failed: %w", options.Method, err)
 	}
 	defer response.Body.Close()
 	for _, status := range options.Accepted {
@@ -202,7 +202,7 @@ func (c *Client) request(ctx context.Context, options requestOptions) error {
 		}
 	}
 	message, _ := io.ReadAll(io.LimitReader(response.Body, maxErrorBody))
-	return fmt.Errorf("WebDAV %s 返回 %s: %s", options.Method, response.Status, c.redactCredentials(string(message)))
+	return fmt.Errorf("WebDAV %s returned %s: %s", options.Method, response.Status, c.redactCredentials(string(message)))
 }
 
 func (c *Client) redactCredentials(message string) string {
@@ -239,11 +239,11 @@ func cleanRelativePath(value string) (string, error) {
 		return "", nil
 	}
 	if strings.HasPrefix(value, "/") {
-		return "", errors.New("路径必须是相对路径")
+		return "", errors.New("path must be relative")
 	}
 	for _, segment := range strings.Split(value, "/") {
 		if segment == ".." || segment == "." || segment == "" {
-			return "", errors.New("路径包含无效目录段")
+			return "", errors.New("path contains an invalid segment")
 		}
 	}
 	return path.Clean(value), nil

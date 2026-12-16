@@ -8,10 +8,10 @@ import (
 func (s *Service) DeleteHistory(ctx context.Context, ids []uint64) (int64, error) {
 	ids = uniqueHistoryIDs(ids)
 	if len(ids) == 0 {
-		return 0, errors.New("请选择要删除的通话记录")
+		return 0, errors.New("select the call records to delete")
 	}
 	if s.store == nil {
-		return 0, errors.New("电话记录存储未启用")
+		return 0, errors.New("call history storage is not enabled")
 	}
 
 	s.recordMu.Lock()

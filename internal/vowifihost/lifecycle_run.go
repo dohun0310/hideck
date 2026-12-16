@@ -87,7 +87,7 @@ func (m *Manager) enableRuntime(ctx context.Context, req runtimeEnableRequest) (
 		return fmt.Errorf("vowifi enable device_id is empty")
 	}
 	if !req.AllowSwitch && adapter.IsSwitching(deviceID) {
-		return fmt.Errorf("设备 %s 正在切卡，暂不允许启动 VoWiFi", deviceID)
+		return fmt.Errorf("device %s is switching SIM, VoWiFi start not allowed yet", deviceID)
 	}
 
 	traceID := runtimehost.NewTraceID()
@@ -103,15 +103,15 @@ func (m *Manager) enableRuntime(ctx context.Context, req runtimeEnableRequest) (
 		// Stopped never turns back, so checking after the claim also covers a
 		// Stop that raced it.
 		if inst := m.RuntimeStore().Instance(deviceID); inst != nil && inst.Stopped() {
-			return fmt.Errorf("设备 %s 的旧 VoWiFi 任务仍在退出，暂不能启动", deviceID)
+			return fmt.Errorf("old VoWiFi task for device %s is still exiting; cannot start now", deviceID)
 		}
 		return nil
 	}
 	if startClaim.Starting {
-		return fmt.Errorf("设备 %s 的 VoWiFi 正在启动中", deviceID)
+		return fmt.Errorf("VoWiFi for device %s is already starting", deviceID)
 	}
 	if !startClaim.Accepted {
-		return fmt.Errorf("设备 %s 的 VoWiFi 启动声明失败", deviceID)
+		return fmt.Errorf("failed to claim VoWiFi start for device %s", deviceID)
 	}
 	startupEpoch := startClaim.Epoch
 	startFinalized := false
@@ -131,7 +131,7 @@ func (m *Manager) enableRuntime(ctx context.Context, req runtimeEnableRequest) (
 	generation := m.ensureLifecycleGeneration(deviceID, req.Generation, req.Reason)
 	modemIface := preparedStart.Modem
 	if modemIface == nil {
-		return fmt.Errorf("设备 %s 的 VoWiFi modem adapter 未准备", deviceID)
+		return fmt.Errorf("VoWiFi modem adapter for device %s is not ready", deviceID)
 	}
 	initialState := preparedStart.StartupState
 	m.RecordStartupStateForEpoch(deviceID, startupEpoch, initialState)
@@ -161,9 +161,9 @@ func (m *Manager) enableRuntime(ctx context.Context, req runtimeEnableRequest) (
 	if err != nil {
 		if startCtx.Err() != nil || !m.ShouldRun(deviceID, startupEpoch) {
 			if errors.Is(err, runtimehost.ErrCleanupFailed) {
-				logger.Error("取消的 VoWiFi 启动已退出，但本地清理失败", "trace_id", traceID, "device", deviceID, "err", err)
+				logger.Error("cancelled VoWiFi start exited, but local cleanup failed", "trace_id", traceID, "device", deviceID, "err", err)
 			} else {
-				logger.Info("取消的 VoWiFi 启动已退出", "trace_id", traceID, "device", deviceID, "cost_ms", time.Since(startedAt).Milliseconds())
+				logger.Info("cancelled VoWiFi start exited", "trace_id", traceID, "device", deviceID, "cost_ms", time.Since(startedAt).Milliseconds())
 			}
 			return context.Canceled
 		}
@@ -184,7 +184,7 @@ func (m *Manager) enableRuntime(ctx context.Context, req runtimeEnableRequest) (
 
 	if result.Stale {
 		startFinalized = true
-		logger.Info("VoWiFi 启动完成但运行态已被更新取代，已关闭该旧实例",
+		logger.Info("VoWiFi start completed but the runtime was superseded by a newer one; closed the old instance",
 			"trace_id", traceID,
 			"device", deviceID,
 			"generation", generation,
@@ -193,9 +193,9 @@ func (m *Manager) enableRuntime(ctx context.Context, req runtimeEnableRequest) (
 	}
 
 	startFinalized = true
-	logger.Info("VoWiFi SWu 隧道已建立，正在等待 IMS 注册",
+	logger.Info("VoWiFi SWu tunnel established; waiting for IMS registration",
 		"trace_id", traceID, "device", deviceID, "cost_ms", time.Since(startedAt).Milliseconds())
-	logger.Debug("EnableVoWiFi 已进入后台 IMS 注册阶段",
+	logger.Debug("EnableVoWiFi entered the background IMS registration phase",
 		"trace_id", traceID, "device", deviceID, "cost_ms", time.Since(startedAt).Milliseconds())
 	return nil
 }
@@ -235,15 +235,15 @@ func (m *Manager) disableRuntime(ctx context.Context, reasonDeviceID, reason str
 			}
 		}
 		if !stopped {
-			logger.Info("VoWiFi 实例不存在，执行强制恢复流程", "device", devID, "reason", reason, "restore_radio", restoreRadio)
+			logger.Info("VoWiFi instance not found; running forced recovery", "device", devID, "reason", reason, "restore_radio", restoreRadio)
 			adapter.RestoreSMSMode(devID)
 		}
 		if restoreRadio {
 			if err := adapter.RestoreRadioAfterVoWiFi(devID); err != nil {
-				logger.Warn("VoWiFi 停用后恢复射频失败", "device", devID, "reason", reason, "err", err)
+				logger.Warn("failed to restore radio after disabling VoWiFi", "device", devID, "reason", reason, "err", err)
 			}
 		}
-		logger.Info("VoWiFi 已禁用、QMI/AT 短信轮询已恢复，当前未自动恢复射频/数据", "device", devID, "reason", reason)
+		logger.Info("VoWiFi disabled and QMI/AT SMS polling resumed; radio/data were not restored automatically", "device", devID, "reason", reason)
 	}
 	return disableErr
 }
@@ -258,20 +258,20 @@ func (m *Manager) restartRuntime(ctx context.Context, deviceID string, generatio
 		return fmt.Errorf("vowifi restart device_id is empty")
 	}
 	if !adapter.WorkerExists(deviceID) {
-		return fmt.Errorf("设备 %s 不存在，无法重启 VoWiFi", deviceID)
+		return fmt.Errorf("device %s not found; cannot restart VoWiFi", deviceID)
 	}
 
-	logger.Info("准备重启 VoWiFi 隧道...", "device", deviceID)
+	logger.Info("preparing to restart the VoWiFi tunnel...", "device", deviceID)
 	if err := m.disableRuntime(ctx, deviceID, "restart", false, false); err != nil {
 		if !IsCleanupOnlyError(err) {
-			return fmt.Errorf("重启 VoWiFi 失败，旧任务未停止: %w", err)
+			return fmt.Errorf("VoWiFi restart failed; old task not stopped: %w", err)
 		}
-		logger.Error("重启 VoWiFi：旧任务已退出但本地清理失败，继续启动", "device", deviceID, "err", err)
+		logger.Error("VoWiFi restart: old task exited but local cleanup failed; continuing start", "device", deviceID, "err", err)
 	}
 	if err := m.enableWhenReady(ctx, deviceID, lifecycleReadyTimeout, "restart", "", generation); err != nil {
-		return fmt.Errorf("重启 VoWiFi 失败: %w", err)
+		return fmt.Errorf("VoWiFi restart failed: %w", err)
 	}
-	logger.Info("VoWiFi 重启流程执行完成", "device", deviceID)
+	logger.Info("VoWiFi restart completed", "device", deviceID)
 	return nil
 }
 
@@ -284,20 +284,20 @@ func (m *Manager) recoverRuntime(ctx context.Context, deviceID, reason string, g
 		reason = "recover"
 	}
 	if inst := m.RuntimeStore().Instance(deviceID); inst != nil && inst.Stopped() {
-		return fmt.Errorf("恢复 VoWiFi 失败(%s)：设备 %s 的旧任务仍在退出", reason, deviceID)
+		return fmt.Errorf("VoWiFi recovery failed (%s): old task for device %s is still exiting", reason, deviceID)
 	}
 	if m.Active(deviceID) || m.Starting(deviceID) {
-		logger.Debug("VoWiFi recover 跳过：运行态仍活跃或正在启动", "device", deviceID, "reason", reason)
+		logger.Debug("VoWiFi recovery skipped: runtime still active or starting", "device", deviceID, "reason", reason)
 		return nil
 	}
 	if _, err := m.teardownSession(ctx, deviceID, TeardownOptions{Reason: reason, RestoreSMS: true}); err != nil {
 		if !IsCleanupOnlyError(err) {
-			return fmt.Errorf("恢复 VoWiFi 失败(%s)，旧任务未停止: %w", reason, err)
+			return fmt.Errorf("VoWiFi recovery failed (%s); old task not stopped: %w", reason, err)
 		}
-		logger.Error("恢复 VoWiFi：旧任务已退出但本地清理失败，继续启动", "device", deviceID, "reason", reason, "err", err)
+		logger.Error("VoWiFi recovery: old task exited but local cleanup failed; continuing start", "device", deviceID, "reason", reason, "err", err)
 	}
 	if err := m.enableWhenReady(ctx, deviceID, lifecycleReadyTimeout, reason, overrideEPDG, generation); err != nil {
-		return fmt.Errorf("恢复 VoWiFi 失败(%s): %w", reason, err)
+		return fmt.Errorf("VoWiFi recovery failed (%s): %w", reason, err)
 	}
 	return nil
 }
@@ -311,13 +311,13 @@ func (m *Manager) enableWhenReady(ctx context.Context, deviceID string, timeout 
 		logger.Debug("VoWiFi ready-enable received zero generation; runtime fallback may allocate one", "device", strings.TrimSpace(deviceID), "reason", strings.TrimSpace(reason))
 	}
 	if err := adapter.WaitQMICoreReady(deviceID, timeout); err != nil {
-		return fmt.Errorf("等待设备 %s QMI Core 就绪失败(%s): %w", deviceID, reason, err)
+		return fmt.Errorf("waiting for device %s QMI Core readiness failed (%s): %w", deviceID, reason, err)
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if err := adapter.WaitWorkerReady(deviceID, timeout); err != nil {
-		return fmt.Errorf("等待设备 %s 就绪失败(%s): %w", deviceID, reason, err)
+		return fmt.Errorf("waiting for device %s readiness failed (%s): %w", deviceID, reason, err)
 	}
 	return m.enableRuntime(ctx, runtimeEnableRequest{
 		DeviceID:     deviceID,
@@ -332,7 +332,7 @@ func (m *Manager) ensureLifecycleGeneration(deviceID string, generation uint64, 
 		return generation
 	}
 	fallback := m.NextLifecycleGeneration(deviceID)
-	logger.Debug("VoWiFi 启动缺少 lifecycle generation，已使用 fallback generation", "device", strings.TrimSpace(deviceID), "reason", strings.TrimSpace(reason), "generation", fallback)
+	logger.Debug("VoWiFi start is missing a lifecycle generation; using the fallback generation", "device", strings.TrimSpace(deviceID), "reason", strings.TrimSpace(reason), "generation", fallback)
 	return fallback
 }
 

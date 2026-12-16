@@ -25,7 +25,7 @@ var outboundNumber = regexp.MustCompile(`^\+?[0-9*#]{1,32}$`)
 
 func (p *Pool) AuthorizeOutboundCall(ctx context.Context, id, number string) error {
 	if !outboundNumber.MatchString(strings.TrimSpace(number)) {
-		return errors.New("无效的外呼号码")
+		return errors.New("invalid outbound call number")
 	}
 	return p.consumeOutbound(ctx, p.GetWorker(id), outbound.Request{Kind: outbound.Call, Units: 1}, nil)
 }
@@ -79,7 +79,7 @@ type outboundSMSRequest struct {
 
 func (p *Pool) authorizeSMS(ctx context.Context, request outboundSMSRequest) error {
 	if !outboundNumber.MatchString(strings.TrimSpace(request.To)) || strings.TrimSpace(request.Text) == "" {
-		return errors.New("短信号码或内容无效")
+		return errors.New("invalid SMS number or content")
 	}
 	parts, _, err := smscodec.BuildSubmitTPDUsWithOptions(request.To, request.Text, request.Options)
 	if err != nil {
@@ -93,7 +93,7 @@ func (p *Pool) outboundOwnerCheck(w *Worker) func() error {
 	sim := currentSIMOwnership(w)
 	return func() error {
 		if p != nil && (w == nil || p.GetWorker(w.ID) != w || currentSIMOwnership(w) != sim || p.IsESIMSwitching(w.ID)) {
-			return errors.New("等待外发期间设备或 SIM 已变更，请重新操作")
+			return errors.New("device or SIM changed while waiting to send; try again")
 		}
 		return nil
 	}
@@ -121,7 +121,7 @@ func (p *Pool) consumeOutbound(ctx context.Context, w *Worker, request outbound.
 			return err
 		}
 	} else if w == nil || p.GetWorker(w.ID) != w || p.IsESIMSwitching(w.ID) {
-		return errors.New("设备或 SIM 正在变更，不能发起外发请求")
+		return errors.New("device or SIM is changing, cannot send outbound request")
 	}
 	attempt := outbound.Request{ICCID: sim.iccid, Kind: request.Kind, Units: request.Units}
 	if err := limiter.Consume(contextOrBackground(ctx), attempt); err != nil {
@@ -131,7 +131,7 @@ func (p *Pool) consumeOutbound(ctx context.Context, w *Worker, request outbound.
 		return checkOwner()
 	}
 	if p.GetWorker(w.ID) != w || currentSIMOwnership(w) != sim || p.IsESIMSwitching(w.ID) {
-		return errors.New("记录额度期间设备或 SIM 已变更，请重新操作")
+		return errors.New("device or SIM changed while recording quota; try again")
 	}
 	return nil
 }

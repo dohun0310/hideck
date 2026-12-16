@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/iniwex5/vowifi-go/runtimehost"
+	"github.com/iniwex5/vowifi-go/runtimehost/identity"
 	"github.com/yibaiba/hideck/internal/backend"
 	"github.com/yibaiba/hideck/internal/pcsc"
 	"github.com/yibaiba/hideck/internal/simaid"
-	"github.com/iniwex5/vowifi-go/runtimehost"
-	"github.com/iniwex5/vowifi-go/runtimehost/identity"
 )
 
 type pcscModemAdapter struct {
@@ -42,7 +42,7 @@ func (*pcscModemAdapter) GetRegStatus() (int, string) { return 0, "not_applicabl
 func (*pcscModemAdapter) GetNetworkMode() string { return "wifi" }
 
 func (*pcscModemAdapter) ExecuteATSilent(command string, _ time.Duration) (string, error) {
-	return "", fmt.Errorf("PC/SC 读卡器不支持 AT 指令: %s", command)
+	return "", fmt.Errorf("PC/SC reader does not support AT commands: %s", command)
 }
 
 func (adapter *pcscModemAdapter) OpenLogicalChannel(aid string) (int, error) {

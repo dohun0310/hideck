@@ -17,7 +17,7 @@ import (
 func (s *Server) useDeviceMgmtStartNetwork(c businessContext) {
 	deviceID := deviceIDParam(c)
 	if deviceID == "" || s == nil || s.pool == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "设备参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid device parameter"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(deviceID)
@@ -28,29 +28,29 @@ func (s *Server) useDeviceMgmtStartNetwork(c businessContext) {
 func (s *Server) useDeviceMgmtStartNetworkLocked(c businessContext, deviceID string) {
 	worker := s.pool.GetWorker(deviceID)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 	nc := worker.NetworkController()
 	if nc == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "当前设备不支持网络控制"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "The current device does not support network control"})
 		return
 	}
 	if s.pool.VoWiFiInUse(deviceID) && !device.PhoneModeCampsOnCell(worker.Config.PhoneMode) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "VoWiFi 运行中，无法启动数据网络"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "VoWiFi is running; cannot start the data network"})
 		return
 	}
 	if err := worker.StartNetwork(); err != nil {
 		if writeLebaraUKRFLockError(c, err) {
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "启动数据网络失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to start data network: " + err.Error()})
 		return
 	}
 	go s.refreshManagedWorkerRuntime(worker, "start_network")
 	c.JSON(http.StatusOK, gin.H{
 		"status":            "ok",
-		"message":           "数据网络已启动",
+		"message":           "Data network started",
 		"device":            deviceID,
 		"network_connected": worker.NetworkConnected(),
 		"private_ip":        nc.GetPrivateIP(),
@@ -63,7 +63,7 @@ func (s *Server) useDeviceMgmtStartNetworkLocked(c businessContext, deviceID str
 func (s *Server) useDeviceMgmtStopNetwork(c businessContext) {
 	deviceID := deviceIDParam(c)
 	if deviceID == "" || s == nil || s.pool == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "设备参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid device parameter"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(deviceID)
@@ -74,22 +74,22 @@ func (s *Server) useDeviceMgmtStopNetwork(c businessContext) {
 func (s *Server) useDeviceMgmtStopNetworkLocked(c businessContext, deviceID string) {
 	worker := s.pool.GetWorker(deviceID)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 	nc := worker.NetworkController()
 	if nc == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "当前设备不支持网络控制"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "The current device does not support network control"})
 		return
 	}
 	if err := worker.StopNetwork(); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "停止数据网络失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to stop data network: " + err.Error()})
 		return
 	}
 	go s.refreshManagedWorkerRuntime(worker, "stop_network")
 	c.JSON(http.StatusOK, gin.H{
 		"status":            "ok",
-		"message":           "数据网络已停止",
+		"message":           "Data network stopped",
 		"device":            deviceID,
 		"network_connected": worker.NetworkConnected(),
 		"private_ip":        "",
@@ -116,12 +116,12 @@ type voWiFiStart struct {
 // runs in the background.
 func (s *Server) startVoWiFiLocked(c businessContext, deviceID string) *voWiFiStart {
 	if deviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "请指定设备 ID"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Specify a device ID"})
 		return nil
 	}
 
 	if s.pool == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "服务未就绪"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Service is not ready"})
 		return nil
 	}
 
@@ -136,22 +136,22 @@ func (s *Server) startVoWiFiLocked(c businessContext, deviceID string) *voWiFiSt
 		c.JSON(http.StatusConflict, gin.H{
 			"status":  "error",
 			"code":    "VOWIFI_START_SUPERSEDED",
-			"message": "设置已保存，启动在准备期间被后续操作取代，运行时以后续操作为准: " + err.Error(),
+			"message": "Settings saved. The start was superseded by a later operation during preparation, which determines the runtime state: " + err.Error(),
 			"device":  deviceID,
 		})
 		return nil
 	}
 	if err != nil {
-		writeVoWiFiSavedFailure(c, deviceID, "VoWiFi 启用失败，运行时未应用", err)
+		writeVoWiFiSavedFailure(c, deviceID, "VoWiFi enable failed, runtime not applied", err)
 		return nil
 	}
 
-	message := "VoWiFi 已启用，设备已进入飞行模式"
+	message := "VoWiFi enabled; device is in airplane mode"
 	if worker := s.pool.GetWorker(deviceID); worker != nil && worker.Config.PhoneMode == "cellular" {
 		if worker.Config.NetworkEnabled || worker.Config.DataStrategy == "always" {
-			message = "蜂窝数据通话已启用"
+			message = "Cellular data calling enabled"
 		} else {
-			message = "蜂窝模式已设置，会正常驻网。打开「网络」后才会走流量"
+			message = "Cellular mode set; the device registers normally. Data is only used after turning on \"Network\""
 		}
 	}
 	if task == nil {
@@ -162,7 +162,7 @@ func (s *Server) startVoWiFiLocked(c businessContext, deviceID string) *voWiFiSt
 		})
 		return nil
 	}
-	return &voWiFiStart{task: task, message: message, errPrefix: "VoWiFi 启用失败: ", saved: true}
+	return &voWiFiStart{task: task, message: message, errPrefix: "VoWiFi enable failed: ", saved: true}
 }
 
 // cardPolicySavedVoWiFiFailedCode marks a VoWiFi request whose card policy is
@@ -181,7 +181,7 @@ func writeVoWiFiSavedFailure(c businessContext, deviceID, what string, err error
 	c.JSON(http.StatusInternalServerError, gin.H{
 		"status":  "error",
 		"code":    cardPolicySavedVoWiFiFailedCode,
-		"message": "设置已保存，" + what + ": " + err.Error(),
+		"message": "Settings saved. " + what + ": " + err.Error(),
 		"device":  deviceID,
 	})
 }
@@ -192,7 +192,7 @@ func writeVoWiFiOldTaskExiting(c businessContext, deviceID string, err error) {
 	c.JSON(http.StatusConflict, gin.H{
 		"status":  "error",
 		"code":    "VOWIFI_OLD_TASK_EXITING",
-		"message": "设置已保存，旧 VoWiFi 任务尚未退出，运行时未应用，请稍后重试: " + err.Error(),
+		"message": "Settings saved. The old VoWiFi task has not exited yet; runtime not applied, try again later: " + err.Error(),
 		"device":  deviceID,
 	})
 }
@@ -207,7 +207,7 @@ func (s *Server) respondVoWiFiStart(c businessContext, start *voWiFiStart) {
 	task := start.task
 	waitStart := time.Now()
 	err := s.pool.WaitVoWiFiStart(ctx, task)
-	logger.Info("VoWiFi 开启/重连请求结果", "device", task.DeviceID, "generation", task.Generation,
+	logger.Info("VoWiFi enable/reconnect request result", "device", task.DeviceID, "generation", task.Generation,
 		"wait_ms", time.Since(waitStart).Milliseconds(), "err", err)
 	body := gin.H{"device": task.DeviceID, "task_generation": task.Generation}
 	switch {
@@ -218,24 +218,24 @@ func (s *Server) respondVoWiFiStart(c businessContext, start *voWiFiStart) {
 		body["status"], body["code"] = "error", "VOWIFI_START_SUPERSEDED"
 		body["message"] = start.errPrefix + err.Error()
 		if start.saved {
-			body["message"] = "设置已保存，启动被后续操作取代，运行时以后续操作为准: " + err.Error()
+			body["message"] = "Settings saved. The start was superseded by a later operation, which determines the runtime state: " + err.Error()
 		}
 		c.JSON(http.StatusConflict, body)
 	case errors.Is(err, device.ErrVoWiFiOldTaskExiting):
 		body["status"], body["code"] = "error", "VOWIFI_OLD_TASK_EXITING"
-		body["message"] = start.errPrefix + "旧 VoWiFi 任务未在期限内退出，运行时未应用: " + err.Error()
+		body["message"] = start.errPrefix + "the old VoWiFi task did not exit in time, runtime not applied: " + err.Error()
 		if start.saved {
-			body["message"] = "设置已保存，旧 VoWiFi 任务未在期限内退出，运行时未应用: " + err.Error()
+			body["message"] = "Settings saved. The old VoWiFi task did not exit in time, runtime not applied: " + err.Error()
 		}
 		c.JSON(http.StatusConflict, body)
 	case errors.Is(err, device.ErrVoWiFiStartPending):
-		body["status"], body["message"] = "pending", "正在连接 VoWiFi，连接结果见设备状态"
+		body["status"], body["message"] = "pending", "Connecting VoWiFi; see device status for the result"
 		c.JSON(http.StatusAccepted, body)
 	default:
 		body["status"], body["message"] = "error", start.errPrefix+err.Error()
 		if start.saved {
 			body["code"] = cardPolicySavedVoWiFiFailedCode
-			body["message"] = "设置已保存，" + strings.TrimSuffix(start.errPrefix, ": ") + "，运行时未应用: " + err.Error()
+			body["message"] = "Settings saved. " + strings.TrimSuffix(start.errPrefix, ": ") + ", runtime not applied: " + err.Error()
 		}
 		c.JSON(http.StatusInternalServerError, body)
 	}
@@ -245,22 +245,22 @@ func (s *Server) respondVoWiFiStart(c businessContext, start *voWiFiStart) {
 // already saved the card policy, which a failure then says.
 func (s *Server) useVoWiFiDisableLocked(c businessContext, deviceID string, saved bool) {
 	if s.pool == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "服务未就绪"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Service is not ready"})
 		return
 	}
 
 	if err := s.pool.DisableVoWiFi(deviceID); err != nil {
 		if saved {
-			what := "VoWiFi 关闭失败，运行时未应用"
+			what := "VoWiFi disable failed, runtime not applied"
 			if vowifihost.IsCleanupOnlyError(err) {
-				what = "VoWiFi 已停止，本地资源清理失败" // the runner exited; only a local resource is left
+				what = "VoWiFi stopped, but local resource cleanup failed" // the runner exited; only a local resource is left
 			}
 			writeVoWiFiSavedFailure(c, deviceID, what, err)
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
-			"message": "VoWiFi 禁用失败: " + err.Error(),
+			"message": "VoWiFi disable failed: " + err.Error(),
 			"device":  deviceID,
 		})
 		return
@@ -268,7 +268,7 @@ func (s *Server) useVoWiFiDisableLocked(c businessContext, deviceID string, save
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "ok",
-		"message": "VoWiFi 已禁用",
+		"message": "VoWiFi disabled",
 		"device":  deviceID,
 	})
 }

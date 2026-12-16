@@ -52,10 +52,10 @@ var (
 
 func init() {
 	if err := json.Unmarshal(ciData, &issuers); err != nil {
-		logger.Error("解析 CI 证书签发机构数据失败", "err", err)
+		logger.Error("Failed to parse CI certificate issuer data", "err", err)
 	}
 	if err := json.Unmarshal(accreditedData, &sites); err != nil {
-		logger.Error("解析 Accredited 供应商数据失败", "err", err)
+		logger.Error("Failed to parse accredited vendor data", "err", err)
 	}
 }
 

@@ -25,7 +25,7 @@ func (s *MediaSession) forwardBrowserRTP(track *webrtc.TrackRemote) {
 		}
 		count := s.browserPackets.Add(1)
 		if count == 1 {
-			logger.Info("浏览器首个音频包", "media_id", s.ID, "codec", track.Codec().MimeType, "payload_bytes", len(packet.Payload))
+			logger.Info("first browser audio packet", "media_id", s.ID, "codec", track.Codec().MimeType, "payload_bytes", len(packet.Payload))
 		}
 		for _, sample := range decodePCMU(packet.Payload) {
 			magnitude := int64(sample)
@@ -47,7 +47,7 @@ func (s *MediaSession) forwardBrowserRTP(track *webrtc.TrackRemote) {
 		packet.Payload, err = browserPayloadForIMS(packet.Payload, endpoint, codec)
 		if err != nil {
 			if s.browserRejected.Add(1) == 1 {
-				logger.Warn("浏览器音频包未转发", "media_id", s.ID, "payload_bytes", payloadBytes, "err", err)
+				logger.Warn("browser audio packet not forwarded", "media_id", s.ID, "payload_bytes", payloadBytes, "err", err)
 			}
 			s.lost.Add(1)
 			continue
@@ -81,7 +81,7 @@ func (s *MediaSession) forwardIMSRTP() {
 				s.imsLate.Add(1)
 			case imsStreamRestarted:
 				if s.imsRestarts.Add(1) == 1 {
-					logger.Info("IMS 下行语音换流，重新排队", "media_id", s.ID,
+					logger.Info("IMS downlink voice stream changed; requeueing", "media_id", s.ID,
 						"previous_ssrc", previousSSRC, "ssrc", packet.SSRC,
 						"expected_seq", previousExpected, "seq", packet.SequenceNumber)
 				}
@@ -206,7 +206,7 @@ func (s *MediaSession) writeBrowserRTP(packet *rtp.Packet, clock *browserRTPCloc
 	payload, err := imsPayloadForBrowser(packet.Payload, endpoint, codec)
 	if err != nil {
 		if s.imsRejected.Add(1) == 1 {
-			logger.Warn("IMS 下行语音包未转发", "media_id", s.ID, "codec", endpoint.Codec, "payload_type", packet.PayloadType, "payload_bytes", payloadBytes, "err", err)
+			logger.Warn("IMS downlink voice packet not forwarded", "media_id", s.ID, "codec", endpoint.Codec, "payload_type", packet.PayloadType, "payload_bytes", payloadBytes, "err", err)
 		}
 		s.lost.Add(1)
 		clock.skip()
@@ -299,7 +299,7 @@ func (s *MediaSession) forwardSilentRTP() {
 }
 
 func (s *MediaSession) reportSilentRTPFailure(err error) {
-	logger.Error("仅听静音 RTP 发送失败", "media_id", s.ID, "err", err)
+	logger.Error("failed to send listen-only silence RTP", "media_id", s.ID, "err", err)
 	if s.onState != nil {
 		s.onState(s.ID, webrtc.PeerConnectionStateFailed)
 	}

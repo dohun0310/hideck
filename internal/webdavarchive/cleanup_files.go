@@ -35,7 +35,7 @@ func stageRecordingFiles(paths []string, expected map[string]string) ([]stagedRe
 
 func stageRecordingFile(original, expectedChecksum string) (stagedRecording, error) {
 	if expectedChecksum == "" {
-		return stagedRecording{}, fmt.Errorf("录音 %q 缺少清理校验信息", original)
+		return stagedRecording{}, fmt.Errorf("recording %q is missing cleanup verification data", original)
 	}
 	stagedPath, err := cleanupStagingPath(original)
 	if err != nil {
@@ -51,7 +51,7 @@ func stageRecordingFile(original, expectedChecksum string) (stagedRecording, err
 	}
 	restoreErr := os.Rename(stagedPath, original)
 	if hashErr == nil {
-		hashErr = fmt.Errorf("录音 %q 在清理前发生变化，请重新预览", original)
+		hashErr = fmt.Errorf("recording %q changed before cleanup; preview again", original)
 	}
 	return stagedRecording{}, errors.Join(hashErr, restoreErr)
 }
@@ -59,7 +59,7 @@ func stageRecordingFile(original, expectedChecksum string) (stagedRecording, err
 func cleanupStagingPath(original string) (string, error) {
 	var token [8]byte
 	if _, err := rand.Read(token[:]); err != nil {
-		return "", fmt.Errorf("生成录音清理暂存名失败: %w", err)
+		return "", fmt.Errorf("failed to generate recording cleanup staging name: %w", err)
 	}
 	return original + cleanupStagingMarker + hex.EncodeToString(token[:]), nil
 }
@@ -69,7 +69,7 @@ func restoreStagedRecordings(entries []stagedRecording) error {
 	for index := len(entries) - 1; index >= 0; index-- {
 		entry := entries[index]
 		if err := os.Rename(entry.staged, entry.original); err != nil {
-			result = errors.Join(result, fmt.Errorf("恢复录音 %q 失败: %w", entry.original, err))
+			result = errors.Join(result, fmt.Errorf("failed to restore recording %q: %w", entry.original, err))
 		}
 	}
 	return result
@@ -78,7 +78,7 @@ func restoreStagedRecordings(entries []stagedRecording) error {
 func discardStagedRecordings(entries []stagedRecording) error {
 	for _, entry := range entries {
 		if err := os.Remove(entry.staged); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("删除已归档录音 %q 失败: %w", entry.original, err)
+			return fmt.Errorf("failed to delete archived recording %q: %w", entry.original, err)
 		}
 	}
 	return nil
@@ -91,7 +91,7 @@ func recoverStagedRecordings(ctx context.Context, store Store, directory string)
 	}
 	calls, err := store.ListCalls(ctx)
 	if err != nil {
-		return fmt.Errorf("恢复录音清理暂存文件时读取通话记录失败: %w", err)
+		return fmt.Errorf("failed to read call records while restoring recording cleanup staging files: %w", err)
 	}
 	referenced := make(map[string]struct{}, len(calls))
 	for _, call := range calls {
@@ -108,7 +108,7 @@ func recoverStagedRecordings(ctx context.Context, store Store, directory string)
 				return archiveErr
 			}
 			if !archived {
-				return fmt.Errorf("录音暂存文件 %q 没有匹配的归档台账，请人工确认", entry.staged)
+				return fmt.Errorf("recording staging file %q has no matching archive ledger entry; check it manually", entry.staged)
 			}
 		}
 		if err := recoverStagedRecording(entry, remains); err != nil {
@@ -130,7 +130,7 @@ func stagedRecordingArchived(
 	}
 	object, found, err := store.FindObject(ctx, KindRecording, localKey)
 	if err != nil {
-		return false, fmt.Errorf("读取录音暂存文件归档台账失败: %w", err)
+		return false, fmt.Errorf("failed to read archive ledger for recording staging files: %w", err)
 	}
 	return found && object.Checksum == checksum, nil
 }
@@ -171,17 +171,17 @@ func validStagingToken(value string) bool {
 func recoverStagedRecording(entry stagedRecording, referenced bool) error {
 	if !referenced {
 		if err := os.Remove(entry.staged); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("清理残留录音暂存文件 %q 失败: %w", entry.staged, err)
+			return fmt.Errorf("failed to clean up leftover recording staging file %q: %w", entry.staged, err)
 		}
 		return nil
 	}
 	if _, err := os.Lstat(entry.original); err == nil {
-		return fmt.Errorf("录音 %q 与清理暂存文件同时存在，请人工确认", entry.original)
+		return fmt.Errorf("recording %q and its cleanup staging file both exist; check them manually", entry.original)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	if err := os.Rename(entry.staged, entry.original); err != nil {
-		return fmt.Errorf("恢复录音 %q 失败: %w", entry.original, err)
+		return fmt.Errorf("failed to restore recording %q: %w", entry.original, err)
 	}
 	return nil
 }

@@ -141,7 +141,7 @@ func (c *LifecycleController) Submit(ctx context.Context, cmd LifecycleCommand) 
 
 	if c.commandGenerationStale(lifecycle, cmd) {
 		currentGeneration := c.currentGeneration(lifecycle)
-		logger.Debug("忽略过期 VoWiFi lifecycle 命令",
+		logger.Debug("ignoring stale VoWiFi lifecycle command",
 			"device", cmd.DeviceID,
 			"kind", cmd.Kind.String(),
 			"command_generation", cmd.Generation,
@@ -151,7 +151,7 @@ func (c *LifecycleController) Submit(ctx context.Context, cmd LifecycleCommand) 
 	}
 
 	if cmd.Kind == LifecycleCommandEnable && c.isActive != nil && c.isActive(cmd.DeviceID) {
-		logger.Debug("忽略重复 VoWiFi enable 命令",
+		logger.Debug("ignoring duplicate VoWiFi enable command",
 			"device", cmd.DeviceID,
 			"reason", strings.TrimSpace(cmd.Reason),
 			"current_generation", c.currentGeneration(lifecycle))
@@ -170,7 +170,7 @@ func (c *LifecycleController) submitPreempting(ctx context.Context, lifecycle *d
 	cmd := sub.command
 	if c.commandGenerationStale(lifecycle, cmd) {
 		currentGeneration := c.currentGeneration(lifecycle)
-		logger.Debug("忽略过期 VoWiFi lifecycle 命令",
+		logger.Debug("ignoring stale VoWiFi lifecycle command",
 			"device", cmd.DeviceID,
 			"kind", cmd.Kind.String(),
 			"command_generation", cmd.Generation,
@@ -203,20 +203,20 @@ func (lifecycle *deviceLifecycle) acquireRun(ctx context.Context, cmd LifecycleC
 		return nil
 	case <-ctx.Done():
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			logger.Warn("VoWiFi lifecycle 命令等待前一个命令结束超时，前一个命令可能仍在等旧任务退出",
+			logger.Warn("VoWiFi lifecycle command timed out waiting for the previous command; it may still be waiting for the old task to exit",
 				"device", cmd.DeviceID, "kind", cmd.Kind.String(), "reason", strings.TrimSpace(cmd.Reason), "err", ctx.Err())
 		} else {
-			logger.Debug("VoWiFi lifecycle 命令在排队时被取消",
+			logger.Debug("VoWiFi lifecycle command cancelled while queued",
 				"device", cmd.DeviceID, "kind", cmd.Kind.String(), "reason", strings.TrimSpace(cmd.Reason), "err", ctx.Err())
-			return fmt.Errorf("%w: 设备 %s 的排队请求已被新的操作取代: %w", ErrPreviousCommandRunning, cmd.DeviceID, ctx.Err())
+			return fmt.Errorf("%w: queued request for device %s was superseded by a newer operation: %w", ErrPreviousCommandRunning, cmd.DeviceID, ctx.Err())
 		}
-		return fmt.Errorf("%w: 设备 %s: %w", ErrPreviousCommandRunning, cmd.DeviceID, ctx.Err())
+		return fmt.Errorf("%w: device %s: %w", ErrPreviousCommandRunning, cmd.DeviceID, ctx.Err())
 	}
 }
 
 // ErrPreviousCommandRunning reports that the wait for the device's previous
 // lifecycle command ended first; that command may still own the modem.
-var ErrPreviousCommandRunning = errors.New("VoWiFi 前一个操作尚未结束")
+var ErrPreviousCommandRunning = errors.New("previous VoWiFi operation has not finished")
 
 // Busy reports a lifecycle command running for the device now.
 func (c *LifecycleController) Busy(deviceID string) bool {

@@ -175,28 +175,28 @@ func (m *Manager) openWithTransport(ctx context.Context, tr mbim.Transport) erro
 	ds, dsErr := mbim.QueryDeviceServices(dsCtx, dev)
 	dsCancel()
 	if dsErr != nil {
-		logger.Warn("[mbim] DEVICE_SERVICES 查询失败，能力按空集合继续", "control_device", m.controlDevice, "err", dsErr)
+		logger.Warn("[mbim] DEVICE_SERVICES query failed; continuing with an empty capability set", "control_device", m.controlDevice, "err", dsErr)
 	} else {
 		caps.Services = ds
 		caps.QMIOverMBIMOK = ds.HasService(mbim.UUIDQMI)
 		for _, e := range ds.Elements {
-			logger.RunDebug("[mbim] 宣告 service", "control_device", m.controlDevice, "service", e.Service.String(), "cids", e.CIDs)
+			logger.RunDebug("[mbim] advertised service", "control_device", m.controlDevice, "service", e.Service.String(), "cids", e.CIDs)
 		}
 	}
 
 	if caps.Services.Supports(mbim.UUIDMSBasicConnectExtensions, mbim.CIDMSBasicConnectExtVersion) {
 		verCtx, verCancel := context.WithTimeout(ctx, 3*time.Second)
 		if devMBIM, devMBIMEx, verErr := mbim.NegotiateVersion(verCtx, dev, mbim.MBIMVersion1_0, mbim.MBIMExVersion2_0); verErr != nil {
-			logger.Debug("[mbim] MBIMEx 版本协商失败，按 1.0 行为继续(RSRP/SNR 可能不可用)", "control_device", m.controlDevice, "err", verErr)
+			logger.Debug("[mbim] MBIMEx version negotiation failed; continuing with 1.0 behavior (RSRP/SNR may be unavailable)", "control_device", m.controlDevice, "err", verErr)
 		} else {
 			caps.MBIMExOK = devMBIMEx >= mbim.MBIMExVersion2_0
-			logger.Info("[mbim] MBIMEx 版本协商完成", "control_device", m.controlDevice, "mbim", fmt.Sprintf("0x%04x", devMBIM), "mbimex", fmt.Sprintf("0x%04x", devMBIMEx))
+			logger.Info("[mbim] MBIMEx version negotiated", "control_device", m.controlDevice, "mbim", fmt.Sprintf("0x%04x", devMBIM), "mbimex", fmt.Sprintf("0x%04x", devMBIMEx))
 		}
 		verCancel()
 	}
-	logger.Info("[mbim] 能力探针", "control_device", m.controlDevice, "mbimex", caps.MBIMExOK, "auth_advertised", caps.Services.HasService(mbim.UUIDAuth))
+	logger.Info("[mbim] capability probe", "control_device", m.controlDevice, "mbimex", caps.MBIMExOK, "auth_advertised", caps.Services.HasService(mbim.UUIDAuth))
 	if err := mbim.SubscribeDefaultEvents(ctx, dev); err != nil {
-		logger.Warn("[mbim] 事件订阅失败，快照将依赖查询", "err", err)
+		logger.Warn("[mbim] event subscription failed; snapshots will rely on queries", "err", err)
 	}
 	m.mu.Lock()
 	mon := mbim.NewMonitor(dev)
@@ -212,7 +212,7 @@ func (m *Manager) openWithTransport(ctx context.Context, tr mbim.Transport) erro
 	mon.SetOnUSSD(m.handleUSSDIndication)
 	mon.SetOnConnect(m.handleConnectIndication)
 	mon.SetOnProtocolError(func(err error) {
-		logger.Warn("[mbim] 控制协议错误", "control_device", m.controlDevice, "err", err)
+		logger.Warn("[mbim] control protocol error", "control_device", m.controlDevice, "err", err)
 	})
 	m.dev, m.mon = dev, mon
 	m.caps = caps
@@ -225,7 +225,7 @@ func (m *Manager) openWithTransport(ctx context.Context, tr mbim.Transport) erro
 	go mon.Run()
 	m.startHealthProbe()
 	m.probeUICCCapabilities(caps)
-	logger.Info("[mbim] 控制通道已打开", "control_device", m.controlDevice, "transport", m.transportMode)
+	logger.Info("[mbim] control channel opened", "control_device", m.controlDevice, "transport", m.transportMode)
 	return nil
 }
 
@@ -713,9 +713,9 @@ func (m *Manager) ReadSIMEF(ctx context.Context, fileID uint16, readLen int) ([]
 		var se *mbim.StatusError
 		if errors.As(err, &se) && se.Status == 0x9 {
 			if !m.qmiReadUsable() {
-				return nil, fmt.Errorf("mbimcore: READ_BINARY EF %04X: 设备不支持该 CID，且未探测到 QMI over MBIM 隧道可作兜底: %w", fileID, err)
+				return nil, fmt.Errorf("mbimcore: READ_BINARY EF %04X: device does not support this CID and no QMI over MBIM tunnel was detected as a fallback: %w", fileID, err)
 			}
-			logger.Debug("[mbim] UICC_READ_BINARY 返回不支持，回退到 QMI over MBIM READ_TRANSPARENT", "fileID", fmt.Sprintf("%04X", fileID))
+			logger.Debug("[mbim] UICC_READ_BINARY not supported; falling back to QMI over MBIM READ_TRANSPARENT", "fileID", fmt.Sprintf("%04X", fileID))
 			// EF_SPN/EF_AD/EF_GID1/EF_GID2 等都是直接挂在 ADF_USIM 根下的文件：真机验证过
 			// 给一段编造的 DF 路径(如 3F00,7FFF)会被拒绝(qmi_error=0x0010 NOT_PROVISIONED)，
 			// 路径必须留空；但留空路径的同时还得显式传该应用的完整 AID(下面已经由
@@ -763,9 +763,9 @@ func (m *Manager) ReadSIMRecordEF(ctx context.Context, fileID uint16, recordNumb
 		var se *mbim.StatusError
 		if errors.As(err, &se) && se.Status == 0x9 {
 			if !m.qmiReadUsable() {
-				return nil, fmt.Errorf("mbimcore: READ_RECORD EF %04X: 设备不支持该 CID，且未探测到 QMI over MBIM 隧道可作兜底: %w", fileID, err)
+				return nil, fmt.Errorf("mbimcore: READ_RECORD EF %04X: device does not support this CID and no QMI over MBIM tunnel was detected as a fallback: %w", fileID, err)
 			}
-			logger.Debug("[mbim] UICC_READ_RECORD 返回不支持，回退到 QMI over MBIM READ_RECORD", "fileID", fmt.Sprintf("%04X", fileID))
+			logger.Debug("[mbim] UICC_READ_RECORD not supported; falling back to QMI over MBIM READ_RECORD", "fileID", fmt.Sprintf("%04X", fileID))
 			data, sw1, sw2, qerr := d.QMIReadRecordEF(ctx, fileID, aid, nil, uint16(recordNumber), 0)
 			if qerr != nil {
 				return nil, fmt.Errorf("mbimcore: QMI READ_RECORD EF %04X: %w", fileID, qerr)
@@ -879,12 +879,12 @@ func (m *Manager) resolveAppAID(ctx context.Context, prefix []byte) ([]byte, err
 			}
 		}
 	} else {
-		logger.Debug("[mbim] APPLICATION_LIST 不支持，回退 EF_DIR 扫描", "err", err)
+		logger.Debug("[mbim] APPLICATION_LIST not supported; falling back to EF_DIR scan", "err", err)
 	}
 
 	aid, err := m.resolveAppAIDViaEFDIR(ctx, prefix)
 	if err != nil {
-		return nil, fmt.Errorf("mbimcore: 卡上未找到匹配 AID 前缀 %X 的应用: %w", prefix, err)
+		return nil, fmt.Errorf("mbimcore: no application matching AID prefix %X found on the card: %w", prefix, err)
 	}
 	return aid, nil
 }
@@ -912,7 +912,7 @@ func (m *Manager) resolveAppAIDViaEFDIR(ctx context.Context, prefix []byte) ([]b
 			if errors.As(err, &se) && se.Status == 0x9 && m.qmiReadUsable() {
 				data, sw1, sw2, qerr := d.QMIReadRecordEF(ctx, 0x2F00, nil, []byte{0x00, 0x3F}, uint16(record), 0)
 				if qerr != nil {
-					return nil, fmt.Errorf("读取 EF_DIR 记录 %d 的 QMI fallback 失败: %w", record, qerr)
+					return nil, fmt.Errorf("QMI fallback read of EF_DIR record %d failed: %w", record, qerr)
 				}
 				if sw1 == 0x6A && (sw2 == 0x83 || sw2 == 0x82) {
 					break
@@ -927,7 +927,7 @@ func (m *Manager) resolveAppAIDViaEFDIR(ctx context.Context, prefix []byte) ([]b
 				}
 				continue
 			}
-			return nil, fmt.Errorf("读取 EF_DIR 记录 %d 失败: %w", record, err)
+			return nil, fmt.Errorf("failed to read EF_DIR record %d: %w", record, err)
 		}
 		if res.SW1 == 0x6A && (res.SW2 == 0x83 || res.SW2 == 0x82) {
 			break
@@ -941,7 +941,7 @@ func (m *Manager) resolveAppAIDViaEFDIR(ctx context.Context, prefix []byte) ([]b
 			}
 		}
 	}
-	return nil, fmt.Errorf("%w: EF_DIR 未发现匹配前缀 %X 的应用", simaid.ErrApplicationNotFound, prefix)
+	return nil, fmt.Errorf("%w: no application matching prefix %X found in EF_DIR", simaid.ErrApplicationNotFound, prefix)
 }
 
 // ProbeUICCSupport reports whether the modem supports MS UICC Low Level Access.
@@ -998,7 +998,7 @@ func (m *Manager) probeUICCCapabilities(caps *mbim.Capabilities) {
 			caps.UICCRecordOK = true
 		}
 	}
-	logger.Info("[mbim] UICC 能力探针", "control_device", m.controlDevice, "uicc_channel_ok", caps.UICCChannelOK, "app_list_ok", caps.AppListOK, "uicc_read_ok", caps.UICCReadOK, "uicc_record_ok", caps.UICCRecordOK)
+	logger.Info("[mbim] UICC capability probe", "control_device", m.controlDevice, "uicc_channel_ok", caps.UICCChannelOK, "app_list_ok", caps.AppListOK, "uicc_read_ok", caps.UICCReadOK, "uicc_record_ok", caps.UICCRecordOK)
 }
 
 // ResolveLogicalChannelAID 实现了 sim.LogicalChannelAIDResolver 接口，为 AKA 提供精准选卡。

@@ -86,7 +86,7 @@ func (s *DatabaseStore) FindPending(ctx context.Context, iccid string, at time.T
 func (s *DatabaseStore) ExpirePending(ctx context.Context, now time.Time) (int64, error) {
 	result := s.db.WithContext(ctx).Model(&appdb.BalanceQuery{}).
 		Where("state IN ? AND expires_at <= ?", pendingStates(), now).
-		Updates(map[string]any{"state": StateTimedOut, "error": "等待运营商回复超时",
+		Updates(map[string]any{"state": StateTimedOut, "error": "timed out waiting for carrier reply",
 			"completed_at": now, "updated_at": now})
 	return result.RowsAffected, result.Error
 }
@@ -130,7 +130,7 @@ func transitionError(result *gorm.DB, id string) error {
 		return result.Error
 	}
 	if result.RowsAffected == 0 {
-		return errors.New("余额查询状态已变化: " + id)
+		return errors.New("balance query state already changed: " + id)
 	}
 	return nil
 }

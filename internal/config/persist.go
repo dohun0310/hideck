@@ -13,12 +13,12 @@ func UpdateNotificationInFile(path string, notifications NotificationConfigs) er
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("读取配置文件失败: %w", err)
+		return fmt.Errorf("failed to read config file: %w", err)
 	}
 
 	root := make(map[string]any)
 	if err := yaml.Unmarshal(data, &root); err != nil {
-		return fmt.Errorf("解析配置文件失败: %w", err)
+		return fmt.Errorf("failed to parse config file: %w", err)
 	}
 
 	root["telegram"] = map[string]any{
@@ -119,7 +119,7 @@ func UpdateNotificationInFile(path string, notifications NotificationConfigs) er
 
 	out, err := yaml.Marshal(root)
 	if err != nil {
-		return fmt.Errorf("序列化配置文件失败: %w", err)
+		return fmt.Errorf("failed to serialize config file: %w", err)
 	}
 
 	return writeConfigAtomically(path, out)
@@ -132,12 +132,12 @@ func UpdateWebCredentialsInFile(path string, username, password string) error {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("读取配置文件失败: %w", err)
+		return fmt.Errorf("failed to read config file: %w", err)
 	}
 
 	root := make(map[string]any)
 	if err := yaml.Unmarshal(data, &root); err != nil {
-		return fmt.Errorf("解析配置文件失败: %w", err)
+		return fmt.Errorf("failed to parse config file: %w", err)
 	}
 
 	// 更新 web 节点
@@ -148,7 +148,7 @@ func UpdateWebCredentialsInFile(path string, username, password string) error {
 
 	out, err := yaml.Marshal(root)
 	if err != nil {
-		return fmt.Errorf("序列化配置文件失败: %w", err)
+		return fmt.Errorf("failed to serialize config file: %w", err)
 	}
 
 	return writeConfigAtomically(path, out)

@@ -15,7 +15,7 @@ import (
 
 // errCellularOnDemandIdle means the software IMS/SWu stack must stay down until
 // a call actually needs it. Recover must treat this as a skip, not a failure.
-var errCellularOnDemandIdle = errors.New("蜂窝 on_demand 待机不建隧道")
+var errCellularOnDemandIdle = errors.New("cellular on_demand standby does not build tunnel")
 
 func isCellularOnDemandIdleError(err error) bool {
 	return errors.Is(err, errCellularOnDemandIdle)
@@ -76,19 +76,19 @@ func (p *Pool) StopVoWiFiRuntimeForCellularIdle(deviceID string) error {
 func (p *Pool) EnsureCellularData(ctx context.Context, deviceID string) error {
 	w := p.GetWorker(deviceID)
 	if w == nil {
-		return fmt.Errorf("设备 %s 不存在", deviceID)
+		return fmt.Errorf("device %s does not exist", deviceID)
 	}
 	if p.workerConfig(w).AirplaneEnabled {
-		return fmt.Errorf("飞行模式已开启，无法开启蜂窝数据")
+		return fmt.Errorf("flight mode is on, cannot enable cellular data")
 	}
 	nc := w.NetworkController()
 	if nc == nil {
-		return fmt.Errorf("设备 %s 没有蜂窝数据控制器", deviceID)
+		return fmt.Errorf("device %s has no cellular data controller", deviceID)
 	}
 	if !nc.IsConnected() {
-		logger.Info("蜂窝模式：开启数据连接", "device", deviceID)
+		logger.Info("cellular mode: enabling data connection", "device", deviceID)
 		if err := w.StartNetwork(); err != nil {
-			return fmt.Errorf("开启蜂窝数据失败: %w", err)
+			return fmt.Errorf("enable cellular data failed: %w", err)
 		}
 	}
 	if ctx == nil {
@@ -97,7 +97,7 @@ func (p *Pool) EnsureCellularData(ctx context.Context, deviceID string) error {
 	waitCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	if err := waitForCondition(waitCtx, 500*time.Millisecond, nc.IsConnected); err != nil {
-		return fmt.Errorf("等待蜂窝数据连接超时: %w", err)
+		return fmt.Errorf("timed out waiting for cellular data connection: %w", err)
 	}
 	return nil
 }
@@ -113,7 +113,7 @@ func (p *Pool) PrepareCellularCall(ctx context.Context, deviceID string) error {
 		return nil
 	}
 	if cfg.AirplaneEnabled {
-		return fmt.Errorf("飞行模式已开启，无法拨号")
+		return fmt.Errorf("flight mode is on, cannot dial")
 	}
 	return p.startSoftwareIMSForCallOwned(ctx, voWiFiStartRequest{
 		deviceID: deviceID, reason: "cellular_call", generation: generation, owned: owned, cellularCall: true,
@@ -154,7 +154,7 @@ func (p *Pool) startSoftwareIMSForCallOwned(ctx context.Context, req voWiFiStart
 	}
 
 	if err != nil {
-		return fmt.Errorf("蜂窝模式启动软件 IMS 失败: %w", classifyCellularIMSError(err))
+		return fmt.Errorf("cellular mode start software IMS failed: %w", classifyCellularIMSError(err))
 	}
 	return nil
 }
@@ -174,18 +174,18 @@ func (p *Pool) waitVoWiFiIMSReadyOwned(ctx context.Context, deviceID string, own
 		}
 		// A canceled wait is not a ready one.
 		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("等待软件 IMS 就绪: %w", err)
+			return fmt.Errorf("waiting for software IMS ready: %w", err)
 		}
 		state, ok := p.GetVoWiFiRuntimeState(deviceID)
 		if ok && state.IMSReady {
 			return nil
 		}
 		if ok && state.LastError != "" && (state.IMSState == "failed" || state.SessionState == "error") {
-			return fmt.Errorf("软件 IMS 启动失败: %s", state.LastError)
+			return fmt.Errorf("software IMS start failed: %s", state.LastError)
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("等待软件 IMS 就绪: %w", ctx.Err())
+			return fmt.Errorf("waiting for software IMS ready: %w", ctx.Err())
 		case <-ticker.C:
 		}
 	}

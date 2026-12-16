@@ -36,8 +36,8 @@ func TestNewESIMManagerForWorkerRequiresBackend(t *testing.T) {
 	}
 
 	_, err := newESIMManagerForWorker(worker, nil, nil, nil, nil, nil, nil)
-	if err == nil || err.Error() != "AT 传输需要 device backend" {
-		t.Fatalf("newESIMManagerForWorker() error = %v, want %q", err, "AT 传输需要 device backend")
+	if err == nil || err.Error() != "AT transport requires a device backend" {
+		t.Fatalf("newESIMManagerForWorker() error = %v, want %q", err, "AT transport requires a device backend")
 	}
 }
 

@@ -211,17 +211,17 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 
 	mode, err := ctrl.GetOperatingMode(ctx)
 	if err != nil {
-		return fmt.Errorf("读取 QMI radio mode 失败: %w", err)
+		return fmt.Errorf("read QMI radio mode failed: %w", err)
 	}
-	logger.Debug("QMI radio mode 初始检查", "device", deviceID, "mode", int(mode))
+	logger.Debug("QMI radio mode initial check", "device", deviceID, "mode", int(mode))
 	radioRestoredOnline := false
 	if isFlightOperatingMode(mode) {
 		if err := ensureCellularRegistrationAllowed(opts.ShouldAbort); err != nil {
 			return err
 		}
-		logger.Info("QMI radio 初始处于飞行/低功耗，恢复 Online 后再驻网", "device", deviceID, "mode", int(mode))
+		logger.Info("QMI radio initially in flight/low-power mode, restoring Online before registering", "device", deviceID, "mode", int(mode))
 		if err := ctrl.SetOperatingMode(ctx, backend.ModeOnline); err != nil {
-			return fmt.Errorf("QMI radio mode 恢复 Online 失败: %w", err)
+			return fmt.Errorf("QMI radio mode restore to Online failed: %w", err)
 		}
 		radioRestoredOnline = true
 		if err := sleepQMIRegistrationPoll(ctx, opts.PollInterval); err != nil {
@@ -229,11 +229,11 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 		}
 		mode, err = ctrl.GetOperatingMode(ctx)
 		if err != nil {
-			return fmt.Errorf("恢复 Online 后读取 QMI radio mode 失败: %w", err)
+			return fmt.Errorf("read QMI radio mode after restoring Online failed: %w", err)
 		}
-		logger.Debug("QMI radio mode 恢复后复查", "device", deviceID, "mode", int(mode))
+		logger.Debug("QMI radio mode recheck after restore", "device", deviceID, "mode", int(mode))
 		if isFlightOperatingMode(mode) {
-			return fmt.Errorf("QMI radio mode 仍处于飞行/低功耗，无法驻网: mode=%d", int(mode))
+			return fmt.Errorf("QMI radio mode still in flight/low-power, cannot register: mode=%d", int(mode))
 		}
 	}
 
@@ -242,7 +242,7 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 			return err
 		}
 		if _, perr := ensurer.EnsureSIMProvisioned(ctx, qmimanager.EnsureSIMProvisionedOptions{}); perr != nil {
-			logger.Debug("QMI provisioning 收敛 best-effort 失败，继续等待 SIM ready", "device", deviceID, "err", perr)
+			logger.Debug("QMI provisioning convergence best-effort failed, still waiting for SIM ready", "device", deviceID, "err", perr)
 		}
 	}
 
@@ -261,33 +261,33 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 		}
 		ss, err := ctrl.GetServingSystem(ctx)
 		if err != nil {
-			return fmt.Errorf("读取 QMI serving system 失败: %w", err)
+			return fmt.Errorf("read QMI serving system failed: %w", err)
 		}
 		if ss == nil {
-			return fmt.Errorf("读取 QMI serving system 返回空结果")
+			return fmt.Errorf("read QMI serving system returned empty result")
 		}
 
 		switch ss.RegStatus {
 		case 1, 5:
 			if ss.PSAttached || opts.Gentle {
-				logger.Debug("QMI 驻网协调完成", "device", deviceID, "attempt", attempt, "elapsed_ms", time.Since(startedAt).Milliseconds(), "reg_status", ss.RegStatus, "radio_cycle_used", radioCycleIssued, "force_network_search_unsupported", forceNetworkSearchUnsupported)
+				logger.Debug("QMI registration coordination complete", "device", deviceID, "attempt", attempt, "elapsed_ms", time.Since(startedAt).Milliseconds(), "reg_status", ss.RegStatus, "radio_cycle_used", radioCycleIssued, "force_network_search_unsupported", forceNetworkSearchUnsupported)
 				return nil
 			}
 			if !attachIssued {
 				if err := ensureCellularRegistrationAllowed(opts.ShouldAbort); err != nil {
 					return err
 				}
-				logger.Info("QMI 已驻网但未 PS attach，发起 NAS attach", "device", deviceID, "reg_status", ss.RegStatus)
+				logger.Info("QMI registered but not PS attached, starting NAS attach", "device", deviceID, "reg_status", ss.RegStatus)
 				if err := ctrl.NASAttachDetach(ctx, true); err != nil {
-					return fmt.Errorf("QMI PS attach 失败: %w", err)
+					return fmt.Errorf("QMI PS attach failed: %w", err)
 				}
 				attachIssued = true
 			}
 		case 2:
 			if !registerIssued {
-				logger.Info("QMI 正在搜网，发起 NAS 注册唤醒", "device", deviceID, "attempt", attempt)
+				logger.Info("QMI searching network, sending NAS register wake-up", "device", deviceID, "attempt", attempt)
 				if err := command.initiate(ctx); err != nil {
-					return fmt.Errorf("QMI NAS 注册失败: %w", err)
+					return fmt.Errorf("QMI NAS register failed: %w", err)
 				}
 				registerIssued = true
 			}
@@ -297,13 +297,13 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 					return err
 				}
 				forceNetworkSearchIssued = true
-				logger.Info("QMI 搜网持续未恢复，执行 NAS force network search", "device", deviceID, "attempt", attempt)
+				logger.Info("QMI network search not recovering, running NAS force network search", "device", deviceID, "attempt", attempt)
 				if err := ctrl.NASForceNetworkSearch(ctx); err != nil {
 					if isUnsupportedQMIForceNetworkSearchError(err) {
 						forceNetworkSearchUnsupported = true
-						logger.Info("QMI NAS force network search 不受设备支持，后续跳过并提前执行 radio cycle", "device", deviceID, "err", err)
+						logger.Info("QMI NAS force network search not supported by device, skipping it and running radio cycle early", "device", deviceID, "err", err)
 					} else {
-						logger.Warn("QMI NAS force network search 失败，继续等待模组自主驻网", "device", deviceID, "err", err)
+						logger.Warn("QMI NAS force network search failed, waiting for modem to register on its own", "device", deviceID, "err", err)
 					}
 				}
 			}
@@ -311,9 +311,9 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 			return fmt.Errorf("%w: %s", errQMIRegistrationDenied, ss.RegStatusText)
 		default:
 			if !registerIssued {
-				logger.Info("QMI 未驻网，发起 NAS 注册", "device", deviceID, "reg_status", ss.RegStatus)
+				logger.Info("QMI not registered, starting NAS register", "device", deviceID, "reg_status", ss.RegStatus)
 				if err := command.initiate(ctx); err != nil {
-					return fmt.Errorf("QMI NAS 注册失败: %w", err)
+					return fmt.Errorf("QMI NAS register failed: %w", err)
 				}
 				registerIssued = true
 			}
@@ -322,14 +322,14 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 		isUnregistered := ss.RegStatus != 1 && ss.RegStatus != 5
 		if isUnregistered && !opts.Gentle && shouldRadioCycleForQMIRegistration(attempt, registerIssued, radioCycleIssued, forceNetworkSearchUnsupported, radioRestoredOnline) {
 			if opts.SuppressRadioCycle != nil && opts.SuppressRadioCycle() {
-				logger.Info("QMI 驻网恢复暂缓 radio cycle：运营商扫描进行中", "device", deviceID, "attempt", attempt)
+				logger.Info("QMI registration recovery deferring radio cycle: operator scan in progress", "device", deviceID, "attempt", attempt)
 			} else {
 				radioCycleIssued = true
 				if err := command.radioCycle(ctx, opts.PollInterval); err != nil {
 					if errors.Is(err, errQMIRegistrationSkipped) {
 						return err
 					}
-					logger.Warn("QMI 驻网恢复 radio cycle 失败，继续等待模组自主驻网", "device", deviceID, "err", err)
+					logger.Warn("QMI registration recovery radio cycle failed, waiting for modem to register on its own", "device", deviceID, "err", err)
 				} else {
 					registerIssued = false
 					attachIssued = false
@@ -341,7 +341,7 @@ func ensureQMIRegistration(ctx context.Context, deviceID string, cfg config.Devi
 			return err
 		}
 	}
-	return fmt.Errorf("QMI 驻网/PS attach 超时: attempts=%d", opts.MaxAttempts)
+	return fmt.Errorf("QMI registration/PS attach timed out: attempts=%d", opts.MaxAttempts)
 }
 
 func (c qmiRegistrationCommand) initiate(ctx context.Context) error {
@@ -355,22 +355,22 @@ func (c qmiRegistrationCommand) initiate(ctx context.Context) error {
 			nil,
 		)
 		if err != nil {
-			logger.Warn("QMI 手动驻网配置的 PLMN 不合法，降级为自动驻网", "device", c.deviceID, "plmn", c.config.OperatorSelectionPLMN, "err", err)
+			logger.Warn("QMI manual registration PLMN invalid, falling back to automatic registration", "device", c.deviceID, "plmn", c.config.OperatorSelectionPLMN, "err", err)
 			return c.initiateAutomatic(ctx)
 		}
 
 		req, err := backend.BuildManualNASRegisterRequest(sel)
 		if err != nil {
-			return fmt.Errorf("QMI NAS 手动注册参数无效: %w", err)
+			return fmt.Errorf("QMI NAS manual register parameters invalid: %w", err)
 		}
 		if err := ensureCellularRegistrationAllowed(c.shouldAbort); err != nil {
 			return err
 		}
 		err = c.controller.NASInitiateNetworkRegister(ctx, req)
 		if err != nil {
-			return fmt.Errorf("QMI NAS 手动注册失败: %w", err)
+			return fmt.Errorf("QMI NAS manual register failed: %w", err)
 		}
-		logger.Info("QMI NAS 手动注册已提交", "device", c.deviceID, "plmn", c.config.OperatorSelectionPLMN)
+		logger.Info("QMI NAS manual register submitted", "device", c.deviceID, "plmn", c.config.OperatorSelectionPLMN)
 		return nil
 	}
 	return c.initiateAutomatic(ctx)
@@ -382,9 +382,9 @@ func (c qmiRegistrationCommand) initiateAutomatic(ctx context.Context) error {
 	}
 	selectionErr := c.controller.NASSetSystemSelectionAutomatic(ctx)
 	if selectionErr != nil {
-		logger.Warn("QMI 系统选择自动模式提交失败，继续尝试 NAS 自动注册", "device", c.deviceID, "err", selectionErr)
+		logger.Warn("QMI system selection automatic mode submit failed, still trying NAS automatic register", "device", c.deviceID, "err", selectionErr)
 	} else {
-		logger.Debug("QMI 系统选择自动模式已提交", "device", c.deviceID)
+		logger.Debug("QMI system selection automatic mode submitted", "device", c.deviceID)
 	}
 
 	if err := ensureCellularRegistrationAllowed(c.shouldAbort); err != nil {
@@ -402,18 +402,18 @@ func (c qmiRegistrationCommand) initiateAutomatic(ctx context.Context) error {
 		return err
 	}
 	if selectionErr == nil {
-		logger.Warn("QMI NAS 自动注册命令不兼容，已保留系统选择自动模式", "device", c.deviceID, "err", err)
+		logger.Warn("QMI NAS automatic register command incompatible, kept system selection automatic mode", "device", c.deviceID, "err", err)
 		return nil
 	}
-	logger.Warn("QMI NAS 自动注册命令不兼容，改用系统选择自动模式", "device", c.deviceID, "err", err)
+	logger.Warn("QMI NAS automatic register command incompatible, using system selection automatic mode", "device", c.deviceID, "err", err)
 	if err := ensureCellularRegistrationAllowed(c.shouldAbort); err != nil {
 		return err
 	}
 	if fallbackErr := c.controller.NASSetSystemSelectionAutomatic(ctx); fallbackErr != nil {
-		logger.Warn("QMI 系统选择自动模式 fallback 失败，继续等待模组自主驻网", "device", c.deviceID, "err", fallbackErr)
+		logger.Warn("QMI system selection automatic mode fallback failed, waiting for modem to register on its own", "device", c.deviceID, "err", fallbackErr)
 		return nil
 	}
-	logger.Info("QMI 系统选择自动模式 fallback 已提交", "device", c.deviceID)
+	logger.Info("QMI system selection automatic mode fallback submitted", "device", c.deviceID)
 	return nil
 }
 
@@ -441,13 +441,13 @@ func (c qmiRegistrationCommand) radioCycle(ctx context.Context, wait time.Durati
 	if wait <= 0 {
 		wait = 2 * time.Second
 	}
-	logger.Info("QMI 搜网持续未恢复，执行 radio flight-mode cycle 重新触发搜网", "device", c.deviceID)
+	logger.Info("QMI network search not recovering, running radio flight-mode cycle to retrigger search", "device", c.deviceID)
 
 	if err := ensureCellularRegistrationAllowed(c.shouldAbort); err != nil {
 		return err
 	}
 	if err := c.controller.SetOperatingMode(ctx, backend.ModeRFOff); err != nil {
-		return fmt.Errorf("设置 RFOff 失败: %w", err)
+		return fmt.Errorf("set RFOff failed: %w", err)
 	}
 	if err := sleepQMIRegistrationPoll(ctx, wait); err != nil {
 		return err
@@ -456,7 +456,7 @@ func (c qmiRegistrationCommand) radioCycle(ctx context.Context, wait time.Durati
 		return err
 	}
 	if err := c.controller.SetOperatingMode(ctx, backend.ModeOnline); err != nil {
-		return fmt.Errorf("恢复 Online 失败: %w", err)
+		return fmt.Errorf("restore Online failed: %w", err)
 	}
 	if err := sleepQMIRegistrationPoll(ctx, wait); err != nil {
 		return err
@@ -498,12 +498,12 @@ func waitQMISIMReady(ctx context.Context, deviceID string, sim qmiSIMStatusSourc
 		}
 		status, err := sim.GetSIMStatus(ctx)
 		if err != nil {
-			return fmt.Errorf("读取 QMI SIM 状态失败: %w", err)
+			return fmt.Errorf("read QMI SIM state failed: %w", err)
 		}
 		if status == qmi.SIMReady {
 			return nil
 		}
-		logger.Debug("QMI SIM 尚未 READY，等待后重试", "device", deviceID, "status", status.String(), "attempt", attempt)
+		logger.Debug("QMI SIM not READY yet, retrying after wait", "device", deviceID, "status", status.String(), "attempt", attempt)
 		if err := sleepQMIRegistrationPoll(ctx, opts.PollInterval); err != nil {
 			return err
 		}
@@ -553,7 +553,7 @@ func (w *Worker) ensureQMIRegistration(ctx context.Context, requiredForData bool
 		return nil
 	}
 	if w.shouldAbortCellularRegistration() {
-		logger.Debug("QMI 驻网协调跳过：蜂窝射频被 VoWiFi/飞行策略抑制", "device", w.ID)
+		logger.Debug("QMI registration coordination skipped: cellular radio suppressed by VoWiFi/flight policy", "device", w.ID)
 		return errQMIRegistrationSkipped
 	}
 	ctrl, ok := w.Backend.(qmiRegistrationController)
@@ -578,7 +578,7 @@ func (w *Worker) StartQMIRegistrationReconcile(ctx context.Context, reason strin
 		return false
 	}
 	if w.shouldAbortCellularRegistration() {
-		logger.Debug("QMI 后台驻网协调跳过：蜂窝射频被 VoWiFi/飞行策略抑制", "device", w.ID, "reason", reason)
+		logger.Debug("QMI background registration coordination skipped: cellular radio suppressed by VoWiFi/flight policy", "device", w.ID, "reason", reason)
 		return false
 	}
 	return w.startQMIRegistrationReconcile(ctx, reason, func(runCtx context.Context) error {
@@ -588,12 +588,12 @@ func (w *Worker) StartQMIRegistrationReconcile(ctx context.Context, reason strin
 				recoveryAttempt++
 				needData := w.Config.NetworkEnabled
 				if needData && shouldUseExtendedQMIRegistrationRecovery(recoveryAttempt) {
-					logger.Info("QMI 后台驻网协调进入扩展恢复", "device", w.ID, "reason", reason, "recovery_attempt", recoveryAttempt, "timeout", qmiRegistrationTimeoutDataRequired)
+					logger.Info("QMI background registration coordination entering extended recovery", "device", w.ID, "reason", reason, "recovery_attempt", recoveryAttempt, "timeout", qmiRegistrationTimeoutDataRequired)
 				}
 				return w.ensureQMIRegistration(attemptCtx, needData)
 			},
 			OnRetry: func(err error, delay time.Duration) {
-				logger.Warn("QMI 后台驻网协调未收敛，等待后重试", "device", w.ID, "reason", reason, "retry_in", delay, "err", err)
+				logger.Warn("QMI background registration coordination not converged, retrying after wait", "device", w.ID, "reason", reason, "retry_in", delay, "err", err)
 			},
 		})
 	})
@@ -620,7 +620,7 @@ func (w *Worker) startQMIRegistrationReconcile(ctx context.Context, reason strin
 	if w.qmiRegistrationInFlight {
 		w.qmiRegistrationMu.Unlock()
 		cancel()
-		logger.Debug("QMI 后台驻网协调已在运行，跳过重复触发", "device", w.ID, "reason", reason)
+		logger.Debug("QMI background registration coordination already running, skipping duplicate trigger", "device", w.ID, "reason", reason)
 		return false
 	}
 	w.qmiRegistrationInFlight = true
@@ -651,16 +651,16 @@ func (w *Worker) startQMIRegistrationReconcile(ctx context.Context, reason strin
 			close(activeRun.done)
 		}()
 
-		logger.Debug("QMI 后台驻网协调开始", "device", w.ID, "reason", reason)
+		logger.Debug("QMI background registration coordination started", "device", w.ID, "reason", reason)
 		if err := run(runCtx); err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, errQMIRegistrationSkipped) {
-				logger.Debug("QMI 后台驻网协调已停止", "device", w.ID, "reason", reason, "elapsed_ms", time.Since(start).Milliseconds(), "err", err)
+				logger.Debug("QMI background registration coordination stopped", "device", w.ID, "reason", reason, "elapsed_ms", time.Since(start).Milliseconds(), "err", err)
 				return
 			}
-			logger.Warn("QMI 后台驻网协调失败", "device", w.ID, "reason", reason, "elapsed_ms", time.Since(start).Milliseconds(), "err", err)
+			logger.Warn("QMI background registration coordination failed", "device", w.ID, "reason", reason, "elapsed_ms", time.Since(start).Milliseconds(), "err", err)
 			return
 		}
-		logger.Debug("QMI 后台驻网协调完成", "device", w.ID, "reason", reason, "elapsed_ms", time.Since(start).Milliseconds())
+		logger.Debug("QMI background registration coordination complete", "device", w.ID, "reason", reason, "elapsed_ms", time.Since(start).Milliseconds())
 	}(reconcileRun)
 	return true
 }
@@ -679,13 +679,13 @@ func (w *Worker) cancelRadioRegistrationReconcile(ctx context.Context, reason st
 		return nil
 	}
 
-	logger.Info("取消蜂窝后台驻网协调", "device", w.ID, "reason", reason)
+	logger.Info("cancelling cellular background registration coordination", "device", w.ID, "reason", reason)
 	activeRun.cancel()
 	select {
 	case <-activeRun.done:
 		return nil
 	case <-ctx.Done():
-		return fmt.Errorf("等待蜂窝后台驻网协调退出失败: %w", ctx.Err())
+		return fmt.Errorf("waiting for cellular background registration coordination to exit failed: %w", ctx.Err())
 	}
 }
 
@@ -708,13 +708,13 @@ func qmiRegistrationPreferenceError(err error, requiredForData bool) error {
 	}
 	if errors.Is(err, errQMIRegistrationSkipped) {
 		if requiredForData {
-			return fmt.Errorf("蜂窝射频被 VoWiFi/飞行策略抑制: %w", err)
+			return fmt.Errorf("cellular radio suppressed by VoWiFi/flight policy: %w", err)
 		}
 		return nil
 	}
 	if requiredForData {
 		return err
 	}
-	logger.Warn("QMI 驻网协调失败，数据网络未开启，按非致命处理", "err", err)
+	logger.Warn("QMI registration coordination failed, data network not enabled, treating as non-fatal", "err", err)
 	return nil
 }

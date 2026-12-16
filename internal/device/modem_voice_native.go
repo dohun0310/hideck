@@ -27,14 +27,14 @@ func (nativeVoiceOwner) Close() error { return nil }
 func prepareNativeVoice(ctx context.Context, port *modemVoicePort) (*host.Resources, error) {
 	capture, err := exec.LookPath("arecord")
 	if err != nil {
-		return nil, errors.New("未找到 arecord，请安装 alsa-utils 后重试")
+		return nil, errors.New("arecord is missing; install alsa-utils and retry")
 	}
 	playback, err := exec.LookPath("aplay")
 	if err != nil {
-		return nil, errors.New("未找到 aplay，请安装 alsa-utils 后重试")
+		return nil, errors.New("aplay is missing; install alsa-utils and retry")
 	}
 	if _, err := port.resolveNativePCM(ctx); err != nil {
-		return nil, fmt.Errorf("未找到模组原生 USB 声卡，无法走原生音频: %w", err)
+		return nil, fmt.Errorf("modem native USB sound card is missing, cannot use native audio: %w", err)
 	}
 	alsa := audio.ALSA{CaptureProgram: capture, PlaybackProgram: playback}
 	return &host.Resources{
@@ -50,7 +50,7 @@ func prepareNativeVoice(ctx context.Context, port *modemVoicePort) (*host.Resour
 					// 把通话 PCM 接到模组 USB 声卡。失败即媒体路径失败，
 					// 不建立无声通话。
 					if _, err := port.ExecuteATContext(ctx, "AT+QPCMV=1,2", 2*time.Second); err != nil {
-						return nil, fmt.Errorf("模组无法把通话 PCM 接到 USB 声卡: %w", err)
+						return nil, fmt.Errorf("modem cannot route call PCM to USB sound card: %w", err)
 					}
 					return nativeVoiceOwner{}, nil
 				},

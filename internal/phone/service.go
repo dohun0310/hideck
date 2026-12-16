@@ -87,7 +87,7 @@ func NewService(options ServiceOptions) (*Service, error) {
 	service.unsubscribeEvents = options.Gateway.SubscribeCallEvents(service.handleCallEvent)
 	if service.store != nil {
 		if err := service.store.AbandonIncomplete(ctx, time.Now(), "process_restart"); err != nil {
-			logger.Error("清理未结束通话记录失败", "err", err)
+			logger.Error("failed to clean up unfinished call records", "err", err)
 		}
 	}
 	return service, nil
@@ -264,7 +264,7 @@ func (s *Service) persist(record CallRecord) {
 		return
 	}
 	if err := s.store.Upsert(s.ctx, record); err != nil {
-		logger.Error("电话记录持久化失败", "device_id", record.DeviceID, "call_id", record.CallID, "err", err)
+		logger.Error("failed to persist call record", "device_id", record.DeviceID, "call_id", record.CallID, "err", err)
 	}
 }
 

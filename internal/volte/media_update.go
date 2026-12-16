@@ -47,7 +47,7 @@ func (c *Controller) updateCallMedia(request mediaUpdate) error {
 	if address, ok := previous.(*net.UDPAddr); ok {
 		oldPort = address.Port
 	}
-	logger.Info("VoLTE 媒体端点已重绑定", "device", deviceID, "call_id", callID,
+	logger.Info("VoLTE media endpoint rebound", "device", deviceID, "call_id", callID,
 		"old_local_port", oldPort, "new_local_port", port)
 	return nil
 }

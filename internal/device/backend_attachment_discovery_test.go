@@ -41,7 +41,7 @@ func TestBackendAttachmentDiscoveryWaitRejectsAmbiguousIMEI(t *testing.T) {
 	}()
 	select {
 	case err := <-result:
-		if err == nil || !strings.Contains(err.Error(), "拒绝自动选择") {
+		if err == nil || !strings.Contains(err.Error(), "refusing automatic selection") {
 			t.Fatalf("Wait() error = %v", err)
 		}
 	case <-time.After(time.Second):
@@ -56,7 +56,7 @@ func TestBackendAttachmentDiscoveryWaitReportsTimeoutAndLastState(t *testing.T) 
 	defer cancel()
 
 	_, err := discovery.Wait(ctx, "860000000002002", "qmi")
-	if err == nil || !strings.Contains(err.Error(), "未发现 IMEI") || !strings.Contains(err.Error(), "deadline exceeded") {
+	if err == nil || !strings.Contains(err.Error(), "no QMI device found") || !strings.Contains(err.Error(), "deadline exceeded") {
 		t.Fatalf("Wait() error = %v", err)
 	}
 }
@@ -64,7 +64,7 @@ func TestBackendAttachmentDiscoveryWaitReportsTimeoutAndLastState(t *testing.T) 
 func TestBackendAttachmentDiscoveryWaitRejectsUnknownTarget(t *testing.T) {
 	discovery := backendAttachmentTestDiscovery(nil)
 	_, err := discovery.Wait(context.Background(), "860000000002002", "auto")
-	if err == nil || !strings.Contains(err.Error(), "仅支持 qmi 或 mbim") {
+	if err == nil || !strings.Contains(err.Error(), "only qmi or mbim") {
 		t.Fatalf("Wait() error = %v", err)
 	}
 }

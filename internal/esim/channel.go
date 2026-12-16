@@ -46,7 +46,7 @@ func (c *ModemChannel) OpenLogicalChannel(AID []byte) (byte, error) {
 	aidHex := fmt.Sprintf("%X", AID)
 	ch, err := c.modem.OpenLogicalChannel(aidHex)
 	if err != nil {
-		return 0, fmt.Errorf("打开 logical channel 失败 (AID=%s): %w", aidHex, err)
+		return 0, fmt.Errorf("failed to open logical channel (AID=%s): %w", aidHex, err)
 	}
 	c.channel = byte(ch)
 	return c.channel, nil
@@ -64,13 +64,13 @@ func (c *ModemChannel) Transmit(command []byte) ([]byte, error) {
 	// 通过 AT+CGLA 发送
 	respHex, err := c.modem.TransmitAPDU(int(c.channel), cmdHex)
 	if err != nil {
-		return nil, fmt.Errorf("APDU 透传失败: %w", err)
+		return nil, fmt.Errorf("APDU passthrough failed: %w", err)
 	}
 
 	// 将 hex 响应解码为二进制
 	respBytes, err := hex.DecodeString(respHex)
 	if err != nil {
-		return nil, fmt.Errorf("解析 APDU 响应 hex 失败: %w", err)
+		return nil, fmt.Errorf("failed to parse APDU response hex: %w", err)
 	}
 
 	return respBytes, nil
@@ -82,7 +82,7 @@ func (c *ModemChannel) CloseLogicalChannel(channel byte) error {
 	defer c.mu.Unlock()
 
 	if err := c.modem.CloseLogicalChannel(int(channel)); err != nil {
-		return fmt.Errorf("关闭 logical channel %d 失败: %w", channel, err)
+		return fmt.Errorf("failed to close logical channel %d: %w", channel, err)
 	}
 	c.channel = 0
 	return nil

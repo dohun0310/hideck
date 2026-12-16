@@ -29,13 +29,13 @@ func configureWorkerATSMS(w *Worker) {
 func resumeWorkerATSMS(w *Worker) error {
 	configureWorkerATSMS(w)
 	if w == nil {
-		return fmt.Errorf("worker 为空")
+		return fmt.Errorf("worker is nil")
 	}
 	if w.Modem == nil {
-		return fmt.Errorf("设备 %s 没有 AT 短信调度器", w.ID)
+		return fmt.Errorf("device %s has no AT SMS scheduler", w.ID)
 	}
 	if !w.Modem.CanExecuteAT() {
-		return fmt.Errorf("设备 %s 的 AT 短信调度器未运行", w.ID)
+		return fmt.Errorf("device %s AT SMS scheduler not running", w.ID)
 	}
 	_, err := w.Modem.ExecuteATSilent("AT+CNMI=2,1,0,0,0", 2*time.Second)
 	return err

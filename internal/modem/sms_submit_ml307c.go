@@ -19,7 +19,7 @@ const (
 func (m *Manager) sendML307CSMSPart(req commandRequest) error {
 	select {
 	case <-m.stop:
-		return errors.New("AT 管理器停止")
+		return errors.New("AT manager stopped")
 	case m.cmdChanHigh <- req:
 	case <-time.After(5 * time.Second):
 		return errors.New("command queue full")
@@ -36,7 +36,7 @@ func (m *Manager) sendML307CSMSPart(req commandRequest) error {
 		case <-req.respChan:
 			return nil
 		default:
-			return errors.New("AT 管理器停止")
+			return errors.New("AT manager stopped")
 		}
 	}
 }
@@ -61,11 +61,11 @@ func (m *Manager) handleML307CSMS(req commandRequest) {
 			fields = append(fields, "cms_code", cms)
 		}
 		if errors.Is(err, ErrSMSSubmitUnknown) {
-			logger.Warn("ML307C 短信提交结果未知", append(fields, "err", err)...)
+			logger.Warn("ML307C SMS submit result unknown", append(fields, "err", err)...)
 		} else if err != nil {
-			logger.Warn("ML307C 短信提交失败", append(fields, "err", err)...)
+			logger.Warn("ML307C SMS submit failed", append(fields, "err", err)...)
 		} else {
-			logger.Info("ML307C 短信提交已确认", fields...)
+			logger.Info("ML307C SMS submit confirmed", fields...)
 		}
 	}
 	fail := func(err error, recoverPort, cancelInput bool) {
@@ -88,7 +88,7 @@ func (m *Manager) handleML307CSMS(req commandRequest) {
 		err = errors.Join(err, io.ErrShortWrite)
 	}
 	if err != nil {
-		fail(fmt.Errorf("写入 CMGS 命令失败 (%d/%d): %w", n, len(command), err), true, false)
+		fail(fmt.Errorf("failed to write CMGS command (%d/%d): %w", n, len(command), err), true, false)
 		return
 	}
 	stage = "prompt"
@@ -100,11 +100,11 @@ func (m *Manager) handleML307CSMS(req commandRequest) {
 			if submitted {
 				fail(ErrSMSSubmitUnknown, true, false)
 			} else {
-				fail(errors.New("等待 CMGS 短信输入提示超时"), true, true)
+				fail(errors.New("timed out waiting for CMGS SMS input prompt"), true, true)
 			}
 			return
 		case <-m.stop:
-			err := errors.New("AT 管理器停止")
+			err := errors.New("AT manager stopped")
 			if submitted {
 				err = ErrSMSSubmitUnknown
 			}
@@ -129,7 +129,7 @@ func (m *Manager) handleML307CSMS(req commandRequest) {
 				promptSeen = true
 				written, err = m.port.Write([]byte(req.followUp))
 				if written != len(req.followUp) {
-					fail(errors.Join(errors.New("短信 PDU 写入未完成"), err, io.ErrShortWrite), true, true)
+					fail(errors.Join(errors.New("SMS PDU write incomplete"), err, io.ErrShortWrite), true, true)
 					return
 				}
 				if err != nil {
@@ -146,7 +146,7 @@ func (m *Manager) handleML307CSMS(req commandRequest) {
 			case line == "OK":
 				m.resetATTimeoutWatchdog()
 				if !submitted {
-					fail(errors.New("未收到 CMGS 短信输入提示"), false, false)
+					fail(errors.New("no CMGS SMS input prompt received"), false, false)
 					return
 				}
 				if mr < 0 {
@@ -163,9 +163,9 @@ func (m *Manager) handleML307CSMS(req commandRequest) {
 						cms = code
 					}
 				}
-				err := errors.New("模组拒绝 CMGS 短信提交")
+				err := errors.New("module rejected CMGS SMS submit")
 				if cms >= 0 {
-					err = fmt.Errorf("模组拒绝 CMGS 短信提交 (+CMS ERROR: %d)", cms)
+					err = fmt.Errorf("module rejected CMGS SMS submit (+CMS ERROR: %d)", cms)
 				}
 				fail(err, false, false)
 				return

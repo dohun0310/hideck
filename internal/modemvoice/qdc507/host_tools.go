@@ -19,16 +19,16 @@ func findADB(lookup func(string) (string, error), lstat func(string) (fs.FileInf
 	if statErr == nil {
 		path, err := lookup(PackagedADBPath)
 		if err != nil {
-			return "", fmt.Errorf("HiDeck 专用 ADB 不可用：%w", err)
+			return "", fmt.Errorf("HiDeck bundled ADB unavailable: %w", err)
 		}
 		return path, nil
 	}
 	if !errors.Is(statErr, fs.ErrNotExist) {
-		return "", fmt.Errorf("检查 HiDeck 专用 ADB 失败：%w", statErr)
+		return "", fmt.Errorf("failed to check HiDeck bundled ADB: %w", statErr)
 	}
 	path, err := lookup("adb")
 	if err != nil {
-		return "", fmt.Errorf("未找到 ADB，请安装 Android platform-tools；OpenWrt 请安装 hideck-adb：%w", err)
+		return "", fmt.Errorf("ADB not found; install Android platform-tools (on OpenWrt, install hideck-adb): %w", err)
 	}
 	return path, nil
 }

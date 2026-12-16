@@ -32,11 +32,11 @@ type Capabilities struct {
 // ValidateName rejects AT delimiters rather than silently rewriting a profile.
 func ValidateName(name string) error {
 	if strings.TrimSpace(name) == "" || strings.ContainsAny(name, "\"\\\r\n\x00") {
-		return errors.New("MBN 名称为空或包含 AT 控制字符")
+		return errors.New("MBN name is empty or contains AT control characters")
 	}
 	for _, r := range name {
 		if r < 32 || r == 127 {
-			return errors.New("MBN 名称包含控制字符")
+			return errors.New("MBN name contains control characters")
 		}
 	}
 	return nil
@@ -44,7 +44,7 @@ func ValidateName(name string) error {
 
 func NamedCommand(action, name string) (string, error) {
 	if action != "Select" && action != "Delete" && action != "Add" {
-		return "", errors.New("未知 MBN 操作")
+		return "", errors.New("unknown MBN operation")
 	}
 	if err := ValidateName(name); err != nil {
 		return "", err
@@ -59,7 +59,7 @@ func CheckResponse(response string, err error) error {
 	for _, line := range strings.Split(response, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "ERROR" || strings.HasPrefix(line, "+CME ERROR") || strings.HasPrefix(line, "+CMS ERROR") {
-			return fmt.Errorf("MBN 命令被模组拒绝: %s", line)
+			return fmt.Errorf("MBN command rejected by the modem: %s", line)
 		}
 	}
 	return nil
@@ -90,7 +90,7 @@ func ParseCapabilities(response string) (Capabilities, error) {
 		}
 	}
 	if !c.List {
-		return c, errors.New("QMBNCFG 未声明 List 能力，无法确认该固件支持 MBN 管理")
+		return c, errors.New("QMBNCFG does not declare the List capability; cannot confirm this firmware supports MBN management")
 	}
 	return c, nil
 }
@@ -98,7 +98,7 @@ func ParseCapabilities(response string) (Capabilities, error) {
 func responseFields(line string) ([]string, error) {
 	_, rest, ok := strings.Cut(strings.TrimSpace(line), ":")
 	if !ok {
-		return nil, errors.New("MBN 响应缺少分隔符")
+		return nil, errors.New("MBN response is missing a separator")
 	}
 	r := csv.NewReader(strings.NewReader(strings.TrimSpace(rest)))
 	r.TrimLeadingSpace = true
@@ -122,11 +122,11 @@ func ParseList(response string) ([]Profile, error) {
 			continue
 		}
 		if len(fields) < 5 {
-			return nil, errors.New("MBN List 响应字段不完整")
+			return nil, errors.New("MBN List response fields are incomplete")
 		}
 		index, err := strconv.Atoi(fields[1])
 		if err != nil || index < 0 {
-			return nil, errors.New("MBN 索引无效")
+			return nil, errors.New("invalid MBN index")
 		}
 		selected, err := parseBit(fields[2])
 		if err != nil {
@@ -149,7 +149,7 @@ func ParseList(response string) ([]Profile, error) {
 		profiles = append(profiles, p)
 	}
 	if len(profiles) == 0 {
-		return nil, errors.New("MBN List 未返回可验证的配置记录")
+		return nil, errors.New("MBN List returned no verifiable config records")
 	}
 	return profiles, nil
 }
@@ -170,7 +170,7 @@ func ParseAutoSel(response string) (bool, error) {
 			return parseBit(fields[1])
 		}
 	}
-	return false, errors.New("缺少 AutoSel 响应")
+	return false, errors.New("missing AutoSel response")
 }
 
 func parseBit(s string) (bool, error) {
@@ -180,5 +180,5 @@ func parseBit(s string) (bool, error) {
 	case "1":
 		return true, nil
 	}
-	return false, fmt.Errorf("无效的 MBN 状态 %q", s)
+	return false, fmt.Errorf("invalid MBN state %q", s)
 }

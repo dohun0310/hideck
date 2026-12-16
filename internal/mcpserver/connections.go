@@ -34,7 +34,7 @@ func (s *Connections) Bind(connection Connection, credentials AudioCredentials) 
 	if connection.ID != "" {
 		previous, ok := s.entries[connection.ID]
 		if !ok || previous.credentials.Owner != credentials.Owner || previous.TokenID != connection.TokenID {
-			return Connection{}, errors.New("音频连接不存在或不属于当前网页用户和令牌")
+			return Connection{}, errors.New("audio connection does not exist or does not belong to the current web user and token")
 		}
 	} else {
 		random := make([]byte, 16)
@@ -52,10 +52,10 @@ func (s *Connections) Resolve(tokenID, id string) (AudioCredentials, error) {
 	defer s.mu.Unlock()
 	connection, ok := s.entries[id]
 	if !ok || connection.TokenID != tokenID {
-		return AudioCredentials{}, errors.New("需要在电话页连接 MCP 网页音频，并指定当前令牌的 audio_connection_id")
+		return AudioCredentials{}, errors.New("connect MCP web audio on the Phone page and pass an audio_connection_id for the current token")
 	}
 	if err := s.validate(connection.credentials); err != nil {
-		return AudioCredentials{}, errors.New("网页音频已失效，请在电话页重新连接 MCP：" + err.Error())
+		return AudioCredentials{}, errors.New("web audio is no longer valid; reconnect MCP on the Phone page: " + err.Error())
 	}
 	return connection.credentials, nil
 }
@@ -83,7 +83,7 @@ func (s *Connections) Delete(id, owner string) error {
 		return nil
 	}
 	if connection.credentials.Owner != owner {
-		return errors.New("音频连接不属于当前网页用户")
+		return errors.New("audio connection does not belong to the current web user")
 	}
 	delete(s.entries, id)
 	return nil

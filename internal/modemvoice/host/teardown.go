@@ -27,7 +27,7 @@ func (c *Controller) Disable(ctx context.Context, id string) error {
 		}
 		if d.call != nil {
 			d.op.Unlock()
-			return errors.New("挂断期间模组出现新的来电，请处理后重试停用")
+			return errors.New("a new incoming call arrived on the modem during hang-up; handle it and retry disabling")
 		}
 	}
 	for _, other := range d.otherCalls {

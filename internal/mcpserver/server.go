@@ -74,7 +74,7 @@ func New(options Options) (*Handler, error) {
 		}
 	}
 	if options.ReadRecording != nil {
-		server.AddResourceTemplate(&mcp.ResourceTemplate{URITemplate: "hideck://recordings/{name}", Name: "通话录音", MIMEType: "audio/mpeg"}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		server.AddResourceTemplate(&mcp.ResourceTemplate{URITemplate: "hideck://recordings/{name}", Name: "Call recording", MIMEType: "audio/mpeg"}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			if err := authorizeCall(ctx, options); err != nil {
 				return nil, err
 			}
@@ -94,7 +94,7 @@ func authenticate(next http.Handler, options Options) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if !options.Enabled() {
-			http.Error(w, "MCP 服务已关闭", http.StatusServiceUnavailable)
+			http.Error(w, "MCP service is disabled", http.StatusServiceUnavailable)
 			return
 		}
 		scheme, secret, ok := strings.Cut(r.Header.Get("Authorization"), " ")
@@ -108,7 +108,7 @@ func authenticate(next http.Handler, options Options) http.Handler {
 			return
 		}
 		if err != nil {
-			http.Error(w, "MCP 令牌存储读取失败", http.StatusInternalServerError)
+			http.Error(w, "failed to read MCP token store", http.StatusInternalServerError)
 			return
 		}
 		ctx := context.WithValue(r.Context(), tokenKey{}, token.ID)
@@ -122,7 +122,7 @@ func rejectAuthentication(w http.ResponseWriter) {
 }
 func authorizeCall(ctx context.Context, options Options) error {
 	if !options.Enabled() {
-		return errors.New("MCP 服务已关闭")
+		return errors.New("MCP service is disabled")
 	}
 	_, err := options.Tokens.Active(ctx, TokenID(ctx))
 	return err

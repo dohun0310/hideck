@@ -48,7 +48,7 @@ func (s *Server) useGetSMSContacts(c businessContext) {
 		contacts, err = db.GetSMSContacts(limit, beforeTs, beforePeer)
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "查询数据库失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Database query failed: " + err.Error()})
 		return
 	}
 
@@ -56,7 +56,7 @@ func (s *Server) useGetSMSContacts(c businessContext) {
 
 	phoneIndex, err := db.GetSIMPhoneNumberIndex()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "查询本机号码失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to query own number: " + err.Error()})
 		return
 	}
 
@@ -80,7 +80,7 @@ func (s *Server) useGetSMSThread(c businessContext) {
 	requestedICCID := db.CanonicalICCID(c.Query("iccid"))
 	peer := strings.TrimSpace(c.Query("peer"))
 	if peer == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "缺少 peer 参数"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Missing peer parameter"})
 		return
 	}
 
@@ -104,7 +104,7 @@ func (s *Server) useGetSMSThread(c businessContext) {
 
 	iccid := requestedICCID
 	if requestedICCID != "" && (strings.TrimSpace(deviceID) != "" || strings.TrimSpace(imsi) != "") {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "iccid 不能与 device_id 或 imsi 同时使用"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "iccid cannot be used together with device_id or imsi"})
 		return
 	}
 	if requestedICCID == "" && (strings.TrimSpace(deviceID) != "" || strings.TrimSpace(imsi) != "") {
@@ -118,7 +118,7 @@ func (s *Server) useGetSMSThread(c businessContext) {
 
 	list, err := db.GetSMSByICCIDAndPeer(iccid, peer, limit, beforeTs, beforeID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "查询数据库失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Database query failed: " + err.Error()})
 		return
 	}
 
@@ -144,17 +144,17 @@ func (s *Server) useDeleteSMSMessage(c businessContext) {
 
 	id64, err := strconv.ParseUint(strings.TrimSpace(c.Param("id")), 10, 64)
 	if err != nil || id64 == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "无效的短信 id"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid SMS id"})
 		return
 	}
 
 	threadEmpty, imsi, peer, err := db.DeleteSMSByID(uint(id64))
 	if err != nil {
 		if errors.Is(err, db.ErrSMSNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "短信不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "SMS does not exist"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "删除短信失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to delete SMS: " + err.Error()})
 		return
 	}
 	if s.mms != nil {
@@ -183,13 +183,13 @@ func (s *Server) useDeleteSMSThread(c businessContext) {
 	iccid := db.CanonicalICCID(c.Query("iccid"))
 	peer := strings.TrimSpace(c.Query("peer"))
 	if peer == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "缺少 peer 参数"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Missing peer parameter"})
 		return
 	}
 
 	resolved := iccid
 	if iccid != "" && (strings.TrimSpace(deviceID) != "" || strings.TrimSpace(imsi) != "") {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "iccid 不能与 device_id 或 imsi 同时使用"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "iccid cannot be used together with device_id or imsi"})
 		return
 	}
 	if iccid == "" {
@@ -205,10 +205,10 @@ func (s *Server) useDeleteSMSThread(c businessContext) {
 	deleted, err := db.DeleteSMSByICCIDAndPeer(resolved, peer)
 	if err != nil {
 		if errors.Is(err, db.ErrSMSNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "短信会话不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "SMS conversation does not exist"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "删除短信会话失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to delete SMS conversation: " + err.Error()})
 		return
 	}
 

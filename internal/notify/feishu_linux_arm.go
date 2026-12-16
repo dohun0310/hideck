@@ -20,13 +20,13 @@ func NewFeishuChannelWithOptions(options FeishuChannelOptions) (*FeishuChannel, 
 	if !options.Config.Enabled {
 		return nil, nil
 	}
-	return nil, fmt.Errorf("飞书通知渠道在 linux/arm 构建中不可用")
+	return nil, fmt.Errorf("the Feishu notification channel is unavailable in linux/arm builds")
 }
 
 func (f *FeishuChannel) Name() string { return "feishu" }
 
 func (f *FeishuChannel) Send(text string) error {
-	return fmt.Errorf("飞书通知渠道在 linux/arm 构建中不可用")
+	return fmt.Errorf("the Feishu notification channel is unavailable in linux/arm builds")
 }
 
 func (f *FeishuChannel) RegisterCommand(cmd string, handler CommandHandler) {}

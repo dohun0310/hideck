@@ -14,7 +14,7 @@ type DiskFiles struct{ Directory string }
 func (f DiskFiles) path(id string) (string, error) {
 	decoded, err := hex.DecodeString(id)
 	if err != nil || len(decoded) != sha256.Size {
-		return "", errors.New("无效的 MBN 文件摘要")
+		return "", errors.New("invalid MBN file digest")
 	}
 	return filepath.Join(f.Directory, id+".mbn"), nil
 }

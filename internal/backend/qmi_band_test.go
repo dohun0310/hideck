@@ -19,7 +19,7 @@ func TestQMIRadioBandUsesBandNumber(t *testing.T) {
 		{"B39", qmiTestBand(0x08, 141), "LTE BAND 39"},
 		{"B41", qmiTestBand(0x08, 149), "LTE BAND 41"},
 		{"B66", qmiTestBand(0x08, 161), "LTE BAND 66"},
-		{"unknown", qmiTestBand(0x08, 999), "LTE BAND CLASS 999（未识别）"},
+		{"unknown", qmiTestBand(0x08, 999), "LTE BAND CLASS 999 (unrecognized)"},
 		{"non LTE", qmiTestBand(0x04, 141), "RAT 4 BAND 141"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

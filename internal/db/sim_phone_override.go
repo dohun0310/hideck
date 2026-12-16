@@ -22,11 +22,11 @@ func NormalizeManualPhoneNumber(raw string) (string, error) {
 	}
 	digits := strings.TrimPrefix(phone, "+")
 	if len(digits) < manualPhoneMinDigits || len(digits) > manualPhoneMaxDigits {
-		return "", fmt.Errorf("本机号码必须包含 %d–%d 位数字", manualPhoneMinDigits, manualPhoneMaxDigits)
+		return "", fmt.Errorf("own number must contain %d–%d digits", manualPhoneMinDigits, manualPhoneMaxDigits)
 	}
 	for _, char := range digits {
 		if char < '0' || char > '9' {
-			return "", errors.New("本机号码只能包含数字和开头的 +")
+			return "", errors.New("own number may only contain digits and a leading +")
 		}
 	}
 	return phone, nil

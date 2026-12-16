@@ -203,3 +203,28 @@ func waitForEvents(t *testing.T, service *Service, after uint64, count int) []Ev
 	t.Fatalf("timed out waiting for %d events", count)
 	return nil
 }
+
+func TestResultMarkersRecognizeEnglishAndLegacyChinese(t *testing.T) {
+	for _, text := range []string{"Send SMS / Accepted\nDevice    wwan0", "发送短信 / 已受理"} {
+		if !isAcceptedReply(text) {
+			t.Fatalf("isAcceptedReply(%q) = false", text)
+		}
+	}
+	if isAcceptedReply("Devices\n\nwwan0 / Healthy") {
+		t.Fatal("plain result treated as accepted")
+	}
+	for _, text := range []string{
+		"Send SMS / Failed\nReason    timeout",
+		"Place VoWiFi call / Invalid arguments\nHold seconds    x",
+		"Command failed\nReason    boom",
+		"发送短信 / 失败",
+		"余额查询 / 参数错误",
+	} {
+		if resultKind(text) != EventError {
+			t.Fatalf("resultKind(%q) != error", text)
+		}
+	}
+	if resultKind("Device details / wwan0\n\nLast reason    registration failed") != EventResult {
+		t.Fatal("failure word outside the title marked the result as an error")
+	}
+}

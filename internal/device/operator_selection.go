@@ -21,7 +21,7 @@ var (
 )
 
 const operatorScanTimeout = 120 * time.Second
-const operatorScanRetryableMessage = "扫描超时或模组忙，请稍后重试"
+const operatorScanRetryableMessage = "scan timed out or modem busy; retry later"
 
 type OperatorScanStatus string
 
@@ -147,7 +147,7 @@ func (w *Worker) StartOrGetOperatorScan(ctx context.Context) OperatorScanResult 
 		Status:    OperatorScanStatusRunning,
 		StartedAt: now,
 		UpdatedAt: now,
-		Message:   "扫描进行中",
+		Message:   "Scan in progress",
 	}
 	w.operatorScanCurrent = current
 	w.operatorScanCancel = cancel
@@ -182,7 +182,7 @@ func (w *Worker) runOperatorScan(ctx context.Context, cancel context.CancelFunc,
 		result.Status = OperatorScanStatusComplete
 		result.UpdatedAt = time.Now()
 		result.Complete = true
-		result.Message = "扫描完成"
+		result.Message = "Scan completed"
 		result.Candidates = candidates
 	}
 	w.operatorScanCurrent = result

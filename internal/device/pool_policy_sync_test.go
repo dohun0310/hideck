@@ -128,7 +128,7 @@ func TestPrepareCellularCallRefusesAirplane(t *testing.T) {
 		AirplaneEnabled: true,
 	})
 	err := p.PrepareCellularCall(context.Background(), "wwan0")
-	if err == nil || !strings.Contains(err.Error(), "飞行模式") {
+	if err == nil || !strings.Contains(err.Error(), "flight mode") {
 		t.Fatalf("飞行中拨号应失败: %v", err)
 	}
 }
@@ -140,7 +140,7 @@ func TestEnsureCellularDataRefusesAirplane(t *testing.T) {
 		AirplaneEnabled: true,
 	})
 	err := p.EnsureCellularData(context.Background(), "wwan0")
-	if err == nil || !strings.Contains(err.Error(), "飞行模式") {
+	if err == nil || !strings.Contains(err.Error(), "flight mode") {
 		t.Fatalf("飞行中开数据应失败: %v", err)
 	}
 }

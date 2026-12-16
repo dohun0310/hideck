@@ -72,7 +72,7 @@ func discoverQMIDevices(requireControlPath bool) ([]QMIDevice, error) {
 		if wwanDevices, wwanErr := discoverWWANQMIDevices(); wwanErr == nil && len(wwanDevices) > 0 {
 			return wwanDevices, nil
 		}
-		return nil, fmt.Errorf("读取 USB 设备失败: %w", err)
+		return nil, fmt.Errorf("read USB devices failed: %w", err)
 	}
 
 	var wg sync.WaitGroup
@@ -122,7 +122,7 @@ func discoverQMIDevices(requireControlPath bool) ([]QMIDevice, error) {
 	}
 
 	if len(devices) == 0 {
-		return nil, fmt.Errorf("未发现调制解调器")
+		return nil, fmt.Errorf("no modem found")
 	}
 
 	return devices, nil
@@ -137,7 +137,7 @@ func discoverQMIDeviceFromSysFS(usbPath string) (*QMIDevice, error) {
 	pid := readHexFile(filepath.Join(scanUSBPath, "idProduct"))
 	capability, ok := detectQMIUSBCapability(scanUSBPath)
 	if !ok {
-		return nil, fmt.Errorf("不是 QMI capable 设备")
+		return nil, fmt.Errorf("not a QMI capable device")
 	}
 
 	md := &QMIDevice{
@@ -179,7 +179,7 @@ func discoverWWANQMIDevices() ([]QMIDevice, error) {
 func discoverWWANQMIDevicesFromClass(wwanClassPath string) ([]QMIDevice, error) {
 	entries, err := os.ReadDir(wwanClassPath)
 	if err != nil {
-		return nil, fmt.Errorf("读取 WWAN 设备失败: %w", err)
+		return nil, fmt.Errorf("read WWAN devices failed: %w", err)
 	}
 
 	type group struct {
@@ -232,7 +232,7 @@ func discoverWWANQMIDevicesFromClass(wwanClassPath string) ([]QMIDevice, error) 
 	})
 
 	if len(devices) == 0 {
-		return nil, fmt.Errorf("未发现 WWAN QMI 设备")
+		return nil, fmt.Errorf("no WWAN QMI device found")
 	}
 	return devices, nil
 }
@@ -240,7 +240,7 @@ func discoverWWANQMIDevicesFromClass(wwanClassPath string) ([]QMIDevice, error) 
 func discoverWWANQMIDevicesFromDev(devDir string) ([]QMIDevice, error) {
 	entries, err := os.ReadDir(devDir)
 	if err != nil {
-		return nil, fmt.Errorf("读取 WWAN 设备节点失败: %w", err)
+		return nil, fmt.Errorf("read WWAN device nodes failed: %w", err)
 	}
 
 	type group struct {
@@ -293,7 +293,7 @@ func discoverWWANQMIDevicesFromDev(devDir string) ([]QMIDevice, error) {
 	})
 
 	if len(devices) == 0 {
-		return nil, fmt.Errorf("未发现 WWAN QMI 设备节点")
+		return nil, fmt.Errorf("no WWAN QMI device node found")
 	}
 	return devices, nil
 }
@@ -677,7 +677,7 @@ func findTTYInInterface(ifPath string) (string, error) {
 		}
 	}
 
-	return "", fmt.Errorf("未找到 tty")
+	return "", fmt.Errorf("tty not found")
 }
 
 func sortTTYPaths(paths []string) {

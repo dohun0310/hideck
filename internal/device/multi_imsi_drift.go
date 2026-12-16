@@ -31,7 +31,7 @@ const (
 	multiIMSIDriftForgetAfter = 10 * time.Minute
 )
 
-var ErrMultiIMSIDrift = errors.New("多 IMSI 卡当前是漫游 IMSI，暂不启动 VoWiFi")
+var ErrMultiIMSIDrift = errors.New("multi-IMSI SIM is on a roaming IMSI, not starting VoWiFi yet")
 
 type multiIMSIDriftState struct {
 	iccid    string
@@ -86,9 +86,9 @@ func checkMultiIMSIDrift(deviceID, iccid, imsi, traceID string, now time.Time) e
 	if err != nil {
 		// Only a sponsor IMSI reaches the history query; starting on it is what
 		// this check prevents, so wait for the next retry instead.
-		logger.Warn("读取卡的历史 IMSI 失败，暂不启动 VoWiFi",
+		logger.Warn("read SIM IMSI history failed, not starting VoWiFi yet",
 			"trace_id", traceID, "device", deviceID, "live_imsi", maskIMSIPrefix(imsi), "err", err)
-		return fmt.Errorf("%w（读取历史 IMSI 失败: %v）", ErrMultiIMSIDrift, err)
+		return fmt.Errorf("%w (read IMSI history failed: %v)", ErrMultiIMSIDrift, err)
 	}
 	multiIMSIDriftMu.Lock()
 	defer multiIMSIDriftMu.Unlock()
@@ -96,7 +96,7 @@ func checkMultiIMSIDrift(deviceID, iccid, imsi, traceID string, now time.Time) e
 	if !drifted {
 		if state != nil {
 			delete(multiIMSIDrifts, deviceID)
-			logger.Info("多 IMSI 卡已恢复本国 IMSI",
+			logger.Info("multi-IMSI SIM restored home IMSI",
 				"trace_id", traceID, "device", deviceID, "live_imsi", maskIMSIPrefix(imsi),
 				"waited", now.Sub(state.since).Round(time.Second).String())
 		}
@@ -110,13 +110,13 @@ func checkMultiIMSIDrift(deviceID, iccid, imsi, traceID string, now time.Time) e
 	}
 	state.lastSeen = now
 	waited := now.Sub(state.since).Round(time.Second)
-	logger.Warn("多 IMSI 卡处于漫游 IMSI，暂不启动 VoWiFi，等待恢复本国 IMSI",
+	logger.Warn("multi-IMSI SIM on roaming IMSI, not starting VoWiFi, waiting for home IMSI",
 		"trace_id", traceID, "device", deviceID,
 		"live_imsi", maskIMSIPrefix(imsi), "home_imsi", home, "waited", waited.String())
 	if waited >= multiIMSIDriftWarnAfter && !state.warned {
 		state.warned = true
-		logger.Error("多 IMSI 卡超过 4 分钟仍未恢复本国 IMSI，请手动处理：保持飞行，停用再启用该 Profile",
+		logger.Error("multi-IMSI SIM still not on home IMSI after 4 minutes, handle manually: keep flight mode on, disable then re-enable the profile",
 			"device", deviceID, "live_imsi", maskIMSIPrefix(imsi), "home_imsi", home)
 	}
-	return fmt.Errorf("%w（当前 %s，本国 %s，已等待 %s）", ErrMultiIMSIDrift, maskIMSIPrefix(imsi), home, waited)
+	return fmt.Errorf("%w (current %s, home %s, waited %s)", ErrMultiIMSIDrift, maskIMSIPrefix(imsi), home, waited)
 }

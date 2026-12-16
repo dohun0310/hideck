@@ -261,7 +261,7 @@ func sendVoWiFiSMSWhenReady(
 	ctx context.Context,
 	request voWiFiSMSSendRequest,
 ) (messaging.SendOutcome, error) {
-	lastReason := "VoWiFi 运行时尚未建立"
+	lastReason := "VoWiFi runtime not established yet"
 	for {
 		if err := request.checkOwner(); err != nil {
 			return messaging.SendOutcome{}, err
@@ -292,7 +292,7 @@ func sendVoWiFiSMSWhenReady(
 		}
 		if err := waitForVoWiFiSMSUpdate(ctx, request.Updates); err != nil {
 			return messaging.SendOutcome{}, fmt.Errorf(
-				"设备 %s 的 VoWiFi 等待短信恢复失败（最后状态：%s）: %w",
+				"device %s VoWiFi waiting for SMS recovery failed (last state: %s): %w",
 				request.DeviceID, lastReason, err,
 			)
 		}
@@ -319,7 +319,7 @@ func voWiFiSMSWaitReason(state runtimehost.State) string {
 	if phase := strings.TrimSpace(state.Phase); phase != "" {
 		return phase
 	}
-	return "VoWiFi 正在恢复"
+	return "VoWiFi recovering"
 }
 
 func waitForVoWiFiSMSUpdate(ctx context.Context, updates <-chan runtimehost.State) error {
@@ -328,7 +328,7 @@ func waitForVoWiFiSMSUpdate(ctx context.Context, updates <-chan runtimehost.Stat
 		return ctx.Err()
 	case _, ok := <-updates:
 		if !ok {
-			return errors.New("VoWiFi 状态订阅已关闭")
+			return errors.New("VoWiFi state subscription closed")
 		}
 		return nil
 	}

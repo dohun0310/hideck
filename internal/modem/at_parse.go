@@ -548,7 +548,7 @@ func parseUSBNet(resp string) (int, bool) {
 func ParseUSBNetMode(resp string) (int, error) {
 	mode, ok := parseUSBNet(resp)
 	if !ok {
-		return -1, fmt.Errorf("无法解析 USBNET 模式响应")
+		return -1, fmt.Errorf("cannot parse USBNET mode response")
 	}
 	return mode, nil
 }

@@ -14,10 +14,10 @@ import (
 )
 
 var (
-	ErrSMSSelectorMismatch      = errors.New("所选 SIM 身份已变更，请重新选择")
-	ErrSMSIdentityUnknown       = errors.New("短信身份未知")
-	ErrSMSIdentityConflict      = errors.New("短信身份冲突")
-	ErrSMSIdentityTransitioning = errors.New("SIM 身份正在切换")
+	ErrSMSSelectorMismatch      = errors.New("selected SIM identity changed; select it again")
+	ErrSMSIdentityUnknown       = errors.New("SMS identity unknown")
+	ErrSMSIdentityConflict      = errors.New("SMS identity conflict")
+	ErrSMSIdentityTransitioning = errors.New("SIM identity is switching")
 )
 
 type SMSIdentity struct {
@@ -107,7 +107,7 @@ func (p *Pool) resolveSMSIdentity(deviceID string, requireIMSI bool) (SMSIdentit
 		DeviceID: deviceID, IMEI: runtime.imei,
 	})
 	if err != nil {
-		return SMSIdentity{}, fmt.Errorf("读取设备短信身份失败: %w", err)
+		return SMSIdentity{}, fmt.Errorf("read device SMS identity failed: %w", err)
 	}
 	store := p.smsIdentityRepository()
 	aliases, _ := store.(smsIMSIAliasChecker)
@@ -257,7 +257,7 @@ func mergeSMSIdentities(runtime, stored smsIdentityCandidate, aliases smsIMSIAli
 			}
 			known, err = aliases.IMSIKnownForICCID(iccid, runtime.identity.IMSI)
 			if err != nil {
-				return SMSIdentity{}, fmt.Errorf("读取卡的已知 IMSI 失败: %w", err)
+				return SMSIdentity{}, fmt.Errorf("read SIM known IMSIs failed: %w", err)
 			}
 		}
 		if !known {

@@ -73,11 +73,11 @@ func (p *Pool) restoreSMSModeAfterVoWiFiTeardown(w *Worker) {
 		w.smsMode = smsModeVoWiFi
 	} else {
 		if err := resumeWorkerATSMS(w); err != nil {
-			logger.Warn("恢复 AT 短信 URC 失败", "device", w.ID, "backend", mode, "err", err)
+			logger.Warn("restore AT SMS URC failed", "device", w.ID, "backend", mode, "err", err)
 		}
 	}
 
-	logger.Info("短信模式已恢复", "device", w.ID, "sms_mode", w.smsMode.String())
+	logger.Info("SMS mode restored", "device", w.ID, "sms_mode", w.smsMode.String())
 	p.mu.Lock() // the config lock: a failing background start reads this flag
 	w.restoreNetworkAfterVoWiFi = false
 	p.mu.Unlock()
@@ -88,15 +88,15 @@ func (p *Pool) RestoreRadioAfterVoWiFi(deviceID string) error {
 	isRebuilding := p.rebuilding[deviceID]
 	p.mu.RUnlock()
 	if isRebuilding {
-		return fmt.Errorf("设备 %s 仍处于重建流程中", deviceID)
+		return fmt.Errorf("device %s is still rebuilding", deviceID)
 	}
 	if p.IsESIMSwitching(deviceID) {
-		return fmt.Errorf("设备 %s 正在切卡，暂不允许恢复射频", deviceID)
+		return fmt.Errorf("device %s is switching SIM, radio restore not allowed yet", deviceID)
 	}
 
 	w := p.GetWorker(deviceID)
 	if w == nil {
-		return fmt.Errorf("设备 %s 不存在", deviceID)
+		return fmt.Errorf("device %s does not exist", deviceID)
 	}
 	if w.Backend == nil {
 		return nil
@@ -124,16 +124,16 @@ func (p *Pool) RestoreRadioAfterVoWiFi(deviceID string) error {
 		return p.stopIdleCellularData(w)
 	}
 
-	logger.Info("等待射频及基带完全启动重获端口控制权...", "device", deviceID)
+	logger.Info("waiting for radio and baseband to fully start and regain port control...", "device", deviceID)
 	if err := p.waitRadioRecoveryReady(deviceID, 5*time.Second); err != nil {
-		logger.Warn("等待射频恢复关键路径就绪超时", "device", deviceID, "err", err)
+		logger.Warn("timed out waiting for radio recovery critical path", "device", deviceID, "err", err)
 	}
 	waitCtx, cancel := context.WithTimeout(p.ctx, 5*time.Second)
 	defer cancel()
 	if err := waitForCondition(waitCtx, 200*time.Millisecond, func() bool {
 		return p.GetWorker(deviceID) != nil
 	}); err != nil {
-		logger.Warn("等待设备恢复健康超时，继续后续流程", "device", deviceID, "err", err)
+		logger.Warn("timed out waiting for device to become healthy, continuing", "device", deviceID, "err", err)
 	}
 	return nil
 }
@@ -147,7 +147,7 @@ func (p *Pool) DisableVoWiFi(deviceID ...string) error {
 		target := strings.TrimSpace(deviceID[0])
 		if target != "" {
 			if p.IsESIMSwitching(target) {
-				return fmt.Errorf("设备 %s 正在切卡，暂不允许停用 VoWiFi", target)
+				return fmt.Errorf("device %s is switching SIM, disabling VoWiFi not allowed yet", target)
 			}
 			p.stopNativeVoLTE(target, "disable_vowifi")
 			if err := p.stopModemVoice(target); err != nil {
@@ -233,7 +233,7 @@ func (p *Pool) RedetectMWIForICCID(iccid string, reconnect bool) ([]*VoWiFiStart
 		host.WakeMWISubscription(w.ID)
 	}
 	if running == 0 {
-		logger.Info("MWI 重新检测：这张卡没有运行中的 VoWiFi，只重置状态", "reconnect", reconnect)
+		logger.Info("MWI recheck: this SIM has no running VoWiFi, only resetting state", "reconnect", reconnect)
 	}
 	return tasks, nil
 }
@@ -271,7 +271,7 @@ func (p *Pool) restartVoWiFiUnderMutation(w *Worker, iccid, reason string, activ
 	release := p.AcquireManagedDeviceMutation(w.ID)
 	defer release()
 	if p.GetWorker(w.ID) != w || db.CanonicalICCID(w.CurrentICCID()) != iccid {
-		logger.Info("卡策略重连跳过：等设备锁期间换了卡或重建了 Worker", "device", w.ID, "reason", reason)
+		logger.Info("SIM policy reconnect skipped: SIM changed or worker rebuilt while waiting for device lock", "device", w.ID, "reason", reason)
 		return nil
 	}
 	cfg := p.workerConfig(w)

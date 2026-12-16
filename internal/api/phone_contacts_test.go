@@ -40,7 +40,7 @@ func TestPhoneLookupAndContacts(t *testing.T) {
 	if err := json.Unmarshal(lookup.Body.Bytes(), &ident); err != nil {
 		t.Fatal(err)
 	}
-	if ident["carrier"] != "中国移动" || ident["kind"] != "service" {
+	if ident["carrier"] != "China Mobile" || ident["kind"] != "service" {
 		t.Fatalf("%v", ident)
 	}
 
@@ -73,7 +73,7 @@ func TestPhoneLookupAndContacts(t *testing.T) {
 	if err := json.Unmarshal(list.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if len(payload.Contacts) != 1 || payload.Contacts[0]["name"] != "移动客服" || payload.Contacts[0]["carrier"] != "中国移动" {
+	if len(payload.Contacts) != 1 || payload.Contacts[0]["name"] != "移动客服" || payload.Contacts[0]["carrier"] != "China Mobile" {
 		t.Fatalf("%v", payload)
 	}
 

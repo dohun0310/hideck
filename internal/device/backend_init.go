@@ -23,7 +23,7 @@ func newWorkerBackendStrict(deviceID, backendMode, controlDevice string, m *mode
 		if id := strings.TrimSpace(deviceID); id != "" {
 			prefix = fmt.Sprintf("[%s] ", id)
 		}
-		return nil, fmt.Errorf("%s初始化 %s 后端失败: %w", prefix, backendMode, err)
+		return nil, fmt.Errorf("%sinitialize %s backend failed: %w", prefix, backendMode, err)
 	}
 	return be, nil
 }

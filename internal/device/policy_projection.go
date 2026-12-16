@@ -124,26 +124,26 @@ func (p *Pool) holdRadioOffOnConnect(w *Worker, reason string) {
 	}
 	ctrl, ok := w.Backend.(backend.OperatingModeController)
 	if !ok {
-		logger.Warn("设备不支持射频控制，无法在连接期暂扣射频", "device", w.ID, "reason", reason)
+		logger.Warn("device does not support radio control, cannot hold radio during connect", "device", w.ID, "reason", reason)
 		p.clearConnectHoldRF(w)
 		return
 	}
 	if cur, err := ctrl.GetOperatingMode(p.ctx); err == nil && isPersistFlightOperatingMode(cur) {
-		logger.Info("连接期射频已处于飞行，保持暂扣", "device", w.ID, "reason", reason)
+		logger.Info("radio already in flight mode during connect, keeping hold", "device", w.ID, "reason", reason)
 		p.clearConnectHoldRF(w)
 		return
 	}
 	if err := ctrl.SetOperatingMode(p.ctx, backend.ModeRFOff); err != nil {
-		logger.Warn("连接期暂扣射频失败", "device", w.ID, "reason", reason, "err", err)
+		logger.Warn("hold radio during connect failed", "device", w.ID, "reason", reason, "err", err)
 		if p.radioOffOverAT(w, reason, err) {
 			// AT+CFUN=4 may not persist: keep ConnectHoldRF so the QMI
 			// recovery path can hold the radio again.
-			logger.Info("连接期已用 AT 暂扣射频，QMI 恢复后再补持久飞行", "device", w.ID, "reason", reason)
+			logger.Info("radio held via AT during connect, will add persistent flight after QMI recovers", "device", w.ID, "reason", reason)
 		}
 		return
 	}
 	p.clearConnectHoldRF(w)
-	logger.Info("连接期已暂扣射频", "device", w.ID, "reason", reason)
+	logger.Info("radio held during connect", "device", w.ID, "reason", reason)
 }
 
 // applyAfterQMIControlReady QMI 后台起来后收口：身份已在则按卡策略投影，
@@ -161,7 +161,7 @@ func (p *Pool) applyAfterQMIControlReady(worker *Worker, reason string) {
 		p.holdRadioOffOnConnect(worker, "connect_hold_rf")
 	}
 	if err := p.applyNetworkPreference(worker); err != nil {
-		logger.Warn("QMI 控制面就绪后应用网络偏好失败", "device", worker.ID, "reason", reason, "err", err)
+		logger.Warn("apply network preference after QMI control plane ready failed", "device", worker.ID, "reason", reason, "err", err)
 	}
 }
 
@@ -181,19 +181,19 @@ func (p *Pool) enterAirplaneModeFromPolicy(w *Worker, reason string) {
 	w.clearCachedIP()
 	ctrl, ok := w.Backend.(backend.OperatingModeController)
 	if !ok {
-		logger.Warn("设备不支持射频控制，无法投影飞行模式", "device", w.ID, "reason", reason)
+		logger.Warn("device does not support radio control, cannot project flight mode", "device", w.ID, "reason", reason)
 		return
 	}
 	if cur, err := ctrl.GetOperatingMode(p.ctx); err == nil && isPersistFlightOperatingMode(cur) {
 		return
 	}
 	if err := ctrl.SetOperatingMode(p.ctx, backend.ModeRFOff); err != nil {
-		logger.Warn("投影飞行模式失败", "device", w.ID, "reason", reason, "err", err)
+		logger.Warn("project flight mode failed", "device", w.ID, "reason", reason, "err", err)
 		if !p.radioOffOverAT(w, reason, err) {
 			return
 		}
 	}
-	logger.Info("已按策略进入飞行模式", "device", w.ID, "reason", reason)
+	logger.Info("entered flight mode per policy", "device", w.ID, "reason", reason)
 }
 
 // exitAirplaneModeIfNeeded 当设备当前处于飞行(RFOff/LowPower)且策略不要求飞行时，切回 Online。
@@ -210,10 +210,10 @@ func (p *Pool) exitAirplaneModeIfNeeded(w *Worker, reason string) {
 		return
 	}
 	if err := ctrl.SetOperatingMode(p.ctx, backend.ModeOnline); err != nil {
-		logger.Warn("退出飞行模式失败", "device", w.ID, "reason", reason, "err", err)
+		logger.Warn("exit flight mode failed", "device", w.ID, "reason", reason, "err", err)
 		return
 	}
-	logger.Info("已按策略退出飞行模式", "device", w.ID, "reason", reason)
+	logger.Info("exited flight mode per policy", "device", w.ID, "reason", reason)
 }
 
 // CurrentICCIDForDevice 返回指定设备当前 worker 的 ICCID（无 worker 或未就绪返回空串）。
@@ -264,7 +264,7 @@ func (p *Pool) radioOffOverAT(w *Worker, reason string, qmiErr error) bool {
 		return false
 	}
 	if message := fmt.Sprint(qmiErr); !qmiErrorIndicatesCTLWedged(message) && !qmiErrorIndicatesTransportDown(message) {
-		logger.Warn("QMI 关射频收到明确失败，不改走 AT", "device", w.ID, "reason", reason, "qmi_err", qmiErr)
+		logger.Warn("QMI radio off returned explicit failure, not falling back to AT", "device", w.ID, "reason", reason, "qmi_err", qmiErr)
 		return false
 	}
 	ctx := p.ctx
@@ -273,31 +273,31 @@ func (p *Pool) radioOffOverAT(w *Worker, reason string, qmiErr error) bool {
 	}
 	setResponse, err := p.executeATContextFor(ctx, ATRequest{DeviceID: w.ID, Command: "AT+CFUN=4", Timeout: radioOffATTimeout}, w, radioOffATGateWait)
 	if err != nil {
-		logger.Warn("QMI 关射频失败，AT+CFUN=4 也失败", "device", w.ID, "reason", reason,
+		logger.Warn("QMI radio off failed and AT+CFUN=4 also failed", "device", w.ID, "reason", reason,
 			"qmi_err", qmiErr, "set_response", strings.TrimSpace(setResponse), "at_err", err)
 		return false
 	}
 	// The serial session returns a bare ERROR as a plain response with no
 	// error, so check the final result code here.
 	if !atFinalOK(setResponse) {
-		logger.Warn("QMI 关射频失败，AT+CFUN=4 没有返回 OK", "device", w.ID, "reason", reason,
+		logger.Warn("QMI radio off failed, AT+CFUN=4 did not return OK", "device", w.ID, "reason", reason,
 			"qmi_err", qmiErr, "set_response", strings.TrimSpace(setResponse))
 		return false
 	}
 	queryResponse, err := p.executeATContextFor(ctx, ATRequest{DeviceID: w.ID, Command: "AT+CFUN?", Timeout: radioOffATQueryTimeout}, w, radioOffATGateWait)
 	if err != nil {
-		logger.Warn("QMI 关射频失败，AT+CFUN=4 后读回 AT+CFUN? 失败", "device", w.ID, "reason", reason,
+		logger.Warn("QMI radio off failed, reading back AT+CFUN? after AT+CFUN=4 failed", "device", w.ID, "reason", reason,
 			"qmi_err", qmiErr, "set_response", strings.TrimSpace(setResponse),
 			"query_response", strings.TrimSpace(queryResponse), "at_err", err)
 		return false
 	}
 	if fun, ok := parseCFUN(queryResponse); !ok || fun != 4 {
-		logger.Warn("QMI 关射频失败，AT+CFUN=4 后读回不是 4", "device", w.ID, "reason", reason,
+		logger.Warn("QMI radio off failed, read-back after AT+CFUN=4 is not 4", "device", w.ID, "reason", reason,
 			"qmi_err", qmiErr, "set_response", strings.TrimSpace(setResponse),
 			"query_response", strings.TrimSpace(queryResponse))
 		return false
 	}
-	logger.Warn("QMI 关射频失败，已改用 AT 关射频（不保证模组重启后保持）", "device", w.ID, "reason", reason,
+	logger.Warn("QMI radio off failed, switched to AT radio off (not guaranteed to persist across modem restart)", "device", w.ID, "reason", reason,
 		"qmi_err", qmiErr)
 	return true
 }

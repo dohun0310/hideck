@@ -22,14 +22,14 @@ var adbModemIMEI = regexp.MustCompile(`^[0-9]{15}$`)
 func (port *modemVoicePort) rebootADB(ctx context.Context, state string, schedule func(bool)) error {
 	response, err := port.adbAT(ctx, "AT+CGSN", 5*time.Second)
 	if err != nil {
-		return fmt.Errorf("重启前读取模组身份失败: %w", err)
+		return fmt.Errorf("read modem identity before restart failed: %w", err)
 	}
 	imei, err := parseADBModemIMEI(response)
 	if err != nil {
 		return err
 	}
 	if expected := port.worker.Config.ModemIMEI; expected != "" && !config.IMEIMatches(imei, expected) {
-		return errors.New("重启前模组身份不匹配，取消 ADB 自动重启")
+		return errors.New("modem identity mismatch before restart, cancelling ADB auto-restart")
 	}
 	if err := port.check(ctx); err != nil {
 		return err
@@ -41,16 +41,16 @@ func (port *modemVoicePort) rebootADB(ctx context.Context, state string, schedul
 	// reply prevents us from knowing whether the reset reached the modem.
 	response, err = port.adbAT(ctx, "AT+CFUN=1,1", 20*time.Second)
 	if err == nil && strings.Contains(response, "ERROR") {
-		return errors.New("模组拒绝 ADB 自动重启；已使用本次自动重启机会，请检查设备")
+		return errors.New("modem refused ADB auto-restart; this auto-restart attempt has been used, check the device")
 	}
 	if err != nil && ctx.Err() != nil {
-		return fmt.Errorf("ADB 重启任务已取消，不再调度旧任务: %w", err)
+		return fmt.Errorf("ADB restart task cancelled, not scheduling old task: %w", err)
 	}
 	schedule(err == nil)
 	if err != nil {
-		return fmt.Errorf("ADB 自动重启响应未确认，已安排设备检测，不重复重启: %w", err)
+		return fmt.Errorf("ADB auto-restart response not confirmed, device check scheduled, not restarting again: %w", err)
 	}
-	logger.Info("ADB USB 配置已写入，目标模组执行一次自动重启", "device", port.worker.ID)
+	logger.Info("ADB USB config written, target modem performing one auto-restart", "device", port.worker.ID)
 	return nil
 }
 
@@ -63,19 +63,19 @@ func parseADBModemIMEI(response string) (string, error) {
 		}
 		line = strings.TrimSpace(strings.TrimPrefix(line, "+CGSN:"))
 		if !adbModemIMEI.MatchString(line) || imei != "" {
-			return "", errors.New("重启前未获得唯一有效的模组 IMEI")
+			return "", errors.New("no unique valid modem IMEI before restart")
 		}
 		imei = line
 	}
 	if imei == "" {
-		return "", errors.New("重启前模组 IMEI 为空")
+		return "", errors.New("modem IMEI empty before restart")
 	}
 	return imei, nil
 }
 
 func reserveADBReboot(state, imei string) error {
 	if !adbModemIMEI.MatchString(imei) {
-		return errors.New("无法记录 ADB 重启次数：无效的模组身份")
+		return errors.New("cannot record ADB restart count: invalid modem identity")
 	}
 	directory := filepath.Join(state, "usb-reboot-attempts")
 	if err := os.MkdirAll(directory, 0700); err != nil {
@@ -85,10 +85,10 @@ func reserveADBReboot(state, imei string) error {
 	path := filepath.Join(directory, fmt.Sprintf("%x.once", identity))
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if errors.Is(err, os.ErrExist) {
-		return fmt.Errorf("此模组已尝试自动重启，不再重复；请检查 ADB/USB。重试记录：%s", path)
+		return fmt.Errorf("this modem already attempted an auto-restart, not repeating; check ADB/USB. Retry record: %s", path)
 	}
 	if err != nil {
-		return fmt.Errorf("保存 ADB 重启记录失败，未重启: %w", err)
+		return fmt.Errorf("saving ADB restart record failed, not restarted: %w", err)
 	}
 	_, writeErr := file.WriteString("ADB USB activation reboot reserved\n")
 	syncErr := file.Sync()
@@ -130,7 +130,7 @@ func (p *Pool) removeInitialRecoveryWorker(opts modemRebootRecoveryOptions) erro
 		return nil
 	}
 	if current != opts.initialWorker {
-		return errors.New("ADB 重启后已有新 worker，交由新会话接管")
+		return errors.New("new worker exists after ADB restart, handing over to new session")
 	}
 	return p.removeWorkerForPolicyTransition(opts.deviceID)
 }

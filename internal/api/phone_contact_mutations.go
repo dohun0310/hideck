@@ -33,7 +33,7 @@ func (s *Server) usePhoneContactsBatch(c businessContext) {
 
 	var req phoneContactBatchRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "请求格式不正确"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "Invalid request format"})
 		return
 	}
 	if len(req.Contacts) == 0 || len(req.Contacts) > maxContactBatch {
@@ -49,7 +49,7 @@ func (s *Server) usePhoneContactsBatch(c businessContext) {
 	imported, skipped, err := db.UpsertPhoneContactsWithRegion(businessRequestContext(c), inputs, region)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"status": "error", "code": "contact_batch_failed", "message": "批量保存失败",
+			"status": "error", "code": "contact_batch_failed", "message": "Batch save failed",
 		})
 		return
 	}
@@ -58,11 +58,11 @@ func (s *Server) usePhoneContactsBatch(c businessContext) {
 
 func writePhoneContactBatchSizeError(c businessContext, size int) {
 	if size == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "empty_batch", "message": "没有可添加的联系人"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "empty_batch", "message": "No contacts to add"})
 		return
 	}
 	c.JSON(http.StatusBadRequest, gin.H{
-		"status": "error", "code": "batch_too_large", "message": "一次最多导入 5000 条",
+		"status": "error", "code": "batch_too_large", "message": "At most 5000 contacts can be imported at once",
 	})
 }
 
@@ -81,7 +81,7 @@ func saveAtomicPhoneContactBatch(c businessContext, inputs []db.PhoneContactInpu
 	rows, err := db.UpsertPhoneContactBatchWithRegion(businessRequestContext(c), inputs, region)
 	if err != nil {
 		c.JSON(phoneContactMutationStatus(err), gin.H{
-			"status": "error", "code": "contact_batch_failed", "message": "批量保存失败",
+			"status": "error", "code": "contact_batch_failed", "message": "Batch save failed",
 		})
 		return
 	}
@@ -116,13 +116,13 @@ func (s *Server) usePhoneContactGroupUpdate(c businessContext) {
 
 	var req phoneContactGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "请求格式不正确"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "Invalid request format"})
 		return
 	}
 	rows, err := db.UpdatePhoneContactGroupName(businessRequestContext(c), req.ContactID, req.Name)
 	if err != nil {
 		c.JSON(phoneContactMutationStatus(err), gin.H{
-			"status": "error", "code": "contact_group_update_failed", "message": "更新联系人失败",
+			"status": "error", "code": "contact_group_update_failed", "message": "Failed to update contact",
 		})
 		return
 	}
@@ -143,7 +143,7 @@ func (s *Server) usePhoneContactGroupDelete(c businessContext) {
 	numbers, err := db.DeletePhoneContactGroup(businessRequestContext(c), c.Query("contact_id"))
 	if err != nil {
 		c.JSON(phoneContactMutationStatus(err), gin.H{
-			"status": "error", "code": "contact_group_delete_failed", "message": "删除联系人失败",
+			"status": "error", "code": "contact_group_delete_failed", "message": "Failed to delete contact",
 		})
 		return
 	}

@@ -75,7 +75,7 @@ func ValidateTelegramRecordingMode(in string) error {
 	case TelegramRecordingModeVoice, TelegramRecordingModeAudio:
 		return nil
 	default:
-		return fmt.Errorf("无效的 Telegram 录音发送样式: %q (允许 voice|audio)", strings.TrimSpace(in))
+		return fmt.Errorf("invalid Telegram recording send style: %q (allowed: voice|audio)", strings.TrimSpace(in))
 	}
 }
 
@@ -103,7 +103,7 @@ func ResolveIPFamily(in string) (enableV4 bool, enableV6 bool, err error) {
 	case "v4v6", "v6v4", "dual", "ipv4v6":
 		return true, true, nil
 	default:
-		return false, false, fmt.Errorf("无效的 ip_version: %q (允许 v4|v6|v4v6)", in)
+		return false, false, fmt.Errorf("invalid ip_version: %q (allowed: v4|v6|v4v6)", in)
 	}
 }
 
@@ -430,12 +430,12 @@ func Load(path string) (*Config, error) {
 	viper.AutomaticEnv()
 
 	if err := viper.ReadInConfig(); err != nil {
-		return nil, fmt.Errorf("读取配置文件失败: %w", err)
+		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
 	var cfg Config
 	if err := viper.Unmarshal(&cfg); err != nil {
-		return nil, fmt.Errorf("解析配置文件失败: %w", err)
+		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
 	cfg.Telegram.RecordingMode = NormalizeTelegramRecordingMode(cfg.Telegram.RecordingMode)
 	if err := ValidateTelegramRecordingMode(cfg.Telegram.RecordingMode); err != nil {

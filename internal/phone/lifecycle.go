@@ -268,7 +268,7 @@ func (s *Service) failMediaAttachment(callID string, err error) {
 	ctx, cancel := context.WithTimeout(s.ctx, 10*time.Second)
 	defer cancel()
 	if hangupErr := s.gateway.HangupCall(ctx, deviceID, resolvedCallID); hangupErr != nil {
-		logger.Error("媒体桥接失败后挂断失败", "device_id", deviceID, "call_id", resolvedCallID, "err", hangupErr)
+		logger.Error("failed to hang up after media bridge failure", "device_id", deviceID, "call_id", resolvedCallID, "err", hangupErr)
 	}
 }
 
@@ -322,7 +322,7 @@ func (s *Service) finishCall(event voicehost.CallEvent) {
 	if mediaID != "" && !mediaShared {
 		s.media.Remove(mediaID)
 	} else if mediaShared {
-		logger.Info("媒体仍被其他通话使用，保留会话", "media_id", mediaID, "ended_call", call.view.CallID)
+		logger.Info("media still used by another call; keeping session", "media_id", mediaID, "ended_call", call.view.CallID)
 	}
 	s.mu.RLock()
 	record := call.record

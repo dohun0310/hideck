@@ -94,7 +94,7 @@ func TestTelegramSettingsRequireAuthorizedIdentity(t *testing.T) {
 	server := &Server{configPath: writeTelegramSettingsConfig(t), fullCfg: &config.Config{}}
 	body := `{"telegram":{"enabled":true,"bot_token":"new-token","admin_id":0,"chat_id":0}}`
 	recorder := requestTelegramSettingsUpdate(server, body)
-	if recorder.Code != http.StatusBadRequest || !strings.Contains(recorder.Body.String(), "管理员 ID 或通知 Chat ID") {
+	if recorder.Code != http.StatusBadRequest || !strings.Contains(recorder.Body.String(), "admin ID or notification Chat ID") {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
 }

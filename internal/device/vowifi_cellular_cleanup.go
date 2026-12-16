@@ -14,12 +14,12 @@ func (p *Pool) cleanupOnDemandCellularCall(w *Worker, checkOwner func() error) {
 	}
 	release, err := p.acquireOutboundOperation(w)
 	if err != nil {
-		logger.Info("蜂窝 on_demand：设备已进入切换流程，跳过旧通话清理", "device", w.ID, "err", err)
+		logger.Info("cellular on_demand: device entered switch flow, skipping old call cleanup", "device", w.ID, "err", err)
 		return
 	}
 	defer release()
 	if err = checkOwner(); err != nil {
-		logger.Info("蜂窝 on_demand：设备或 SIM 已更换，跳过旧通话清理", "device", w.ID, "err", err)
+		logger.Info("cellular on_demand: device or SIM changed, skipping old call cleanup", "device", w.ID, "err", err)
 		return
 	}
 	generation := p.voWiFiHost().CurrentOrInitLifecycleGeneration(w.ID)
@@ -33,7 +33,7 @@ func (p *Pool) cleanupOnDemandCellularCall(w *Worker, checkOwner func() error) {
 		},
 	})
 	if err != nil {
-		logger.Warn("蜂窝 on_demand 通话收尾失败", "device", w.ID, "err", err)
+		logger.Warn("cellular on_demand call cleanup failed", "device", w.ID, "err", err)
 	}
 }
 

@@ -71,7 +71,7 @@ func (m *Manager) ApplyConfigs(ctx context.Context, configs []InstanceConfig) er
 	next := make(map[string]InstanceConfig, len(configs))
 	for _, c := range configs {
 		if c.ID == "" {
-			return errors.New("代理实例缺少 id")
+			return errors.New("proxy instance is missing an id")
 		}
 		c.Mode = normalizeMode(c.Mode)
 		next[c.ID] = c
@@ -162,7 +162,7 @@ func (m *Manager) Start(ctx context.Context, id string) error {
 	cfg, ok := m.configByID[id]
 	if !ok {
 		m.mu.Unlock()
-		return fmt.Errorf("代理实例不存在: %s", id)
+		return fmt.Errorf("proxy instance not found: %s", id)
 	}
 	rt := m.instances[id]
 	if rt != nil && rt.srv != nil {
@@ -197,7 +197,7 @@ func (m *Manager) Start(ctx context.Context, id string) error {
 			return ctx.Err()
 		case <-deadline.C:
 			_ = srv.Shutdown()
-			err := errors.New("代理实例启动超时")
+			err := errors.New("proxy instance start timed out")
 			m.recordError(id, err)
 			return err
 		case <-ticker.C:
@@ -256,7 +256,7 @@ func (m *Manager) recordError(id string, err error) {
 	if err != nil {
 		rt.lastError = err.Error()
 	} else {
-		rt.lastError = "未知错误"
+		rt.lastError = "unknown error"
 	}
 }
 
@@ -299,7 +299,7 @@ func (m *Manager) GetStatus(id string) InstanceStatus {
 
 	cfg, ok := m.configByID[id]
 	if !ok {
-		return InstanceStatus{ID: id, Running: false, LastError: "实例不存在"}
+		return InstanceStatus{ID: id, Running: false, LastError: "instance not found"}
 	}
 	rt := m.instances[id]
 	st := InstanceStatus{

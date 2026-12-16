@@ -65,7 +65,7 @@ type backendSwitchFailure struct {
 }
 
 func (e *backendSwitchFailure) Error() string {
-	return fmt.Sprintf("设备后端切换在 %s 阶段失败: %v", e.Stage, e.Err)
+	return fmt.Sprintf("device backend switch failed at stage %s: %v", e.Stage, e.Err)
 }
 
 func (e *backendSwitchFailure) Unwrap() error { return e.Err }
@@ -112,7 +112,7 @@ func (s *backendSwitchService) Switch(
 		return result, backendSwitchError("validate", result, err)
 	}
 	if s.pool == nil || s.discovery == nil || s.workerIMEI == nil || s.openAT == nil || s.persist == nil || s.loadConfig == nil {
-		return result, backendSwitchError("initialize", result, fmt.Errorf("后端切换服务未完整初始化"))
+		return result, backendSwitchError("initialize", result, fmt.Errorf("backend switch service is not fully initialized"))
 	}
 	if !req.MutationLeaseHeld {
 		releaseMutation := s.pool.AcquireManagedDeviceMutation(req.Current.ID)
@@ -150,14 +150,14 @@ func (s *backendSwitchService) Switch(
 func (s *backendSwitchService) verifyCurrentConfig(expected config.DeviceConfig) error {
 	current, err := s.loadConfig(expected.ID)
 	if err != nil {
-		return fmt.Errorf("重新读取设备配置失败: %w", err)
+		return fmt.Errorf("reload device config: %w", err)
 	}
 	if current == nil {
-		return fmt.Errorf("设备已被删除")
+		return fmt.Errorf("device has been deleted")
 	}
 	if !strings.EqualFold(strings.TrimSpace(current.DeviceBackend), strings.TrimSpace(expected.DeviceBackend)) ||
 		!config.IMEIMatches(current.ModemIMEI, expected.ModemIMEI) {
-		return fmt.Errorf("设备配置已被其他请求修改")
+		return fmt.Errorf("device config was modified by another request")
 	}
 	return nil
 }
@@ -180,7 +180,7 @@ func (s *backendSwitchService) verifyPersistAndStart(
 		return result, backendSwitchError(
 			"verify_reenumeration",
 			result,
-			fmt.Errorf("重枚举结果与目标设备不一致: backend=%q imei=%q", verified.Backend, verified.IMEI),
+			fmt.Errorf("re-enumeration result does not match the target device: backend=%q imei=%q", verified.Backend, verified.IMEI),
 		)
 	}
 	result.ActualBackend = verified.Backend
@@ -218,11 +218,11 @@ func (s *backendSwitchService) resolveCurrentAttachment(
 	defer cancel()
 	liveIMEI, err := s.workerIMEI(imeiCtx, worker)
 	if err != nil {
-		return device.BackendAttachment{}, worker, fmt.Errorf("读取在线设备 IMEI 失败: %w", err)
+		return device.BackendAttachment{}, worker, fmt.Errorf("read online device IMEI: %w", err)
 	}
 	if !config.IMEIMatches(cfg.ModemIMEI, liveIMEI) {
 		return device.BackendAttachment{}, worker, fmt.Errorf(
-			"在线设备 IMEI %q 与配置 IMEI %q 不一致",
+			"online device IMEI %q does not match configured IMEI %q",
 			liveIMEI,
 			cfg.ModemIMEI,
 		)
@@ -236,14 +236,14 @@ func (s *backendSwitchService) resolveCurrentAttachment(
 		ATPort:        worker.ResolvedATPort(),
 	}
 	if attachment.ATPort == "" {
-		return device.BackendAttachment{}, worker, fmt.Errorf("在线设备没有可用 AT 端口")
+		return device.BackendAttachment{}, worker, fmt.Errorf("online device has no usable AT port")
 	}
 	return attachment, worker, nil
 }
 
 func readBackendSwitchWorkerIMEI(ctx context.Context, worker *device.Worker) (string, error) {
 	if worker == nil || worker.Backend == nil {
-		return "", fmt.Errorf("设备后端未初始化")
+		return "", fmt.Errorf("device backend is not initialized")
 	}
 	return worker.Backend.GetIMEI(ctx)
 }
@@ -257,19 +257,19 @@ func validateBackendSwitchRequest(req backendSwitchRequest) (backendSwitchResult
 		ConfiguredBackend: configured,
 	}
 	if result.DeviceID == "" || result.DeviceID != strings.TrimSpace(req.Desired.ID) {
-		return result, fmt.Errorf("设备 ID 无效或不一致")
+		return result, fmt.Errorf("device ID is invalid or inconsistent")
 	}
 	if configured != "qmi" && configured != "mbim" {
-		return result, fmt.Errorf("当前配置后端 %q 不支持自动切换，仅支持 qmi 或 mbim", configured)
+		return result, fmt.Errorf("configured backend %q does not support automatic switching; only qmi or mbim is supported", configured)
 	}
 	if target != "qmi" && target != "mbim" {
-		return result, fmt.Errorf("目标后端 %q 无效，仅支持 qmi 或 mbim", target)
+		return result, fmt.Errorf("invalid target backend %q; only qmi or mbim is supported", target)
 	}
 	if config.NormalizeIMEI(req.Current.ModemIMEI) == "" {
-		return result, fmt.Errorf("设备未绑定有效 IMEI，拒绝切换")
+		return result, fmt.Errorf("device has no valid bound IMEI; refusing to switch")
 	}
 	if !config.IMEIMatches(req.Current.ModemIMEI, req.Desired.ModemIMEI) {
-		return result, fmt.Errorf("切换期间不允许修改设备 IMEI")
+		return result, fmt.Errorf("device IMEI cannot be changed during the switch")
 	}
 	return result, nil
 }

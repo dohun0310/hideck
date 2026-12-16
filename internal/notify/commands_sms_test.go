@@ -57,12 +57,12 @@ func TestHandleCmdSendSMSFallsBackToCSWithoutDoubleSend(t *testing.T) {
 	replies := make(chan string, 1)
 	manager := &Manager{pool: pool}
 	accepted := manager.handleCmdSendSMS(testCommandContext{replies: replies}, []string{"wwan0", "888", "BAL"})
-	if !strings.Contains(accepted, "已受理") || !strings.Contains(accepted, "VoWiFi") {
+	if !strings.Contains(accepted, "Accepted") || !strings.Contains(accepted, "VoWiFi") {
 		t.Fatalf("accepted=%q", accepted)
 	}
 	select {
 	case got := <-replies:
-		if !strings.Contains(got, "完成") || !strings.Contains(got, "蜂窝") {
+		if !strings.Contains(got, "Done") || !strings.Contains(got, "Cellular") {
 			t.Fatalf("reply=%q", got)
 		}
 	case <-time.After(time.Second):
@@ -87,7 +87,7 @@ func TestHandleCmdSendSMSReportsUnknownSubmission(t *testing.T) {
 	_ = manager.handleCmdSendSMS(testCommandContext{replies: replies}, []string{"wwan0", "888", "BAL"})
 	select {
 	case got := <-replies:
-		if !strings.Contains(got, "提交未完全确认") || !strings.Contains(got, "请勿重发整条") {
+		if !strings.Contains(got, "Submission not fully confirmed") || !strings.Contains(got, "Do not resend the whole message") {
 			t.Fatalf("reply=%q", got)
 		}
 	case <-time.After(time.Second):
@@ -114,7 +114,7 @@ func TestHandleCmdSendSMSDoesNotFallbackAfterIMSAccept(t *testing.T) {
 	_ = manager.handleCmdSendSMS(testCommandContext{replies: replies}, []string{"wwan0", "888", "BAL"})
 	select {
 	case got := <-replies:
-		if !strings.Contains(got, "失败") || !strings.Contains(got, "VoWiFi") {
+		if !strings.Contains(got, "Failed") || !strings.Contains(got, "VoWiFi") {
 			t.Fatalf("reply=%q", got)
 		}
 	case <-time.After(time.Second):

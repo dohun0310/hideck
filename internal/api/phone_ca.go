@@ -12,19 +12,19 @@ func (s *Server) handlePhoneCACertificate(c *gin.Context) {
 	path := strings.TrimSpace(s.phoneCACertificate)
 	if path == "" {
 		c.JSON(http.StatusNotFound, gin.H{
-			"status": "error", "message": "当前使用正式证书，无本地 CA 可下载",
+			"status": "error", "message": "A trusted certificate is in use; there is no local CA to download",
 		})
 		return
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "本地 CA 证书不可用"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Local CA certificate is unavailable"})
 		return
 	}
 	defer file.Close()
 	stat, err := file.Stat()
 	if err != nil || !stat.Mode().IsRegular() {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "读取本地 CA 证书失败"})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to read local CA certificate"})
 		return
 	}
 	c.Header("Content-Type", "application/x-x509-ca-cert")

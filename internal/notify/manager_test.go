@@ -228,7 +228,7 @@ func TestManagerNotifyEventsToWebhookWithTemplate(t *testing.T) {
 	for _, payload := range payloads {
 		byEvent[payload.Event] = payload
 	}
-	if got := byEvent["sms_received"].Text; got != "[wwan0] "+wantSMSText("wwan0", "蜂窝", "+8613800000000", "2026-04-13 12:00:00", "hello") {
+	if got := byEvent["sms_received"].Text; got != "[wwan0] "+wantSMSText("wwan0", "Cellular", "+8613800000000", "2026-04-13 12:00:00", "hello") {
 		t.Fatalf("sms text=%q", got)
 	}
 	if got := byEvent["ip_rotated"].Meta.DeviceID; got != "wwan0" {
@@ -447,7 +447,7 @@ func TestManagerNotifyIPRotatedUsesPlainTemplate(t *testing.T) {
 
 	m.NotifyIPRotated("wwan0", "1.1.1.1", "2.2.2.2", 2*time.Second)
 	waitUntil(t, time.Second, func() bool { return capture.Last() != "" })
-	want := "公网切换\n设备    wwan0\n旧 IP    1.1.1.1\n新 IP    2.2.2.2\n耗时    2s"
+	want := "Public IP rotated\nDevice    wwan0\nOld IP    1.1.1.1\nNew IP    2.2.2.2\nDuration    2s"
 	if got := capture.Last(); got != want {
 		t.Fatalf("ip rotated text=%q, want %q", got, want)
 	}
@@ -459,7 +459,7 @@ func TestManagerNotifyIncomingCallUsesPlainTemplate(t *testing.T) {
 
 	m.NotifyIncomingCall("wwan0", "10086", "10010")
 	time.Sleep(20 * time.Millisecond)
-	want := notificationLines("来电通知", append(append([]string{"设备", "wwan0"}, phoneIdentityFields("主叫", "10086")...), "被叫", "10010")...)
+	want := notificationLines("Incoming call", append(append([]string{"Device", "wwan0"}, phoneIdentityFields("Caller", "10086")...), "Callee", "10010")...)
 	if got := capture.Last(); got != want {
 		t.Fatalf("incoming call text=%q, want %q", got, want)
 	}
@@ -471,7 +471,7 @@ func TestManagerNotifyIncomingCallOmitsEmptyCallee(t *testing.T) {
 
 	m.NotifyIncomingCall("wwan1", "18599996654", "")
 	time.Sleep(20 * time.Millisecond)
-	want := notificationLines("来电通知", append([]string{"设备", "wwan1"}, phoneIdentityFields("主叫", "18599996654")...)...)
+	want := notificationLines("Incoming call", append([]string{"Device", "wwan1"}, phoneIdentityFields("Caller", "18599996654")...)...)
 	if got := capture.Last(); got != want {
 		t.Fatalf("incoming call text=%q, want %q", got, want)
 	}
@@ -521,7 +521,7 @@ func TestManagerNotifyCallResultIsSeparateFromIncomingCall(t *testing.T) {
 	if result.Timestamp != at {
 		t.Fatalf("result timestamp=%s, want %s", result.Timestamp, at)
 	}
-	want := notificationLines("未接来电", append([]string{"设备", "wwan0"}, phoneIdentityFields("主叫", "10086")...)...)
+	want := notificationLines("Missed call", append([]string{"Device", "wwan0"}, phoneIdentityFields("Caller", "10086")...)...)
 	if result.Text != want {
 		t.Fatalf("result text=%q, want %q", result.Text, want)
 	}
@@ -569,7 +569,7 @@ func TestFormatCallResultMessageUsesIncomingCallStyle(t *testing.T) {
 			direction: "outbound",
 			status:    "completed",
 			reason:    "local_hangup",
-			want:      notificationLines("已挂断", append([]string{"设备", "wwan1"}, phoneIdentityFields("被叫", "888")...)...),
+			want:      notificationLines("Hung up", append([]string{"Device", "wwan1"}, phoneIdentityFields("Callee", "888")...)...),
 		},
 		{
 			name:      "inbound remote hangup",
@@ -578,7 +578,7 @@ func TestFormatCallResultMessageUsesIncomingCallStyle(t *testing.T) {
 			direction: "inbound",
 			status:    "completed",
 			reason:    "remote_bye",
-			want:      notificationLines("对方已挂断", append([]string{"设备", "wwan0"}, phoneIdentityFields("主叫", "10086")...)...),
+			want:      notificationLines("Remote party hung up", append([]string{"Device", "wwan0"}, phoneIdentityFields("Caller", "10086")...)...),
 		},
 		{
 			name:      "incoming missed",
@@ -587,7 +587,7 @@ func TestFormatCallResultMessageUsesIncomingCallStyle(t *testing.T) {
 			direction: "incoming",
 			status:    "missed",
 			reason:    "remote_cancel",
-			want:      notificationLines("未接来电", append([]string{"设备", "wwan0"}, phoneIdentityFields("主叫", "10086")...)...),
+			want:      notificationLines("Missed call", append([]string{"Device", "wwan0"}, phoneIdentityFields("Caller", "10086")...)...),
 		},
 		{
 			name:      "inbound rejected",
@@ -596,7 +596,7 @@ func TestFormatCallResultMessageUsesIncomingCallStyle(t *testing.T) {
 			direction: "inbound",
 			status:    "rejected",
 			reason:    "local_reject",
-			want:      notificationLines("已拒接", append([]string{"设备", "wwan0"}, phoneIdentityFields("主叫", "10010")...)...),
+			want:      notificationLines("Call rejected", append([]string{"Device", "wwan0"}, phoneIdentityFields("Caller", "10010")...)...),
 		},
 		{
 			name:      "inbound busy",
@@ -605,7 +605,7 @@ func TestFormatCallResultMessageUsesIncomingCallStyle(t *testing.T) {
 			direction: "inbound",
 			status:    "busy",
 			reason:    "device_busy",
-			want:      notificationLines("忙线", append([]string{"设备", "wwan0"}, phoneIdentityFields("主叫", "10086")...)...),
+			want:      notificationLines("Busy", append([]string{"Device", "wwan0"}, phoneIdentityFields("Caller", "10086")...)...),
 		},
 		{
 			name:      "completed without specific reason",
@@ -614,7 +614,7 @@ func TestFormatCallResultMessageUsesIncomingCallStyle(t *testing.T) {
 			direction: "outbound",
 			status:    "completed",
 			reason:    "normal",
-			want:      notificationLines("通话结束", append([]string{"设备", "wwan1"}, phoneIdentityFields("被叫", "888")...)...),
+			want:      notificationLines("Call ended", append([]string{"Device", "wwan1"}, phoneIdentityFields("Callee", "888")...)...),
 		},
 	}
 	for _, tt := range tests {
@@ -641,7 +641,7 @@ func TestManagerNotifySMSLogsBroadcastSummary(t *testing.T) {
 	m.NotifySMS("wwan0", "+8613800000000", "hello", ts)
 
 	entry := waitLogEntry(t, ch, func(entry logger.LogEntry) bool {
-		return entry.Message == "开始发送短信通知"
+		return entry.Message == "sending SMS notification"
 	})
 	fields := readLogFields(t, entry)
 	if fields["event"] != "sms_received" {
@@ -685,7 +685,7 @@ func TestManagerNotifySMSConvertsNetworkTimeToNotificationLocation(t *testing.T)
 	m.NotifySMSWithSource("wwan1", "888", "verification code", "VoWiFi", timestamp)
 
 	waitUntil(t, time.Second, func() bool { return capture.Last() != "" })
-	if !strings.Contains(capture.Last(), "时间    2026-08-19 16:25:36") {
+	if !strings.Contains(capture.Last(), "Time    2026-08-19 16:25:36") {
 		t.Fatalf("notification time was not converted: %q", capture.Last())
 	}
 	if got := capture.LastContext().Timestamp; !got.Equal(timestamp) || got.Location() != londonSummer {
@@ -704,10 +704,10 @@ func webhookConfigForTest(url, template string) config.WebhookConfig {
 }
 
 func wantSMSText(deviceID, source, sender, at, content string) string {
-	fields := []string{"设备", deviceID, "通道", source}
-	fields = append(fields, phoneIdentityFields("号码", sender)...)
-	fields = append(fields, "时间", at, "内容", content)
-	return notificationLines("收到新短信", fields...)
+	fields := []string{"Device", deviceID, "Channel", source}
+	fields = append(fields, phoneIdentityFields("Number", sender)...)
+	fields = append(fields, "Time", at, "Content", content)
+	return notificationLines("New SMS", fields...)
 }
 
 func TestNotifySMSAndCallIncludeAttribution(t *testing.T) {
@@ -717,18 +717,18 @@ func TestNotifySMSAndCallIncludeAttribution(t *testing.T) {
 
 	m.NotifySMS("wwan0", "10010", "hello", ts)
 	waitUntil(t, time.Second, func() bool { return capture.Last() != "" })
-	if !strings.Contains(capture.Last(), "归属    中国联通 · 客服") {
+	if !strings.Contains(capture.Last(), "Region    China Unicom · Customer service") {
 		t.Fatalf("sms missing attribution: %q", capture.Last())
 	}
-	if got := capture.LastContext().Attribution; got != "中国联通 · 客服" {
+	if got := capture.LastContext().Attribution; got != "China Unicom · Customer service" {
 		t.Fatalf("sms context attribution=%q", got)
 	}
 
 	m.NotifyIncomingCall("wwan0", "10086", "10010")
 	waitUntil(t, time.Second, func() bool {
-		return strings.Contains(capture.Last(), "来电通知")
+		return strings.Contains(capture.Last(), "Incoming call")
 	})
-	if !strings.Contains(capture.Last(), "归属    中国移动 · 客服") {
+	if !strings.Contains(capture.Last(), "Region    China Mobile · Customer service") {
 		t.Fatalf("call missing attribution: %q", capture.Last())
 	}
 }

@@ -114,7 +114,7 @@ func TestQQChannelTextPromptsAllowedRecipientToUseHelp(t *testing.T) {
 	if err := channel.handleText(context.Background(), conversation); err != nil {
 		t.Fatalf("handleText() error = %v", err)
 	}
-	if len(conversation.replies) != 1 || conversation.replies[0] != "请发送 /help 查看可用命令" {
+	if len(conversation.replies) != 1 || conversation.replies[0] != "Send /help to see available commands" {
 		t.Fatalf("replies = %v", conversation.replies)
 	}
 }
@@ -182,7 +182,7 @@ func TestQQCommandVoiceFailureDoesNotSendCompletionText(t *testing.T) {
 			Type: "audio", Recording: "call.mp3", Path: "/recordings/call.mp3", Codec: "MP3",
 		}},
 	})
-	if len(conversation.replies) != 1 || !strings.Contains(conversation.replies[0], "录音发送失败") ||
+	if len(conversation.replies) != 1 || !strings.Contains(conversation.replies[0], "Recording delivery failed") ||
 		strings.Contains(conversation.replies[0], "呼叫完成") {
 		t.Fatalf("replies = %v", conversation.replies)
 	}

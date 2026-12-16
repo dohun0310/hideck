@@ -64,7 +64,7 @@ func (m *Manager) buildChannels(cfg *config.Config) ([]Channel, map[Channel]map[
 		channel, err := factory.build()
 		if err != nil {
 			closeChannels(channels)
-			logger.Error("初始化通知渠道失败", "channel", factory.name, "err", err)
+			logger.Error("failed to initialize notification channel", "channel", factory.name, "err", err)
 			return nil, nil, err
 		}
 		if channel != nil {
@@ -207,7 +207,7 @@ func startChannels(channels []Channel) {
 		channel := channel
 		go func() {
 			if err := channel.Start(); err != nil {
-				logger.Error("通知渠道命令监听失败", "channel", channel.Name(), "err", err)
+				logger.Error("notification channel command listener failed", "channel", channel.Name(), "err", err)
 			}
 		}()
 	}

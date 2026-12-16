@@ -81,7 +81,7 @@ func NewWeComBotChannel(options WeComBotOptions) (*WeComBotChannel, error) {
 	}
 	deviceID, err := randomHex(16)
 	if err != nil {
-		return nil, fmt.Errorf("生成企业微信长连接设备 ID 失败: %w", err)
+		return nil, fmt.Errorf("failed to generate WeCom long-connection device ID: %w", err)
 	}
 	connectTimeout := durationOrDefault(options.ConnectTimeout, defaultWeComConnectWait)
 	dialer := options.Dialer
@@ -104,7 +104,7 @@ func (w *WeComBotChannel) Send(text string) error {
 	state := w.snapshotState()
 	target := strings.TrimSpace(state.WeComBot.DefaultTarget)
 	if target == "" {
-		return errors.New("企业微信长连接尚未绑定默认通知目标")
+		return errors.New("WeCom long connection has no default notification target yet")
 	}
 	return w.sendText(context.Background(), target, "", text)
 }
@@ -132,7 +132,7 @@ func (w *WeComBotChannel) Start() error {
 			return nil
 		}
 		if serveErr != nil {
-			logger.Warn("企业微信长连接中断", "err", serveErr)
+			logger.Warn("WeCom long connection interrupted", "err", serveErr)
 		}
 		if connected {
 			failures = 0
@@ -165,7 +165,7 @@ func (w *WeComBotChannel) beginRun() (context.Context, chan struct{}, error) {
 	w.runMu.Lock()
 	defer w.runMu.Unlock()
 	if w.cancel != nil {
-		return nil, nil, errors.New("企业微信长连接监听已经启动")
+		return nil, nil, errors.New("WeCom long-connection listener already started")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -189,14 +189,14 @@ func normalizeWeComBotConfig(cfg config.WeComBotConfig) (config.WeComBotConfig, 
 		cfg.WebSocketURL = defaultWeComWebSocketURL
 	}
 	if cfg.BotID == "" || cfg.Secret == "" {
-		return config.WeComBotConfig{}, errors.New("企业微信长连接已启用，但 Bot ID 或 Secret 为空")
+		return config.WeComBotConfig{}, errors.New("WeCom long connection is enabled but Bot ID or Secret is empty")
 	}
 	parsed, err := url.Parse(cfg.WebSocketURL)
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return config.WeComBotConfig{}, errors.New("企业微信长连接地址无效")
+		return config.WeComBotConfig{}, errors.New("invalid WeCom long-connection URL")
 	}
 	if parsed.Scheme != "wss" && !(parsed.Scheme == "ws" && isLoopbackWeComHost(parsed.Hostname())) {
-		return config.WeComBotConfig{}, errors.New("企业微信长连接地址必须使用 WSS；本机测试可使用 WS")
+		return config.WeComBotConfig{}, errors.New("WeCom long-connection URL must use WSS (WS is allowed for local testing)")
 	}
 	cfg.AllowedUserIDs = append([]string(nil), cfg.AllowedUserIDs...)
 	cfg.AllowedGroupIDs = append([]string(nil), cfg.AllowedGroupIDs...)

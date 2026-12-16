@@ -42,7 +42,7 @@ func (s *Server) handleStartQQQR(c *gin.Context) {
 func (s *Server) handleQQQRStatus(c *gin.Context) {
 	sessionID := strings.TrimSpace(c.Query("session_id"))
 	if sessionID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.qqQRMu.Lock()
@@ -74,7 +74,7 @@ func (s *Server) handleQQQRStatus(c *gin.Context) {
 func (s *Server) handleCancelQQQR(c *gin.Context) {
 	var request cancelQQQRRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.qqQRMu.Lock()
@@ -89,10 +89,10 @@ func (s *Server) handleCancelQQQR(c *gin.Context) {
 func (s *Server) applyQQQRCredentials(credentials notify.QQQRCredentials) string {
 	if strings.TrimSpace(credentials.AppID) == "" || strings.TrimSpace(credentials.ClientSecret) == "" ||
 		strings.TrimSpace(credentials.UserOpenID) == "" {
-		return "QQ 扫码凭证不完整，请手工填写 App ID、Secret 和私聊 OpenID"
+		return "QQ QR credentials are incomplete; enter App ID, Secret, and private-chat OpenID manually"
 	}
 	if s.notifyMgr == nil {
-		return "通知管理器不可用，QQ 扫码凭证尚未保存"
+		return "Notification manager is unavailable; QQ QR credentials were not saved"
 	}
 	if err := s.notifyMgr.UpdateRuntimeState(func(state *notify.RuntimeState) error {
 		state.QQ.AdminOpenID = credentials.UserOpenID
@@ -114,10 +114,10 @@ func (s *Server) applyQQQRCredentials(credentials notify.QQQRCredentials) string
 	}
 	s.fullCfg.QQ = nextConfig.QQ
 	if err := s.notifyMgr.UpdateConfig(s.fullCfg); err != nil {
-		return "凭证已保存，但渠道启动失败: " + err.Error()
+		return "Credentials saved, but starting the channel failed: " + err.Error()
 	}
 	if err := s.notifyMgr.SendRegistrationHelp("qq", credentials.UserOpenID); err != nil {
-		return "凭证已保存，但注册帮助发送失败: " + err.Error()
+		return "Credentials saved, but sending the registration help failed: " + err.Error()
 	}
 	return ""
 }

@@ -431,7 +431,7 @@ func TestPhoneHoldReturnsChineseWhenNotAligned(t *testing.T) {
 		Type: "CallAnswered", DeviceID: "dev-1", CallID: "call-api-1", Time: time.Now(),
 	})
 	hold := performPhoneRequest(router, http.MethodPost, "/api/phone/calls/call-api-1/hold", token, media.Lease, map[string]string{})
-	if hold.Code != http.StatusServiceUnavailable || !strings.Contains(hold.Body.String(), "保持未对齐，暂不可用") {
+	if hold.Code != http.StatusServiceUnavailable || !strings.Contains(hold.Body.String(), "hold is not supported yet") {
 		t.Fatalf("hold status=%d body=%s", hold.Code, hold.Body.String())
 	}
 	hangup := performPhoneRequest(router, http.MethodDelete, "/api/phone/calls/call-api-1", token, media.Lease, nil)

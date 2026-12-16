@@ -44,25 +44,25 @@ func (f *FeishuChannel) deliverCommandResult(msg *larkim.EventMessage, text stri
 	var notes []string
 	for _, attachment := range attachments {
 		if err := f.sendRecording(msg, attachment); err != nil {
-			logger.Warn("发送飞书录音失败", "err", err)
+			logger.Warn("failed to send Feishu recording", "err", err)
 			notes = append(notes, err.Error())
 		}
 	}
 	if len(notes) > 0 {
-		f.replyToMessage(msg, "录音发送失败\n原因    "+strings.Join(notes, "；"))
+		f.replyToMessage(msg, "Recording delivery failed\nReason    "+strings.Join(notes, "; "))
 	}
 }
 
 func (f *FeishuChannel) sendRecording(msg *larkim.EventMessage, attachment CommandAttachment) error {
 	if f == nil {
-		return errors.New("飞书渠道未初始化")
+		return errors.New("Feishu channel is not initialized")
 	}
 	chatID := feishuMessageChatID(msg)
 	if chatID == "" && len(f.chatIDs) > 0 {
 		chatID = f.chatIDs[0]
 	}
 	if chatID == "" {
-		return errors.New("飞书会话缺少 Chat ID")
+		return errors.New("Feishu conversation is missing a Chat ID")
 	}
 	return f.sendRecordingToChat(chatID, attachment)
 }
@@ -70,7 +70,7 @@ func (f *FeishuChannel) sendRecording(msg *larkim.EventMessage, attachment Comma
 func (f *FeishuChannel) SendNotificationWithAttachments(ctx NotificationContext, attachments []CommandAttachment) error {
 	chatIDs := f.notificationChatIDs()
 	if len(chatIDs) == 0 {
-		return errors.New("飞书还没有绑定 Chat ID，请先给这个机器人发一条消息")
+		return errors.New("Feishu has no bound Chat ID yet; send this bot a message first")
 	}
 	var sendErrors []error
 	for _, chatID := range chatIDs {
@@ -93,7 +93,7 @@ func (f *FeishuChannel) sendRecordingToChat(chatID string, attachment CommandAtt
 	}
 	file, err := os.Open(plan.path)
 	if err != nil {
-		return fmt.Errorf("打开飞书录音失败: %w", err)
+		return fmt.Errorf("failed to open Feishu recording: %w", err)
 	}
 	defer file.Close()
 	media := f.media
@@ -150,7 +150,7 @@ func feishuRecordingFile(attachment CommandAttachment) (string, string, error) {
 			continue
 		}
 		if info.Size() > feishuFileMaxSize {
-			return "", "", fmt.Errorf("录音文件大小 %d 超过飞书 30 MiB 限制", info.Size())
+			return "", "", fmt.Errorf("recording size %d exceeds the Feishu 30 MiB limit", info.Size())
 		}
 		name := candidate.name
 		if name == "" {
@@ -158,7 +158,7 @@ func feishuRecordingFile(attachment CommandAttachment) (string, string, error) {
 		}
 		return candidate.path, name, nil
 	}
-	return "", "", errors.New("录音文件不可用")
+	return "", "", errors.New("recording file is unavailable")
 }
 
 func feishuMessageChatID(msg *larkim.EventMessage) string {
@@ -170,7 +170,7 @@ func feishuMessageChatID(msg *larkim.EventMessage) string {
 
 func (m feishuSDKMedia) Upload(ctx context.Context, filename, fileType string, durationMs int, body io.Reader) (string, error) {
 	if m.client == nil {
-		return "", errors.New("飞书客户端未初始化")
+		return "", errors.New("Feishu client is not initialized")
 	}
 	filename = strings.TrimSpace(filename)
 	if filename == "" {
@@ -190,17 +190,17 @@ func (m feishuSDKMedia) Upload(ctx context.Context, filename, fileType string, d
 	req := larkim.NewCreateFileReqBuilder().Body(builder.Build()).Build()
 	resp, err := m.client.Im.File.Create(ctx, req)
 	if err != nil {
-		return "", fmt.Errorf("上传飞书录音失败: %w", err)
+		return "", fmt.Errorf("failed to upload Feishu recording: %w", err)
 	}
 	if !resp.Success() || resp.Data == nil || strings.TrimSpace(ptrText(resp.Data.FileKey)) == "" {
-		return "", fmt.Errorf("上传飞书录音失败: %s", feishuAPIError(resp.Code, resp.Msg))
+		return "", fmt.Errorf("failed to upload Feishu recording: %s", feishuAPIError(resp.Code, resp.Msg))
 	}
 	return strings.TrimSpace(*resp.Data.FileKey), nil
 }
 
 func (m feishuSDKMedia) SendMedia(ctx context.Context, chatID, fileKey, msgType string) error {
 	if m.client == nil {
-		return errors.New("飞书客户端未初始化")
+		return errors.New("Feishu client is not initialized")
 	}
 	msgType = strings.TrimSpace(msgType)
 	if msgType == "" {
@@ -220,10 +220,10 @@ func (m feishuSDKMedia) SendMedia(ctx context.Context, chatID, fileKey, msgType 
 		Build()
 	resp, err := m.client.Im.Message.Create(ctx, req)
 	if err != nil {
-		return fmt.Errorf("发送飞书录音失败: %w", err)
+		return fmt.Errorf("failed to send Feishu recording: %w", err)
 	}
 	if !resp.Success() {
-		return fmt.Errorf("发送飞书录音失败: %s", feishuAPIError(resp.Code, resp.Msg))
+		return fmt.Errorf("failed to send Feishu recording: %s", feishuAPIError(resp.Code, resp.Msg))
 	}
 	return nil
 }
@@ -231,9 +231,9 @@ func (m feishuSDKMedia) SendMedia(ctx context.Context, chatID, fileKey, msgType 
 func feishuAPIError(code int, message string) string {
 	message = strings.TrimSpace(message)
 	if message == "" {
-		return fmt.Sprintf("飞书 API 错误 %d", code)
+		return fmt.Sprintf("Feishu API error %d", code)
 	}
-	return fmt.Sprintf("飞书 API 错误 %d: %s", code, message)
+	return fmt.Sprintf("Feishu API error %d: %s", code, message)
 }
 
 func ptrText(value *string) string {

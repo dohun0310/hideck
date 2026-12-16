@@ -58,7 +58,7 @@ func TestOpenAPIHiDeckYAMLValid(t *testing.T) {
 	}
 	for _, field := range []string{
 		"wecom_bot:", "allowed_group_ids:", "manual_setup_available:", "device_filters:",
-		"bound_chat_id:", "BotFather 签发的 Bot Token", "授权管理员首次私聊自动绑定",
+		"bound_chat_id:", "Bot Token issued by BotFather", "first private chat from an authorized admin",
 	} {
 		if !strings.Contains(string(data), field) {
 			t.Fatalf("openapi.hideck.yaml missing notification field %s", field)

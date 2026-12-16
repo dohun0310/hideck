@@ -20,13 +20,13 @@ func (p *Pool) restoreRadioPolicy(w *Worker) (radioRestoreResult, error) {
 			return nil
 		}
 		if err := w.Backend.SetOperatingMode(p.ctx, backend.ModeOnline); err != nil {
-			return fmt.Errorf("恢复蜂窝射频失败: %w", err)
+			return fmt.Errorf("restore cellular radio failed: %w", err)
 		}
 		result.restored = true
 		result.cellular = cfg.PhoneMode == "cellular"
 		if result.cellular && w.QMICore != nil {
 			if err := w.QMICore.SetIMSServiceEnabled(p.ctx, true); err != nil {
-				return fmt.Errorf("恢复原生 IMS 失败: %w", err)
+				return fmt.Errorf("restore native IMS failed: %w", err)
 			}
 		}
 		return nil

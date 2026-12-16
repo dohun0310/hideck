@@ -9,7 +9,7 @@ import (
 	"github.com/yibaiba/hideck/internal/config"
 )
 
-var ErrModemVoiceSoftwareIMS = errors.New("模组直拨模式不使用软件 IMS")
+var ErrModemVoiceSoftwareIMS = errors.New("modem voice mode does not use software IMS")
 
 type PhoneModeUnsupportedError struct {
 	Reason string

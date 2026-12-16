@@ -23,16 +23,16 @@ import (
 type feishuLogger struct{}
 
 func (l *feishuLogger) Debug(ctx context.Context, args ...interface{}) {
-	logger.Debug("[飞书] " + fmt.Sprint(args...))
+	logger.Debug("[Feishu] " + fmt.Sprint(args...))
 }
 func (l *feishuLogger) Info(ctx context.Context, args ...interface{}) {
-	logger.Info("[飞书] " + fmt.Sprint(args...))
+	logger.Info("[Feishu] " + fmt.Sprint(args...))
 }
 func (l *feishuLogger) Warn(ctx context.Context, args ...interface{}) {
-	logger.Warn("[飞书] " + fmt.Sprint(args...))
+	logger.Warn("[Feishu] " + fmt.Sprint(args...))
 }
 func (l *feishuLogger) Error(ctx context.Context, args ...interface{}) {
-	logger.Error("[飞书] " + fmt.Sprint(args...))
+	logger.Error("[Feishu] " + fmt.Sprint(args...))
 }
 
 // FeishuChannel 实现 Channel 接口的飞书通知渠道
@@ -63,19 +63,19 @@ func NewFeishuChannelWithOptions(options FeishuChannelOptions) (*FeishuChannel, 
 		return nil, nil
 	}
 	if cfg.AppID == "" || cfg.AppSecret == "" {
-		return nil, fmt.Errorf("飞书配置缺少 app_id 或 app_secret")
+		return nil, fmt.Errorf("Feishu config is missing app_id or app_secret")
 	}
 	binding := TrustedFeishuBindingFrom(cfg, FeishuRuntimeState{})
 	if options.StateStore != nil {
 		state, err := options.StateStore.Load()
 		if err != nil {
-			return nil, fmt.Errorf("读取飞书绑定状态失败: %w", err)
+			return nil, fmt.Errorf("failed to read Feishu binding state: %w", err)
 		}
 		binding = TrustedFeishuBindingFrom(cfg, state.Feishu)
 	}
 	chatIDs, allowedUsers := binding.ChatIDs, binding.AllowedUsers
 	if len(chatIDs) == 0 {
-		logger.Warn("飞书渠道已启用但还没有 Chat ID，给机器人发一条消息后会自动绑定")
+		logger.Warn("Feishu channel enabled but has no Chat ID yet; send the bot a message to bind automatically")
 	}
 
 	sdkLogger := &feishuLogger{}
@@ -86,7 +86,7 @@ func NewFeishuChannelWithOptions(options FeishuChannelOptions) (*FeishuChannel, 
 		lark.WithLogger(sdkLogger),
 	)
 
-	logger.Info("飞书 Bot 客户端已创建", "app_id", cfg.AppID)
+	logger.Info("Feishu bot client created", "app_id", cfg.AppID)
 
 	return &FeishuChannel{
 		client:       client,
@@ -108,7 +108,7 @@ func (f *FeishuChannel) Send(text string) error {
 	}
 	chatIDs := f.notificationChatIDs()
 	if len(chatIDs) == 0 {
-		return fmt.Errorf("飞书还没有绑定 Chat ID，请先给这个机器人发一条消息")
+		return fmt.Errorf("Feishu has no bound Chat ID yet; send this bot a message first")
 	}
 	var lastErr error
 	for _, chatID := range chatIDs {
@@ -125,7 +125,7 @@ func (f *FeishuChannel) sendToChat(chatID, text string) error {
 	}
 	chatID = strings.TrimSpace(chatID)
 	if chatID == "" {
-		return fmt.Errorf("飞书会话缺少 Chat ID")
+		return fmt.Errorf("Feishu conversation is missing a Chat ID")
 	}
 	content, err := json.Marshal(map[string]string{"text": text})
 	if err != nil {
@@ -141,12 +141,12 @@ func (f *FeishuChannel) sendToChat(chatID, text string) error {
 		Build()
 	resp, err := f.client.Im.Message.Create(context.Background(), req)
 	if err != nil {
-		logger.Error("发送飞书消息失败", "chat_id", chatID, "err", err)
+		logger.Error("failed to send Feishu message", "chat_id", chatID, "err", err)
 		return err
 	}
 	if !resp.Success() {
-		err = fmt.Errorf("飞书 API 错误 %d: %s", resp.Code, resp.Msg)
-		logger.Error("发送飞书消息失败", "chat_id", chatID, "err", err)
+		err = fmt.Errorf("Feishu API error %d: %s", resp.Code, resp.Msg)
+		logger.Error("failed to send Feishu message", "chat_id", chatID, "err", err)
 		return err
 	}
 	return nil
@@ -157,7 +157,7 @@ func (f *FeishuChannel) RegisterCommand(cmd string, handler CommandHandler) {
 		return
 	}
 	f.handlers[cmd] = handler
-	logger.Info("注册飞书命令", "command", "/"+cmd)
+	logger.Info("registering Feishu command", "command", "/"+cmd)
 }
 
 // Start 通过 WebSocket 长连接启动命令监听（阻塞式）
@@ -186,10 +186,10 @@ func (f *FeishuChannel) Start() error {
 	f.startMu.Lock()
 	f.cancel = cancel
 	f.startMu.Unlock()
-	logger.Info("飞书 Bot WebSocket 长连接启动中...", "app_id", f.cfg.AppID)
+	logger.Info("starting Feishu bot WebSocket connection...", "app_id", f.cfg.AppID)
 	err := f.wsClient.Start(ctx)
 	if err != nil {
-		logger.Error("飞书 Bot WebSocket 连接失败", "app_id", f.cfg.AppID, "err", err)
+		logger.Error("Feishu bot WebSocket connection failed", "app_id", f.cfg.AppID, "err", err)
 	}
 	return err
 }
@@ -252,12 +252,12 @@ func (f *FeishuChannel) replyToMessage(msg *larkim.EventMessage, text string) {
 
 	resp, err := f.client.Im.Message.Reply(context.Background(), req)
 	if err != nil {
-		logger.Warn("飞书回复消息失败，尝试直接发送", "err", err)
+		logger.Warn("Feishu reply failed; trying a direct send", "err", err)
 		f.sendReplyFallback(msg, text)
 		return
 	}
 	if !resp.Success() {
-		logger.Warn("飞书回复消息失败，尝试直接发送", "code", resp.Code, "msg", resp.Msg)
+		logger.Warn("Feishu reply failed; trying a direct send", "code", resp.Code, "msg", resp.Msg)
 		f.sendReplyFallback(msg, text)
 	}
 }
@@ -265,7 +265,7 @@ func (f *FeishuChannel) replyToMessage(msg *larkim.EventMessage, text string) {
 func (f *FeishuChannel) sendReplyFallback(msg *larkim.EventMessage, text string) {
 	chatID := feishuMessageChatID(msg)
 	if err := f.sendToChat(chatID, text); err != nil {
-		logger.Warn("飞书定向发送回复失败", "chat_id", chatID, "err", err)
+		logger.Warn("failed to send Feishu reply directly", "chat_id", chatID, "err", err)
 	}
 }
 
@@ -280,6 +280,6 @@ func (f *FeishuChannel) Close() error {
 	if cancel != nil {
 		cancel()
 	}
-	logger.Info("飞书 Bot 已关闭")
+	logger.Info("Feishu bot closed")
 	return nil
 }

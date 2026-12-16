@@ -135,7 +135,7 @@ func (p *Pool) qmiUSBUnstickOnCooldown(worker *Worker) bool {
 	}
 	if !record.skipLogged {
 		record.skipLogged = true
-		logger.Warn("QMI CTL 仍卡死，USB 控制面复位在冷却中，暂不再复位",
+		logger.Warn("QMI CTL still stuck, USB control plane reset cooling down, not resetting again yet",
 			"device", worker.ID, "usb_path", path,
 			"since_last_reset", since.Round(time.Second).String(), "cooldown", qmiUSBUnstickCooldown.String(),
 			"resets_in_run", record.resets)
@@ -216,7 +216,7 @@ func (p *Pool) maybeUnstickWedgedQMI(worker *Worker, startErr error, wedgeStreak
 	}
 	if worker.qmiUSBNeedsReauthorize.Load() {
 		if err := p.reauthorizeWorkerUSBModem(worker); err != nil {
-			logger.Warn("QMI USB 仍处于未授权状态，重新授权失败",
+			logger.Warn("QMI USB still unauthorized, re-authorization failed",
 				"device", worker.ID, "err", err)
 			return false
 		}
@@ -243,17 +243,17 @@ func (p *Pool) maybeUnstickWedgedQMI(worker *Worker, startErr error, wedgeStreak
 		}
 	}
 	if usbResetWouldAffectOtherWorkers(worker.Config.USBPath, p.otherWorkerUSBPaths(worker.ID)) {
-		logger.Warn("QMI CTL 已卡死，但 USB 复位会影响到其他模组，跳过",
+		logger.Warn("QMI CTL stuck, but USB reset would affect other modems, skipping",
 			"device", worker.ID, "usb_path", worker.Config.USBPath)
 		return false
 	}
 	if !workerATModemAlive(worker) {
-		logger.Debug("QMI CTL 超时但 AT 未就绪，跳过 USB 复位",
+		logger.Debug("QMI CTL timed out but AT not ready, skipping USB reset",
 			"device", worker.ID)
 		return false
 	}
 	if err := p.resetWorkerUSBModem(worker); err != nil {
-		logger.Warn("QMI CTL 卡死，USB 复位失败",
+		logger.Warn("QMI CTL stuck, USB reset failed",
 			"device", worker.ID, "err", err)
 		return false
 	}
@@ -282,7 +282,7 @@ func (p *Pool) resetWorkerUSBModem(worker *Worker) error {
 		return err
 	}
 	control := strings.TrimSpace(worker.Config.ControlDevice)
-	logger.Warn("QMI CTL 已卡死且 AT 仍可用，复位本模组 USB 控制面（非 CFUN）",
+	logger.Warn("QMI CTL stuck while AT still available, resetting this modem's USB control plane (not CFUN)",
 		"device", worker.ID,
 		"usb_path", worker.Config.USBPath,
 		"control_device", control)

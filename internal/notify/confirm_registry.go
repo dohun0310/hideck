@@ -29,7 +29,7 @@ func (r *confirmRegistry) register(userKey, prompt string, reply func(string), t
 	r.mu.Lock()
 	if _, exists := r.pending[userKey]; exists {
 		r.mu.Unlock()
-		reply("已有待确认操作，请先回复 y 或 n")
+		reply("An operation is already awaiting confirmation; reply y or n first")
 		return false
 	}
 	ch := make(chan bool, 1)
@@ -45,7 +45,7 @@ func (r *confirmRegistry) register(userKey, prompt string, reply func(string), t
 		r.mu.Lock()
 		delete(r.pending, userKey)
 		r.mu.Unlock()
-		reply("确认超时，操作已取消")
+		reply("Confirmation timed out; operation cancelled")
 		return false
 	}
 }

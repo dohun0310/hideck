@@ -53,7 +53,7 @@ func TestAddWorkerQMIManagedRebindsByIMEIWhenControlDeviceGone(t *testing.T) {
 	worker, err := p.AddWorkerFromConfig(devCfg)
 	if err != nil {
 		// 立即失败时，错误必须来自新控制路径，这本身即可证明重绑已经完成。
-		require.ErrorContains(t, err, "启动 QMI Core 失败")
+		require.ErrorContains(t, err, "start QMI Core failed")
 		require.ErrorContains(t, err, "control_device=/dev/cdc-wdm-new-qmi")
 		require.NotContains(t, err.Error(), "/dev/nonexistent-control-old")
 		return

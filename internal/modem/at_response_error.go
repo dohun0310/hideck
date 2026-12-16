@@ -4,5 +4,5 @@ package modem
 // caller for an explicit retry, without putting call numbers into error logs.
 type clccResponseError struct{ response, terminal string }
 
-func (e *clccResponseError) Error() string             { return "CLCC 设备返回错误: " + e.terminal }
+func (e *clccResponseError) Error() string             { return "CLCC device returned error: " + e.terminal }
 func (e *clccResponseError) PartialATResponse() string { return e.response }

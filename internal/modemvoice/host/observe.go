@@ -43,7 +43,7 @@ func (c *Controller) applyCall(d *device, change modemvoice.Change) error {
 		return nil
 	}
 	if change.Ended {
-		logger.Info("模组检测到通话结束", "device_id", d.id, "last_state", int(change.Call.Call.State), "mode", change.Call.Call.Mode, "remaining_calls", len(d.session.Calls()))
+		logger.Info("modem detected call end", "device_id", d.id, "last_state", int(change.Call.Call.State), "mode", change.Call.Call.Mode, "remaining_calls", len(d.session.Calls()))
 		reason := current.endReason
 		if reason == "" {
 			reason = "remote_hangup"
@@ -54,11 +54,11 @@ func (c *Controller) applyCall(d *device, change modemvoice.Change) error {
 				// Retain only the extended error line, never CLCC numbers or SIM IDs.
 				for _, line := range strings.Split(response, "\n") {
 					if strings.HasPrefix(strings.TrimSpace(line), "+CEER:") {
-						logger.Info("模组通话结束原因", "device_id", d.id, "reason", strings.TrimSpace(line))
+						logger.Info("modem call end reason", "device_id", d.id, "reason", strings.TrimSpace(line))
 					}
 				}
 				if err != nil {
-					logger.Warn("读取模组通话结束原因失败", "device_id", d.id, "err", err)
+					logger.Warn("failed to read modem call end reason", "device_id", d.id, "err", err)
 				}
 			}
 		}

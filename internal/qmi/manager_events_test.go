@@ -43,7 +43,7 @@ func TestSummarizeQMIEventNewSMS(t *testing.T) {
 	if summary.Level != qmiEventLogInfo {
 		t.Fatalf("level=%v want=%v", summary.Level, qmiEventLogInfo)
 	}
-	if summary.Message != "QMI 收到新短信指示" {
+	if summary.Message != "QMI new SMS indication received" {
 		t.Fatalf("message=%q", summary.Message)
 	}
 
@@ -358,7 +358,7 @@ func TestSummarizeQMIEventUnknownIncludesRawMetadata(t *testing.T) {
 	if summary.Level != qmiEventLogDebug {
 		t.Fatalf("level=%v want=%v", summary.Level, qmiEventLogDebug)
 	}
-	if summary.Message != "QMI 收到未知指示" {
+	if summary.Message != "QMI unknown indication received" {
 		t.Fatalf("message=%q", summary.Message)
 	}
 
@@ -494,7 +494,7 @@ func TestSummarizeQMIEventUIMRefreshUsesStructuredFields(t *testing.T) {
 		MessageID:  qmi.UIMRefreshInd,
 	})
 
-	if summary.Message != "QMI UIM refresh 指示" {
+	if summary.Message != "QMI UIM refresh indication" {
 		t.Fatalf("message=%q", summary.Message)
 	}
 	fields := summaryFieldsMap(summary.Fields)
@@ -523,7 +523,7 @@ func TestSummarizeQMIEventUIMSlotStatusUsesStructuredFields(t *testing.T) {
 		MessageID:  qmi.UIMSlotStatusInd,
 	})
 
-	if summary.Message != "QMI UIM 卡槽状态指示" {
+	if summary.Message != "QMI UIM slot status indication" {
 		t.Fatalf("message=%q", summary.Message)
 	}
 	fields := summaryFieldsMap(summary.Fields)

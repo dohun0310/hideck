@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-var ErrRunInProgress = errors.New("WebDAV 归档任务正在运行")
-var ErrCleanupPreviewChanged = errors.New("本地数据已发生变化，请重新预览后再清理")
+var ErrRunInProgress = errors.New("a WebDAV archive task is already running")
+var ErrCleanupPreviewChanged = errors.New("local data has changed; preview again before cleaning up")
 
 const (
 	KindSMS       = "sms"

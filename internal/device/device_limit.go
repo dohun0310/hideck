@@ -14,11 +14,11 @@ func FreeDeviceLimitReached(count int) bool {
 }
 
 func FreeDeviceAddLimitMessage() string {
-	return fmt.Sprintf("当前版本最多只能添加 %d 个设备", DefaultFreeDeviceLimit)
+	return fmt.Sprintf("this version supports at most %d devices", DefaultFreeDeviceLimit)
 }
 
 func FreeDeviceWorkerLimitMessage() string {
-	return fmt.Sprintf("当前版本最多只能启动 %d 个设备", DefaultFreeDeviceLimit)
+	return fmt.Sprintf("this version can start at most %d devices", DefaultFreeDeviceLimit)
 }
 
 func FreeDeviceLimitAllowsConfiguredDevice(devices []config.DeviceConfig, deviceID string) bool {

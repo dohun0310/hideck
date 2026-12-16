@@ -107,7 +107,7 @@ func TestHandleDeviceMgmtRebootLeavesVoWiFiStoppedAfterAttemptedReset(t *testing
 	_, submitted := rebootTestHost(t, p, "dev-qmi")
 
 	rec := serveReboot(p, "dev-qmi")
-	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "VoWiFi 已停止") {
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "VoWiFi stopped") {
 		t.Fatalf("status=%d body=%s, want 500 saying VoWiFi stays stopped", rec.Code, rec.Body.String())
 	}
 	time.Sleep(200 * time.Millisecond)

@@ -43,17 +43,17 @@ func (s *Server) useMarkSMSThreadRead(c businessContext) {
 
 	iccid := db.CanonicalICCID(c.Query("iccid"))
 	if iccid == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "缺少 iccid 参数"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Missing iccid parameter"})
 		return
 	}
 	peer := strings.TrimSpace(c.Query("peer"))
 	if peer == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "缺少 peer 参数"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Missing peer parameter"})
 		return
 	}
 	var request markSMSThreadReadRequest
 	if err := c.ShouldBindJSON(&request); err != nil || !request.valid() {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "必须提供正整数 through_id 或非空正整数数组 message_ids，且只能选择一种"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Provide either a positive integer through_id or a non-empty array of positive integer message_ids, but not both"})
 		return
 	}
 	var result db.SMSReadResult
@@ -65,15 +65,15 @@ func (s *Server) useMarkSMSThreadRead(c businessContext) {
 	}
 	if err != nil {
 		if errors.Is(err, db.ErrSMSReadBoundaryInvalid) {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "已读消息 ID 不属于当前短信会话"})
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Read message IDs do not belong to the current SMS conversation"})
 			return
 		}
 		if errors.Is(err, db.ErrSMSNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "短信会话不存在"})
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "SMS conversation does not exist"})
 			return
 		}
-		logger.Error("标记短信已读失败", "iccid", iccid, "peer", peer, "err", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "标记短信已读失败"})
+		logger.Error("Failed to mark SMS as read", "iccid", iccid, "peer", peer, "err", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to mark SMS as read"})
 		return
 	}
 	response := gin.H{

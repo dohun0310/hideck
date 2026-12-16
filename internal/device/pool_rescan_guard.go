@@ -44,7 +44,7 @@ func (p *Pool) startMissingRescanWorker(opts rescanReconnectOptions, pair Matche
 	if !opts.allowWorkerMutation(pair.Config.ID) {
 		return
 	}
-	logger.Info("检测到设备上线，自动启动", "device", pair.Config.ID, "imei", pair.Config.ModemIMEI)
+	logger.Info("device came online, starting automatically", "device", pair.Config.ID, "imei", pair.Config.ModemIMEI)
 	p.startRescanWorker(rescanWorkerStart{
 		config:          rescanWorkerConfig(pair.Config, pair.Hardware),
 		lifecycleReason: "rescan_device_online", vowifiReason: "device_recovery",
@@ -55,7 +55,7 @@ func (p *Pool) rebuildUnhealthyRescanWorker(opts rescanReconnectOptions, pair Ma
 	if !opts.allowWorkerMutation(pair.Config.ID) {
 		return
 	}
-	logger.Info("检测到设备恢复，尝试重新初始化", "device", pair.Config.ID, "imei", pair.Config.ModemIMEI)
+	logger.Info("device recovered, trying to reinitialize", "device", pair.Config.ID, "imei", pair.Config.ModemIMEI)
 	p.restartRescanWorker(rescanWorkerStart{
 		config:          rescanWorkerConfig(pair.Config, pair.Hardware),
 		lifecycleReason: "rescan_reinitialize", vowifiReason: "device_recovery",
@@ -77,7 +77,7 @@ func (p *Pool) reconcileHealthyRescanWorker(
 			return
 		}
 		next := applyQMIManagedAttachment(pair.Config, hwQMI)
-		logger.Info("检测到 QMI 设备路径变化，重建 Worker",
+		logger.Info("QMI device path changed, rebuilding worker",
 			"device", pair.Config.ID,
 			"old_control", worker.Config.ControlDevice, "new_control", next.ControlDevice,
 			"old_interface", worker.Config.Interface, "new_interface", next.Interface,
@@ -92,7 +92,7 @@ func (p *Pool) reconcileHealthyRescanWorker(
 	if (!usbChanged && !portChanged) || !opts.allowWorkerMutation(pair.Config.ID) {
 		return
 	}
-	logger.Info("检测到设备端口变化，重建 Worker",
+	logger.Info("device port changed, rebuilding worker",
 		"device", pair.Config.ID, "old_port", worker.Config.ATPort, "new_port", hw.ATPort)
 	p.restartRescanWorker(rescanWorkerStart{
 		config:          rescanWorkerConfig(pair.Config, hw),
@@ -124,7 +124,7 @@ func (p *Pool) restartRescanWorker(request rescanWorkerStart) {
 	p.beginRescanWorkerStart(request)
 	p.teardownVoWiFiForReconnect(request.config.ID)
 	if err := p.RemoveWorker(request.config.ID); err != nil {
-		logger.Warn("重扫时移除旧 Worker 失败",
+		logger.Warn("removing old worker during rescan failed",
 			"device", request.config.ID, "reason", request.lifecycleReason, "err", err)
 		return
 	}
@@ -150,7 +150,7 @@ func (p *Pool) beginRescanWorkerStart(request rescanWorkerStart) {
 func (p *Pool) addRescanWorker(request rescanWorkerStart) {
 	worker, err := p.AddWorkerFromConfig(withConnectHoldRF(request.config))
 	if err != nil {
-		logger.Warn("重扫时启动设备失败",
+		logger.Warn("starting device during rescan failed",
 			"device", request.config.ID, "reason", request.lifecycleReason, "err", err)
 		return
 	}
@@ -160,7 +160,7 @@ func (p *Pool) addRescanWorker(request rescanWorkerStart) {
 	start := p.captureVoWiFiReadyStart(worker)
 	go func() {
 		if err := p.enableVoWiFiWhenReady(start, 5*time.Second, request.vowifiReason); err != nil {
-			logger.Warn("设备恢复后自动重启 VoWiFi 失败",
+			logger.Warn("auto-restart VoWiFi after device recovery failed",
 				"device", request.config.ID, "reason", request.vowifiReason, "err", err)
 		}
 	}()
@@ -241,7 +241,7 @@ func (p *Pool) reconcileOfflineRescanDevice(
 			}
 		}
 	}
-	logger.Info("检测到设备离线，清理 Worker 以便后续重建",
+	logger.Info("device went offline, cleaning up worker for later rebuild",
 		"device", current.ID, "imei", current.ModemIMEI,
 		"was_healthy", healthy)
 	p.teardownVoWiFiForReconnect(current.ID)
@@ -249,6 +249,6 @@ func (p *Pool) reconcileOfflineRescanDevice(
 		p.lifecycle.BeginRecovery(current.ID, LifecyclePhaseUSBWait, "rescan_device_missing", qmiLifecycleRecoveryTTL)
 	}
 	if err := p.RemoveWorker(current.ID); err != nil {
-		logger.Warn("清理离线 Worker 失败", "device", current.ID, "err", err)
+		logger.Warn("cleaning up offline worker failed", "device", current.ID, "err", err)
 	}
 }

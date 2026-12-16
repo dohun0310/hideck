@@ -12,7 +12,7 @@ import (
 
 func (service *Service) PreviewCleanup(ctx context.Context, settings Settings) (CleanupPreview, error) {
 	if settings.RetentionDays <= 0 {
-		return CleanupPreview{}, fmt.Errorf("本地保留天数必须大于 0")
+		return CleanupPreview{}, fmt.Errorf("local retention days must be greater than 0")
 	}
 	if settings.IncludeCalls || settings.IncludeRecordings {
 		if err := recoverStagedRecordings(ctx, service.store, service.recordingDir); err != nil {
@@ -56,7 +56,7 @@ func (service *Service) Cleanup(ctx context.Context, settings Settings, expected
 	}
 	if err := service.store.DeleteRecords(ctx, request); err != nil {
 		restoreErr := restoreStagedRecordings(staged)
-		return preview, errors.Join(fmt.Errorf("删除已归档本地记录失败: %w", err), restoreErr)
+		return preview, errors.Join(fmt.Errorf("failed to delete archived local records: %w", err), restoreErr)
 	}
 	if err := discardStagedRecordings(staged); err != nil {
 		return preview, err
@@ -67,7 +67,7 @@ func (service *Service) Cleanup(ctx context.Context, settings Settings, expected
 func (service *Service) collectCleanupSMS(ctx context.Context, preview *CleanupPreview) error {
 	rows, err := service.store.ListSMS(ctx)
 	if err != nil {
-		return fmt.Errorf("读取短信记录失败: %w", err)
+		return fmt.Errorf("failed to read SMS records: %w", err)
 	}
 	for _, row := range rows {
 		if !row.Timestamp.Before(preview.Before) {
@@ -94,7 +94,7 @@ func (service *Service) collectCleanupSMS(ctx context.Context, preview *CleanupP
 func (service *Service) collectCleanupCalls(ctx context.Context, settings Settings, preview *CleanupPreview) error {
 	rows, err := service.store.ListCalls(ctx)
 	if err != nil {
-		return fmt.Errorf("读取通话记录失败: %w", err)
+		return fmt.Errorf("failed to read call records: %w", err)
 	}
 	protectedRecordings := currentRecordingNames(rows, preview.Before)
 	seenRecordings := make(map[string]struct{})
@@ -207,7 +207,7 @@ func (service *Service) cleanupRecording(
 func (service *Service) objectMatches(ctx context.Context, expected Object) (bool, error) {
 	stored, found, err := service.store.FindObject(ctx, expected.Kind, expected.LocalKey)
 	if err != nil {
-		return false, fmt.Errorf("读取归档台账失败: %w", err)
+		return false, fmt.Errorf("failed to read archive ledger: %w", err)
 	}
 	return found && stored.Checksum == expected.Checksum, nil
 }

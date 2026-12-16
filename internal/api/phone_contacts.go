@@ -44,7 +44,7 @@ func (s *Server) handlePhoneLookup(c *gin.Context) {
 func (s *Server) usePhoneLookup(c businessContext) {
 	number := strings.TrimSpace(c.Query("number"))
 	if number == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "missing_number", "message": "缺少号码"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "missing_number", "message": "Number is required"})
 		return
 	}
 	region := s.phoneNumberRegion(c.Query("device_id"))
@@ -86,11 +86,11 @@ func contactPageParams(c businessContext) (contactPageRequest, error) {
 	}
 	limit, err := strconv.Atoi(rawLimit)
 	if err != nil || limit < 1 || limit > maxContactPageSize {
-		return contactPageRequest{}, errors.New("limit 必须是 1 到 200")
+		return contactPageRequest{}, errors.New("limit must be between 1 and 200")
 	}
 	offset, err := strconv.Atoi(c.DefaultQuery("offset", "0"))
 	if err != nil || offset < 0 {
-		return contactPageRequest{}, errors.New("offset 不能小于 0")
+		return contactPageRequest{}, errors.New("offset cannot be negative")
 	}
 	return contactPageRequest{Limit: limit, Offset: offset, Paginated: true}, nil
 }
@@ -129,7 +129,7 @@ func (s *Server) usePhoneContactsUpsert(c businessContext) {
 
 	var req phoneContactRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "请求格式不正确"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "Invalid request format"})
 		return
 	}
 	region := s.phoneNumberRegion(req.DeviceID)
@@ -143,7 +143,7 @@ func (s *Server) usePhoneContactsUpsert(c businessContext) {
 		} else if errors.Is(err, gorm.ErrInvalidDB) {
 			status = http.StatusServiceUnavailable
 		}
-		c.JSON(status, gin.H{"status": "error", "code": "contact_save_failed", "message": "保存联系人失败"})
+		c.JSON(status, gin.H{"status": "error", "code": "contact_save_failed", "message": "Failed to save contact"})
 		return
 	}
 	c.JSON(http.StatusOK, db.LookupPhoneIdentity(businessRequestContext(c), row.Number))
@@ -162,7 +162,7 @@ func (s *Server) usePhoneContactsDelete(c businessContext) {
 
 	number := strings.TrimSpace(c.Query("number"))
 	if number == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "missing_number", "message": "缺少号码"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "missing_number", "message": "Number is required"})
 		return
 	}
 	region := s.phoneNumberRegion(c.Query("device_id"))
@@ -206,7 +206,7 @@ func (s *Server) usePhoneContactsBatchDelete(c businessContext) {
 
 	var req phoneContactDeleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "请求格式不正确"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "invalid_json", "message": "Invalid request format"})
 		return
 	}
 	deleted, err := db.DeletePhoneContactsWithRegion(businessRequestContext(c), req.Numbers, s.phoneNumberRegion(req.DeviceID))
@@ -215,7 +215,7 @@ func (s *Server) usePhoneContactsBatchDelete(c businessContext) {
 		if errors.Is(err, db.ErrInvalidPhoneContact) {
 			status = http.StatusBadRequest
 		}
-		c.JSON(status, gin.H{"status": "error", "code": "contact_delete_failed", "message": "批量删除失败"})
+		c.JSON(status, gin.H{"status": "error", "code": "contact_delete_failed", "message": "Batch delete failed"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"deleted": deleted})
@@ -249,22 +249,22 @@ func (s *Server) usePhoneContactsExport(c businessContext) {
 func (s *Server) handlePhoneContactsImport(c *gin.Context) {
 	file, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "missing_file", "message": "请选择要导入的联系人文件"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "missing_file", "message": "Select a contacts file to import"})
 		return
 	}
 	if file.Size > maxContactImportBytes {
-		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"status": "error", "code": "file_too_large", "message": "导入文件不能超过 8MB"})
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"status": "error", "code": "file_too_large", "message": "Import file cannot exceed 8MB"})
 		return
 	}
 	src, err := file.Open()
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "open_file_failed", "message": "无法读取导入文件"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "open_file_failed", "message": "Cannot read the import file"})
 		return
 	}
 	defer src.Close()
 	data, err := io.ReadAll(io.LimitReader(src, maxContactImportBytes+1))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "read_file_failed", "message": "无法读取导入文件"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "code": "read_file_failed", "message": "Cannot read the import file"})
 		return
 	}
 	result, err := s.importContactContent(c.Request.Context(), contactImportInput{Name: file.Filename, DeviceID: c.PostForm("device_id"), Data: data})

@@ -41,12 +41,12 @@ func (p *Pool) addPCSCWorkerFromConfig(devCfg config.DeviceConfig, attempt uint6
 	w.EsimMgr = p.newPCSCEsimManager(w, service, pcscSelector(devCfg))
 	if !p.isRebuildAttemptCurrent(devCfg.ID, attempt) {
 		_ = deviceBackend.Close()
-		return nil, fmt.Errorf("设备 %s 启动流程已超时放弃", devCfg.ID)
+		return nil, fmt.Errorf("device %s startup abandoned after timeout", devCfg.ID)
 	}
 	if err := p.registerWorkerStartingChecked(w, func() error {
 		return p.claimPCSCReaderLocked(w, selection)
 	}); err != nil {
-		logger.Warn("PC/SC 读卡器登记失败", "device", w.ID, "reader", reader.Name, "usb_path", reader.USBPath, "err", err)
+		logger.Warn("PC/SC reader registration failed", "device", w.ID, "reader", reader.Name, "usb_path", reader.USBPath, "err", err)
 		_ = deviceBackend.Close()
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func (p *Pool) addPCSCWorkerFromConfig(devCfg config.DeviceConfig, attempt uint6
 	if w.CurrentICCID() != "" {
 		p.resolveAndApplyPolicy(w, "pcsc_startup")
 	}
-	logger.Info("PC/SC 读卡器设备已启动", "device", devCfg.ID, "reader", reader.Name, "usb_path", reader.USBPath)
+	logger.Info("PC/SC reader device started", "device", devCfg.ID, "reader", reader.Name, "usb_path", reader.USBPath)
 	return w, nil
 }
 
@@ -81,7 +81,7 @@ func (p *Pool) reconcilePCSCReaders(opts rescanReconnectOptions, allDevices, dev
 	defer p.pcscReconcileMu.Unlock()
 	readers, err := p.sharedPCSCService().Readers(p.ctx)
 	if err != nil {
-		return fmt.Errorf("PC/SC 读卡器重扫失败: %w", err)
+		return fmt.Errorf("PC/SC reader rescan failed: %w", err)
 	}
 	for _, snapshot := range devices {
 		p.reconcilePCSCReader(opts, allDevices, snapshot, readers)
@@ -112,10 +112,10 @@ func (p *Pool) reconcilePCSCReader(
 	if worker != nil {
 		return
 	}
-	logger.Info("检测到 PC/SC 卡片上线，自动启动", "device", cfg.ID, "reader", reader.Name)
+	logger.Info("PC/SC card detected, starting automatically", "device", cfg.ID, "reader", reader.Name)
 	startedWorker, err := p.AddWorkerFromConfig(bindPCSCReader(cfg, reader))
 	if err != nil {
-		logger.Warn("自动启动 PC/SC 设备失败", "device", cfg.ID, "err", err)
+		logger.Warn("automatic start of PC/SC device failed", "device", cfg.ID, "err", err)
 		return
 	}
 	if startedWorker.Config.VoWiFiEnabled {
@@ -129,19 +129,19 @@ func (p *Pool) RetryPCSCPIN(ctx context.Context, deviceID string) error {
 	defer releaseMutation()
 	cfg, err := config.GetDeviceByID(deviceID)
 	if err != nil {
-		return fmt.Errorf("读取设备 %s 配置失败: %w", deviceID, err)
+		return fmt.Errorf("read device %s config failed: %w", deviceID, err)
 	}
 	if cfg == nil {
-		return fmt.Errorf("设备 %s 不存在", deviceID)
+		return fmt.Errorf("device %s does not exist", deviceID)
 	}
 	if resolvedBackendMode(*cfg) != backend.BackendPCSC {
-		return errors.New("只有 PC/SC 读卡器设备支持重新尝试 SIM PIN")
+		return errors.New("only PC/SC reader devices support retrying SIM PIN")
 	}
 	_, err = p.sharedPCSCService().AllowPINRetry(ctx, pcscSelector(*cfg))
 	if err != nil {
-		return fmt.Errorf("允许当前 SIM 重新验证 PIN 失败: %w", err)
+		return fmt.Errorf("allowing current SIM to re-verify PIN failed: %w", err)
 	}
-	logger.Info("已按用户请求允许当前 SIM 重新验证 PIN", "device", deviceID)
+	logger.Info("allowed current SIM to re-verify PIN at user request", "device", deviceID)
 	return p.RebuildWorker(deviceID)
 }
 
@@ -156,7 +156,7 @@ func (p *Pool) pcscMonitorLoop() {
 			devices := p.managedDevices()
 			_, readers := partitionManagedDevices(devices)
 			if err := p.reconcilePCSCReaders(rescanReconnectOptions{}, devices, readers); err != nil {
-				logger.Debug("PC/SC 卡片状态轮询失败", "err", err)
+				logger.Debug("PC/SC card status polling failed", "err", err)
 			}
 		}
 	}
@@ -166,13 +166,13 @@ func (p *Pool) removeMissingPCSCWorker(opts rescanReconnectOptions, cfg config.D
 	if worker == nil || !opts.allowWorkerMutation(cfg.ID) {
 		return
 	}
-	logger.Info("检测到 PC/SC 卡片离线，清理 Worker", "device", cfg.ID, "reader", cfg.PCSCReaderName)
+	logger.Info("PC/SC card removed, cleaning up worker", "device", cfg.ID, "reader", cfg.PCSCReaderName)
 	p.teardownVoWiFiForReconnect(cfg.ID)
 	if p.lifecycle != nil {
 		p.lifecycle.BeginRecovery(cfg.ID, LifecyclePhaseUSBWait, "pcsc_card_missing", qmiLifecycleRecoveryTTL)
 	}
 	if err := p.RemoveWorker(cfg.ID); err != nil {
-		logger.Warn("清理 PC/SC Worker 失败", "device", cfg.ID, "err", err)
+		logger.Warn("cleaning up PC/SC worker failed", "device", cfg.ID, "err", err)
 	}
 }
 
@@ -182,14 +182,14 @@ func (p *Pool) enablePCSCVoWiFiAfterRecovery(start voWiFiReadyStart) {
 		if start.owner.worker != nil {
 			deviceID = start.owner.worker.ID
 		}
-		logger.Warn("PC/SC 卡片恢复后自动重启 VoWiFi 失败", "device", deviceID, "err", err)
+		logger.Warn("auto-restart VoWiFi after PC/SC card recovery failed", "device", deviceID, "err", err)
 	}
 }
 
 func resolvePCSCReader(ctx context.Context, service *pcsc.Service, selector pcsc.Selector) (pcscReaderSelection, error) {
 	readers, err := service.Readers(ctx)
 	if err != nil {
-		return pcscReaderSelection{}, fmt.Errorf("发现 PC/SC 读卡器失败: %w", err)
+		return pcscReaderSelection{}, fmt.Errorf("discover PC/SC readers failed: %w", err)
 	}
 	reader, ok := pcsc.MatchReader(readers, selector)
 	if !ok {

@@ -34,15 +34,15 @@ func probeHandshake(conn io.ReadWriter, username, password string) (byte, error)
 	req[1] = byte(len(methods))
 	copy(req[2:], methods)
 	if _, err := conn.Write(req); err != nil {
-		return 0, fmt.Errorf("socks5 握手发送失败: %w", err)
+		return 0, fmt.Errorf("socks5 handshake send failed: %w", err)
 	}
 
 	resp := make([]byte, 2)
 	if _, err := io.ReadFull(conn, resp); err != nil {
-		return 0, fmt.Errorf("socks5 握手响应读取失败: %w", err)
+		return 0, fmt.Errorf("socks5 handshake response read failed: %w", err)
 	}
 	if resp[0] != socks5Version {
-		return 0, fmt.Errorf("socks5 版本不匹配: 期望 0x05, 实际 0x%02x", resp[0])
+		return 0, fmt.Errorf("socks5 version mismatch: expected 0x05, got 0x%02x", resp[0])
 	}
 	return finishProbeHandshake(conn, username, password, resp[1])
 }
@@ -53,22 +53,22 @@ func finishProbeHandshake(conn io.ReadWriter, username, password string, method 
 		return method, nil
 	case socks5AuthUserPassword:
 		if strings.TrimSpace(username) == "" {
-			return 0, errors.New("socks5 服务器要求用户名密码鉴权但未提供凭据")
+			return 0, errors.New("socks5 server requires username/password authentication but no credentials were provided")
 		}
 		if err := probeUserPasswordAuth(conn, username, password); err != nil {
 			return 0, err
 		}
 		return method, nil
 	case socks5AuthNoAcceptable:
-		return 0, errors.New("socks5 服务器拒绝了所有鉴权方法 (0xFF)")
+		return 0, errors.New("socks5 server rejected all authentication methods (0xFF)")
 	default:
-		return 0, fmt.Errorf("socks5 服务器选择了不支持的鉴权方法: 0x%02x", method)
+		return 0, fmt.Errorf("socks5 server selected an unsupported authentication method: 0x%02x", method)
 	}
 }
 
 func probeUserPasswordAuth(conn io.ReadWriter, username, password string) error {
 	if len(username) > 255 || len(password) > 255 {
-		return errors.New("socks5 用户名或密码过长 (>255 字节)")
+		return errors.New("socks5 username or password too long (>255 bytes)")
 	}
 
 	req := make([]byte, 1+1+len(username)+1+len(password))
@@ -79,38 +79,38 @@ func probeUserPasswordAuth(conn io.ReadWriter, username, password string) error 
 	copy(req[3+len(username):], password)
 
 	if _, err := conn.Write(req); err != nil {
-		return fmt.Errorf("socks5 鉴权请求发送失败: %w", err)
+		return fmt.Errorf("socks5 auth request send failed: %w", err)
 	}
 
 	resp := make([]byte, 2)
 	if _, err := io.ReadFull(conn, resp); err != nil {
-		return fmt.Errorf("socks5 鉴权响应读取失败: %w", err)
+		return fmt.Errorf("socks5 auth response read failed: %w", err)
 	}
 	if resp[1] != 0x00 {
-		return fmt.Errorf("socks5 鉴权失败: 状态码 0x%02x", resp[1])
+		return fmt.Errorf("socks5 authentication failed: status 0x%02x", resp[1])
 	}
 	return nil
 }
 
 func probeUDPAssociate(ctx context.Context, conn net.Conn, clientAddr *net.UDPAddr) (*net.UDPAddr, error) {
 	if _, err := conn.Write(buildProbeUDPAssociateRequest(clientAddr)); err != nil {
-		return nil, fmt.Errorf("socks5 UDP ASSOCIATE 请求发送失败: %w", err)
+		return nil, fmt.Errorf("socks5 UDP ASSOCIATE request send failed: %w", err)
 	}
 
 	header := make([]byte, 4)
 	if _, err := io.ReadFull(conn, header); err != nil {
-		return nil, fmt.Errorf("socks5 UDP ASSOCIATE 响应解析失败: 读取响应头失败: %w", err)
+		return nil, fmt.Errorf("socks5 UDP ASSOCIATE response parse failed: read header failed: %w", err)
 	}
 	if header[0] != socks5Version {
-		return nil, fmt.Errorf("socks5 UDP ASSOCIATE 响应版本不匹配: 0x%02x", header[0])
+		return nil, fmt.Errorf("socks5 UDP ASSOCIATE response version mismatch: 0x%02x", header[0])
 	}
 	if header[1] != socks5ReplySuccess {
-		return nil, fmt.Errorf("socks5 UDP ASSOCIATE 被拒绝: 状态码 0x%02x", header[1])
+		return nil, fmt.Errorf("socks5 UDP ASSOCIATE rejected: status 0x%02x", header[1])
 	}
 
 	host, err := readProbeReplyHost(conn, header[3])
 	if err != nil {
-		return nil, fmt.Errorf("socks5 UDP ASSOCIATE 响应解析失败: %w", err)
+		return nil, fmt.Errorf("socks5 UDP ASSOCIATE response parse failed: %w", err)
 	}
 	port, err := readProbeReplyPort(conn)
 	if err != nil {
@@ -152,14 +152,14 @@ func readProbeReplyHost(r io.Reader, atyp byte) (string, error) {
 	case socks5AtypDomain:
 		return readProbeReplyDomain(r)
 	default:
-		return "", fmt.Errorf("未知地址类型: 0x%02x", atyp)
+		return "", fmt.Errorf("unknown address type: 0x%02x", atyp)
 	}
 }
 
 func readProbeReplyIPHost(r io.Reader, size int, label string) (string, error) {
 	buf := make([]byte, size)
 	if _, err := io.ReadFull(r, buf); err != nil {
-		return "", fmt.Errorf("读取 %s 地址失败: %w", label, err)
+		return "", fmt.Errorf("failed to read %s address: %w", label, err)
 	}
 	return net.IP(buf).String(), nil
 }
@@ -167,11 +167,11 @@ func readProbeReplyIPHost(r io.Reader, size int, label string) (string, error) {
 func readProbeReplyDomain(r io.Reader) (string, error) {
 	length := make([]byte, 1)
 	if _, err := io.ReadFull(r, length); err != nil {
-		return "", fmt.Errorf("读取域名长度失败: %w", err)
+		return "", fmt.Errorf("failed to read domain length: %w", err)
 	}
 	buf := make([]byte, length[0])
 	if _, err := io.ReadFull(r, buf); err != nil {
-		return "", fmt.Errorf("读取域名失败: %w", err)
+		return "", fmt.Errorf("failed to read domain: %w", err)
 	}
 	return string(buf), nil
 }
@@ -179,7 +179,7 @@ func readProbeReplyDomain(r io.Reader) (string, error) {
 func readProbeReplyPort(r io.Reader) (int, error) {
 	buf := make([]byte, 2)
 	if _, err := io.ReadFull(r, buf); err != nil {
-		return 0, fmt.Errorf("socks5 UDP ASSOCIATE 响应解析失败: 读取端口失败: %w", err)
+		return 0, fmt.Errorf("socks5 UDP ASSOCIATE response parse failed: read port failed: %w", err)
 	}
 	return int(binary.BigEndian.Uint16(buf)), nil
 }

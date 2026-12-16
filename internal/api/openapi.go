@@ -98,7 +98,7 @@ func (s *Server) handleOpenAPIYAML(c *gin.Context) {
 func (s *Server) handleOpenAPIJSON(c *gin.Context) {
 	payload, err := loadOpenAPISpecJSON()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "生成 OpenAPI JSON 失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to generate OpenAPI JSON: " + err.Error()})
 		return
 	}
 	c.Data(http.StatusOK, "application/json; charset=utf-8", payload)
@@ -147,7 +147,7 @@ func (s *Server) handleAPIDocs(c *gin.Context) {
 }
 
 const apiDocsHTML = `<!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <title>HiDeck API Docs</title>
@@ -308,18 +308,18 @@ const apiDocsHTML = `<!doctype html>
     <section class="hero">
       <div>
         <div class="eyebrow">HiDeck OpenAPI</div>
-        <h1>主服务 API 文档</h1>
-        <p class="subtitle">文档页会直接读取当前浏览器里的 HiDeck 登录 token，并自动注入到 Swagger UI 的请求里。你可以在这里浏览接口、查看 schema、直接试调用。</p>
+        <h1>Main service API docs</h1>
+        <p class="subtitle">This page reads the HiDeck login token stored in this browser and injects it into Swagger UI requests automatically. Browse endpoints, inspect schemas, and try calls directly here.</p>
       </div>
       <div class="hero-actions">
-        <a class="btn btn-secondary" href="/#/settings">返回系统设置</a>
-        <a class="btn btn-primary" href="/#/login">前往登录</a>
+        <a class="btn btn-secondary" href="/#/settings">Back to settings</a>
+        <a class="btn btn-primary" href="/#/login">Go to login</a>
       </div>
     </section>
 
     <section id="status-card" class="status-card" aria-live="polite">
-      <h2 id="status-title" class="status-title">正在准备 API 文档</h2>
-      <p id="status-message" class="status-message">正在检查当前浏览器的登录状态。</p>
+      <h2 id="status-title" class="status-title">Preparing API docs</h2>
+      <p id="status-message" class="status-message">Checking the login state of this browser.</p>
       <div id="status-meta" class="status-meta"></div>
     </section>
 
@@ -357,9 +357,9 @@ const apiDocsHTML = `<!doctype html>
         swaggerRoot.innerHTML = '';
         setStatus(
           'error',
-          '当前还没有可用的登录 token',
-          reason + '\n\n请先在 HiDeck Web 控制台完成登录，然后重新打开这个页面。',
-          ['文档页本身公开可访问', 'OpenAPI 规格仍需 Bearer 鉴权']
+          'No login token is available yet',
+          reason + '\n\nLog in to the HiDeck web console first, then reopen this page.',
+          ['The docs page itself is public', 'The OpenAPI spec still requires Bearer auth']
         );
       }
 
@@ -369,8 +369,8 @@ const apiDocsHTML = `<!doctype html>
         if (status) {
           meta.push('HTTP ' + status);
         }
-        meta.push('规格源 ' + OPENAPI_JSON_URL);
-        setStatus('error', 'OpenAPI 规格加载失败', message, meta);
+        meta.push('Spec source ' + OPENAPI_JSON_URL);
+        setStatus('error', 'Failed to load the OpenAPI spec', message, meta);
       }
 
       try {
@@ -380,11 +380,11 @@ const apiDocsHTML = `<!doctype html>
       }
 
       if (!token) {
-        showLoginHint('当前浏览器本地存储中没有发现 token。');
+        showLoginHint('No token was found in this browser\'s local storage.');
         return;
       }
 
-      setStatus('ready', '正在加载 OpenAPI 规格', '已检测到登录 token，正在向主服务请求受保护的 OpenAPI JSON。', ['Bearer token 已就绪']);
+      setStatus('ready', 'Loading the OpenAPI spec', 'Login token found; requesting the protected OpenAPI JSON from the main service.', ['Bearer token ready']);
 
       fetch(OPENAPI_JSON_URL, {
         headers: {
@@ -394,14 +394,14 @@ const apiDocsHTML = `<!doctype html>
       })
         .then(function (res) {
           if (!res.ok) {
-            var err = new Error(res.status === 401 ? '当前登录状态已失效，请重新登录后再打开文档页。' : '主服务返回了异常状态，暂时无法加载文档。');
+            var err = new Error(res.status === 401 ? 'Your login has expired; log in again and reopen the docs page.' : 'The main service returned an error status; the docs cannot be loaded right now.');
             err.status = res.status;
             throw err;
           }
           return res.json();
         })
         .then(function (spec) {
-          setStatus('ready', 'OpenAPI 已就绪', '文档已载入。下面的 Try it out 请求会自动附带当前 Bearer token。', ['规格源 ' + OPENAPI_JSON_URL, 'Try it out 已注入 Authorization']);
+          setStatus('ready', 'OpenAPI ready', 'Docs loaded. Try it out requests below automatically include the current Bearer token.', ['Spec source ' + OPENAPI_JSON_URL, 'Try it out has Authorization injected']);
           window.ui = SwaggerUIBundle({
             spec: spec,
             dom_id: '#swagger-ui',
@@ -444,10 +444,10 @@ const apiDocsHTML = `<!doctype html>
         })
         .catch(function (err) {
           if (err && err.status === 401) {
-            showLoginHint('当前 token 已过期或无效。');
+            showLoginHint('The current token has expired or is invalid.');
             return;
           }
-          showLoadError(err && err.message ? err.message : '未知错误', err && err.status ? err.status : '');
+          showLoadError(err && err.message ? err.message : 'Unknown error', err && err.status ? err.status : '');
         });
     })();
   </script>

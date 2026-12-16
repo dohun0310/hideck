@@ -37,7 +37,7 @@ func (p *Pool) scheduleATRadioWarmup(worker *Worker, reason string) {
 				}
 			}
 			if err := worker.RefreshRuntime(nil, "startup_radio_warmup"); err != nil {
-				logger.Debug("AT radio 启动预热失败", "device", worker.ID, "attempt", i+1, "reason", reason, "err", err)
+				logger.Debug("AT radio startup warm-up failed", "device", worker.ID, "attempt", i+1, "reason", reason, "err", err)
 				continue
 			}
 			p.broadcastVoWiFiStateChange(worker.ID)

@@ -16,12 +16,12 @@ import (
 
 // ErrSwitchVoWiFiNotStopped aborts an eSIM switch whose old VoWiFi task did not
 // stop within voWiFiStopWaitTimeout; VoWiFi has been stopped and is not restored.
-var ErrSwitchVoWiFiNotStopped = errors.New("已请求停止 VoWiFi，但旧任务尚未确认退出，未切换 profile")
+var ErrSwitchVoWiFiNotStopped = errors.New("VoWiFi stop requested but old task has not confirmed exit; profile not switched")
 
 // ErrSwitchRadioNotReleased aborts a switch to a Lebara UK target (or one that
 // could not be classified) whose radio could not be turned off first: with the
 // radio on, the new profile could attach and move the card to another IMSI.
-var ErrSwitchRadioNotReleased = errors.New("切入 Lebara UK 或无法识别的目标前关闭射频失败")
+var ErrSwitchRadioNotReleased = errors.New("closing radio before switching to Lebara UK or an unrecognized target failed")
 
 var postSwitchSIMAuthRecoveryDelays = []time.Duration{
 	500 * time.Millisecond,
@@ -104,7 +104,7 @@ func (p *Pool) captureESIMSwitchContext(deviceID string, targetICCID string) esi
 		ctx.TargetLebaraCandidate = class.IsLebara
 		ctx.TargetClassifyFailed = err != nil
 		if err != nil {
-			logger.Warn("切卡前识别目标 Lebara UK 状态失败，将保持射频关闭",
+			logger.Warn("identify target Lebara UK state before switch failed, keeping radio off",
 				"device", deviceID, "target_iccid", ctx.TargetICCID, "err", err)
 		}
 	}
@@ -122,7 +122,7 @@ func (p *Pool) captureESIMSwitchContext(deviceID string, targetICCID string) esi
 		if opMode, err := worker.Backend.GetOperatingMode(context.Background()); err == nil {
 			ctx.FlightModeBefore = isFlightOperatingMode(opMode)
 		} else {
-			logger.Warn("切卡前读取飞行模式状态失败", "device", deviceID, "err", err)
+			logger.Warn("read flight mode state before switch failed", "device", deviceID, "err", err)
 		}
 	}
 	return ctx
@@ -150,7 +150,7 @@ func (p *Pool) beginESIMSwitchForWorkerLocked(
 ) esimSwitchContext {
 	transition := p.policyTransitionFor(deviceID)
 	if expectedWorker != nil && p.GetWorker(deviceID) != expectedWorker {
-		logger.Warn("忽略已移除设备的 eSIM 切卡请求", "device", deviceID)
+		logger.Warn("ignoring eSIM switch request for removed device", "device", deviceID)
 		return esimSwitchContext{}
 	}
 	transition.switchEpoch++
@@ -185,10 +185,10 @@ func (p *Pool) beginESIMSwitchForWorkerLocked(
 		delete(p.switchContexts, deviceID)
 		delete(p.switchingDevices, deviceID)
 		delete(p.switchTokens, deviceID)
-		logger.Warn("切卡超时保护触发，已自动清理切卡中标记", "device", deviceID)
+		logger.Warn("switch timeout guard fired, switching flag cleared automatically", "device", deviceID)
 	}(snapshot.CapturedAt)
 
-	logger.Info("切卡前已记录运行态快照",
+	logger.Info("runtime snapshot recorded before switch",
 		"device", deviceID,
 		"vowifi_before", snapshot.VoWiFiActiveBefore,
 		"flight_before", snapshot.FlightModeBefore,
@@ -217,7 +217,7 @@ func (p *Pool) markESIMSwitchPhaseIfToken(deviceID string, token uint64, phase e
 	currentToken := p.switchTokens[deviceID]
 	if token != 0 && currentToken != token {
 		p.switchMu.Unlock()
-		logger.Debug("忽略过期 eSIM 切卡阶段更新",
+		logger.Debug("ignoring stale eSIM switch phase update",
 			"device", deviceID,
 			"switch_phase", phase,
 			"switch_token", token,
@@ -237,7 +237,7 @@ func (p *Pool) markESIMSwitchPhaseIfToken(deviceID string, token uint64, phase e
 		logToken = snapshot.SwitchToken
 	}
 	p.switchMu.Unlock()
-	logger.Info("eSIM 切卡阶段更新",
+	logger.Info("eSIM switch phase update",
 		"device", deviceID,
 		"switch_phase", phase,
 		"switch_token", logToken,
@@ -303,12 +303,12 @@ func (p *Pool) clearESIMSwitchIfToken(deviceID string, token uint64) {
 
 func (p *Pool) applyNetworkPreferenceForSwitchSnapshot(worker *Worker, snapshot esimSwitchContext) error {
 	if worker == nil {
-		return fmt.Errorf("worker 不存在")
+		return fmt.Errorf("worker does not exist")
 	}
 	nc := worker.NetworkController()
 	if nc == nil {
 		if snapshot.QMIConnectedBefore || snapshot.NetworkEnabledBefore {
-			return fmt.Errorf("当前设备缺少数据面能力")
+			return fmt.Errorf("current device lacks data plane capability")
 		}
 		return nil
 	}
@@ -348,11 +348,11 @@ func releaseRadioBeforeSwitch(deviceID string, worker *Worker) error {
 		mode, readErr := controller.GetOperatingMode(readCtx)
 		cancelRead()
 		if readErr != nil {
-			return fmt.Errorf("%w（读回射频模式失败: %v）", err, readErr)
+			return fmt.Errorf("%w (reading back radio mode failed: %v)", err, readErr)
 		}
-		return fmt.Errorf("%w（读回射频模式 %d）", err, mode)
+		return fmt.Errorf("%w (radio mode read back %d)", err, mode)
 	}
-	logger.Info("eSIM 切卡前已释放 radio",
+	logger.Info("radio released before eSIM switch",
 		"device", deviceID,
 		"mode", backend.ModeLowPower)
 	return nil
@@ -364,7 +364,7 @@ func releaseRadioBeforeSwitch(deviceID string, worker *Worker) error {
 func (p *Pool) releaseRadioForSwitchTarget(worker *Worker, snapshot esimSwitchContext) error {
 	if snapshot.TargetLebaraCandidate || snapshot.TargetClassifyFailed {
 		if err := p.holdRadioOffForLebaraSwitchTarget(worker); err != nil {
-			logger.Error("切入受保护目标前关闭射频失败，中止切卡",
+			logger.Error("closing radio before switching to protected target failed, aborting switch",
 				"device", worker.ID, "switch_token", snapshot.SwitchToken, "target_iccid", snapshot.TargetICCID,
 				"target_lebara_uk", snapshot.TargetLebaraCandidate, "target_classify_failed", snapshot.TargetClassifyFailed,
 				"err", err)
@@ -374,7 +374,7 @@ func (p *Pool) releaseRadioForSwitchTarget(worker *Worker, snapshot esimSwitchCo
 	}
 	if worker.Config.ESIMSwitch.RadioCycle {
 		if err := releaseRadioBeforeSwitch(worker.ID, worker); err != nil {
-			logger.Warn("eSIM 切卡前释放 radio 失败，继续切卡", "device", worker.ID, "err", err)
+			logger.Warn("releasing radio before eSIM switch failed, continuing switch", "device", worker.ID, "err", err)
 		}
 	}
 	return nil
@@ -392,12 +392,12 @@ func (p *Pool) bringRadioOnlineAfterSwitch(deviceID string, worker *Worker, snap
 	err := controller.SetOperatingMode(ctx, backend.ModeOnline)
 	cancel()
 	if err != nil {
-		logger.Warn("eSIM 切卡后恢复 radio 在线失败，继续后续收敛",
+		logger.Warn("restoring radio online after eSIM switch failed, continuing convergence",
 			"device", deviceID,
 			"err", err)
 		return
 	} else {
-		logger.Info("eSIM 切卡后已恢复 radio 在线",
+		logger.Info("radio restored online after eSIM switch",
 			"device", deviceID,
 			"mode", backend.ModeOnline)
 	}
@@ -405,13 +405,13 @@ func (p *Pool) bringRadioOnlineAfterSwitch(deviceID string, worker *Worker, snap
 		return
 	}
 	if err := p.WaitQMICoreReady(deviceID, attachTimeout); err != nil {
-		logger.Warn("eSIM 切卡后等待 NAS attach/身份就绪超时，继续后续收敛",
+		logger.Warn("timed out waiting for NAS attach/identity after eSIM switch, continuing convergence",
 			"device", deviceID,
 			"timeout", attachTimeout.String(),
 			"err", err)
 		return
 	}
-	logger.Info("eSIM 切卡后 NAS attach/身份已就绪",
+	logger.Info("NAS attach/identity ready after eSIM switch",
 		"device", deviceID,
 		"timeout", attachTimeout.String())
 }
@@ -455,17 +455,17 @@ func (p *Pool) prepareESIMSwitch(deviceID string, snapshot esimSwitchContext) (u
 	// Stop the old VoWiFi task first: until it has exited, nothing about the
 	// SIM, its identity or the radio changes, so an abort leaves nothing to undo.
 	if snapshot.VoWiFiActiveBefore {
-		logger.Info("ESIM 触发切卡，正在为该设备主动注销 VoWiFi 隧道", "device", deviceID)
+		logger.Info("eSIM switch triggered, deregistering VoWiFi tunnel for this device", "device", deviceID)
 	}
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), voWiFiStopWaitTimeout)
 	err := p.voWiFiHost().SwitchBegin(stopCtx, deviceID)
 	cancelStop()
 	if vowifihost.IsCleanupOnlyError(err) {
-		logger.Error("切卡前停止 VoWiFi：旧任务已退出但本地清理失败，继续切卡", "device", deviceID, "err", err)
+		logger.Error("stop VoWiFi before switch: old task exited but local cleanup failed, continuing switch", "device", deviceID, "err", err)
 		err = nil
 	}
 	if err != nil {
-		logger.Error("切卡前 VoWiFi 旧任务未停止，中止切卡", "device", deviceID, "switch_token", snapshot.SwitchToken, "err", err)
+		logger.Error("old VoWiFi task not stopped before switch, aborting switch", "device", deviceID, "switch_token", snapshot.SwitchToken, "err", err)
 		return snapshot.SwitchToken, fmt.Errorf("%w: %w", ErrSwitchVoWiFiNotStopped, err)
 	}
 	if worker := p.GetWorker(deviceID); worker != nil {
@@ -480,7 +480,7 @@ func (p *Pool) prepareESIMSwitch(deviceID string, snapshot esimSwitchContext) (u
 		if worker.Config.ESIMSwitch.EventGatedConverge {
 			src := newSwitchEventSource()
 			worker.setSwitchEventSource(src)
-			logger.Debug("已为切卡创建事件源",
+			logger.Debug("event source created for switch",
 				"device", deviceID,
 				"switch_token", snapshot.SwitchToken)
 		}
@@ -510,7 +510,7 @@ func (p *Pool) holdRadioOffForLebaraSwitchTarget(worker *Worker) error {
 	worker.setCellularRadioSuppressed(true)
 	if nc := worker.NetworkController(); nc != nil && nc.IsConnected() {
 		if err := worker.StopNetwork(); err != nil {
-			logger.Warn("切换 Lebara UK 前关闭数据连接失败", "device", worker.ID, "err", err)
+			logger.Warn("closing data connection before switching to Lebara UK failed", "device", worker.ID, "err", err)
 		}
 	}
 	return releaseRadioBeforeSwitch(worker.ID, worker)
@@ -540,7 +540,7 @@ func (p *Pool) refreshPostSwitchIdentityWithPolling(deviceID string, worker *Wor
 	if !ok {
 		err := fmt.Errorf("live_identity_not_supported")
 		worker.MarkSIMIdentityDegraded("post_switch_finalize", err)
-		logger.Warn("切卡后 live 身份读取能力不可用，将按严格门控处理",
+		logger.Warn("live identity read unavailable after switch, applying strict gating",
 			"device", deviceID,
 			"reason", "post_switch_finalize",
 			"target_iccid", targetICCID,
@@ -590,7 +590,7 @@ func (p *Pool) refreshPostSwitchIdentityWithPolling(deviceID string, worker *Wor
 			break
 		}
 		if time.Now().After(pollDeadline) {
-			logger.Warn("切卡后等待新卡身份生效超时",
+			logger.Warn("timed out waiting for new SIM identity after switch",
 				"device", deviceID,
 				"target_iccid", targetICCID,
 				"old_iccid", oldICCID,
@@ -605,7 +605,7 @@ func (p *Pool) refreshPostSwitchIdentityWithPolling(deviceID string, worker *Wor
 	if targetICCIDKey != "" && newICCIDKey != targetICCIDKey {
 		err := fmt.Errorf("post_switch_target_iccid_not_active")
 		worker.MarkSIMIdentityDegraded("post_switch_finalize", err)
-		logger.Warn("切卡后目标 ICCID 未生效，保留清空后的身份并跳过旧身份覆盖",
+		logger.Warn("target ICCID not active after switch, keeping cleared identity and skipping old identity overwrite",
 			"device", deviceID,
 			"reason", "post_switch_finalize",
 			"target_iccid", targetICCID,
@@ -656,13 +656,13 @@ func (p *Pool) refreshPostSwitchIdentityWithPolling(deviceID string, worker *Wor
 	p.PersistIdentityState(worker)
 
 	if iccidErr != nil {
-		logger.Warn("切卡后读取 live ICCID 失败，将按严格门控处理",
+		logger.Warn("read live ICCID after switch failed, applying strict gating",
 			"device", deviceID,
 			"reason", "post_switch_finalize",
 			"err", iccidErr)
 	}
 	if imsiErr != nil {
-		logger.Warn("切卡后读取 live IMSI 失败，变更语义将按空值处理",
+		logger.Warn("read live IMSI after switch failed, treating change as empty",
 			"device", deviceID,
 			"reason", "post_switch_finalize",
 			"err", imsiErr)
@@ -674,7 +674,7 @@ func (p *Pool) refreshPostSwitchIdentityWithPolling(deviceID string, worker *Wor
 	if !identityReady {
 		err := fmt.Errorf("post_switch_iccid_empty")
 		worker.MarkSIMIdentityDegraded("post_switch_finalize", err)
-		logger.Warn("切卡后严格 ICCID 门控未通过，跳过 VoWiFi 恢复",
+		logger.Warn("strict ICCID gate failed after switch, skipping VoWiFi recovery",
 			"device", deviceID,
 			"reason", "post_switch_finalize",
 			"target_iccid", targetICCID,
@@ -688,7 +688,7 @@ func (p *Pool) refreshPostSwitchIdentityWithPolling(deviceID string, worker *Wor
 		return false, err
 	}
 
-	logger.Info("切卡后身份刷新完成，VoWiFi 恢复前已同步当前设备身份",
+	logger.Info("identity refresh after switch complete, current device identity synced before VoWiFi recovery",
 		"device", deviceID,
 		"reason", "post_switch_finalize",
 		"target_iccid", targetICCID,
@@ -707,14 +707,14 @@ func (p *Pool) waitPostSwitchCoreReady(deviceID string, worker *Worker, snapshot
 		return false
 	}
 	if err := p.WaitQMIControlReady(deviceID, 30*time.Second); err != nil {
-		logger.Warn("切卡后等待控制面就绪超时，继续尝试恢复",
+		logger.Warn("timed out waiting for control plane after switch, still trying to recover",
 			"device", deviceID, "err", err)
 		return p.esimSwitchOwnerCurrent(deviceID, worker, snapshot)
 	}
 	if !p.esimSwitchOwnerCurrent(deviceID, worker, snapshot) {
 		return false
 	}
-	logger.Info("切卡后控制面已就绪，开始恢复运行态", "device", deviceID)
+	logger.Info("control plane ready after switch, restoring runtime state", "device", deviceID)
 	if worker != nil && IsNativeVoLTEMode(worker.Config.PhoneMode) && PhoneServiceEnabled(worker.Config) && !worker.Config.AirplaneEnabled {
 		p.scheduleNativeVoLTE(deviceID, "post_esim_switch")
 	}
@@ -782,7 +782,7 @@ func (p *Pool) newESIMSwitchLeaseAcquirer(deviceID string, worker *Worker) func(
 		transition.Lock()
 		if worker == nil || p.GetWorker(deviceID) != worker {
 			transition.Unlock()
-			return nil, fmt.Errorf("设备 %s 已被移除或替换", deviceID)
+			return nil, fmt.Errorf("device %s was removed or replaced", deviceID)
 		}
 		return transition.Unlock, nil
 	}
@@ -802,7 +802,7 @@ func (p *Pool) resolvePostSwitchSnapshot(deviceID string) esimSwitchContext {
 		return snapshot
 	}
 	snapshot = p.captureESIMSwitchContext(deviceID, "")
-	logger.Warn("切卡后未命中快照，回退到实时状态恢复", "device", deviceID)
+	logger.Warn("no snapshot found after switch, falling back to live state recovery", "device", deviceID)
 	return snapshot
 }
 
@@ -815,14 +815,14 @@ func (p *Pool) resolvePostSwitchSnapshotIfToken(deviceID string, token uint64) (
 	currentToken := p.switchTokens[deviceID]
 	p.switchMu.Unlock()
 	if currentToken != token {
-		logger.Debug("忽略过期 eSIM 切卡后处理",
+		logger.Debug("ignoring stale eSIM post-switch handling",
 			"device", deviceID,
 			"switch_token", token,
 			"current_switch_token", currentToken)
 		return esimSwitchContext{}, false
 	}
 	if !ok {
-		logger.Debug("忽略无快照的 eSIM 切卡后处理",
+		logger.Debug("ignoring eSIM post-switch handling without snapshot",
 			"device", deviceID,
 			"switch_token", token)
 		return esimSwitchContext{}, false
@@ -840,7 +840,7 @@ func (p *Pool) switchTokenStillCurrent(deviceID string, token uint64, stage stri
 	p.switchMu.Lock()
 	currentToken := p.switchTokens[deviceID]
 	p.switchMu.Unlock()
-	logger.Debug("停止过期 eSIM 切卡后处理",
+	logger.Debug("stopping stale eSIM post-switch handling",
 		"device", deviceID,
 		"stage", strings.TrimSpace(stage),
 		"switch_token", token,
@@ -905,7 +905,7 @@ func (p *Pool) schedulePostSwitchIdentityRefreshes(deviceID string, snapshot esi
 			}
 			_, err := p.refreshPostSwitchIdentityWithPolling(deviceID, worker, snapshot, pollTimeout, pollInterval)
 			if err != nil {
-				logger.Debug("切卡后补刷新 SIM 身份失败", "device", deviceID, "delay", delay.String(), "err", err)
+				logger.Debug("post-switch SIM identity refresh failed", "device", deviceID, "delay", delay.String(), "err", err)
 				return
 			}
 			if !p.esimSwitchOwnerCurrent(deviceID, worker, snapshot) {
@@ -913,7 +913,7 @@ func (p *Pool) schedulePostSwitchIdentityRefreshes(deviceID string, snapshot esi
 			}
 			p.PersistIdentityState(worker)
 			p.broadcastVoWiFiStateChange(deviceID)
-			logger.Debug("切卡后补刷新 SIM 身份完成", "device", deviceID, "delay", delay.String())
+			logger.Debug("post-switch SIM identity refresh complete", "device", deviceID, "delay", delay.String())
 		}()
 	}
 }
@@ -993,7 +993,7 @@ func (p *Pool) prewarmPostSwitchSIMAuth(deviceID string, worker *Worker) postSwi
 	}
 	auth, ok := worker.Backend.(backend.SIMAuthProvider)
 	if !ok {
-		logger.Debug("切卡后跳过 SIMAuth 预热：backend 不支持 SIMAuthProvider",
+		logger.Debug("skipping SIMAuth warm-up after switch: backend does not support SIMAuthProvider",
 			"device", deviceID,
 			"backend", worker.Backend.Mode())
 		return postSwitchSIMAuthProbeResult{Ready: true}
@@ -1005,7 +1005,7 @@ func (p *Pool) prewarmPostSwitchSIMAuth(deviceID string, worker *Worker) postSwi
 		return result
 	}
 
-	logger.Warn("切卡后 VoWiFi 恢复前 SIMAuth full AID 未就绪，开始等待",
+	logger.Warn("SIMAuth full AID not ready before VoWiFi recovery after switch, waiting",
 		"device", deviceID,
 		"backend", backendMode,
 		"probe_stage", result.Stage,
@@ -1023,7 +1023,7 @@ func (p *Pool) prewarmPostSwitchSIMAuth(deviceID string, worker *Worker) postSwi
 		}
 		result = postSwitchSIMAuthProbeWithTimeout(auth)
 		if result.Ready {
-			logger.Info("切卡后 SIMAuth 轻量软恢复完成",
+			logger.Info("SIMAuth light soft recovery after switch complete",
 				"device", deviceID,
 				"backend", backendMode,
 				"attempt", attempt+1,
@@ -1033,7 +1033,7 @@ func (p *Pool) prewarmPostSwitchSIMAuth(deviceID string, worker *Worker) postSwi
 	}
 
 	err := postSwitchSIMAuthNotReadyError(result)
-	logger.Warn("切卡后 SIMAuth 预热未就绪，暂缓 VoWiFi 恢复",
+	logger.Warn("SIMAuth warm-up not ready after switch, deferring VoWiFi recovery",
 		"device", deviceID,
 		"backend", backendMode,
 		"probe_stage", result.Stage,
@@ -1064,18 +1064,18 @@ func (p *Pool) waitPostSwitchSIMAuthReady(deviceID string, worker *Worker) error
 		return postSwitchSIMAuthNotReadyError(result)
 	})
 	if err != nil {
-		logger.Warn("切卡后 SIMAuth gate 未就绪，暂缓 VoWiFi 恢复",
+		logger.Warn("SIMAuth gate not ready after switch, deferring VoWiFi recovery",
 			"device", deviceID,
 			"err", err)
 		return err
 	}
-	logger.Info("切卡后 SIMAuth 逻辑通道已就绪，开始恢复 VoWiFi", "device", deviceID)
+	logger.Info("SIMAuth logical channel ready after switch, restoring VoWiFi", "device", deviceID)
 	return nil
 }
 
 func (p *Pool) restorePostSwitchConnectivity(deviceID string, worker *Worker, snapshot esimSwitchContext, restoreGateErr error, markDegraded bool) {
 	if p.lebaraUKRecoverBlocksVoWiFi(deviceID) {
-		logger.Info("切卡后跳过 VoWiFi 恢复：Lebara 清污维护锁",
+		logger.Info("skipping VoWiFi recovery after switch: Lebara cleanup maintenance lock",
 			"device", deviceID,
 			"reason", "post_switch_finalize")
 		p.restoreRadioDataForSwitchSnapshot(deviceID, worker, snapshot, "post_switch_finalize", worker.Config.ESIMSwitch.RadioCycle)
@@ -1091,7 +1091,7 @@ func (p *Pool) restorePostSwitchConnectivity(deviceID string, worker *Worker, sn
 			}
 		}
 		if p.lebaraUKRecoverBlocksVoWiFi(deviceID) {
-			logger.Info("切卡后跳过 VoWiFi 恢复：Lebara 清污维护锁",
+			logger.Info("skipping VoWiFi recovery after switch: Lebara cleanup maintenance lock",
 				"device", deviceID,
 				"reason", "post_switch_finalize")
 			p.restoreRadioDataForSwitchSnapshot(deviceID, worker, snapshot, "post_switch_finalize", worker.Config.ESIMSwitch.RadioCycle)
@@ -1101,7 +1101,7 @@ func (p *Pool) restorePostSwitchConnectivity(deviceID string, worker *Worker, sn
 			if markDegraded {
 				p.markESIMSwitchPhase(deviceID, esim.SwitchPhaseDegraded)
 			}
-			logger.Warn("切卡后跳过 VoWiFi 恢复：恢复门控未通过",
+			logger.Warn("skipping VoWiFi recovery after switch: recovery gate failed",
 				"device", deviceID,
 				"reason", "post_switch_finalize",
 				"err", restoreGateErr)
@@ -1109,7 +1109,7 @@ func (p *Pool) restorePostSwitchConnectivity(deviceID string, worker *Worker, sn
 			p.clearDesiredVoWiFiRecoverState(deviceID)
 			if err := p.voWiFiHost().SwitchEnd(context.Background(), deviceID, true); err != nil {
 				p.markESIMSwitchPhase(deviceID, esim.SwitchPhaseDegraded)
-				logger.Error("切卡后恢复 VoWiFi 失败", "device", deviceID, "err", err)
+				logger.Error("restoring VoWiFi after switch failed", "device", deviceID, "err", err)
 			} else {
 				return
 			}
@@ -1161,12 +1161,12 @@ func (p *Pool) restoreRadioDataForSwitchSnapshot(deviceID string, worker *Worker
 	if snapshot.FlightModeBefore {
 		if worker.Backend != nil {
 			if err := p.setOperatingModeWithRetry(worker, backend.ModeRFOff); err != nil {
-				logger.Warn("切卡后维持飞行模式失败", "device", deviceID, "reason", reason, "err", err)
+				logger.Warn("keeping flight mode after switch failed", "device", deviceID, "reason", reason, "err", err)
 			}
 		}
 		if nc := worker.NetworkController(); nc != nil && nc.IsConnected() {
 			if err := worker.StopNetwork(); err != nil {
-				logger.Warn("切卡后关闭数据连接失败", "device", deviceID, "reason", reason, "err", err)
+				logger.Warn("closing data connection after switch failed", "device", deviceID, "reason", reason, "err", err)
 			}
 		}
 		return
@@ -1175,12 +1175,12 @@ func (p *Pool) restoreRadioDataForSwitchSnapshot(deviceID string, worker *Worker
 	// 如果 RadioCycle 已经在 bringRadioOnlineAfterSwitch 中处理过，不再重复设置在线模式。
 	if !radioCycleAlreadyDone && worker.Backend != nil {
 		if err := p.setOperatingModeWithRetry(worker, backend.ModeOnline); err != nil {
-			logger.Warn("切卡后恢复在线模式失败", "device", deviceID, "reason", reason, "err", err)
+			logger.Warn("restoring online mode after switch failed", "device", deviceID, "reason", reason, "err", err)
 		}
 	}
 
 	if err := p.applyNetworkPreferenceForSwitchSnapshot(worker, snapshot); err != nil {
-		logger.Warn("切卡后按快照恢复网络失败", "device", deviceID, "reason", reason, "err", err)
+		logger.Warn("restoring network from snapshot after switch failed", "device", deviceID, "reason", reason, "err", err)
 	}
 	if nc := worker.NetworkController(); nc != nil && nc.IsConnected() {
 		p.refreshIPs(worker, true)
@@ -1193,7 +1193,7 @@ func (p *Pool) keepLebaraUKRadioOffAfterSwitch(worker *Worker, snapshot esimSwit
 	}
 	class, err := ClassifyWorkerLebaraUK(worker)
 	if err != nil {
-		logger.Warn("切卡后识别 Lebara UK 状态失败，保持射频关闭",
+		logger.Warn("identify Lebara UK state after switch failed, keeping radio off",
 			"device", worker.ID, "reason", reason, "err", err)
 		p.enforceLebaraUKRadioOff(worker, reason)
 		return true
@@ -1225,10 +1225,10 @@ func (p *Pool) handleESIMSwitchFailed(deviceID string, token uint64) {
 	}
 	worker := p.GetWorker(deviceID)
 	if worker == nil {
-		logger.Warn("eSIM 切卡失败收尾：设备不存在，已清理切卡状态", "device", deviceID)
+		logger.Warn("eSIM switch failure cleanup: device does not exist, switch state cleared", "device", deviceID)
 		return
 	}
-	logger.Warn("eSIM 切卡失败，按切卡前快照恢复 radio/data",
+	logger.Warn("eSIM switch failed, restoring radio/data from pre-switch snapshot",
 		"device", deviceID,
 		"switch_token", snapshot.SwitchToken,
 		"switch_phase", snapshot.Phase,
@@ -1257,7 +1257,7 @@ func (p *Pool) abortESIMSwitchBeforeRadioChange(deviceID string, token uint64) {
 	if !ok {
 		return
 	}
-	logger.Warn("eSIM 切卡已中止：VoWiFi 旧任务未停止，未改动射频、数据和 profile",
+	logger.Warn("eSIM switch aborted: old VoWiFi task not stopped, radio, data and profile unchanged",
 		"device", deviceID, "switch_token", snapshot.SwitchToken)
 	p.broadcastVoWiFiStateChange(deviceID)
 }
@@ -1287,7 +1287,7 @@ func (p *Pool) finishESIMSwitchForFailure(deviceID string, token uint64) (esimSw
 	defer p.switchMu.Unlock()
 	currentToken := p.switchTokens[deviceID]
 	if currentToken != token {
-		logger.Debug("忽略过期 eSIM 切卡失败收尾",
+		logger.Debug("ignoring stale eSIM switch failure cleanup",
 			"device", deviceID,
 			"switch_token", token,
 			"current_switch_token", currentToken)
@@ -1295,7 +1295,7 @@ func (p *Pool) finishESIMSwitchForFailure(deviceID string, token uint64) (esimSw
 	}
 	snapshot, ok := p.switchContexts[deviceID]
 	if !ok {
-		logger.Debug("忽略无快照的 eSIM 切卡失败收尾",
+		logger.Debug("ignoring eSIM switch failure cleanup without snapshot",
 			"device", deviceID,
 			"switch_token", token)
 		return esimSwitchContext{}, false
@@ -1329,7 +1329,7 @@ func (p *Pool) handleESIMSwitchAfter(deviceID string, token uint64) {
 	worker := p.GetWorker(deviceID)
 	if worker == nil || !p.esimSwitchOwnerCurrent(deviceID, worker, snapshot) {
 		p.markESIMSwitchPhaseIfToken(deviceID, token, esim.SwitchPhaseFailed)
-		logger.Warn("切卡后恢复失败：设备不存在", "device", deviceID)
+		logger.Warn("post-switch recovery failed: device does not exist", "device", deviceID)
 		return
 	}
 	snapshot.IdentityGeneration = worker.EnsureSIMIdentityTransition(snapshot.TargetICCID, "post_switch_finalize")
@@ -1345,7 +1345,7 @@ func (p *Pool) handleESIMSwitchAfter(deviceID string, token uint64) {
 		return
 	}
 
-	logger.Info("ESIM 切卡后开始按快照恢复运行态",
+	logger.Info("eSIM post-switch: restoring runtime state from snapshot",
 		"device", deviceID,
 		"vowifi_switch", worker.Config.VoWiFiEnabled,
 		"vowifi_before", snapshot.VoWiFiActiveBefore,
@@ -1386,7 +1386,7 @@ func (p *Pool) handleESIMSwitchAfter(deviceID string, token uint64) {
 		return
 	}
 
-	logger.Info("切卡后 finalize 阶段耗时",
+	logger.Info("post-switch finalize phase duration",
 		"device", deviceID,
 		"identity_ready", identityReady,
 		"core_ready_wait_ms", coreReadyWaitMS,
@@ -1406,7 +1406,7 @@ func (p *Pool) handleESIMSwitchAfter(deviceID string, token uint64) {
 	if worker.Config.VoWiFiEnabled && !p.lebaraUKRecoverBlocksVoWiFi(deviceID) {
 		simAuthReadyStart := time.Now()
 		restoreGateErr = p.waitPostSwitchSIMAuthReady(deviceID, worker)
-		logger.Info("切卡后 SIMAuth gate 阶段耗时",
+		logger.Info("post-switch SIMAuth gate phase duration",
 			"device", deviceID,
 			"ready", restoreGateErr == nil,
 			"sim_auth_ready_ms", time.Since(simAuthReadyStart).Milliseconds())

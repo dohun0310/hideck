@@ -27,7 +27,7 @@ func (c *EmailChannel) Name() string {
 }
 
 func (c *EmailChannel) Send(text string) error {
-	return c.SendWithContext(NotificationContext{Event: "通知", Text: text})
+	return c.SendWithContext(NotificationContext{Event: "notification", Text: text})
 }
 
 func (c *EmailChannel) SendWithContext(ctx NotificationContext) error {
@@ -45,21 +45,21 @@ func (c *EmailChannel) SendWithContext(ctx NotificationContext) error {
 		}
 		conn, err := tls.Dial("tcp", addr, tlsconfig)
 		if err != nil {
-			logger.Warn("邮件 SSL/TLS 连接失败", "err", err, "host", c.cfg.SMTPHost)
+			logger.Warn("email SSL/TLS connection failed", "err", err, "host", c.cfg.SMTPHost)
 			return err
 		}
 		defer conn.Close()
 
 		client, err := smtp.NewClient(conn, c.cfg.SMTPHost)
 		if err != nil {
-			logger.Warn("创建 SMTP 客户端失败", "err", err)
+			logger.Warn("failed to create SMTP client", "err", err)
 			return err
 		}
 		defer client.Close()
 
 		if ok, _ := client.Extension("AUTH"); ok {
 			if err = client.Auth(auth); err != nil {
-				logger.Warn("SMTP 认证失败", "err", err)
+				logger.Warn("SMTP authentication failed", "err", err)
 				return err
 			}
 		}
@@ -86,7 +86,7 @@ func (c *EmailChannel) SendWithContext(ctx NotificationContext) error {
 	} else {
 		err := smtp.SendMail(addr, auth, c.cfg.FromAddress, c.cfg.ToAddresses, msg)
 		if err != nil {
-			logger.Warn("邮件发送失败", "err", err, "host", c.cfg.SMTPHost)
+			logger.Warn("failed to send email", "err", err, "host", c.cfg.SMTPHost)
 			return err
 		}
 	}

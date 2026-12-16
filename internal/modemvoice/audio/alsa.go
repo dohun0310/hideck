@@ -186,7 +186,7 @@ func (p *programPCM) finish(cause error) error {
 		p.err = errors.Join(cause, awaitStopped(p.captureProcess, "capture", &p.captureLog), awaitStopped(p.playbackProcess, "playback", &p.playbackLog))
 		close(p.done)
 		if p.playbackQueue != nil {
-			logger.Info("声卡播放队列统计", "discarded_frames", p.playbackQueue.dropped.Load(), "silence_frames", p.playbackQueue.silence.Load())
+			logger.Info("sound card playback queue stats", "discarded_frames", p.playbackQueue.dropped.Load(), "silence_frames", p.playbackQueue.silence.Load())
 		}
 	})
 	return p.err

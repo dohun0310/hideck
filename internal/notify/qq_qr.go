@@ -28,7 +28,7 @@ const (
 	QQQRError     QQQRStatus = "error"
 )
 
-var ErrQQQRSessionNotFound = errors.New("QQ 二维码会话不存在")
+var ErrQQQRSessionNotFound = errors.New("QQ QR session not found")
 
 type QQQRCredentials struct {
 	AppID        string
@@ -106,7 +106,7 @@ func (s *QQQRService) Start(ctx context.Context) (QQQRView, error) {
 	}
 	sessionID, err := randomHex(16)
 	if err != nil {
-		return QQQRView{}, fmt.Errorf("生成 QQ 二维码会话 ID 失败: %w", err)
+		return QQQRView{}, fmt.Errorf("failed to generate QQ QR session ID: %w", err)
 	}
 	session := &qqQRSession{
 		id: sessionID, taskID: taskID, key: key, qrURL: buildQQQRURL(s.qrBaseURL, taskID),
@@ -237,7 +237,7 @@ func (s *QQQRService) cleanupSession(session *qqQRSession, generation uint64) {
 func (s *QQQRService) createTask(ctx context.Context) (string, []byte, error) {
 	key := make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
-		return "", nil, fmt.Errorf("生成 QQ 扫码 AES 密钥失败: %w", err)
+		return "", nil, fmt.Errorf("failed to generate QQ QR AES key: %w", err)
 	}
 	taskID, err := s.client.create(ctx, base64.StdEncoding.EncodeToString(key))
 	if err != nil {
@@ -257,7 +257,7 @@ func (s *QQQRService) applyPollResult(ctx context.Context, session *qqQRSession,
 			return err
 		}
 		if strings.TrimSpace(result.AppID) == "" || strings.TrimSpace(result.UserOpenID) == "" {
-			return errors.New("QQ 扫码完成但未返回 App ID 或扫码用户 OpenID")
+			return errors.New("QQ QR login completed but returned no App ID or user OpenID")
 		}
 		session.credentials = QQQRCredentials{
 			AppID: strings.TrimSpace(result.AppID), ClientSecret: secret,
@@ -267,7 +267,7 @@ func (s *QQQRService) applyPollResult(ctx context.Context, session *qqQRSession,
 	case 3:
 		return s.refreshLocked(ctx, session)
 	default:
-		return fmt.Errorf("QQ 扫码服务返回未知状态: %d", result.Status)
+		return fmt.Errorf("QQ QR service returned an unknown status: %d", result.Status)
 	}
 	return nil
 }
@@ -279,7 +279,7 @@ func (s *QQQRService) refreshLocked(ctx context.Context, session *qqQRSession) e
 	}
 	taskID, key, err := s.createTask(ctx)
 	if err != nil {
-		return fmt.Errorf("刷新 QQ 二维码失败: %w", err)
+		return fmt.Errorf("failed to refresh QQ QR code: %w", err)
 	}
 	clear(session.key)
 	session.taskID, session.key = taskID, key

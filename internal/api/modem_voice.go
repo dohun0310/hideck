@@ -6,7 +6,7 @@ import (
 	"github.com/yibaiba/hideck/internal/device"
 )
 
-var errModemVoiceCallActive = errors.New("请先挂断模组直拨通话，再切换或关闭电话服务")
+var errModemVoiceCallActive = errors.New("Hang up the modem direct call before switching or turning off the phone service")
 
 func (s *Server) checkModemVoiceModeChange(id, nextMode string) error {
 	if s.pool == nil || s.pool.ModemVoiceController() == nil {

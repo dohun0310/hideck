@@ -872,9 +872,9 @@ func (a *Arbiter) logEvent(ticket waitTicket, phase string, queueLen int, waitMs
 	}
 	switch phase {
 	case "timeout", "force-release":
-		logger.Warn("APDU 仲裁事件", fields...)
+		logger.Warn("APDU arbiter event", fields...)
 	default:
-		logger.Debug("APDU 仲裁事件", fields...)
+		logger.Debug("APDU arbiter event", fields...)
 	}
 }
 

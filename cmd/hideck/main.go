@@ -52,13 +52,13 @@ func main() {
 	// 1. 加载配置
 	created, _, err := config.EnsureDefaultFile(configPath)
 	if err != nil {
-		log.Fatalf("初始化配置管理器失败: %v", err)
+		log.Fatalf("failed to initialize config manager: %v", err)
 	}
 	if created {
 		log.Printf("created %s; find the initial admin password in that file", configPath)
 	}
 	if err := config.InitGlobalManager(configPath); err != nil {
-		log.Fatalf("初始化配置管理器失败: %v", err)
+		log.Fatalf("failed to initialize config manager: %v", err)
 	}
 	cfg := config.GetConfig()
 
@@ -74,16 +74,16 @@ func main() {
 	// pkg/logger adds one caller skip for its own wrappers and the engine
 	// wrappers add theirs, so take one back to report the real caller.
 	enginelogger.Set(logger.ZapLogger().WithOptions(zap.AddCallerSkip(-1)))
-	logger.Info("HiDeck 模组管理器启动中...")
+	logger.Info("HiDeck modem manager starting...")
 
 	go func() {
 		disclaimer := `
 ======================================================================
-【HiDeck 免责与使用声明】
-1. 本软件仅供个人技术测试与研究交流，严禁任何商业用途。
-2. 严禁将本软件用于任何非法或违规场景。
-3. 本软件涉及底层通信操作，因测试产生的硬件、资费或网络风险由用户自行承担。
-4. 作者不对使用本软件造成的任何直接或间接损失负责。
+[HiDeck Disclaimer and Terms of Use]
+1. This software is for personal technical testing and research only. Any commercial use is strictly prohibited.
+2. Using this software for any illegal or non-compliant purpose is strictly prohibited.
+3. This software performs low-level communication operations. You bear all hardware, billing and network risks arising from testing.
+4. The author is not liable for any direct or indirect loss caused by using this software.
 ======================================================================`
 		logger.Warn(disclaimer)
 		ticker := time.NewTicker(24 * time.Hour)
@@ -96,39 +96,39 @@ func main() {
 	loadResult, err := carrier.LoadCarrierOverridesResult("")
 	if err != nil {
 		carrier.ClearCarrierOverrides()
-		logger.Warn("加载 carrier_overrides 失败，回退内置运营商配置",
+		logger.Warn("failed to load carrier_overrides; falling back to built-in carrier config",
 			"path", loadResult.Path,
 			"err", err)
 	} else if loadResult.Missing {
 		//logger.Info("carrier_overrides 文件不存在，使用内置运营商配置", "path", loadResult.Path)
 	} else {
-		logger.Info("carrier_overrides 已加载", "path", loadResult.Path, "entries", loadResult.Count)
+		logger.Info("carrier_overrides loaded", "path", loadResult.Path, "entries", loadResult.Count)
 	}
 
 	// 3. 初始化数据库
 	dbPath := "data/hideck.db"
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o700); err != nil {
-		log.Fatalf("创建数据库目录失败: %v", err)
+		log.Fatalf("failed to create database directory: %v", err)
 	}
 	if err := db.Init(dbPath); err != nil {
-		log.Fatalf("初始化数据库失败: %v", err)
+		log.Fatalf("failed to initialize database: %v", err)
 	}
 	dbResolvedPath := dbPath
 	if absPath, err := filepath.Abs(dbPath); err == nil {
 		dbResolvedPath = absPath
 	}
-	logger.Info("数据库已初始化", "path", dbPath, "resolved_path", dbResolvedPath)
+	logger.Info("database initialized", "path", dbPath, "resolved_path", dbResolvedPath)
 	countryResult := upstreamproxy.InitCountryTable(context.Background(), upstreamproxy.CountryTableOptions{
 		CachePath: upstreamproxy.DefaultCountryTableCachePath,
 	})
 	if countryResult.Err != nil {
-		logger.Warn("MCC/MNC 国家表不可用，VoWiFi 国家代理规则将按未知国家直连",
+		logger.Warn("MCC/MNC country table unavailable; VoWiFi country proxy rules will treat the country as unknown and connect directly",
 			"path", countryResult.CachePath,
 			"source_url", countryResult.SourceURL,
 			"source", countryResult.Source,
 			"err", countryResult.Err)
 	} else {
-		logger.Info("MCC/MNC 国家表已加载",
+		logger.Info("MCC/MNC country table loaded",
 			"path", countryResult.CachePath,
 			"source", countryResult.Source,
 			"rows", countryResult.RowCount,
@@ -137,18 +137,18 @@ func main() {
 	go func() {
 		need, err := db.NeedBackfillSMSContacts()
 		if err != nil {
-			logger.Error("短信联系人回填检查失败", "err", err)
+			logger.Error("SMS contact backfill check failed", "err", err)
 			return
 		}
 		if !need {
 			return
 		}
-		logger.Info("开始短信联系人回填")
+		logger.Info("starting SMS contact backfill")
 		if err := db.BackfillSMSPeerAndContacts(1000); err != nil {
-			logger.Error("短信联系人回填失败", "err", err)
+			logger.Error("SMS contact backfill failed", "err", err)
 			return
 		}
-		logger.Info("短信联系人回填完成")
+		logger.Info("SMS contact backfill completed")
 	}()
 
 	// 4. 初始化设备池
@@ -159,23 +159,23 @@ func main() {
 		return netprobe.New(netprobe.Config{Interface: iface, Timeout: 15 * time.Second}).Check(ctx, target)
 	}}})
 	if err := mbnService.Recover(pool.Context()); err != nil {
-		log.Fatalf("恢复 MBN 操作记录失败: %v", err)
+		log.Fatalf("failed to recover MBN operation records: %v", err)
 	}
 	pool.SetMBNService(mbnService)
 	outboundLimiter, err := outbound.New(db.NewOutboundUsageStore(db.DB), cfg.OutboundLimits, time.Now)
 	if err != nil {
-		log.Fatalf("初始化外发限流失败: %v", err)
+		log.Fatalf("failed to initialize outbound rate limits: %v", err)
 	}
 	pool.SetOutboundLimiter(outboundLimiter)
 	if cfg.Server.SMSRateLimitDisabled {
-		logger.Warn("server.sms_rate_limit_disabled 已废弃；短信与外呼现在使用 outbound_limits 配置")
+		logger.Warn("server.sms_rate_limit_disabled is deprecated; SMS and outgoing calls now use the outbound_limits config")
 	}
 
 	pool.SetPolicyResolver(db.CardPolicyResolver{})
 
 	// 6. 初始化代理实例管理器
 	proxyMgr := proxyserver.NewManager()
-	logger.Info("代理实例管理器已初始化")
+	logger.Info("proxy instance manager initialized")
 
 	// 7. 初始化语音网关
 	// voiceGW 始终创建，用于管理 VoWiFi Agent（SimulateCall 等）。
@@ -193,15 +193,15 @@ func main() {
 	}
 
 	if err := voiceGW.Start(context.Background()); err != nil {
-		logger.Error("语音网关启动失败", "err", err)
+		logger.Error("voice gateway failed to start", "err", err)
 	} else {
-		logger.Info("语音网关已启动")
+		logger.Info("voice gateway started")
 
 		// 通知管理器初始化
 		var err error
 		notifyMgr, err = notify.NewManagerWithOptions(cfg, pool, notificationManagerOptions)
 		if err != nil {
-			logger.Warn("通知管理器初始化异常", "err", err)
+			logger.Warn("notification manager initialization error", "err", err)
 		} else {
 			pool.SetNotifier(notifyMgr)
 			voiceGW.SetNotifier(notifyMgr)
@@ -220,11 +220,11 @@ func main() {
 	// 准备静态文件系统
 	var staticFS http.FileSystem
 	if backendOnly {
-		logger.Info("启用纯后端模式（未挂载前端静态资源）")
+		logger.Info("backend-only mode enabled (frontend static assets not mounted)")
 	} else {
 		distFS, err := web.GetFS()
 		if err != nil {
-			log.Fatalf("无法加载嵌入的 Web 文件: %v", err)
+			log.Fatalf("failed to load embedded web files: %v", err)
 		}
 		staticFS = http.FS(distFS)
 	}
@@ -234,7 +234,7 @@ func main() {
 		var err error
 		notifyMgr, err = notify.NewManagerWithOptions(cfg, pool, notificationManagerOptions)
 		if err != nil {
-			logger.Warn("通知管理器初始化异常", "err", err)
+			logger.Warn("notification manager initialization error", "err", err)
 		} else {
 			pool.SetNotifier(notifyMgr)
 			if voiceGW != nil {
@@ -271,7 +271,7 @@ func main() {
 		},
 	})
 	if err != nil {
-		log.Fatalf("初始化电话媒体服务失败: %v", err)
+		log.Fatalf("failed to initialize phone media service: %v", err)
 	}
 
 	apiServer := api.New(cfg, pool, staticFS, proxyMgr, voiceGW, notifyMgr, configPath)
@@ -280,7 +280,7 @@ func main() {
 		Config: archiveRuntimeConfig(cfg.Archive),
 	})
 	if err != nil {
-		log.Fatalf("初始化 WebDAV 归档服务失败: %v", err)
+		log.Fatalf("failed to initialize WebDAV archive service: %v", err)
 	}
 	archiveManager.Start(context.Background())
 	apiServer.SetArchiveManager(archiveManager)
@@ -294,10 +294,10 @@ func main() {
 
 	syncProxyConfigs := func(reason, deviceID string) {
 		if err := apiServer.SyncProxyConfigs(); err != nil {
-			logger.Warn("同步代理配置失败", "reason", reason, "device_id", deviceID, "err", err)
+			logger.Warn("failed to sync proxy config", "reason", reason, "device_id", deviceID, "err", err)
 			return
 		}
-		logger.Debug("代理配置已同步", "reason", reason, "device_id", deviceID)
+		logger.Debug("proxy config synced", "reason", reason, "device_id", deviceID)
 	}
 	pool.OnDataConnected(func(deviceID string) {
 		syncProxyConfigs("qmi_data_connected", deviceID)
@@ -316,7 +316,7 @@ func main() {
 		}
 	}()
 
-	logger.Info("所有服务已启动")
+	logger.Info("all services started")
 
 	quit := make(chan os.Signal, 2)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
@@ -326,11 +326,11 @@ func main() {
 	var sig os.Signal
 	select {
 	case sig = <-quit:
-		logger.Info("收到关闭信号", "signal", sig.String())
+		logger.Info("shutdown signal received", "signal", sig.String())
 	case err := <-apiErrCh:
-		logger.Error("API 服务器失败", "err", err)
+		logger.Error("API server failed", "err", err)
 	}
-	logger.Info("正在优雅关闭所有服务...")
+	logger.Info("gracefully shutting down all services...")
 
 	// 9. 优雅关闭
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 18*time.Second)
@@ -339,7 +339,7 @@ func main() {
 	done := make(chan struct{})
 	go func() {
 		if err := apiServer.Shutdown(shutdownCtx); err != nil {
-			logger.Error("关闭 API 服务器时出错", "err", err)
+			logger.Error("error shutting down API server", "err", err)
 		}
 
 		if notifyMgr != nil {
@@ -349,18 +349,18 @@ func main() {
 		trafficSampler.Stop()
 
 		if err := proxyMgr.Shutdown(shutdownCtx); err != nil {
-			logger.Error("关闭代理实例时出错", "err", err)
+			logger.Error("error shutting down proxy instances", "err", err)
 		}
 
 		// 关闭语音网关
 		if voiceGW != nil {
 			if err := voiceGW.Stop(); err != nil {
-				logger.Error("关闭语音网关时出错", "err", err)
+				logger.Error("error shutting down voice gateway", "err", err)
 			}
 		}
 
 		if err := pool.ShutdownContext(shutdownCtx); err != nil {
-			logger.Error("关闭工作器池时出错", "err", err)
+			logger.Error("error shutting down worker pool", "err", err)
 		}
 		qmi.StopStartedProxy()
 		close(done)
@@ -370,10 +370,10 @@ func main() {
 	case <-done:
 	case <-quit:
 	case <-time.After(20 * time.Second):
-		logger.Warn("关闭超时，强制退出")
+		logger.Warn("shutdown timed out; forcing exit")
 	}
 
-	logger.Info("再见!")
+	logger.Info("Goodbye!")
 }
 
 func archiveRuntimeConfig(value config.ArchiveConfig) webdavarchive.RuntimeConfig {
@@ -400,7 +400,7 @@ func availableRealtimeCodecs(transcoder *audiotranscode.Transcoder) []string {
 	available := make([]string, 0, 2)
 	for _, codec := range []string{"AMR-WB", "AMR", "EVS"} {
 		if err := transcoder.ValidateRealtimeCodec(codec); err != nil {
-			logger.Warn("实时语音编解码器不可用", "codec", codec, "err", err)
+			logger.Warn("real-time voice codec unavailable", "codec", codec, "err", err)
 			continue
 		}
 		available = append(available, codec)

@@ -66,7 +66,7 @@ func NewWebhookChannel(cfg config.WebhookConfig) (*WebhookChannel, error) {
 		return nil, nil
 	}
 	if len(cfg.URLs) == 0 {
-		logger.Warn("Webhook 渠道已启用但未配置 urls，消息不会推送")
+		logger.Warn("Webhook channel enabled but no urls configured; messages will not be pushed")
 	}
 
 	timeoutMs := cfg.TimeoutMs
@@ -94,7 +94,7 @@ func NewWebhookChannel(cfg config.WebhookConfig) (*WebhookChannel, error) {
 		},
 	}
 
-	logger.Info("Webhook 渠道已创建", "urls", len(cfg.URLs), "timeout_ms", timeoutMs, "retry_max", retryMax)
+	logger.Info("Webhook channel created", "urls", len(cfg.URLs), "timeout_ms", timeoutMs, "retry_max", retryMax)
 	return ch, nil
 }
 
@@ -136,7 +136,7 @@ func (w *WebhookChannel) SendWithContextDetailed(ctx NotificationContext) (SendW
 	if strings.TrimSpace(w.textTemplate) != "" {
 		rendered, err := w.renderText(ctx)
 		if err != nil {
-			logger.Warn("渲染 Webhook 文本模板失败，回退原文", "err", err, "event", event)
+			logger.Warn("failed to render Webhook text template; falling back to original text", "err", err, "event", event)
 		} else if strings.TrimSpace(rendered) != "" {
 			textForPush = rendered
 		}
@@ -167,7 +167,7 @@ func (w *WebhookChannel) SendWithContextDetailed(ctx NotificationContext) (SendW
 				lastErr = fmt.Errorf("%s: %w", targetURL, err)
 				failedURLs = append(failedURLs, targetURL)
 				mu.Unlock()
-				logger.Warn("Webhook 推送失败", "url", targetURL, "err", err)
+				logger.Warn("Webhook push failed", "url", targetURL, "err", err)
 			}
 		}(u)
 	}
@@ -205,7 +205,7 @@ func (w *WebhookChannel) postWithRetry(targetURL string, body []byte, signature 
 		statusCode, err := w.doPost(targetURL, body, signature)
 		if err != nil {
 			lastErr = err
-			logger.Debug("Webhook POST 失败，准备重试",
+			logger.Debug("Webhook POST failed; retrying",
 				"url", targetURL, "attempt", attempt+1, "err", err)
 			continue
 		}
@@ -217,23 +217,23 @@ func (w *WebhookChannel) postWithRetry(targetURL string, body []byte, signature 
 
 		// 4xx 客户端错误，不重试
 		if statusCode >= 400 && statusCode < 500 {
-			return fmt.Errorf("webhook 返回 %d，不重试", statusCode)
+			return fmt.Errorf("webhook returned %d; not retrying", statusCode)
 		}
 
 		// 5xx 服务端错误，继续重试
-		lastErr = fmt.Errorf("webhook 返回 %d", statusCode)
-		logger.Debug("Webhook 返回 5xx，准备重试",
+		lastErr = fmt.Errorf("webhook returned %d", statusCode)
+		logger.Debug("Webhook returned 5xx; retrying",
 			"url", targetURL, "attempt", attempt+1, "status", statusCode)
 	}
 
-	return fmt.Errorf("webhook 推送失败（已重试 %d 次）: %w", w.retryMax, lastErr)
+	return fmt.Errorf("webhook push failed (retried %d times): %w", w.retryMax, lastErr)
 }
 
 // doPost 执行单次 HTTP POST 请求
 func (w *WebhookChannel) doPost(targetURL string, body []byte, signature string) (int, error) {
 	req, err := http.NewRequest(http.MethodPost, targetURL, bytes.NewReader(body))
 	if err != nil {
-		return 0, fmt.Errorf("创建 HTTP 请求失败: %w", err)
+		return 0, fmt.Errorf("failed to create HTTP request: %w", err)
 	}
 
 	// 先注入用户自定义头，随后由系统头覆盖（受保护的系统头始终生效）
@@ -273,7 +273,7 @@ func sanitizeWebhookHeaders(in map[string]string) map[string]string {
 			continue
 		}
 		if _, protected := protectedWebhookHeaders[strings.ToLower(key)]; protected {
-			logger.Warn("Webhook 自定义头与受保护的系统头冲突，已忽略", "header", key)
+			logger.Warn("Webhook custom header conflicts with a protected system header; ignored", "header", key)
 			continue
 		}
 		out[key] = v

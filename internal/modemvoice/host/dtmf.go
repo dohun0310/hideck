@@ -21,7 +21,7 @@ func (c *Controller) SendCallDTMF(deviceID, callID, digit string) error {
 		return err
 	}
 	if current.snapshot.State != "connected" || current.trackedID == "" {
-		return errors.New("模组直拨需要接通后才能发送按键")
+		return errors.New("modem direct calling can only send keypresses after the call connects")
 	}
 	update, err := d.session.DTMF(ctx, current.trackedID, digit)
 	return errors.Join(err, c.apply(d, update))

@@ -64,7 +64,7 @@ func (m *Manager) ScheduleDesiredRecover(ctx context.Context, req DesiredRecover
 		generation = m.CurrentOrInitLifecycleGeneration(deviceID)
 	}
 
-	logger.Warn("VoWiFi 目标态恢复开始", "event", "VOWIFI_DESIRED_RECOVER", "device", deviceID, "reason", reason)
+	logger.Warn("VoWiFi desired-state recovery started", "event", "VOWIFI_DESIRED_RECOVER", "device", deviceID, "reason", reason)
 	runRequest := req
 	runRequest.DeviceID, runRequest.Reason, runRequest.Generation = deviceID, reason, generation
 	go m.runDesiredRecover(ctx, runRequest)

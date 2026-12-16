@@ -90,7 +90,7 @@ func (s *Service) createExecution(
 	execution := db.CommandExecution{ID: uuid.NewString(), Input: strings.TrimSpace(input), Command: name,
 		Source: normalizeSource(source), ArgumentsJSON: string(encodedArgs), State: StateRunning,
 		StartedAt: &now, CreatedAt: now, UpdatedAt: now}
-	event := db.CommandEvent{ExecutionID: execution.ID, Kind: EventAccepted, Text: "命令已受理", CreatedAt: now}
+	event := db.CommandEvent{ExecutionID: execution.ID, Kind: EventAccepted, Text: "Command accepted", CreatedAt: now}
 	created, err := s.store.Create(ctx, execution, event)
 	return execution, created, err
 }
@@ -119,7 +119,7 @@ func (s *Service) finishContent(id string, content eventContent) {
 		state, message = StateFailed, content.text
 	}
 	if err := s.store.Finish(context.Background(), id, state, message, s.now()); err != nil {
-		logger.Error("命令执行状态持久化失败", "execution_id", id, "err", err)
+		logger.Error("failed to persist command execution state", "execution_id", id, "err", err)
 		return
 	}
 	s.addEvent(id, content)
@@ -128,7 +128,7 @@ func (s *Service) finishContent(id string, content eventContent) {
 func (s *Service) addEvent(id string, content eventContent) {
 	payload, err := encodeEventPayload(content.attachments)
 	if err != nil {
-		logger.Error("命令事件附件编码失败", "execution_id", id, "err", err)
+		logger.Error("failed to encode command event attachments", "execution_id", id, "err", err)
 		return
 	}
 	event, err := s.store.AddEvent(context.Background(), db.CommandEvent{
@@ -138,7 +138,7 @@ func (s *Service) addEvent(id string, content eventContent) {
 		s.publish(event)
 		return
 	}
-	logger.Error("命令事件持久化失败", "execution_id", id, "kind", content.kind, "err", err)
+	logger.Error("failed to persist command event", "execution_id", id, "kind", content.kind, "err", err)
 }
 
 func encodeEventPayload(attachments []notify.CommandAttachment) (string, error) {
@@ -156,7 +156,7 @@ func (s *Service) publish(event Event) {
 		select {
 		case ch <- event:
 		default:
-			logger.Warn("命令事件订阅者积压，客户端需按游标重连", "event_id", event.ID)
+			logger.Warn("command event subscriber backlogged; client must reconnect from cursor", "event_id", event.ID)
 		}
 	}
 }
@@ -168,10 +168,25 @@ func (s *Service) unsubscribe(id uint64) {
 }
 
 func resultKind(result string) string {
+	// Legacy Chinese markers stay recognized for handlers that still emit them.
 	if strings.Contains(result, "失败") || strings.Contains(result, "参数错误") {
 		return EventError
 	}
+	title, _, _ := strings.Cut(strings.TrimSpace(result), "\n")
+	title = strings.ToLower(title)
+	if strings.Contains(title, "failed") || strings.Contains(title, "invalid argument") ||
+		strings.Contains(title, "invalid parameter") {
+		return EventError
+	}
 	return EventResult
+}
+
+func isAcceptedReply(text string) bool {
+	if strings.Contains(text, "已受理") {
+		return true
+	}
+	title, _, _ := strings.Cut(strings.TrimSpace(text), "\n")
+	return strings.Contains(strings.ToLower(title), "accepted")
 }
 
 type replyContext struct {
@@ -249,7 +264,7 @@ func (c *replyContext) reply(content eventContent) {
 }
 
 func (c *replyContext) activate(initial string) {
-	if !strings.Contains(initial, "已受理") {
+	if !isAcceptedReply(initial) {
 		c.service.finish(c.executionID, resultKind(initial), initial)
 		return
 	}

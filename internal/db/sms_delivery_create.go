@@ -26,7 +26,7 @@ func CreateSMSDelivery(input SMSDeliveryCreate) error {
 	}
 	messageID := strings.TrimSpace(input.MessageID)
 	if messageID == "" {
-		return errors.New("message_id 不能为空")
+		return errors.New("message_id must not be empty")
 	}
 	if input.At.IsZero() {
 		input.At = time.Now()

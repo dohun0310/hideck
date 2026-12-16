@@ -309,10 +309,10 @@ func (m *Manager) forceReleasePort(portPath string) {
 	}
 
 	if len(skipped) > 0 {
-		logger.Warn(fmt.Sprintf("[%s] 端口被当前进程占用，跳过自杀式释放", m.cfg.ID), "port", portPath, "self_pids", skipped)
+		logger.Warn(fmt.Sprintf("[%s] Port is held by the current process; skipping self-kill release", m.cfg.ID), "port", portPath, "self_pids", skipped)
 	}
 	if len(released) > 0 {
-		logger.Warn(fmt.Sprintf("[%s] 检测到端口被外部进程占用，正在强制释放", m.cfg.ID), "port", portPath, "pids", released)
+		logger.Warn(fmt.Sprintf("[%s] Port is held by an external process; force-releasing", m.cfg.ID), "port", portPath, "pids", released)
 		// 等待进程完全退出
 		time.Sleep(200 * time.Millisecond)
 	}
@@ -433,10 +433,10 @@ func (m *Manager) GetQPCMVChan() <-chan int {
 func (m *Manager) AnswerCall() error {
 	_, err := m.ExecuteAT("ATA", 5*time.Second)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 接听来电失败", m.cfg.ID), "err", err)
+		logger.Error(fmt.Sprintf("[%s] Failed to answer incoming call", m.cfg.ID), "err", err)
 		return err
 	}
-	logger.Info(fmt.Sprintf("[%s] 已接听来电", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] Answered incoming call", m.cfg.ID))
 	return nil
 }
 
@@ -445,10 +445,10 @@ func (m *Manager) DialCall(number string) error {
 	cmd := fmt.Sprintf("ATD%s;", number)
 	_, err := m.ExecuteAT(cmd, 60*time.Second)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 拨号失败", m.cfg.ID), "err", err, "number", number)
+		logger.Error(fmt.Sprintf("[%s] Dial failed", m.cfg.ID), "err", err, "number", number)
 		return err
 	}
-	logger.Info(fmt.Sprintf("[%s] 拨号指令已发出", m.cfg.ID), "number", number)
+	logger.Info(fmt.Sprintf("[%s] Dial command sent", m.cfg.ID), "number", number)
 	return nil
 }
 
@@ -456,10 +456,10 @@ func (m *Manager) DialCall(number string) error {
 func (m *Manager) HangupCall() error {
 	_, err := m.ExecuteAT("ATH", 3*time.Second)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 挂断通话失败", m.cfg.ID), "err", err)
+		logger.Error(fmt.Sprintf("[%s] Failed to hang up call", m.cfg.ID), "err", err)
 		return err
 	}
-	logger.Info(fmt.Sprintf("[%s] 已挂断通话", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] Call hung up", m.cfg.ID))
 	return nil
 }
 
@@ -510,7 +510,7 @@ func (m *Manager) tripATTimeoutWatchdog(cmd string, failures int) {
 	if !m.isRunning() {
 		return
 	}
-	logger.Warn(fmt.Sprintf("[%s] AT 连续超时达到阈值，触发控制面恢复", m.cfg.ID),
+	logger.Warn(fmt.Sprintf("[%s] Consecutive AT timeouts reached threshold; triggering control plane recovery", m.cfg.ID),
 		"cmd", logATCommand(cmd),
 		"port", m.atPort,
 		"failures", failures,
@@ -531,11 +531,11 @@ func (m *Manager) StartWithExpectedIMEI(expected string) error {
 	defer m.startStopMu.Unlock()
 	select {
 	case <-m.stop:
-		return errors.New("AT 管理器已停止，不能重新启动旧实例")
+		return errors.New("AT manager has stopped; cannot restart the old instance")
 	default:
 	}
 	if !m.runsATRuntime() {
-		logger.Info(fmt.Sprintf("[%s] 纯 QMI 模式，跳过 AT 管理器启动", m.cfg.ID), "at_port", m.atPort)
+		logger.Info(fmt.Sprintf("[%s] QMI-only mode; skipping AT manager startup", m.cfg.ID), "at_port", m.atPort)
 		m.setRunning(false)
 		m.markReady()
 		return nil
@@ -559,7 +559,7 @@ func (m *Manager) StartWithExpectedIMEI(expected string) error {
 		time.Sleep(time.Duration(80*(attempt+1)) * time.Millisecond)
 	}
 	if err != nil {
-		return fmt.Errorf("打开串口 %s 失败: %w", m.atPort, err)
+		return fmt.Errorf("failed to open serial port %s: %w", m.atPort, err)
 	}
 
 	if expected != "" {
@@ -601,7 +601,7 @@ func (m *Manager) StartWithExpectedIMEI(expected string) error {
 		}
 	}()
 
-	logger.Info(fmt.Sprintf("[%s] AT 管理器已启动", m.cfg.ID), "port", m.atPort)
+	logger.Info(fmt.Sprintf("[%s] AT manager started", m.cfg.ID), "port", m.atPort)
 	return nil
 }
 
@@ -635,7 +635,7 @@ func (m *Manager) handleFatalSerialRuntimeErr(err error, phase string, cmd strin
 	if !m.isRunning() {
 		return
 	}
-	logger.Warn(fmt.Sprintf("[%s] AT 串口运行期失效，触发恢复", m.cfg.ID),
+	logger.Warn(fmt.Sprintf("[%s] AT serial port failed at runtime; triggering recovery", m.cfg.ID),
 		"phase", phase, "cmd", logATCommand(cmd), "port", m.atPort, "err", logATResponse(cmd, err.Error()))
 	m.markUnhealthy()
 	m.Stop()
@@ -686,7 +686,7 @@ func (m *Manager) runLoop() {
 		// 优先级调度逻辑
 		select {
 		case <-m.stop:
-			logger.Info(fmt.Sprintf("[%s] AT 管理器已停止", m.cfg.ID))
+			logger.Info(fmt.Sprintf("[%s] AT manager stopped", m.cfg.ID))
 			return
 		case req := <-m.cmdChanHigh:
 			// 优先处理高优先级命令
@@ -698,7 +698,7 @@ func (m *Manager) runLoop() {
 
 		select {
 		case <-m.stop:
-			logger.Info(fmt.Sprintf("[%s] AT 管理器已停止", m.cfg.ID))
+			logger.Info(fmt.Sprintf("[%s] AT manager stopped", m.cfg.ID))
 			return
 		case req := <-m.cmdChanHigh: // 再次检查高优先级，防止饿死
 			m.handleCommand(req)
@@ -707,7 +707,7 @@ func (m *Manager) runLoop() {
 		case msg := <-m.rxChan:
 			// 空闲状态下的数据处理（主要是 URC）
 			if msg.Err != nil {
-				logger.Error(fmt.Sprintf("[%s] 串口读取错误，模块可能已掉线", m.cfg.ID), "err", msg.Err)
+				logger.Error(fmt.Sprintf("[%s] Serial read error; module may have disconnected", m.cfg.ID), "err", msg.Err)
 				m.Stop()
 				m.notifyDisconnect("serial_read_error")
 				return
@@ -759,8 +759,8 @@ RespLoop:
 		case <-timeoutTimer.C:
 			// 超时时尝试发送 ESC (0x1B) 以取消可能的挂起操作（如短信输入）
 			m.port.Write([]byte{0x1B})
-			logger.Warn(fmt.Sprintf("[%s] 命令执行超时，已发送 ESC 尝试恢复", m.cfg.ID), "port", m.atPort, "cmd", logATCommand(req.cmd), "cost", time.Since(startTime).String())
-			req.errChan <- errors.New("命令执行超时")
+			logger.Warn(fmt.Sprintf("[%s] Command timed out; sent ESC to try to recover", m.cfg.ID), "port", m.atPort, "cmd", logATCommand(req.cmd), "cost", time.Since(startTime).String())
+			req.errChan <- errors.New("command timed out")
 			if failures, tripped := m.recordATTimeout(req); tripped {
 				m.tripATTimeoutWatchdog(req.cmd, failures)
 			}
@@ -784,7 +784,7 @@ RespLoop:
 			if line == "OK" {
 				m.resetATTimeoutWatchdog()
 				if !req.silent {
-					logger.Debug(fmt.Sprintf("[%s] AT 执行成功", m.cfg.ID),
+					logger.Debug(fmt.Sprintf("[%s] AT command succeeded", m.cfg.ID),
 						"cmd", logATCommand(req.cmd),
 						"resp", logATResponse(req.cmd, strings.Join(fullResponse, " | ")),
 						"cost", time.Since(startTime).Truncate(time.Millisecond).String())
@@ -795,7 +795,7 @@ RespLoop:
 				m.resetATTimeoutWatchdog()
 				fullResponse = append(fullResponse, line)
 				if !req.silent {
-					logger.Warn(fmt.Sprintf("[%s] AT 执行失败", m.cfg.ID),
+					logger.Warn(fmt.Sprintf("[%s] AT command failed", m.cfg.ID),
 						"cmd", logATCommand(req.cmd),
 						"resp", logATResponse(req.cmd, strings.Join(fullResponse, " | ")),
 						"cost", time.Since(startTime).Truncate(time.Millisecond).String())
@@ -805,14 +805,14 @@ RespLoop:
 				} else if req.cmd == "AT+CLCC" {
 					req.errChan <- &clccResponseError{response: strings.Join(fullResponse, "\n"), terminal: line}
 				} else {
-					req.errChan <- fmt.Errorf("设备返回错误: %s", logATResponse(req.cmd, strings.Join(fullResponse, "\n")))
+					req.errChan <- fmt.Errorf("device returned error: %s", logATResponse(req.cmd, strings.Join(fullResponse, "\n")))
 				}
 				break RespLoop
 			} else if strings.Contains(line, ">") {
 				m.resetATTimeoutWatchdog()
 				fullResponse = append(fullResponse, line)
 				if !req.silent {
-					logger.Debug(fmt.Sprintf("[%s] AT 收到提示", m.cfg.ID),
+					logger.Debug(fmt.Sprintf("[%s] AT prompt received", m.cfg.ID),
 						"cmd", logATCommand(req.cmd),
 						"resp", ">",
 						"cost", time.Since(startTime).Truncate(time.Millisecond).String())
@@ -890,8 +890,8 @@ func (m *Manager) readLoop() {
 					case <-m.stop:
 						return
 					default:
-						logger.Warn(fmt.Sprintf("[%s] 串口连续 %d 次 EOF，判定设备已断开", m.cfg.ID, m.eofCount))
-						m.rxChan <- rxMsg{Err: fmt.Errorf("连续 %d 次 EOF，判定设备已断开", m.eofCount)}
+						logger.Warn(fmt.Sprintf("[%s] Serial port hit %d consecutive EOFs; device considered disconnected", m.cfg.ID, m.eofCount))
+						m.rxChan <- rxMsg{Err: fmt.Errorf("%d consecutive EOFs; device considered disconnected", m.eofCount)}
 						return
 					}
 				}
@@ -977,9 +977,9 @@ func (m *Manager) initModem() {
 	// 1. 探测连通性
 	_, err := m.ExecuteATSilent("AT", 2*time.Second)
 	if err != nil {
-		logger.Warn(fmt.Sprintf("[%s] AT 探测失败", m.cfg.ID), "err", err)
+		logger.Warn(fmt.Sprintf("[%s] AT probe failed", m.cfg.ID), "err", err)
 		if m.role == runtimeRoleSMSAuxiliary {
-			m.setInitializationError(fmt.Errorf("MBIM 短信辅助 AT 探测失败: %w", err))
+			m.setInitializationError(fmt.Errorf("MBIM SMS helper AT probe failed: %w", err))
 		}
 		m.markReady()
 		return
@@ -990,7 +990,7 @@ func (m *Manager) initModem() {
 	for _, cmd := range m.initializationCommands() {
 		// 这些初始化命令使用 ExecuteATSilent 降低日志噪音，避免用户误解全在走 AT
 		if _, err := m.ExecuteATSilent(cmd, 2*time.Second); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] AT 初始化命令失败", m.cfg.ID), "cmd", cmd, "err", err)
+			logger.Warn(fmt.Sprintf("[%s] AT init command failed", m.cfg.ID), "cmd", cmd, "err", err)
 			if m.role == runtimeRoleSMSAuxiliary {
 				initErrs = append(initErrs, fmt.Errorf("%s: %w", cmd, err))
 			}
@@ -998,22 +998,22 @@ func (m *Manager) initModem() {
 		time.Sleep(100 * time.Millisecond)
 	}
 	if len(initErrs) > 0 {
-		m.setInitializationError(fmt.Errorf("MBIM 短信辅助 AT 初始化失败: %w", errors.Join(initErrs...)))
+		m.setInitializationError(fmt.Errorf("MBIM SMS helper AT initialization failed: %w", errors.Join(initErrs...)))
 	}
 
 	m.markReady()
 	if m.role == runtimeRoleSMSAuxiliary {
 		if err := m.InitializationError(); err != nil {
-			logger.Error(fmt.Sprintf("[%s] MBIM 短信辅助 AT 管理器初始化失败", m.cfg.ID), "port", m.atPort, "err", err)
+			logger.Error(fmt.Sprintf("[%s] MBIM SMS helper AT manager initialization failed", m.cfg.ID), "port", m.atPort, "err", err)
 			return
 		}
-		logger.Info(fmt.Sprintf("[%s] MBIM 短信辅助 AT 管理器初始化完成", m.cfg.ID), "port", m.atPort)
+		logger.Info(fmt.Sprintf("[%s] MBIM SMS helper AT manager initialized", m.cfg.ID), "port", m.atPort)
 		return
 	}
 
 	// 3. 采集设备信息
 	m.collectDeviceInfo()
-	logger.Info(fmt.Sprintf("[%s] 模组初始化完成", m.cfg.ID), "imei", m.imei, "iccid", m.iccid)
+	logger.Info(fmt.Sprintf("[%s] Module initialized", m.cfg.ID), "imei", m.imei, "iccid", m.iccid)
 }
 
 // RefreshDeviceInfo 重新采集设备信息（切卡后需要更新缓存）
@@ -1127,19 +1127,19 @@ func (m *Manager) collectDeviceInfo() {
 func (m *Manager) getRegStatusText(status int) string {
 	switch status {
 	case 0:
-		return "未注册"
+		return "Not registered"
 	case 1:
-		return "已注册(本地)"
+		return "Registered (home)"
 	case 2:
-		return "搜索中"
+		return "Searching"
 	case 3:
-		return "注册被拒"
+		return "Registration denied"
 	case 4:
-		return "未知"
+		return "Unknown"
 	case 5:
-		return "已注册(漫游)"
+		return "Registered (roaming)"
 	default:
-		return "未知"
+		return "Unknown"
 	}
 }
 
@@ -1364,21 +1364,21 @@ func (m *Manager) RefreshStatus(onAlert func(msg string), onRecover func(msg str
 		m.simFailCount++
 		if m.simFailCount >= 3 && !m.simAlerting {
 			m.simAlerting = true
-			errDetail := "SIM 卡未插入或状态异常"
+			errDetail := "SIM card not inserted or in an abnormal state"
 			if simErr != nil {
-				errDetail = fmt.Sprintf("AT+CPIN 查询失败: %v", simErr)
+				errDetail = fmt.Sprintf("AT+CPIN query failed: %v", simErr)
 			}
-			logger.Warn(fmt.Sprintf("[%s] 定时巡检发现 SIM 卡掉线", m.cfg.ID), "err", errDetail)
+			logger.Warn(fmt.Sprintf("[%s] Periodic check found SIM card lost", m.cfg.ID), "err", errDetail)
 			if onAlert != nil {
 				// 异步发送告警避免阻塞锁内时间
-				go onAlert(fmt.Sprintf("⚠️ 设备 %s SIM 卡掉线: %s", m.cfg.ID, errDetail))
+				go onAlert(fmt.Sprintf("⚠️ Device %s SIM card lost: %s", m.cfg.ID, errDetail))
 			}
 		}
 	} else {
 		if m.simAlerting {
-			logger.Info(fmt.Sprintf("[%s] 定时巡检发现 SIM 卡已恢复", m.cfg.ID))
+			logger.Info(fmt.Sprintf("[%s] Periodic check found SIM card recovered", m.cfg.ID))
 			if onRecover != nil {
-				go onRecover(fmt.Sprintf("✅ 设备 %s SIM 卡已恢复正常", m.cfg.ID))
+				go onRecover(fmt.Sprintf("✅ Device %s SIM card recovered", m.cfg.ID))
 			}
 		}
 		m.simFailCount = 0
@@ -1511,7 +1511,7 @@ func (m *Manager) handleURC(line string) {
 		case m.ussdChan <- result:
 		default:
 			// 没有人在等待，丢弃
-			logger.Debug(fmt.Sprintf("[%s] USSD 响应无人等待，已丢弃", m.cfg.ID), "text", result.Text)
+			logger.Debug(fmt.Sprintf("[%s] USSD response had no waiter; discarded", m.cfg.ID), "text", result.Text)
 		}
 	}
 
@@ -1538,7 +1538,7 @@ func (m *Manager) handleURC(line string) {
 		if !disabled {
 			go m.readAndProcessSMSFromStorage(storage, index)
 		} else {
-			logger.Debug(fmt.Sprintf("[%s] 收到 URC 但已禁用自动读取 (QMI 接管)", m.cfg.ID), "index", index, "storage", storage)
+			logger.Debug(fmt.Sprintf("[%s] Received URC but auto-read is disabled (QMI takeover)", m.cfg.ID), "index", index, "storage", storage)
 		}
 	}
 
@@ -1622,11 +1622,11 @@ func (m *Manager) ReadAndProcessSMSFromStorage(storage, index string) {
 func (m *Manager) readAndProcessSMSFromStorage(storage, index string) {
 	index, ok := normalizeSMSIndex(index)
 	if !ok {
-		logger.Warn(fmt.Sprintf("[%s] 短信索引非法，跳过读取", m.cfg.ID), "index", index)
+		logger.Warn(fmt.Sprintf("[%s] Invalid SMS index; skipping read", m.cfg.ID), "index", index)
 		return
 	}
 	if err := m.checkSMSReadiness(); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 短信身份未就绪，保留模组短信", m.cfg.ID), "index", index, "err", err)
+		logger.Warn(fmt.Sprintf("[%s] SMS identity not ready; keeping SMS on module", m.cfg.ID), "index", index, "err", err)
 		return
 	}
 
@@ -1634,7 +1634,7 @@ func (m *Manager) readAndProcessSMSFromStorage(storage, index string) {
 	if hasStorage {
 		restore, switched := m.switchSMSStorageForRead(normalizedStorage)
 		if !switched {
-			logger.Warn(fmt.Sprintf("[%s] 切换短信存储失败，跳过读取以避免误删其他存储短信", m.cfg.ID), "index", index, "storage", normalizedStorage)
+			logger.Warn(fmt.Sprintf("[%s] Failed to switch SMS storage; skipping read to avoid deleting SMS from other storage", m.cfg.ID), "index", index, "storage", normalizedStorage)
 			return
 		}
 		if restore != nil {
@@ -1646,12 +1646,12 @@ func (m *Manager) readAndProcessSMSFromStorage(storage, index string) {
 	if hasStorage {
 		fields = append(fields, "storage", normalizedStorage)
 	}
-	logger.Info(fmt.Sprintf("[%s] 读取短信 (AT)", m.cfg.ID), fields...)
+	logger.Info(fmt.Sprintf("[%s] Reading SMS (AT)", m.cfg.ID), fields...)
 
 	// 读取短信 PDU
 	resp, err := m.ExecuteAT("AT+CMGR="+index, 5*time.Second)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 读取短信失败", m.cfg.ID), "index", index, "err", err)
+		logger.Error(fmt.Sprintf("[%s] Failed to read SMS", m.cfg.ID), "index", index, "err", err)
 		return
 	}
 
@@ -1659,7 +1659,7 @@ func (m *Manager) readAndProcessSMSFromStorage(storage, index string) {
 	pduHex, _ := extractSMSPDUAfterPrefix(resp, "+CMGR:")
 
 	if pduHex == "" || pduHex == "OK" {
-		logger.Warn(fmt.Sprintf("[%s] 未找到 PDU 数据", m.cfg.ID))
+		logger.Warn(fmt.Sprintf("[%s] No PDU data found", m.cfg.ID))
 		return
 	}
 
@@ -1673,10 +1673,10 @@ func (m *Manager) readAndProcessSMSFromStorage(storage, index string) {
 		return
 	}
 
-	logger.Debug(fmt.Sprintf("[%s] 短信内容", m.cfg.ID), "sender", sender, "content", content)
+	logger.Debug(fmt.Sprintf("[%s] SMS content", m.cfg.ID), "sender", sender, "content", content)
 
 	if err := m.processDecodedSMS(sender, content, timestamp); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 短信处理失败，保留模组短信", m.cfg.ID), "index", index, "err", err)
+		logger.Warn(fmt.Sprintf("[%s] SMS processing failed; keeping SMS on module", m.cfg.ID), "index", index, "err", err)
 		return
 	}
 
@@ -1790,11 +1790,11 @@ func (m *Manager) switchSMSStorageForRead(storage string) (func(), bool) {
 			return nil, true
 		}
 	} else {
-		logger.Warn(fmt.Sprintf("[%s] 查询短信存储失败，将直接尝试切换", m.cfg.ID), "storage", storage, "err", err)
+		logger.Warn(fmt.Sprintf("[%s] Failed to query SMS storage; trying to switch directly", m.cfg.ID), "storage", storage, "err", err)
 	}
 
 	if _, err := m.ExecuteAT(targetCmd, 5*time.Second); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 切换短信存储失败", m.cfg.ID), "storage", storage, "err", err)
+		logger.Warn(fmt.Sprintf("[%s] Failed to switch SMS storage", m.cfg.ID), "storage", storage, "err", err)
 		return nil, false
 	}
 
@@ -1804,14 +1804,14 @@ func (m *Manager) switchSMSStorageForRead(storage string) (func(), bool) {
 	}
 	return func() {
 		if _, err := m.ExecuteAT(restoreCmd, 5*time.Second); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 恢复短信存储失败", m.cfg.ID), "storage", previous, "err", err)
+			logger.Warn(fmt.Sprintf("[%s] Failed to restore SMS storage", m.cfg.ID), "storage", previous, "err", err)
 		}
 	}, true
 }
 
 // Reboot 重启模组 (AT+CFUN=1,1)
 func (m *Manager) Reboot() error {
-	logger.Warn(fmt.Sprintf("[%s] 正在重启模组...", m.cfg.ID))
+	logger.Warn(fmt.Sprintf("[%s] Rebooting module...", m.cfg.ID))
 	_, err := m.ExecuteAT("AT+CFUN=1,1", 5*time.Second)
 	return err
 }
@@ -1827,8 +1827,8 @@ func (m *Manager) decodePDU(raw string) (sender, content string, timestamp time.
 
 	b, err := hex.DecodeString(raw)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] PDU 十六进制解码失败", m.cfg.ID), "err", err)
-		content = fmt.Sprintf("[解码失败] %s", raw)
+		logger.Error(fmt.Sprintf("[%s] PDU hex decode failed", m.cfg.ID), "err", err)
+		content = fmt.Sprintf("[decode failed] %s", raw)
 		return
 	}
 
@@ -1843,8 +1843,8 @@ func (m *Manager) decodePDU(raw string) (sender, content string, timestamp time.
 	var concat smscodec.ConcatInfo
 	sender, content, msgTime, concat, err := smscodec.DecodeDeliverTPDU(b)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] TPDU 解析失败", m.cfg.ID), "err", err)
-		content = fmt.Sprintf("[PDU 解析失败] %s", raw)
+		logger.Error(fmt.Sprintf("[%s] TPDU parse failed", m.cfg.ID), "err", err)
+		content = fmt.Sprintf("[PDU parse failed] %s", raw)
 		return
 	}
 	if !msgTime.IsZero() {
@@ -1852,13 +1852,13 @@ func (m *Manager) decodePDU(raw string) (sender, content string, timestamp time.
 	}
 
 	if concat.IsConcat {
-		logger.Debug(fmt.Sprintf("[%s] 收到短信分片", m.cfg.ID), "ref", concat.Ref, "seq", concat.Seq, "total", concat.Total)
+		logger.Debug(fmt.Sprintf("[%s] Received SMS segment", m.cfg.ID), "ref", concat.Ref, "seq", concat.Seq, "total", concat.Total)
 		complete, full := m.reassembler.Add(sender, concat, content)
 		if !complete {
 			return "", "", time.Time{}
 		}
 		content = full
-		logger.Info(fmt.Sprintf("[%s] 长短信重组完成", m.cfg.ID), "total", concat.Total)
+		logger.Info(fmt.Sprintf("[%s] Concatenated SMS reassembled", m.cfg.ID), "total", concat.Total)
 		return sender, content, timestamp
 	}
 
@@ -1883,13 +1883,13 @@ func (m *Manager) ExecuteATHigh(cmd string, timeout time.Duration) (string, erro
 // executeAT 内部通用的 AT 命令执行逻辑
 func (m *Manager) executeAT(cmd string, timeout time.Duration, silent, highPriority bool) (string, error) {
 	if !m.HasATPort() {
-		return "", errors.New("当前设备没有可用 AT 端口")
+		return "", errors.New("no AT port available on this device")
 	}
 	if !m.CanExecuteAT() {
-		return "", errors.New("AT 管理器未启动或不可用")
+		return "", errors.New("AT manager not started or unavailable")
 	}
 	if !m.IsHealthy() {
-		return "", errors.New("设备异常")
+		return "", errors.New("device error")
 	}
 
 	// 从池中获取请求对象
@@ -2064,7 +2064,7 @@ func (m *Manager) releaseAllAPDULeases(reason string) {
 	m.apduLeaseMu.Unlock()
 
 	if count > 0 {
-		logger.Warn(fmt.Sprintf("[%s] APDU logical session registry 已清理", m.cfg.ID), "reason", reason, "session_count", count)
+		logger.Warn(fmt.Sprintf("[%s] APDU logical session registry cleared", m.cfg.ID), "reason", reason, "session_count", count)
 	}
 }
 
@@ -2073,19 +2073,19 @@ func (m *Manager) Rotate() error {
 	m.SetBusy(true)
 	defer m.SetBusy(false)
 
-	logger.Info(fmt.Sprintf("[%s] 开始 IP 切换", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] Starting IP rotation", m.cfg.ID))
 
 	if err := m.SetAttach(false); err != nil {
-		return fmt.Errorf("PS 域脱附失败: %w", err)
+		return fmt.Errorf("PS detach failed: %w", err)
 	}
 
 	time.Sleep(100 * time.Millisecond)
 
 	if err := m.SetAttach(true); err != nil {
-		return fmt.Errorf("PS 域附着失败: %w", err)
+		return fmt.Errorf("PS attach failed: %w", err)
 	}
 
-	logger.Info(fmt.Sprintf("[%s] IP 切换完成", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] IP rotation complete", m.cfg.ID))
 	return nil
 }
 
@@ -2101,7 +2101,7 @@ func (m *Manager) CheckSignal() (int, error) {
 		return rssi, nil
 	}
 
-	return 0, errors.New("无法解析信号强度")
+	return 0, errors.New("cannot parse signal strength")
 }
 
 // Close 关闭管理器
@@ -2116,13 +2116,13 @@ func (m *Manager) CheckAllSMS() {
 		return
 	}
 	if err := m.checkSMSReadiness(); err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 短信身份未就绪，跳过轮询并保留模组短信", m.cfg.ID), "err", err)
+		logger.Warn(fmt.Sprintf("[%s] SMS identity not ready; skipping poll and keeping SMS on module", m.cfg.ID), "err", err)
 		return
 	}
 
 	pdus, err := m.SMSListAllPDU()
 	if err != nil {
-		logger.Warn(fmt.Sprintf("[%s] 检查短信失败", m.cfg.ID), "err", err)
+		logger.Warn(fmt.Sprintf("[%s] Failed to check SMS", m.cfg.ID), "err", err)
 		return
 	}
 
@@ -2137,7 +2137,7 @@ func (m *Manager) CheckAllSMS() {
 			continue
 		}
 		if err := m.processDecodedSMS(sender, content, timestamp); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] 轮询短信处理失败，保留全部模组短信", m.cfg.ID), "err", err)
+			logger.Warn(fmt.Sprintf("[%s] Polled SMS processing failed; keeping all SMS on module", m.cfg.ID), "err", err)
 			processed = false
 			break
 		}
@@ -2155,7 +2155,7 @@ func (m *Manager) DeleteSMS(index uint32) error {
 }
 
 // ErrSMSSubmitUnknown means the payload was written but acceptance is unconfirmed.
-var ErrSMSSubmitUnknown = errors.New("短信发送结果未知，请勿自动重发")
+var ErrSMSSubmitUnknown = errors.New("SMS send result unknown; do not resend automatically")
 
 // SMSSubmitError retains the segment counts when submission stopped early.
 type SMSSubmitError struct {
@@ -2168,7 +2168,7 @@ func (e *SMSSubmitError) Error() string {
 	if e.PartsConfirmed == 0 {
 		return e.Err.Error()
 	}
-	return fmt.Sprintf("短信已确认提交 %d/%d 段: %v", e.PartsConfirmed, e.PartsTotal, e.Err)
+	return fmt.Sprintf("SMS confirmed submitted for %d/%d parts: %v", e.PartsConfirmed, e.PartsTotal, e.Err)
 }
 
 func (e *SMSSubmitError) Unwrap() error { return e.Err }
@@ -2189,18 +2189,18 @@ func (m *Manager) SendSMSWithOptions(phone, message string, opts smscodec.Submit
 	defer m.SetBusy(false)
 
 	if ownedSubmit == nil {
-		logger.Info(fmt.Sprintf("[%s] 准备发送短信 (PDU)", m.cfg.ID), "to", phone)
+		logger.Info(fmt.Sprintf("[%s] Preparing to send SMS (PDU)", m.cfg.ID), "to", phone)
 	}
 
 	// 确保处于 PDU 模式
 	if _, err := m.ExecuteATHigh("AT+CMGF=0", 3*time.Second); err != nil {
-		return fmt.Errorf("设置 PDU 模式失败: %w", err)
+		return fmt.Errorf("failed to set PDU mode: %w", err)
 	}
 
 	// 构建 PDUs
 	pduHexList, tpduLenList, err := m.buildSMSPDUsWithOptions(phone, message, opts)
 	if err != nil {
-		return fmt.Errorf("构建 PDU 失败: %w", err)
+		return fmt.Errorf("failed to build PDU: %w", err)
 	}
 
 	for i, pduHex := range pduHexList {
@@ -2220,14 +2220,14 @@ func (m *Manager) SendSMSWithOptions(phone, message string, opts smscodec.Submit
 			req.timeout = ownedSubmit.promptTimeout
 			req.smsFinalTimeout = ownedSubmit.finalTimeout
 			if err := m.sendML307CSMSPart(req); err != nil {
-				partErr := fmt.Errorf("发送分片 %d: %w", i+1, err)
+				partErr := fmt.Errorf("sending part %d: %w", i+1, err)
 				if i > 0 || errors.Is(err, ErrSMSSubmitUnknown) {
 					return &SMSSubmitError{PartsTotal: len(pduHexList), PartsConfirmed: i, Err: partErr}
 				}
 				return partErr
 			}
 		} else {
-			logger.Debug(fmt.Sprintf("[%s] PDU 编码完成 (分片 %d/%d)", m.cfg.ID, i+1, len(pduHexList)), "pdu", pduHex, "tpdu_len", tpduLen)
+			logger.Debug(fmt.Sprintf("[%s] PDU encoded (part %d/%d)", m.cfg.ID, i+1, len(pduHexList)), "pdu", pduHex, "tpdu_len", tpduLen)
 			// 使用高优先级通道原子执行
 			select {
 			case m.cmdChanHigh <- req:
@@ -2239,12 +2239,12 @@ func (m *Manager) SendSMSWithOptions(phone, message string, opts smscodec.Submit
 			select {
 			case resp := <-req.respChan:
 				if !strings.Contains(resp, "OK") && !strings.Contains(resp, "+CMGS:") {
-					return fmt.Errorf("发送分片 %d 失败: %s", i+1, resp)
+					return fmt.Errorf("failed to send part %d: %s", i+1, resp)
 				}
 			case err := <-req.errChan:
-				return fmt.Errorf("发送分片 %d 失败: %w", i+1, err)
+				return fmt.Errorf("failed to send part %d: %w", i+1, err)
 			case <-time.After(20 * time.Second):
-				return errors.New("发送超时")
+				return errors.New("send timed out")
 			}
 		}
 
@@ -2254,7 +2254,7 @@ func (m *Manager) SendSMSWithOptions(phone, message string, opts smscodec.Submit
 		}
 	}
 
-	logger.Info(fmt.Sprintf("[%s] 短信已发送", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] SMS sent", m.cfg.ID))
 	return nil
 }
 
@@ -2267,7 +2267,7 @@ func (m *Manager) buildSMSPDUs(phone, message string) ([]string, []int, error) {
 func (m *Manager) buildSMSPDUsWithOptions(phone, message string, opts smscodec.SubmitOptions) ([]string, []int, error) {
 	tpduBytesList, tpduLenList, err := smscodec.BuildSubmitTPDUsWithOptions(phone, message, opts)
 	if err != nil {
-		return nil, nil, fmt.Errorf("PDU 编码失败: %w", err)
+		return nil, nil, fmt.Errorf("PDU encoding failed: %w", err)
 	}
 
 	// SMSC 使用默认 (长度字节为 00)
@@ -2328,7 +2328,7 @@ func (m *Manager) decodeUSSDText(raw string, dcs int) string {
 		// UCS2: Hex 字符串 -> UTF-16BE -> UTF-8
 		b, err := hex.DecodeString(raw)
 		if err != nil {
-			logger.Debug(fmt.Sprintf("[%s] USSD UCS2 hex 解码失败", m.cfg.ID), "err", err, "raw", raw)
+			logger.Debug(fmt.Sprintf("[%s] USSD UCS2 hex decode failed", m.cfg.ID), "err", err, "raw", raw)
 			return raw
 		}
 		if len(b)%2 != 0 {
@@ -2369,7 +2369,7 @@ func (m *Manager) ExecuteUSSD(command string, timeout time.Duration) (*USSDResul
 	default:
 	}
 
-	logger.Info(fmt.Sprintf("[%s] 开始执行 USSD: %s", m.cfg.ID, command), "timeout", timeout.String())
+	logger.Info(fmt.Sprintf("[%s] Running USSD: %s", m.cfg.ID, command), "timeout", timeout.String())
 
 	// 设置字符集，避免部分模组因使用非 GSM 的短信格式导致发不出去 USSD
 	m.ExecuteATSilent(`AT+CSCS="GSM"`, 2*time.Second)
@@ -2378,23 +2378,23 @@ func (m *Manager) ExecuteUSSD(command string, timeout time.Duration) (*USSDResul
 	cmd := fmt.Sprintf(`AT+CUSD=1,"%s",15`, command)
 	_, err := m.ExecuteAT(cmd, 5*time.Second)
 	if err != nil {
-		return nil, fmt.Errorf("发送 USSD 指令失败: %w", err)
+		return nil, fmt.Errorf("failed to send USSD command: %w", err)
 	}
 
-	logger.Debug(fmt.Sprintf("[%s] USSD 发送成功，等待网络回包 URC (+CUSD)...", m.cfg.ID))
+	logger.Debug(fmt.Sprintf("[%s] USSD sent; waiting for network reply URC (+CUSD)...", m.cfg.ID))
 
 	// 阻塞等待 +CUSD URC 回调
 	select {
 	case result := <-m.ussdChan:
-		logger.Info(fmt.Sprintf("[%s] 收到 USSD 返回", m.cfg.ID), "status", result.Status, "text", result.Text)
+		logger.Info(fmt.Sprintf("[%s] USSD reply received", m.cfg.ID), "status", result.Status, "text", result.Text)
 		return &result, nil
 	case <-time.After(timeout):
-		logger.Warn(fmt.Sprintf("[%s] USSD 响应网络超时（无回调），正在自动取消网络等待", m.cfg.ID), "timeout", timeout.String())
+		logger.Warn(fmt.Sprintf("[%s] USSD network response timed out (no callback); cancelling the network wait", m.cfg.ID), "timeout", timeout.String())
 		// 超时后取消 USSD 会话
 		m.CancelUSSD()
-		return nil, errors.New("USSD 响应网络超时（无回调）")
+		return nil, errors.New("USSD network response timed out (no callback)")
 	case <-m.stop:
-		return nil, errors.New("设备已停止")
+		return nil, errors.New("device stopped")
 	}
 }
 
@@ -2402,9 +2402,9 @@ func (m *Manager) ExecuteUSSD(command string, timeout time.Duration) (*USSDResul
 func (m *Manager) CancelUSSD() {
 	_, err := m.ExecuteATSilent(`AT+CUSD=2`, 3*time.Second)
 	if err != nil {
-		logger.Debug(fmt.Sprintf("[%s] 取消 USSD 会话(AT+CUSD=2)失败", m.cfg.ID), "err", err)
+		logger.Debug(fmt.Sprintf("[%s] Failed to cancel USSD session (AT+CUSD=2)", m.cfg.ID), "err", err)
 	} else {
-		logger.Debug(fmt.Sprintf("[%s] 已发送 USSD 取消指令 (AT+CUSD=2)", m.cfg.ID))
+		logger.Debug(fmt.Sprintf("[%s] Sent USSD cancel command (AT+CUSD=2)", m.cfg.ID))
 	}
 }
 
@@ -2443,14 +2443,14 @@ func (m *Manager) CheckAndEnableUAC() (bool, error) {
 		parts[lastIdx] = "1"
 		newArgs := strings.Join(parts, ",")
 		newCmd := fmt.Sprintf(`AT+QCFG=%s`, newArgs)
-		logger.Info(fmt.Sprintf("[%s] 检测到 UAC 接口未开启，正在通过 %s 执行开启", m.cfg.ID, newCmd))
+		logger.Info(fmt.Sprintf("[%s] UAC interface is disabled; enabling it via %s", m.cfg.ID, newCmd))
 		_, err := m.ExecuteAT(newCmd, 3*time.Second)
 		if err != nil {
-			return false, fmt.Errorf("动态开启 UAC 失败: %w", err)
+			return false, fmt.Errorf("failed to enable UAC dynamically: %w", err)
 		}
 		return true, nil
 	} else {
-		logger.Debug(fmt.Sprintf("[%s] UAC 接口已处于开启状态 (%s)，无需重启", m.cfg.ID, lastVal))
+		logger.Debug(fmt.Sprintf("[%s] UAC interface already enabled (%s); no reboot needed", m.cfg.ID, lastVal))
 	}
 	return false, nil
 }
@@ -2461,16 +2461,16 @@ func (m *Manager) EnableUSBAudio() error {
 	// 查询当前 QPCMV 状态避免重复发送
 	enabled, _, err := m.QueryUSBAudioMode()
 	if err == nil && enabled {
-		logger.Debug(fmt.Sprintf("[%s] USB Audio 此时已经处于开启状态，无需重复下发指令", m.cfg.ID))
+		logger.Debug(fmt.Sprintf("[%s] USB Audio is already enabled; no need to resend the command", m.cfg.ID))
 		return nil
 	}
 
 	_, err = m.ExecuteAT("AT+QPCMV=1,2", 2*time.Second)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 开启 USB Audio (QPCMV) 失败", m.cfg.ID), "err", err)
+		logger.Error(fmt.Sprintf("[%s] Failed to enable USB Audio (QPCMV)", m.cfg.ID), "err", err)
 		return err
 	}
-	logger.Info(fmt.Sprintf("[%s] USB Audio (QPCMV) 已配置开启", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] USB Audio (QPCMV) enabled", m.cfg.ID))
 	return nil
 }
 
@@ -2478,10 +2478,10 @@ func (m *Manager) EnableUSBAudio() error {
 func (m *Manager) DisableUSBAudio() error {
 	_, err := m.ExecuteAT("AT+QPCMV=0", 2*time.Second)
 	if err != nil {
-		logger.Error(fmt.Sprintf("[%s] 关闭 USB Audio 失败", m.cfg.ID), "err", err)
+		logger.Error(fmt.Sprintf("[%s] Failed to disable USB Audio", m.cfg.ID), "err", err)
 		return err
 	}
-	logger.Info(fmt.Sprintf("[%s] USB Audio 已配置关闭", m.cfg.ID))
+	logger.Info(fmt.Sprintf("[%s] USB Audio disabled", m.cfg.ID))
 	return nil
 }
 
@@ -2493,7 +2493,7 @@ func (m *Manager) QueryUSBAudioMode() (bool, int, error) {
 	}
 	idx := strings.Index(resp, "+QPCMV:")
 	if idx == -1 {
-		return false, 0, errors.New("查询失败: 响应未包含 +QPCMV")
+		return false, 0, errors.New("query failed: response did not contain +QPCMV")
 	}
 	parts := strings.Split(strings.TrimSpace(resp[idx+7:]), ",")
 	enabled := strings.TrimSpace(parts[0]) == "1"

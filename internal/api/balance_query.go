@@ -55,7 +55,7 @@ func (s *Server) useBalanceQueryStart(c businessContext) {
 	}
 	var request balanceQueryRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "device_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "device_id is required"})
 		return
 	}
 	s.startBalanceQuery(c, request.DeviceID)
@@ -95,14 +95,14 @@ func (s *Server) useDeviceManualBalancePut(c businessContext) {
 	limitBusinessJSON(c, 4096)
 	var request manualBalanceRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "手动余额 JSON 无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid manual balance JSON"})
 		return
 	}
 	query, err := s.balance.SetManualBalance(
 		businessRequestContext(c), c.Param("device_id"), request.Amount, request.Currency,
 	)
 	if err != nil {
-		writeManualBalanceError(c, err, "手动余额保存失败")
+		writeManualBalanceError(c, err, "Failed to save manual balance")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"query": query})
@@ -118,7 +118,7 @@ func (s *Server) useDeviceManualBalanceGet(c businessContext) {
 	}
 	query, found, err := s.balance.GetManualBalance(businessRequestContext(c), c.Param("device_id"))
 	if err != nil {
-		writeManualBalanceError(c, err, "手动余额读取失败")
+		writeManualBalanceError(c, err, "Failed to read manual balance")
 		return
 	}
 	if !found {
@@ -143,7 +143,7 @@ func (s *Server) useDeviceManualBalanceDelete(c businessContext) {
 		return
 	}
 	if _, err := s.balance.ClearManualBalance(businessRequestContext(c), c.Param("device_id")); err != nil {
-		writeManualBalanceError(c, err, "手动余额清除失败")
+		writeManualBalanceError(c, err, "Failed to clear manual balance")
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -183,12 +183,12 @@ func (s *Server) useDeviceBalanceQueryList(c businessContext) {
 func (s *Server) listBalanceQueries(c businessContext, deviceID string) {
 	limit, err := strconv.Atoi(c.DefaultQuery("limit", "50"))
 	if err != nil || limit < 1 || limit > 200 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "limit 必须是 1 到 200"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "limit must be between 1 and 200"})
 		return
 	}
 	before, err := optionalTime(c.Query("before"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "before 必须是 RFC3339 时间"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "before must be an RFC3339 time"})
 		return
 	}
 	queries, err := s.balance.List(businessRequestContext(c), strings.TrimSpace(deviceID), limit, before)
@@ -213,7 +213,7 @@ func (s *Server) useBalanceQueryGet(c businessContext) {
 		return
 	}
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "余额查询不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Balance query not found"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"query": query})
@@ -269,7 +269,7 @@ func (s *Server) saveBalanceRule(c businessContext, pathID string) {
 	}
 	var rule carrierquery.Rule
 	if err := c.ShouldBindJSON(&rule); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "规则 JSON 无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid rule JSON"})
 		return
 	}
 	if strings.TrimSpace(pathID) != "" {
@@ -308,50 +308,50 @@ func (s *Server) requireCarrierRules(c businessContext) bool {
 	if s.carrierRules != nil {
 		return true
 	}
-	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "运营商规则存储未配置"})
+	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Carrier rule store is not configured"})
 	return false
 }
 
 func (s *Server) handleBalanceCommand(_ notify.CommandContext, args []string) string {
 	deviceID, err := s.resolveBalanceDevice(args)
 	if err != nil {
-		return "余额查询 / 参数错误\n原因    " + err.Error()
+		return "Balance query / Invalid argument\nReason    " + err.Error()
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
 	defer cancel()
 	query, err := s.balance.StartQuery(ctx, deviceID)
 	if err != nil {
-		return "余额查询 / 失败\n设备    " + deviceID + "\n原因    " + err.Error()
+		return "Balance query / Failed\nDevice    " + deviceID + "\nReason    " + err.Error()
 	}
 	return formatBalanceCommandResult(query)
 }
 
 func (s *Server) resolveBalanceDevice(args []string) (string, error) {
 	if len(args) > 1 {
-		return "", errors.New("用法 /balance [设备ID]")
+		return "", errors.New("Usage: /balance [device ID]")
 	}
 	if len(args) == 1 && strings.TrimSpace(args[0]) != "" {
 		return strings.TrimSpace(args[0]), nil
 	}
 	workers := s.pool.GetAllWorkers()
 	if len(workers) != 1 {
-		return "", errors.New("存在多个或没有设备，请指定设备 ID")
+		return "", errors.New("Multiple or no devices found; specify a device ID")
 	}
 	return workers[0].ID, nil
 }
 
 func formatBalanceCommandResult(query balance.Query) string {
 	if query.State == balance.StateCompleted {
-		return fmt.Sprintf("余额查询 / 完成\n设备    %s\n结果    %s\n原文    %s", query.DeviceID, query.Summary, query.RawResponse)
+		return fmt.Sprintf("Balance query / Completed\nDevice    %s\nResult    %s\nRaw       %s", query.DeviceID, query.Summary, query.RawResponse)
 	}
-	return fmt.Sprintf("余额查询 / 已发送\n设备    %s\n查询ID  %s\n状态    等待运营商回复", query.DeviceID, query.ID)
+	return fmt.Sprintf("Balance query / Sent\nDevice    %s\nQuery ID  %s\nStatus    Waiting for carrier reply", query.DeviceID, query.ID)
 }
 
 func (s *Server) requireBalance(c businessContext) bool {
 	if s.balance != nil {
 		return true
 	}
-	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "余额查询服务未配置"})
+	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Balance query service is not configured"})
 	return false
 }
 

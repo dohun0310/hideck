@@ -136,7 +136,7 @@ type audioPromptConverter interface {
 func (s *Service) ConvertAutoAnswerAudio(sourcePath, targetPath string) error {
 	converter, ok := s.promptDecoder.(audioPromptConverter)
 	if !ok {
-		return errors.New("phone: 当前音频解码器不支持格式转换")
+		return errors.New("phone: the current audio decoder does not support format conversion")
 	}
 	return converter.ToPCM16WAVWithin(
 		s.ctx, strings.TrimSpace(sourcePath), strings.TrimSpace(targetPath), autoAnswerMaxDuration,
@@ -266,15 +266,15 @@ func (s *Service) autoAnswerCall(callID string) {
 			s.media.Remove(media.ID)
 		}
 		s.releaseAutoAnswerClaim(call)
-		logger.Error("未接来电自动接听失败", "device_id", call.view.DeviceID, "call_id", callID, "err", err)
+		logger.Error("failed to auto-answer missed call", "device_id", call.view.DeviceID, "call_id", callID, "err", err)
 		return
 	}
 	s.startMixedRecording(call, media)
 	media.StartPrompt(config.pcm, config.sampleRate, func(playErr error) {
-		logger.Error("自动接听录音播放失败", "device_id", call.view.DeviceID, "call_id", callID, "err", playErr)
+		logger.Error("failed to play auto-answer recording", "device_id", call.view.DeviceID, "call_id", callID, "err", playErr)
 		s.failMediaAttachment(callID, playErr)
 	})
-	logger.Info("未接来电已自动接听", "device_id", call.view.DeviceID, "call_id", callID, "delay", config.delay)
+	logger.Info("missed call auto-answered", "device_id", call.view.DeviceID, "call_id", callID, "delay", config.delay)
 }
 
 func (s *Service) claimAutoAnswer(callID string) (*activeCall, autoAnswerPlayback, bool) {
@@ -330,7 +330,7 @@ func (s *Service) hangupAutoAnsweredCall(deviceID, callID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := s.gateway.HangupCall(ctx, deviceID, callID); err != nil {
-		logger.Error("结束失去归属的自动接听通话失败", "device_id", deviceID, "call_id", callID, "err", err)
+		logger.Error("failed to end orphaned auto-answered call", "device_id", deviceID, "call_id", callID, "err", err)
 	}
 }
 

@@ -21,7 +21,7 @@ func TestWeixinChannelRejectsNotificationWithoutContextToken(t *testing.T) {
 
 	channel, _ := newWeixinDeliveryTestChannel(t, provider.URL, nil)
 	err := channel.Send("server alert")
-	if err == nil || !strings.Contains(err.Error(), "没有可用会话上下文") || requests != 0 {
+	if err == nil || !strings.Contains(err.Error(), "no usable conversation context") || requests != 0 {
 		t.Fatalf("Send() error = %v, requests = %d", err, requests)
 	}
 }
@@ -40,7 +40,7 @@ func TestWeixinChannelClearsStaleContextWithoutRetry(t *testing.T) {
 
 	channel, store := newWeixinDeliveryTestChannel(t, provider.URL, map[string]string{"user-1": "stale-context"})
 	err := channel.Send("server alert")
-	if err == nil || !strings.Contains(err.Error(), "会话上下文已失效") || requests != 1 {
+	if err == nil || !strings.Contains(err.Error(), "conversation context expired") || requests != 1 {
 		t.Fatalf("Send() error = %v, requests = %d", err, requests)
 	}
 	state, err := store.Load()

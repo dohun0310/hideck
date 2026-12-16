@@ -50,18 +50,18 @@ func MNCLengthFromEFAD(efAD []byte) (int, bool) {
 func HomeMCCMNCFromIMSIAndEFAD(imsi string, efAD []byte) (mcc, mnc string, mncLen int, source string, err error) {
 	imsi = strings.TrimSpace(imsi)
 	if len(imsi) < 5 {
-		return "", "", 0, "", fmt.Errorf("IMSI 长度不足")
+		return "", "", 0, "", fmt.Errorf("IMSI too short")
 	}
 	if resolvedLen, ok := MNCLengthFromEFAD(efAD); ok {
 		if len(imsi) < 3+resolvedLen {
-			return "", "", 0, "", fmt.Errorf("IMSI 与 EF-AD MNC 长度不匹配")
+			return "", "", 0, "", fmt.Errorf("IMSI does not match EF-AD MNC length")
 		}
 		return imsi[:3], imsi[3 : 3+resolvedLen], resolvedLen, PLMNSourceIMSI_EFAD, nil
 	}
 
 	mcc, mnc = parseMCCMNCFromIMSI(imsi)
 	if mcc == "" || mnc == "" {
-		return "", "", 0, "", fmt.Errorf("无法从 IMSI 解析 MCC/MNC")
+		return "", "", 0, "", fmt.Errorf("cannot parse MCC/MNC from IMSI")
 	}
 	return mcc, mnc, len(mnc), PLMNSourceIMSIHeuristic, nil
 }

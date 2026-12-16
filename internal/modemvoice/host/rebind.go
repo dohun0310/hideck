@@ -3,8 +3,8 @@ package host
 import "errors"
 
 var (
-	errAudioNotConnected = errors.New("模组直拨音频尚未连接")
-	errAudioInUse        = errors.New("另一通电话正在使用模组音频")
+	errAudioNotConnected = errors.New("modem direct call audio is not connected yet")
+	errAudioInUse        = errors.New("another call is using the modem audio")
 )
 
 // claimAudioRoute retains an activated call as the foreground audio owner.
@@ -29,7 +29,7 @@ func claimAudioRoute(d *device, current *call) bool {
 func (c *Controller) AttachCallMedia(deviceID, callID, sdp string) (string, error) {
 	d := c.get(deviceID)
 	if d == nil {
-		return "", errors.New("模组直拨会话不存在")
+		return "", errors.New("modem direct call session not found")
 	}
 	d.op.Lock()
 	defer d.op.Unlock()
@@ -56,7 +56,7 @@ func (c *Controller) AttachCallMedia(deviceID, callID, sdp string) (string, erro
 func (c *Controller) UpdateCallMedia(deviceID, callID, sdp string) error {
 	d := c.get(deviceID)
 	if d == nil {
-		return errors.New("模组直拨会话不存在")
+		return errors.New("modem direct call session not found")
 	}
 	remote, err := relay(sdp)
 	if err != nil {

@@ -104,7 +104,7 @@ func (p *Pool) handleConfirmedSIMPINRequired(owner workerLifecycleOwner, generat
 		return
 	}
 	if err := p.retirePhoneRuntimesForSIMChangeLocked(owner); err != nil {
-		logger.Warn("SIM PIN 锁定后停止电话业务失败", "device", w.ID, "err", err)
+		logger.Warn("stopping phone service after SIM PIN lock failed", "device", w.ID, "err", err)
 	}
 	p.broadcastVoWiFiStateChange(w.ID)
 }
@@ -135,7 +135,7 @@ func (p *Pool) retirePhoneRuntimesForSIMChangeLocked(owner workerLifecycleOwner)
 	if p.GetVoWiFiAppForDevice(deviceID) != nil {
 		err = p.voWiFiHost().Disable(stopCtx, deviceID, "sim_identity_changed", false)
 		if vowifihost.IsCleanupOnlyError(err) {
-			logger.Error("SIM 变化停止 VoWiFi：旧任务已退出但本地清理失败", "device", deviceID, "err", err)
+			logger.Error("SIM change stopping VoWiFi: old task exited but local cleanup failed", "device", deviceID, "err", err)
 			err = nil
 		}
 	} else {
@@ -161,10 +161,10 @@ func (p *Pool) detachPersistedSIMBinding(worker *Worker) {
 		imei = strings.TrimSpace(worker.Config.ModemIMEI)
 	}
 	if imei == "" {
-		logger.Warn("SIM 拔出后无法解除设备绑定：IMEI 为空", "device", worker.ID)
+		logger.Warn("cannot unbind device after SIM removal: IMEI is empty", "device", worker.ID)
 		return
 	}
 	if err := db.UpdateDeviceCurrentSIM(imei, nil); err != nil {
-		logger.Warn("SIM 拔出后解除设备绑定失败", "device", worker.ID, "imei", imei, "err", err)
+		logger.Warn("unbinding device after SIM removal failed", "device", worker.ID, "imei", imei, "err", err)
 	}
 }

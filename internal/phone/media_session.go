@@ -144,10 +144,10 @@ func (s *MediaSession) negotiate(ctx context.Context, offer string) (string, err
 	if allowed := resolveAccessHosts(ctx, s.accessHost); len(allowed) > 0 {
 		if pruned, kept := pruneAnswerCandidates(sdp, allowed); kept > 0 {
 			sdp = pruned
-			logger.Info("浏览器媒体候选裁剪", "media_id", s.ID, "access_host", s.accessHost,
+			logger.Info("browser media candidates pruned", "media_id", s.ID, "access_host", s.accessHost,
 				"allowed", allowed, "kept", kept)
 		} else {
-			logger.Warn("访问地址不在本机候选内，保留全部候选", "media_id", s.ID,
+			logger.Warn("access address not among local candidates; keeping all candidates", "media_id", s.ID,
 				"access_host", s.accessHost, "allowed", allowed)
 		}
 	}
@@ -234,7 +234,7 @@ func (s *MediaSession) Close() error {
 	}
 	var result error
 	s.closeOnce.Do(func() {
-		logger.Info("网页音频转发统计", "media_id", s.ID, "browser_packets", s.browserPackets.Load(), "browser_rejected", s.browserRejected.Load(), "browser_peak", s.browserPeak.Load(), "to_modem", s.toIMS.Load(), "from_modem", s.fromIMS.Load(), "modem_rejected", s.imsRejected.Load(), "modem_late", s.imsLate.Load(), "modem_restarts", s.imsRestarts.Load(), "lost", s.lost.Load())
+		logger.Info("web audio forwarding stats", "media_id", s.ID, "browser_packets", s.browserPackets.Load(), "browser_rejected", s.browserRejected.Load(), "browser_peak", s.browserPeak.Load(), "to_modem", s.toIMS.Load(), "from_modem", s.fromIMS.Load(), "modem_rejected", s.imsRejected.Load(), "modem_late", s.imsLate.Load(), "modem_restarts", s.imsRestarts.Load(), "lost", s.lost.Load())
 		s.stopSilentRTP()
 		s.mu.Lock()
 		codec := s.realtimeCodec

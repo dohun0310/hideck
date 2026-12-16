@@ -42,7 +42,7 @@ func (s *Server) handleStartFeishuQR(c *gin.Context) {
 func (s *Server) handleFeishuQRStatus(c *gin.Context) {
 	sessionID := strings.TrimSpace(c.Query("session_id"))
 	if sessionID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.feishuQRMu.Lock()
@@ -74,7 +74,7 @@ func (s *Server) handleFeishuQRStatus(c *gin.Context) {
 func (s *Server) handleCancelFeishuQR(c *gin.Context) {
 	var request cancelFeishuQRRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "session_id is required"})
 		return
 	}
 	s.feishuQRMu.Lock()
@@ -88,7 +88,7 @@ func (s *Server) handleCancelFeishuQR(c *gin.Context) {
 
 func (s *Server) applyFeishuQRCredentials(credentials notify.FeishuQRCredentials) string {
 	if strings.TrimSpace(credentials.AppID) == "" || strings.TrimSpace(credentials.AppSecret) == "" {
-		return "飞书扫码凭证不完整，请手工填写 App ID 与 App Secret"
+		return "Feishu QR credentials are incomplete; enter App ID and App Secret manually"
 	}
 	s.notificationConfigMu.Lock()
 	defer s.notificationConfigMu.Unlock()
@@ -106,14 +106,14 @@ func (s *Server) applyFeishuQRCredentials(credentials notify.FeishuQRCredentials
 				state.Feishu = notify.ApplyFeishuQRUserBinding(s.fullCfg.Feishu, state.Feishu, openID)
 				return nil
 			}); err != nil && !errors.Is(err, notify.ErrRuntimeStateStoreUnavailable) {
-				return "凭证已保存，但飞书扫码用户绑定失败: " + err.Error()
+				return "Credentials saved, but binding the Feishu QR user failed: " + err.Error()
 			}
 		}
 		if err := s.notifyMgr.UpdateConfig(s.fullCfg); err != nil {
-			return "凭证已保存，但渠道启动失败: " + err.Error()
+			return "Credentials saved, but starting the channel failed: " + err.Error()
 		}
 	}
-	logger.Info("飞书扫码创建应用已保存", "app_id", credentials.AppID, "open_id", credentials.OpenID)
+	logger.Info("Feishu app created via QR has been saved", "app_id", credentials.AppID, "open_id", credentials.OpenID)
 	return ""
 }
 

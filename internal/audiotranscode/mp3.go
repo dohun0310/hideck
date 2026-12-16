@@ -26,7 +26,7 @@ func decodeMP3Within(data []byte, maxDuration time.Duration) ([]int16, int, erro
 		// go-mp3 只覆盖 MPEG-1/2。8/11/12 kHz 的语音 MP3 属于 MPEG-2.5，直接给出
 		// 可操作的提示，而不是把库的英文错误抛给用户。
 		if strings.Contains(err.Error(), "MPEG version 2.5") {
-			return nil, 0, errors.New("该 MP3 采样率过低（8/11/12 kHz），请转成 44.1 kHz MP3 或 WAV 后重试")
+			return nil, 0, errors.New("this MP3 sample rate is too low (8/11/12 kHz); convert it to a 44.1 kHz MP3 or WAV and try again")
 		}
 		return nil, 0, fmt.Errorf("invalid MP3 audio: %w", err)
 	}

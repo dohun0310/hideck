@@ -73,7 +73,7 @@ func (t *QMIUIMTransport) Start() error {
 
 	t.client = client
 	t.uim = uim
-	logger.Info("独立 QMI UIM transport 启动成功",
+	logger.Info("Standalone QMI UIM transport started",
 		"transport", transportQMI,
 		"control_device", controlDevice)
 	return nil

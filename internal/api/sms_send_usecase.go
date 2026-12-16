@@ -34,13 +34,13 @@ func (s *Server) useSendSMS(c businessContext) {
 
 	var req SendSMSRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters: " + err.Error()})
 		return
 	}
 
 	encoding, err := smscodec.NormalizeSMSEncoding(req.Encoding)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "短信编码参数错误: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid SMS encoding parameters: " + err.Error()})
 		return
 	}
 	worker, status, msg := s.resolveSMSSendWorker(req.DeviceID, req.IMSI, req.ICCID)
@@ -63,14 +63,14 @@ func (s *Server) useSendSMS(c businessContext) {
 		if err := controller.SetWriteDeadline(time.Time{}); err == nil {
 			responseController = controller
 		} else if !errors.Is(err, http.ErrNotSupported) {
-			logger.Warn("取消短信发送等待写入超时失败", "err", err)
+			logger.Warn("Failed to clear write deadline while waiting for SMS send", "err", err)
 		}
 	}
 	selector := device.SMSIdentity{ICCID: db.CanonicalICCID(req.ICCID), IMSI: strings.TrimSpace(req.IMSI)}
 	routed, err := s.pool.SendRoutedSMSForIdentity(businessRequestContext(c), worker, req.Phone, req.Message, sendOpts, selector)
 	if responseController != nil {
 		if err := responseController.SetWriteDeadline(time.Now().Add(managedHTTPWriteTimeout)); err != nil && !errors.Is(err, http.ErrNotSupported) {
-			logger.Warn("恢复短信响应写入超时失败", "err", err)
+			logger.Warn("Failed to restore write deadline for SMS response", "err", err)
 		}
 	}
 	if errors.Is(err, device.ErrSMSSelectorMismatch) {
@@ -94,13 +94,13 @@ func (s *Server) useSendSMS(c businessContext) {
 				Identity: routed.Identity, Sender: worker.ID, Recipient: req.Phone,
 				Content: req.Message, Status: db.SMSStatusSubmitUnconfirmed,
 			}); persistErr != nil {
-				logger.Warn("短信提交状态未确认记录入库失败", "device", deviceID, "err", persistErr)
+				logger.Warn("Failed to store record of unconfirmed SMS submission", "device", deviceID, "err", persistErr)
 			}
-			message := "短信发送结果未知，请勿重发整条"
+			message := "SMS send result unknown; do not resend the whole message"
 			if deliveryState == db.SMSDeliveryStatePartialAck {
-				message = fmt.Sprintf("短信仅确认提交 %d/%d 段，请勿重发整条", routed.PartsConfirmed, partsTotal)
+				message = fmt.Sprintf("Only %d/%d SMS parts confirmed submitted; do not resend the whole message", routed.PartsConfirmed, partsTotal)
 			} else if routed.PartsConfirmed > 0 {
-				message = fmt.Sprintf("短信已确认提交 %d/%d 段，整体结果未知，请勿重发整条", routed.PartsConfirmed, partsTotal)
+				message = fmt.Sprintf("%d/%d SMS parts confirmed submitted, overall result unknown; do not resend the whole message", routed.PartsConfirmed, partsTotal)
 			}
 			c.JSON(http.StatusAccepted, gin.H{
 				"status":          "uncertain",
@@ -122,11 +122,11 @@ func (s *Server) useSendSMS(c businessContext) {
 				Identity: routed.Identity, IdentityRead: routed.IdentityRead, At: time.Now(),
 			})
 			if recordErr != nil {
-				logger.Warn("VoWiFi 短信发送失败记录入库失败", "device", deviceID, "err", recordErr)
+				logger.Warn("Failed to store VoWiFi SMS send failure record", "device", deviceID, "err", recordErr)
 			}
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"status":         "error",
-				"message":        "VoWiFi 短信发送失败: " + err.Error(),
+				"message":        "VoWiFi SMS send failed: " + err.Error(),
 				"device":         deviceID,
 				"phone":          req.Phone,
 				"destination":    routed.Destination,
@@ -140,11 +140,11 @@ func (s *Server) useSendSMS(c businessContext) {
 			Identity: routed.Identity, Sender: worker.ID, Recipient: req.Phone,
 			Content: req.Message, Status: 3,
 		}); persistErr != nil {
-			logger.Warn("短信发送失败记录入库失败", "device", deviceID, "err", persistErr)
+			logger.Warn("Failed to store SMS send failure record", "device", deviceID, "err", persistErr)
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":      "error",
-			"message":     "发送失败: " + err.Error(),
+			"message":     "Send failed: " + err.Error(),
 			"device":      deviceID,
 			"phone":       req.Phone,
 			"destination": routed.Destination,
@@ -159,13 +159,13 @@ func (s *Server) useSendSMS(c businessContext) {
 			Identity: routed.Identity, Sender: worker.ID, Recipient: req.Phone,
 			Content: req.Message, Status: 2,
 		}); persistErr != nil {
-			logger.Warn("短信发送成功但入库失败", "device", deviceID, "err", persistErr)
+			logger.Warn("SMS sent but storing it failed", "device", deviceID, "err", persistErr)
 		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":         "ok",
-		"message":        "短信已提交",
+		"message":        "SMS submitted",
 		"device":         deviceID,
 		"phone":          req.Phone,
 		"destination":    routed.Destination,
@@ -178,11 +178,11 @@ func (s *Server) useSendSMS(c businessContext) {
 func (s *Server) useSMSDelivery(c businessContext) {
 	messageID := strings.TrimSpace(c.Param("message_id"))
 	if messageID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "message_id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "message_id is required"})
 		return
 	}
 	if s.pool == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "服务未就绪"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "Service is not ready"})
 		return
 	}
 	services := s.pool.GetAllVoWiFiApps()
@@ -197,5 +197,5 @@ func (s *Server) useSMSDelivery(c businessContext) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "delivery": status})
 		return
 	}
-	c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "未找到对应短信投递记录"})
+	c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "No matching SMS delivery record found"})
 }

@@ -45,11 +45,11 @@ func upstreamProxySaveResult(
 ) (string, string) {
 	if probeErr == nil {
 		if result.Egress != nil && result.Egress.Error != "" {
-			return "warning", successMessage + "，但出口国家检测未完成: " + result.Egress.Error
+			return "warning", successMessage + ", but egress country detection did not finish: " + result.Egress.Error
 		}
 		return "ok", successMessage
 	}
-	message := successMessage + "，但公共 DNS UDP 往返探测失败；实际 VoWiFi 将由 ePDG/IKE 建链验证"
+	message := successMessage + ", but the public DNS UDP round-trip probe failed; actual VoWiFi will be verified by ePDG/IKE setup"
 	return "warning", message + ": " + result.FailureSummary()
 }
 
@@ -89,23 +89,23 @@ func (s *Server) useCreateUpstreamProxy(c businessContext) {
 
 	var req db.UpstreamProxy
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数解析失败: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Failed to parse parameters: " + err.Error()})
 		return
 	}
 	req = normalizeUpstreamProxyPayload(nil, req)
 	if req.ID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "id 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "id is required"})
 		return
 	}
 	if req.Addr == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "addr 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "addr is required"})
 		return
 	}
 	result, probeErr := probeUpstreamProxyConfig(c, req)
 	if upstreamProxyProbeBlocksPersistence(result, probeErr) {
 		c.JSON(http.StatusBadGateway, gin.H{
 			"status":  "error",
-			"message": "前置代理探测失败: " + result.FailureSummary(),
+			"message": "Upstream proxy probe failed: " + result.FailureSummary(),
 			"result":  result,
 		})
 		return
@@ -114,7 +114,7 @@ func (s *Server) useCreateUpstreamProxy(c businessContext) {
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
 		return
 	}
-	status, message := upstreamProxySaveResult("前置代理已保存", result, probeErr)
+	status, message := upstreamProxySaveResult("Upstream proxy saved", result, probeErr)
 	c.JSON(http.StatusOK, gin.H{
 		"status":  status,
 		"message": message,
@@ -137,7 +137,7 @@ func (s *Server) useUpdateUpstreamProxy(c businessContext) {
 	id := upstreamProxyIDParam(c)
 	var req db.UpstreamProxy
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数解析失败: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Failed to parse parameters: " + err.Error()})
 		return
 	}
 	existing, err := db.GetUpstreamProxyByID(id)
@@ -146,20 +146,20 @@ func (s *Server) useUpdateUpstreamProxy(c businessContext) {
 		return
 	}
 	if existing == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "前置代理不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Upstream proxy does not exist"})
 		return
 	}
 	req.ID = id
 	req = normalizeUpstreamProxyPayload(existing, req)
 	if req.Addr == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "addr 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "addr is required"})
 		return
 	}
 	result, probeErr := probeUpstreamProxyConfig(c, req)
 	if upstreamProxyProbeBlocksPersistence(result, probeErr) {
 		c.JSON(http.StatusBadGateway, gin.H{
 			"status":  "error",
-			"message": "前置代理探测失败: " + result.FailureSummary(),
+			"message": "Upstream proxy probe failed: " + result.FailureSummary(),
 			"result":  result,
 		})
 		return
@@ -168,7 +168,7 @@ func (s *Server) useUpdateUpstreamProxy(c businessContext) {
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
 		return
 	}
-	status, message := upstreamProxySaveResult("前置代理已更新", result, probeErr)
+	status, message := upstreamProxySaveResult("Upstream proxy updated", result, probeErr)
 	c.JSON(http.StatusOK, gin.H{
 		"status":  status,
 		"message": message,
@@ -193,7 +193,7 @@ func (s *Server) useDeleteUpstreamProxy(c businessContext) {
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "前置代理已删除"})
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "Upstream proxy deleted"})
 }
 
 // handleProbeUpstreamProxy 分别探测 SOCKS5/DNS UDP 和经代理访问的 HTTPS 出口。
@@ -215,7 +215,7 @@ func (s *Server) useProbeUpstreamProxy(c businessContext) {
 		return
 	}
 	if proxy == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "前置代理不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Upstream proxy does not exist"})
 		return
 	}
 
@@ -223,13 +223,13 @@ func (s *Server) useProbeUpstreamProxy(c businessContext) {
 	if probeErr != nil {
 		c.JSON(http.StatusBadGateway, gin.H{
 			"status":  "error",
-			"message": "前置代理探测失败: " + result.FailureSummary(),
+			"message": "Upstream proxy probe failed: " + result.FailureSummary(),
 			"result":  result,
 		})
 		return
 	}
 
-	status, message := upstreamProxySaveResult("前置代理探测成功", result, nil)
+	status, message := upstreamProxySaveResult("Upstream proxy probe succeeded", result, nil)
 	c.JSON(http.StatusOK, gin.H{
 		"status":  status,
 		"message": message,
@@ -304,7 +304,7 @@ func (s *Server) useUpsertUpstreamProxyCountryRule(c businessContext) {
 	}
 	countryCode := upstreamproxy.NormalizeCountryCode(countryCodeParam(c))
 	if _, ok := upstreamproxy.MCCsForCountryCode(countryCode); !ok {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "国家代码不在 MCC/MNC 表中"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Country code is not in the MCC/MNC table"})
 		return
 	}
 	var req struct {
@@ -312,7 +312,7 @@ func (s *Server) useUpsertUpstreamProxyCountryRule(c businessContext) {
 		Enabled         bool   `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数解析失败: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Failed to parse parameters: " + err.Error()})
 		return
 	}
 	proxy, err := db.GetUpstreamProxyByID(req.UpstreamProxyID)
@@ -321,7 +321,7 @@ func (s *Server) useUpsertUpstreamProxyCountryRule(c businessContext) {
 		return
 	}
 	if proxy == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "前置代理不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Upstream proxy does not exist"})
 		return
 	}
 	rule := db.UpstreamProxyCountryRule{

@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/yibaiba/hideck/pkg/logger"
 	socks5 "github.com/things-go/go-socks5"
+	"github.com/yibaiba/hideck/pkg/logger"
 )
 
 const (
@@ -75,7 +75,7 @@ func New(id, mode, listenAddr string, port int, iface string, authEnabled bool, 
 		}
 		out.httpServer = srv
 	default:
-		return nil, fmt.Errorf("不支持的代理模式: %s", mode)
+		return nil, fmt.Errorf("unsupported proxy mode: %s", mode)
 	}
 
 	return out, nil
@@ -100,7 +100,7 @@ func newSocks5Server(dialer *net.Dialer, stats *TrafficStats, authEnabled bool, 
 		user := strings.TrimSpace(username)
 		pass := strings.TrimSpace(password)
 		if user == "" || pass == "" {
-			return nil, fmt.Errorf("代理鉴权已启用但用户名或密码为空")
+			return nil, fmt.Errorf("proxy authentication is enabled but the username or password is empty")
 		}
 		opts = append(opts, socks5.WithAuthMethods([]socks5.Authenticator{
 			socks5.UserPassAuthenticator{
@@ -127,8 +127,8 @@ func newBoundDialer(id, iface string) *net.Dialer {
 				return err
 			}
 			if sockErr != nil {
-				logger.Error(fmt.Sprintf("[%s] 绑定设备失败", id), "iface", iface, "err", sockErr)
-				return fmt.Errorf("SO_BINDTODEVICE(%s) 失败: %w", iface, sockErr)
+				logger.Error(fmt.Sprintf("[%s] failed to bind to device", id), "iface", iface, "err", sockErr)
+				return fmt.Errorf("SO_BINDTODEVICE(%s) failed: %w", iface, sockErr)
 			}
 			return nil
 		},
@@ -189,7 +189,7 @@ func (s *Server) Start() error {
 	address := net.JoinHostPort(s.ListenAddr, strconv.Itoa(s.Port))
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		return fmt.Errorf("监听失败: %w", err)
+		return fmt.Errorf("listen failed: %w", err)
 	}
 
 	s.mu.Lock()
@@ -201,18 +201,18 @@ func (s *Server) Start() error {
 	case ModeSocks5:
 		if s.socksServer == nil {
 			_ = listener.Close()
-			return errors.New("SOCKS5 服务器未初始化")
+			return errors.New("SOCKS5 server not initialized")
 		}
 		err = s.socksServer.Serve(listener)
 	case ModeHTTP:
 		if s.httpServer == nil {
 			_ = listener.Close()
-			return errors.New("HTTP 代理服务器未初始化")
+			return errors.New("HTTP proxy server not initialized")
 		}
 		err = s.httpServer.Serve(listener)
 	default:
 		_ = listener.Close()
-		return fmt.Errorf("不支持的代理模式: %s", s.Mode)
+		return fmt.Errorf("unsupported proxy mode: %s", s.Mode)
 	}
 
 	s.mu.Lock()

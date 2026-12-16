@@ -7,17 +7,17 @@ func TestNotificationTitleByEvent(t *testing.T) {
 		event string
 		want  string
 	}{
-		{event: "sms_received", want: "收到新短信"},
-		{event: "incoming_call", want: "来电通知"},
-		{event: "call_missed", want: "未接来电"},
-		{event: "call_rejected", want: "已拒接"},
-		{event: "call_busy", want: "忙线"},
-		{event: "call_failed", want: "呼叫失败"},
-		{event: "call_completed", want: "通话结束"},
-		{event: "call_ended", want: "通话结束"},
-		{event: "ip_rotated", want: "公网切换"},
-		{event: "wecom_test", want: "通知测试"},
-		{event: "", want: "HiDeck 通知"},
+		{event: "sms_received", want: "New SMS"},
+		{event: "incoming_call", want: "Incoming call"},
+		{event: "call_missed", want: "Missed call"},
+		{event: "call_rejected", want: "Call rejected"},
+		{event: "call_busy", want: "Busy"},
+		{event: "call_failed", want: "Call failed"},
+		{event: "call_completed", want: "Call ended"},
+		{event: "call_ended", want: "Call ended"},
+		{event: "ip_rotated", want: "Public IP rotated"},
+		{event: "wecom_test", want: "Notification test"},
+		{event: "", want: "HiDeck notification"},
 	}
 	for _, test := range tests {
 		if got := notificationTitle(test.event); got != test.want {
@@ -27,8 +27,8 @@ func TestNotificationTitleByEvent(t *testing.T) {
 }
 
 func TestNotificationContextUsesExplicitTitle(t *testing.T) {
-	ctx := NotificationContext{Event: "call_completed", Title: "对方已挂断"}
-	if got := ctx.NotificationTitle(); got != "对方已挂断" {
+	ctx := NotificationContext{Event: "call_completed", Title: "Remote party hung up"}
+	if got := ctx.NotificationTitle(); got != "Remote party hung up" {
 		t.Fatalf("title = %q", got)
 	}
 }
@@ -36,10 +36,10 @@ func TestNotificationContextUsesExplicitTitle(t *testing.T) {
 func TestWeComTemplateTitleFollowsCallResult(t *testing.T) {
 	values := weComTemplateValues(NotificationContext{
 		Event: "call_missed",
-		Title: "未接来电",
-		Text:  "未接来电\n设备    wwan1\n主叫    18599996654",
+		Title: "Missed call",
+		Text:  "Missed call\nDevice    wwan1\nCaller    18599996654",
 	})
-	if values["title"] != "未接来电" {
+	if values["title"] != "Missed call" {
 		t.Fatalf("wecom title = %q", values["title"])
 	}
 }

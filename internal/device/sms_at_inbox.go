@@ -211,7 +211,7 @@ func (w *Worker) scanATSMS() {
 func (w *Worker) receiveStoredSMS(owner storedSMSOwner, notice *storedSMSNotice) {
 	var notifications []InboundSMS
 	if err := w.readStoredSMSInbox(owner, notice, &notifications); err != nil {
-		logger.Warn("AT 短信收件未完成", "device", w.ID, "err", err)
+		logger.Warn("AT SMS inbox not completed", "device", w.ID, "err", err)
 	}
 	for _, inbound := range notifications {
 		w.Pool.notifyInboundSMS(inbound)

@@ -22,7 +22,7 @@ func (port *modemVoicePort) resolveNativePCM(ctx context.Context) (audio.Endpoin
 		return audio.Endpoint{}, err
 	}
 	if !config.IMEIMatches(port.worker.Config.ModemIMEI, imei) {
-		return audio.Endpoint{}, errors.New("模组实时 IMEI 不匹配，不能打开声卡")
+		return audio.Endpoint{}, errors.New("modem live IMEI mismatch, cannot open sound card")
 	}
 	modems, err := DiscoverCompatibleModems()
 	if err != nil {
@@ -33,7 +33,7 @@ func (port *modemVoicePort) resolveNativePCM(ctx context.Context) (audio.Endpoin
 		return audio.Endpoint{}, err
 	}
 	if modemUACUnusable(usb) {
-		return audio.Endpoint{}, errors.New("模组 USB 声卡不可用（打开会破坏 QMI），拒绝原生音频")
+		return audio.Endpoint{}, errors.New("modem USB sound card unavailable (opening it would break QMI), refusing native audio")
 	}
 	return audio.ResolveUSBPCM(usb)
 }
@@ -46,10 +46,10 @@ func voiceUSBForATPort(modems []CompatibleModem, atPort string) (string, error) 
 		}
 	}
 	if len(paths) != 1 {
-		return "", fmt.Errorf("管理口对应 %d 个 USB 设备，无法定位模组声卡", len(paths))
+		return "", fmt.Errorf("management port maps to %d USB devices, cannot locate modem sound card", len(paths))
 	}
 	for path := range paths {
 		return path, nil
 	}
-	return "", errors.New("未找到模组 USB 设备")
+	return "", errors.New("cannot locate the modem USB device")
 }

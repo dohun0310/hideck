@@ -87,7 +87,7 @@ func classifyBinarySMS(t *tpdu.TPDU, msg []byte) binarySMSClassification {
 
 	c := binarySMSClassification{
 		Kind:        binaryKindUnknown,
-		Label:       "二进制数据",
+		Label:       "Binary data",
 		RawHex:      rawHex,
 		Payload:     msg,
 		DestPort:    destPort,
@@ -135,13 +135,13 @@ func classifyBinarySMS(t *tpdu.TPDU, msg []byte) binarySMSClassification {
 	// Recognized WAP payloads take precedence over the shared port fallback.
 	if oma || (hasDestPort && destPort == wapPushPort16) {
 		c.Kind = binaryKindOmaCP
-		c.Label = "OMA CP 运营商配置短信"
+		c.Label = "OMA CP carrier provisioning SMS"
 		if cfg, err := DecodeOmaCPFromTPDU(c.Payload); err == nil {
 			summary := strings.Split(strings.TrimSpace(FormatOmaCPSummary(cfg)), "\n")
 			c.SummaryLines = append(c.SummaryLines, summary...)
 		} else {
 			c.IsPossEncrypted = true
-			c.SummaryLines = append(c.SummaryLines, "wbxml_decode=failed (可能加密/非明文)")
+			c.SummaryLines = append(c.SummaryLines, "wbxml_decode=failed (possibly encrypted/not plaintext)")
 		}
 		return c
 	}
@@ -180,7 +180,7 @@ func formatBinaryClassification(c binarySMSClassification) string {
 		sb.WriteString("\n")
 	}
 	if c.IsPossEncrypted {
-		sb.WriteString("security=可能加密\n")
+		sb.WriteString("security=possibly_encrypted\n")
 	}
 	sb.WriteString("raw=")
 	sb.WriteString(c.RawHex)

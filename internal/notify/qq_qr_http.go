@@ -53,14 +53,14 @@ func newQQQRHTTPClient(baseURL string, client *http.Client) *qqQRHTTPClient {
 func (c *qqQRHTTPClient) create(ctx context.Context, key string) (string, error) {
 	var response qqQRAPIResponse
 	if err := c.post(ctx, qqQRCreatePath, map[string]string{"key": key}, &response); err != nil {
-		return "", fmt.Errorf("创建 QQ 扫码任务失败: %w", err)
+		return "", fmt.Errorf("failed to create QQ QR task: %w", err)
 	}
 	if response.RetCode != 0 {
-		return "", fmt.Errorf("创建 QQ 扫码任务失败: retcode=%d msg=%s", response.RetCode, response.Message)
+		return "", fmt.Errorf("failed to create QQ QR task: retcode=%d msg=%s", response.RetCode, response.Message)
 	}
 	taskID := strings.TrimSpace(response.Data.TaskID)
 	if taskID == "" {
-		return "", errors.New("创建 QQ 扫码任务响应缺少 task_id")
+		return "", errors.New("QQ QR task creation response is missing task_id")
 	}
 	return taskID, nil
 }
@@ -68,10 +68,10 @@ func (c *qqQRHTTPClient) create(ctx context.Context, key string) (string, error)
 func (c *qqQRHTTPClient) poll(ctx context.Context, taskID string) (qqQRPollResult, error) {
 	var response qqQRAPIResponse
 	if err := c.post(ctx, qqQRPollPath, map[string]string{"task_id": taskID}, &response); err != nil {
-		return qqQRPollResult{}, fmt.Errorf("查询 QQ 扫码任务失败: %w", err)
+		return qqQRPollResult{}, fmt.Errorf("failed to query QQ QR task: %w", err)
 	}
 	if response.RetCode != 0 {
-		return qqQRPollResult{}, fmt.Errorf("查询 QQ 扫码任务失败: retcode=%d msg=%s", response.RetCode, response.Message)
+		return qqQRPollResult{}, fmt.Errorf("failed to query QQ QR task: retcode=%d msg=%s", response.RetCode, response.Message)
 	}
 	return qqQRPollResult{
 		Status: response.Data.Status, AppID: response.Data.AppID,
@@ -102,11 +102,11 @@ func (c *qqQRHTTPClient) post(ctx context.Context, path string, payload any, tar
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
-		return fmt.Errorf("QQ 扫码服务返回 HTTP %d", response.StatusCode)
+		return fmt.Errorf("QQ QR service returned HTTP %d", response.StatusCode)
 	}
 	decoder := json.NewDecoder(io.LimitReader(response.Body, qqQRResponseLimit))
 	if err := decoder.Decode(target); err != nil {
-		return errors.New("QQ 扫码服务返回无效 JSON")
+		return errors.New("QQ QR service returned invalid JSON")
 	}
 	return nil
 }
@@ -114,10 +114,10 @@ func (c *qqQRHTTPClient) post(ctx context.Context, path string, payload any, tar
 func qqQREndpoint(baseURL, path string) (string, error) {
 	parsed, err := url.Parse(strings.TrimSpace(baseURL))
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return "", errors.New("QQ 扫码服务地址无效")
+		return "", errors.New("invalid QQ QR service URL")
 	}
 	if parsed.Scheme != "https" && !(parsed.Scheme == "http" && isLoopbackHTTP(parsed)) {
-		return "", errors.New("QQ 扫码服务地址必须使用 HTTPS")
+		return "", errors.New("QQ QR service URL must use HTTPS")
 	}
 	parsed.Path = strings.TrimRight(parsed.Path, "/") + path
 	return parsed.String(), nil
@@ -126,7 +126,7 @@ func qqQREndpoint(baseURL, path string) (string, error) {
 func redactQQQRTransportError(err error) error {
 	var urlError *url.Error
 	if errors.As(err, &urlError) && urlError.Err != nil {
-		return fmt.Errorf("QQ 扫码请求失败: %w", urlError.Err)
+		return fmt.Errorf("QQ QR request failed: %w", urlError.Err)
 	}
-	return fmt.Errorf("QQ 扫码请求失败: %w", err)
+	return fmt.Errorf("QQ QR request failed: %w", err)
 }

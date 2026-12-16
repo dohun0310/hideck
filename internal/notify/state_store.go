@@ -11,7 +11,7 @@ import (
 
 const runtimeStateVersion = 1
 
-var ErrRuntimeStateStoreUnavailable = errors.New("通知渠道运行状态存储未配置")
+var ErrRuntimeStateStoreUnavailable = errors.New("notification channel runtime state store is not configured")
 
 type WeixinRuntimeState struct {
 	AccountID     string            `json:"account_id,omitempty"`
@@ -81,14 +81,14 @@ func (s *FileRuntimeStateStore) loadLocked() (RuntimeState, error) {
 		return newRuntimeState(), nil
 	}
 	if err != nil {
-		return RuntimeState{}, fmt.Errorf("读取通知渠道运行状态失败: %w", err)
+		return RuntimeState{}, fmt.Errorf("failed to read notification channel runtime state: %w", err)
 	}
 	var state RuntimeState
 	if err := json.Unmarshal(data, &state); err != nil {
-		return RuntimeState{}, fmt.Errorf("解析通知渠道运行状态失败: %w", err)
+		return RuntimeState{}, fmt.Errorf("failed to parse notification channel runtime state: %w", err)
 	}
 	if state.Version != runtimeStateVersion {
-		return RuntimeState{}, fmt.Errorf("不支持的通知渠道运行状态版本: %d", state.Version)
+		return RuntimeState{}, fmt.Errorf("unsupported notification channel runtime state version: %d", state.Version)
 	}
 	return cloneRuntimeState(state), nil
 }
@@ -101,7 +101,7 @@ func (s *FileRuntimeStateStore) Save(state RuntimeState) error {
 
 func (s *FileRuntimeStateStore) Update(update func(*RuntimeState) error) error {
 	if update == nil {
-		return errors.New("通知渠道运行状态更新函数不能为空")
+		return errors.New("notification channel runtime state update function must not be nil")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -120,13 +120,13 @@ func (s *FileRuntimeStateStore) saveLocked(state RuntimeState) error {
 	state.Version = runtimeStateVersion
 	data, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
-		return fmt.Errorf("序列化通知渠道运行状态失败: %w", err)
+		return fmt.Errorf("failed to serialize notification channel runtime state: %w", err)
 	}
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
-		return fmt.Errorf("创建通知渠道状态目录失败: %w", err)
+		return fmt.Errorf("failed to create notification channel state directory: %w", err)
 	}
 	if err := writePrivateFileAtomically(s.path, append(data, '\n')); err != nil {
-		return fmt.Errorf("保存通知渠道运行状态失败: %w", err)
+		return fmt.Errorf("failed to save notification channel runtime state: %w", err)
 	}
 	return nil
 }

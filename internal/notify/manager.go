@@ -67,7 +67,7 @@ func (c NotificationContext) DeviceLabel() string {
 	if id != "" {
 		return id
 	}
-	return "未知设备"
+	return "Unknown device"
 }
 
 type contextualChannel interface {
@@ -171,7 +171,7 @@ func (m *Manager) SetBalanceCommandHandler(handler CommandHandler) error {
 
 // NotifySMS 实现 device.Notifier 接口 — 收到短信通知
 func (m *Manager) NotifySMS(deviceID, sender, content string, timestamp time.Time) {
-	m.NotifySMSWithSource(deviceID, sender, content, "蜂窝", timestamp)
+	m.NotifySMSWithSource(deviceID, sender, content, "Cellular", timestamp)
 }
 
 func (m *Manager) NotifySMSWithSource(deviceID, sender, content, source string, timestamp time.Time) {
@@ -187,7 +187,7 @@ func (m *Manager) notifySMS(sms device.InboundSMS, source string) {
 	deviceID, sender, content, timestamp := sms.DeviceID, sms.Sender, sms.Content, sms.Time
 	source = strings.TrimSpace(source)
 	if source == "" {
-		source = "蜂窝"
+		source = "Cellular"
 	}
 	title := notificationTitle("sms_received")
 	region := device.PhoneNumberRegionForIMSI(sms.IMSI)
@@ -195,12 +195,12 @@ func (m *Manager) notifySMS(sms device.InboundSMS, source string) {
 		region = m.phoneNumberRegion(deviceID)
 	}
 	local := localSIMLabel(sms.IMSI, sms.ICCID, region)
-	fields := []string{"设备", m.deviceLabel(deviceID), "本机", local, "通道", source}
-	fields = append(fields, phoneIdentityFieldsWithRegion("号码", sender, region)...)
-	fields = append(fields, "时间", m.formatNotificationTime(timestamp), "内容", content)
+	fields := []string{"Device", m.deviceLabel(deviceID), "Local", local, "Channel", source}
+	fields = append(fields, phoneIdentityFieldsWithRegion("Number", sender, region)...)
+	fields = append(fields, "Time", m.formatNotificationTime(timestamp), "Content", content)
 	msg := notificationLines(title, fields...)
 
-	logger.Info("开始发送短信通知",
+	logger.Info("sending SMS notification",
 		"event", "sms_received",
 		"sms_device", deviceID,
 		"source", source,
@@ -242,10 +242,10 @@ func (m *Manager) NotifyRaw(msg string) {
 func (m *Manager) NotifyIPRotated(deviceID, oldIP, newIP string, duration time.Duration) {
 	title := notificationTitle("ip_rotated")
 	msg := notificationLines(title,
-		"设备", m.deviceLabel(deviceID),
-		"旧 IP", oldIP,
-		"新 IP", newIP,
-		"耗时", duration.String(),
+		"Device", m.deviceLabel(deviceID),
+		"Old IP", oldIP,
+		"New IP", newIP,
+		"Duration", duration.String(),
 	)
 	m.broadcastWithContext(NotificationContext{
 		Event:      "ip_rotated",
@@ -276,12 +276,12 @@ func (m *Manager) NotifyIncomingCall(deviceID, caller, callee string) {
 
 	title := notificationTitle("incoming_call")
 	region := m.phoneNumberRegion(deviceID)
-	fields := []string{"设备", m.deviceLabel(deviceID)}
-	fields = append(fields, phoneIdentityFieldsWithRegion("主叫", caller, region)...)
-	fields = append(fields, "被叫", callee)
+	fields := []string{"Device", m.deviceLabel(deviceID)}
+	fields = append(fields, phoneIdentityFieldsWithRegion("Caller", caller, region)...)
+	fields = append(fields, "Callee", callee)
 	msg := notificationLines(title, fields...)
 
-	logger.Info("开始发送来电通知", "device", deviceID, "caller", caller, "channel_count", channelCount)
+	logger.Info("sending incoming call notification", "device", deviceID, "caller", caller, "channel_count", channelCount)
 
 	ctx := NotificationContext{
 		Event:      "incoming_call",
@@ -329,7 +329,7 @@ type callResultMessage struct {
 }
 
 func formatCallResultMessage(message callResultMessage, region string) string {
-	fields := []string{"设备", message.Device}
+	fields := []string{"Device", message.Device}
 	fields = append(fields, phoneIdentityFieldsWithRegion(
 		callResultPeerField(message.Direction), message.Peer, region,
 	)...)
@@ -339,11 +339,11 @@ func formatCallResultMessage(message callResultMessage, region string) string {
 func callResultPeerField(direction string) string {
 	switch strings.ToLower(strings.TrimSpace(direction)) {
 	case "inbound", "incoming":
-		return "主叫"
+		return "Caller"
 	case "outbound", "outgoing":
-		return "被叫"
+		return "Callee"
 	default:
-		return "号码"
+		return "Number"
 	}
 }
 
@@ -389,7 +389,7 @@ func (m *Manager) deliverNotification(ctx NotificationContext, attachments []Com
 	for _, delivery := range deliveries {
 		delivery := delivery
 		if !delivery.accepts(ctx) {
-			logger.Debug("通知渠道按设备过滤，跳过", "channel", delivery.channel.Name(),
+			logger.Debug("notification channel filtered by device; skipping", "channel", delivery.channel.Name(),
 				"event", ctx.Event, "device", ctx.DeviceID)
 			delivery.activity.sends.Done()
 			continue
@@ -399,18 +399,18 @@ func (m *Manager) deliverNotification(ctx NotificationContext, attachments []Com
 			ch := delivery.channel
 			if withAttachments, ok := ch.(notificationAttachmentChannel); ok && len(attachments) > 0 {
 				if err := withAttachments.SendNotificationWithAttachments(ctx, attachments); err != nil {
-					logger.Warn("通知渠道发送录音失败", "channel", ch.Name(), "event", ctx.Event, "err", err)
+					logger.Warn("notification channel failed to send recording", "channel", ch.Name(), "event", ctx.Event, "err", err)
 				}
 				return
 			}
 			if withCtx, ok := ch.(contextualChannel); ok {
 				if err := withCtx.SendWithContext(ctx); err != nil {
-					logger.Warn("通知渠道发送失败", "channel", ch.Name(), "event", ctx.Event, "err", err)
+					logger.Warn("notification channel send failed", "channel", ch.Name(), "event", ctx.Event, "err", err)
 				}
 				return
 			}
 			if err := ch.Send(ctx.Text); err != nil {
-				logger.Warn("通知渠道发送失败", "channel", ch.Name(), "event", ctx.Event, "err", err)
+				logger.Warn("notification channel send failed", "channel", ch.Name(), "event", ctx.Event, "err", err)
 			}
 		}()
 	}

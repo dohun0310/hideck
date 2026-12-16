@@ -31,7 +31,7 @@ func mcpInputSchema(spec map[string]any, op mcpOperation) (json.RawMessage, stri
 	properties := map[string]any{}
 	required := []string{}
 	for _, param := range mcpPathParameter.FindAllStringSubmatch(op.path, -1) {
-		properties[param[1]] = map[string]any{"type": "string", "minLength": 1, "description": "现有业务标识：" + param[1]}
+		properties[param[1]] = map[string]any{"type": "string", "minLength": 1, "description": "Existing business identifier: " + param[1]}
 		required = append(required, param[1])
 	}
 	parameters, _ := operation["parameters"].([]any)
@@ -60,7 +60,7 @@ func mcpInputSchema(spec map[string]any, op mcpOperation) (json.RawMessage, stri
 		return nil, "", err
 	}
 	if op.audio {
-		properties["audio_connection_id"] = map[string]any{"type": "string", "minLength": 1, "description": "电话页授权给当前令牌的网页音频连接 ID"}
+		properties["audio_connection_id"] = map[string]any{"type": "string", "minLength": 1, "description": "ID of a web audio connection authorized for the current token on the Phone page"}
 		required = append(required, "audio_connection_id")
 		if body, ok := properties["request"].(map[string]any); ok {
 			if props, ok := body["properties"].(map[string]any); ok {
@@ -79,7 +79,7 @@ func mcpInputSchema(spec map[string]any, op mcpOperation) (json.RawMessage, stri
 	}
 	schema, err := json.Marshal(map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false})
 	if !op.readOnly {
-		description += "。此操作可能改变设备、网络、SIM、数据或外部通话/短信状态；写操作失败不会自动重试。"
+		description += ". This operation may change device, network, SIM, data, or external call/SMS state; failed writes are not retried automatically."
 	}
 	return schema, description, err
 }

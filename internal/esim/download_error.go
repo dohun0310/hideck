@@ -49,7 +49,7 @@ func (e *DownloadProfileError) Error() string {
 	if e.Err != nil {
 		return e.Err.Error()
 	}
-	return "下载 profile 失败"
+	return "Failed to download profile"
 }
 
 func (e *DownloadProfileError) Unwrap() error {
@@ -63,13 +63,13 @@ func ClassifyDownloadError(err error) DownloadErrorInfo {
 	if err == nil {
 		return DownloadErrorInfo{
 			Code:    DownloadErrorGeneric,
-			Message: "下载 profile 失败",
+			Message: "Failed to download profile",
 		}
 	}
 
 	info := DownloadErrorInfo{
 		Code:            DownloadErrorGeneric,
-		Message:         fmt.Sprintf("下载 profile 失败: %v", err),
+		Message:         fmt.Sprintf("Failed to download profile: %v", err),
 		OriginalMessage: err.Error(),
 	}
 
@@ -115,20 +115,20 @@ func classifyBPPErrorCode(err sgp22.LoadBoundProfilePackageError) string {
 
 func downloadBPPErrorMessage(err sgp22.LoadBoundProfilePackageError) string {
 	if err.BPPCommandID != sgp22.BPPCommandIDLoadProfileElements {
-		return fmt.Sprintf("eUICC 安装 profile 失败（%s）", err.Error())
+		return fmt.Sprintf("eUICC failed to install profile (%s)", err.Error())
 	}
 	switch err.ErrorReason {
 	case sgp22.BPPErrorReasonInstallFailedDueToICCIDAlreadyExistsOnEUICC:
-		return "eUICC 已存在相同 ICCID 的 profile"
+		return "A profile with the same ICCID already exists on the eUICC"
 	case sgp22.BPPErrorReasonInstallFailedDueToInsufficientMemoryForProfile:
-		return "eUICC 安装 profile 时空间不足，请删除未使用的 profile 后重试"
+		return "Not enough eUICC space to install the profile; delete unused profiles and try again"
 	case sgp22.BPPErrorReasonInstallFailedDueToInterruption:
-		return "eUICC 安装 profile 时被中断，请稍后重试"
+		return "Profile installation on the eUICC was interrupted; try again later"
 	case sgp22.BPPErrorReasonInstallFailedDueToDataMismatch:
-		return "eUICC 安装 profile 时数据校验不匹配"
+		return "Data verification mismatch while installing the profile on the eUICC"
 	case sgp22.BPPErrorReasonPPRNotAllowed:
-		return "eUICC 策略规则不允许安装该 profile"
+		return "eUICC policy rules do not allow installing this profile"
 	default:
-		return fmt.Sprintf("eUICC 安装 profile 失败（%s）", err.Error())
+		return fmt.Sprintf("eUICC failed to install profile (%s)", err.Error())
 	}
 }

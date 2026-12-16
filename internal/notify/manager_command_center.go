@@ -1,6 +1,6 @@
 package notify
 
-const commandCenterUnavailableReply = "命令执行失败\n原因    命令中心尚未就绪"
+const commandCenterUnavailableReply = "Command failed\nReason    command center is not ready yet"
 
 func (m *Manager) SetChannelCommandExecutor(executor ChannelCommandExecutor) {
 	m.commandExecutorMu.Lock()

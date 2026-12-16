@@ -329,7 +329,7 @@ func TestUnknownCommandReplyUsesPlainTemplate(t *testing.T) {
 	t.Parallel()
 
 	got := unknownCommandReply("badcmd")
-	want := "未知命令 / badcmd\n提示    请检查命令名或使用 /list、/status、/send 等已注册命令"
+	want := "Unknown command / badcmd\nHint    check the command name or use a registered command such as /list, /status, /send"
 	if got != want {
 		t.Fatalf("unknownCommandReply() = %q, want %q", got, want)
 	}
@@ -368,7 +368,7 @@ func TestTelegramBindingPublishesTargetOnlyAfterStateUpdateSucceeds(t *testing.T
 	message := telegramCommandMessage("/start", "private", 42, 42)
 
 	channel.handleMessage(message)
-	if replies := waitForTelegramMessages(t, capture, 1); !strings.Contains(replies[0], "绑定失败") {
+	if replies := waitForTelegramMessages(t, capture, 1); !strings.Contains(replies[0], "binding failed") {
 		t.Fatalf("reply = %q", replies[0])
 	}
 	if err := channel.Send("must not send"); !errors.Is(err, ErrNoTelegramTarget) {
@@ -524,7 +524,7 @@ func TestTelegramVoiceCallCompletionSendsValidMP3BeforeText(t *testing.T) {
 	if strings.Join(sequence, ",") != "voice,text" || !bytes.Equal(voice, mp3) {
 		t.Fatalf("sequence = %v, voice bytes = %d", sequence, len(voice))
 	}
-	if messages[0] != "呼叫完成\n录音    call.mp3" {
+	if messages[0] != "呼叫完成\nRecording    call.mp3" {
 		t.Fatalf("message = %q", messages[0])
 	}
 }
@@ -595,7 +595,7 @@ func TestTelegramVoiceRejectionSendsOnlyFailure(t *testing.T) {
 	capture.mu.Lock()
 	messages := append([]string(nil), capture.messages...)
 	capture.mu.Unlock()
-	if len(messages) != 1 || !strings.Contains(messages[0], "录音发送失败") ||
+	if len(messages) != 1 || !strings.Contains(messages[0], "Recording delivery failed") ||
 		strings.Contains(messages[0], "呼叫完成") || strings.Contains(messages[0], telegramTestToken) ||
 		strings.Contains(messages[0], "42") || strings.Contains(messages[0], path) {
 		t.Fatalf("messages = %v", messages)

@@ -27,7 +27,7 @@ func (d BackendAttachmentDiscovery) resolveCandidate(
 		if candidate.AllowATIdentityRecovery {
 			return d.resolveCandidateViaAT(ctx, candidate, err)
 		}
-		return BackendAttachment{}, false, fmt.Errorf("%s 身份探测失败: %w", raw.ControlPath, err)
+		return BackendAttachment{}, false, fmt.Errorf("%s identity probe failed: %w", raw.ControlPath, err)
 	}
 	if !config.IMEIMatches(candidate.ExpectedIMEI, probedIMEI) {
 		return BackendAttachment{}, false, nil
@@ -69,7 +69,7 @@ func (d BackendAttachmentDiscovery) resolveCandidateViaAT(
 	}
 	if !config.IMEIMatches(candidate.ExpectedIMEI, probedIMEI) {
 		return BackendAttachment{}, false, fmt.Errorf(
-			"%s 控制协议身份探测失败且 AT 恢复未匹配 IMEI: %v",
+			"%s control protocol identity probe failed and AT fallback did not match IMEI: %v",
 			raw.ControlPath,
 			identityErr,
 		)
@@ -99,7 +99,7 @@ func ProbeCompatibleModemIdentityContext(
 	case "mbim":
 		return ProbeIMEIViaMBIMContext(probeCtx, modem.ControlPath)
 	default:
-		return "", fmt.Errorf("设备 %s 没有可用 QMI/MBIM 身份协议", modem.ControlPath)
+		return "", fmt.Errorf("device %s has no usable QMI/MBIM identity protocol", modem.ControlPath)
 	}
 }
 

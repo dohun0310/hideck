@@ -43,7 +43,7 @@ type Manager struct {
 
 func NewManager(options ManagerOptions) (*Manager, error) {
 	if options.Store == nil {
-		return nil, errors.New("WebDAV 归档数据库未初始化")
+		return nil, errors.New("WebDAV archive database not initialized")
 	}
 	if err := ValidateRuntimeConfig(options.Config); err != nil {
 		return nil, err
@@ -64,13 +64,13 @@ func NewManager(options ManagerOptions) (*Manager, error) {
 
 func ValidateRuntimeConfig(config RuntimeConfig) error {
 	if config.Interval < minimumArchiveInterval || config.Interval > maximumArchiveInterval {
-		return fmt.Errorf("归档周期必须在 1 小时到 30 天之间")
+		return fmt.Errorf("archive interval must be between 1 hour and 30 days")
 	}
 	if config.RetentionDays <= 0 || config.RetentionDays > maximumRetentionDays {
-		return fmt.Errorf("本地保留天数必须在 1 到 %d 天之间", maximumRetentionDays)
+		return fmt.Errorf("local retention must be between 1 and %d days", maximumRetentionDays)
 	}
 	if !config.IncludeSMS && !config.IncludeCalls && !config.IncludeRecordings {
-		return errors.New("至少选择一种归档内容")
+		return errors.New("select at least one type of content to archive")
 	}
 	if !config.Enabled && strings.TrimSpace(config.Endpoint) == "" {
 		return nil
@@ -209,7 +209,7 @@ func (manager *Manager) runScheduled(ctx context.Context) {
 		return
 	}
 	if err != nil {
-		logger.Warn("WebDAV 定时归档失败", "err", err)
+		logger.Warn("scheduled WebDAV archive failed", "err", err)
 		return
 	}
 	config := manager.Config()
@@ -221,7 +221,7 @@ func (manager *Manager) runScheduled(ctx context.Context) {
 		_, err = manager.Cleanup(ctx, preview.Token)
 	}
 	if err != nil {
-		logger.Warn("WebDAV 归档后的本地清理失败", "err", err, "uploaded", summary.Uploaded)
+		logger.Warn("local cleanup after WebDAV archive failed", "err", err, "uploaded", summary.Uploaded)
 	}
 }
 

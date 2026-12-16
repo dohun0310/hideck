@@ -10,7 +10,7 @@ import (
 func (s *Service) trial(session Session, op *Operation) error {
 	for _, name := range op.Request.Candidates {
 		if !hasProfile(op.Original, name) {
-			return fmt.Errorf("候选 %q 不在当前列表", name)
+			return fmt.Errorf("candidate %q is not in the current list", name)
 		}
 	}
 	var failure error
@@ -34,7 +34,7 @@ func (s *Service) trial(session Session, op *Operation) error {
 		}
 		if failure == nil {
 			s.keepSessionChoice(op.Current)
-			op.Warning = "已达到所选目标；通话和短信未测试。尚未绑定 SIM 策略。"
+			op.Warning = "Selected target reached; calls and SMS were not tested. No SIM policy bound yet."
 			return nil
 		}
 		if !errors.Is(failure, errRegistrationGoal) {
@@ -42,12 +42,12 @@ func (s *Service) trial(session Session, op *Operation) error {
 		}
 	}
 	if failure == nil {
-		failure = errors.New("没有候选达到验证目标")
+		failure = errors.New("no candidate reached the verification target")
 	}
 	return errors.Join(failure, s.restore(session, op, op.Original))
 }
 
-var errRegistrationGoal = errors.New("未达到稳定驻网目标")
+var errRegistrationGoal = errors.New("stable network registration target not reached")
 
 func (s *Service) observe(session Session, op *Operation, result *TrialResult) error {
 	if err := s.checkpoint(op, "observing_registration"); err != nil {

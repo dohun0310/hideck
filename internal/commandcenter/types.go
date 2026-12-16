@@ -22,7 +22,7 @@ const (
 	SourceWeb = "web"
 )
 
-var ErrUnavailable = errors.New("命令中心未配置")
+var ErrUnavailable = errors.New("command center is not configured")
 
 type ExecuteRequest struct {
 	Input string

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var ErrUnauthorized = errors.New("无效或已撤销的 MCP 令牌")
+var ErrUnauthorized = errors.New("invalid or revoked MCP token")
 
 type Token struct {
 	ID        string     `json:"id" gorm:"primaryKey"`
@@ -47,7 +47,7 @@ func NewTokens(store TokenStore) *Tokens {
 func (s *Tokens) Create(ctx context.Context, name string) (Token, string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return Token{}, "", errors.New("请输入令牌名称")
+		return Token{}, "", errors.New("enter a token name")
 	}
 	random := make([]byte, 32)
 	if _, err := rand.Read(random); err != nil {

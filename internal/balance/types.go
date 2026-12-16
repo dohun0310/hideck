@@ -28,12 +28,12 @@ const (
 const TransportManual = "manual"
 
 var (
-	ErrDeviceNotFound  = errors.New("设备未找到")
-	ErrIdentityMissing = errors.New("SIM 身份未就绪")
-	ErrRuleNotFound    = errors.New("未找到运营商余额查询规则")
-	ErrUnsupported     = errors.New("当前运营商不支持自动余额查询")
-	ErrPendingQuery    = errors.New("该 SIM 已有待处理的余额查询")
-	ErrInvalidManual   = errors.New("手动余额格式无效")
+	ErrDeviceNotFound  = errors.New("device not found")
+	ErrIdentityMissing = errors.New("SIM identity not ready")
+	ErrRuleNotFound    = errors.New("no carrier balance query rule found")
+	ErrUnsupported     = errors.New("the current carrier does not support automatic balance queries")
+	ErrPendingQuery    = errors.New("this SIM already has a pending balance query")
+	ErrInvalidManual   = errors.New("invalid manual balance format")
 )
 
 type DeviceSnapshot struct {

@@ -31,7 +31,7 @@ func (h *nativeIdleHandoff) Validate(ctx context.Context) error {
 	}
 	w := h.port.worker
 	if w.Backend == nil || w.Backend.Mode() != backend.BackendAT || w.QMICore != nil {
-		return errors.New("VoLTE 交接的 AT 后端已变化")
+		return errors.New("VoLTE handoff AT backend changed")
 	}
 	return nil
 }
@@ -52,7 +52,7 @@ func (h *nativeIdleHandoff) CheckIdle(ctx context.Context) error {
 		return err
 	}
 	if len(calls) != 0 {
-		return errors.New("模组仍有呼叫，请结束通话后重试切换")
+		return errors.New("modem still has a call, end the call and retry switching")
 	}
 	return nil
 }

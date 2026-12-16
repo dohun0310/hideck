@@ -63,7 +63,7 @@ func EnrichDiscoveredQMIDevice(dev QMIDevice, opts QMIDeviceEnrichOptions) (QMID
 		if qmiIMEI, err := probeIMEIViaQMIFn(dev.ControlPath, opts.QMIClientOptions); err == nil && qmiIMEI != "" {
 			imei = qmiIMEI
 		} else if err != nil {
-			logger.Debug("QMI IMEI 探测失败", "control_path", dev.ControlPath, "err", err)
+			logger.Debug("QMI IMEI probe failed", "control_path", dev.ControlPath, "err", err)
 		}
 	}
 
@@ -72,7 +72,7 @@ func EnrichDiscoveredQMIDevice(dev QMIDevice, opts QMIDeviceEnrichOptions) (QMID
 		if probedIMEI != "" {
 			dev = resolved
 			imei = probedIMEI
-			logger.Debug("QMI IMEI 探测失败，已用本设备 AT 口回退",
+			logger.Debug("QMI IMEI probe failed, fell back to this device's AT port",
 				"control_path", dev.ControlPath,
 				"at", dev.ATPort)
 		}
@@ -103,7 +103,7 @@ func EnrichDiscoveredCompatibleModem(dev CompatibleModem, opts CompatibleModemEn
 			imei = qmiIMEI
 			dev.IMEI = qmiIMEI
 		} else if err != nil {
-			logger.Debug("QMI IMEI 探测失败", "control_path", dev.ControlPath, "err", err)
+			logger.Debug("QMI IMEI probe failed", "control_path", dev.ControlPath, "err", err)
 		}
 	}
 
@@ -112,7 +112,7 @@ func EnrichDiscoveredCompatibleModem(dev CompatibleModem, opts CompatibleModemEn
 		if probedIMEI != "" {
 			dev = resolved
 			imei = probedIMEI
-			logger.Debug("QMI IMEI 探测失败，已用本设备 AT 口回退",
+			logger.Debug("QMI IMEI probe failed, fell back to this device's AT port",
 				"control_path", dev.ControlPath,
 				"at", dev.ATPort)
 		}

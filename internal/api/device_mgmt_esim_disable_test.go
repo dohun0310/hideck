@@ -54,7 +54,7 @@ func TestHandleEsimDisableProfileSubmitsLPAOperation(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status=%d want=%d body=%s", recorder.Code, http.StatusOK, recorder.Body.String())
 	}
-	if body := recorder.Body.String(); !containsAll(body, `"status":"ok"`, `"message":"eSIM Profile 停用指令已提交`) {
+	if body := recorder.Body.String(); !containsAll(body, `"status":"ok"`, `"message":"eSIM profile disable submitted`) {
 		t.Fatalf("body=%q want submitted response", body)
 	}
 }

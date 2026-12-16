@@ -28,7 +28,7 @@ func AddDeviceInFile(path string, device DeviceConfig) error {
 func AddDeviceInFileValidated(path string, device DeviceConfig, validate DeviceListValidator) error {
 	return updateDevicesInFile(path, func(devices *yaml.Node) (*yaml.Node, error) {
 		if findDeviceNodeByID(devices, device.ID) != nil {
-			return nil, fmt.Errorf("设备已存在: %s", device.ID)
+			return nil, fmt.Errorf("device already exists: %s", device.ID)
 		}
 		if err := validateDeviceListNode(devices, validate); err != nil {
 			return nil, err
@@ -46,7 +46,7 @@ func UpdateDeviceInFileValidated(path string, request DeviceUpdateRequest) error
 	return updateDevicesInFile(path, func(devices *yaml.Node) (*yaml.Node, error) {
 		n := findDeviceNodeByID(devices, request.DeviceID)
 		if n == nil {
-			return nil, fmt.Errorf("设备未找到: %s", request.DeviceID)
+			return nil, fmt.Errorf("device not found: %s", request.DeviceID)
 		}
 		if err := validateDeviceListNode(devices, request.Validate); err != nil {
 			return nil, err
@@ -101,11 +101,11 @@ func validateDeviceListNode(devices *yaml.Node, validate DeviceListValidator) er
 	}
 	var raw []map[string]any
 	if err := devices.Decode(&raw); err != nil {
-		return fmt.Errorf("解析设备配置失败: %w", err)
+		return fmt.Errorf("failed to parse device config: %w", err)
 	}
 	var current []DeviceConfig
 	if err := mapstructure.Decode(raw, &current); err != nil {
-		return fmt.Errorf("转换设备配置失败: %w", err)
+		return fmt.Errorf("failed to convert device config: %w", err)
 	}
 	return validate(current)
 }
@@ -127,7 +127,7 @@ func UpdateDeviceIMEIInFile(path string, updates map[string]string) error {
 			}
 			n := findDeviceNodeByID(devices, deviceID)
 			if n == nil {
-				return nil, fmt.Errorf("设备未找到: %s", deviceID)
+				return nil, fmt.Errorf("device not found: %s", deviceID)
 			}
 			setMapScalar(n, "modem_imei", strings.TrimSpace(imei))
 		}
@@ -138,7 +138,7 @@ func UpdateDeviceIMEIInFile(path string, updates map[string]string) error {
 func DeleteDeviceInFile(path string, deviceID string) error {
 	deviceID = strings.TrimSpace(deviceID)
 	if deviceID == "" {
-		return fmt.Errorf("设备未找到: %s", deviceID)
+		return fmt.Errorf("device not found: %s", deviceID)
 	}
 	return updateConfigInFile(path, func(root *yaml.Node) error {
 		devices := getMapValue(root, "devices")
@@ -213,21 +213,21 @@ func updateConfigInFile(path string, mutate func(*yaml.Node) error) error {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("读取配置文件失败: %w", err)
+		return fmt.Errorf("failed to read config file: %w", err)
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return fmt.Errorf("解析配置文件失败: %w", err)
+		return fmt.Errorf("failed to parse config file: %w", err)
 	}
 	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
-		return fmt.Errorf("配置文件结构错误")
+		return fmt.Errorf("invalid config file structure")
 	}
 	if err := mutate(doc.Content[0]); err != nil {
 		return err
 	}
 	out, err := yaml.Marshal(&doc)
 	if err != nil {
-		return fmt.Errorf("序列化配置文件失败: %w", err)
+		return fmt.Errorf("failed to serialize config file: %w", err)
 	}
 	if err := writeConfigAtomically(path, out); err != nil {
 		return err
@@ -240,14 +240,14 @@ func updateConfigInFile(path string, mutate func(*yaml.Node) error) error {
 
 func writeConfigAtomically(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return fmt.Errorf("创建配置目录失败: %w", err)
+		return fmt.Errorf("failed to create config directory: %w", err)
 	}
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return fmt.Errorf("写入临时配置文件失败: %w", err)
+		return fmt.Errorf("failed to write temporary config file: %w", err)
 	}
 	if err := os.Rename(tmp, path); err != nil {
-		return fmt.Errorf("替换配置文件失败: %w", err)
+		return fmt.Errorf("failed to replace config file: %w", err)
 	}
 	return nil
 }

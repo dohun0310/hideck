@@ -91,7 +91,7 @@ func TestWeComQRServiceReportsIncompleteCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	view, err := service.Status(context.Background(), started.SessionID)
-	if err != nil || view.Status != WeComQRError || !strings.Contains(view.Error, "手工填写") {
+	if err != nil || view.Status != WeComQRError || !strings.Contains(view.Error, "manually") {
 		t.Fatalf("Status() = %+v, %v", view, err)
 	}
 	if _, err := service.Status(context.Background(), started.SessionID); !errors.Is(err, ErrWeComQRSessionNotFound) {

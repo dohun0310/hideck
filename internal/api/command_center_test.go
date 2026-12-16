@@ -202,7 +202,7 @@ func TestManualBalanceRouteRejectsInvalidAmount(t *testing.T) {
 		method: http.MethodPut, path: "/api/devices/wwan0/manual-balance", token: token,
 		body: bytes.NewBufferString(`{"amount":"unknown","currency":"GBP"}`),
 	})
-	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "金额必须是数字") {
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "amount must be a number") {
 		t.Fatalf("invalid manual balance status=%d body=%s", response.Code, response.Body.String())
 	}
 }
@@ -279,7 +279,7 @@ func TestCarrierRuleCollectionPostValidatesReplySenders(t *testing.T) {
 	response := performAPIRequest(server.newRouter(), apiRequestOptions{
 		method: http.MethodPost, path: "/api/carrier-query-rules", token: token, body: body,
 	})
-	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "预期发送者") {
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "expected sender") {
 		t.Fatalf("empty sender status=%d body=%s", response.Code, response.Body.String())
 	}
 	if store.saveCalls != 0 {

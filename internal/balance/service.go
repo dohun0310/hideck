@@ -65,7 +65,7 @@ func (s *Service) send(ctx context.Context, snapshot DeviceSnapshot, rule carrie
 	case carrierquery.TransportUSSD:
 		return s.sendUSSD(ctx, snapshot, rule, queryID)
 	default:
-		return fmt.Errorf("不支持的查询传输方式 %q", rule.Transport)
+		return fmt.Errorf("unsupported query transport %q", rule.Transport)
 	}
 }
 
@@ -96,7 +96,7 @@ func (s *Service) sendUSSD(ctx context.Context, snapshot DeviceSnapshot, rule ca
 		return err
 	}
 	if !updated {
-		return errors.New("余额查询已在响应返回前结束")
+		return errors.New("balance query finished before the response arrived")
 	}
 	return nil
 }
@@ -159,7 +159,7 @@ func (s *Service) newQuery(snapshot DeviceSnapshot, rule carrierquery.Rule) Quer
 func parseResponse(rule carrierquery.Rule, raw string) Completion {
 	raw = strings.TrimSpace(raw)
 	result := Completion{ParseState: ParseUnparsed, Currency: rule.Currency, RawResponse: raw,
-		Summary: "已收到运营商回复，未能提取结构化余额"}
+		Summary: "carrier reply received, but no structured balance could be extracted"}
 	if strings.TrimSpace(rule.ParserPattern) == "" {
 		return result
 	}

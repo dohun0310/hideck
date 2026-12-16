@@ -54,11 +54,11 @@ func TestWeComBotChannelBindsDirectCommandAndSendsNotification(t *testing.T) {
 		state, err := store.Load()
 		return err == nil && state.WeComBot.DefaultTarget == "direct-1" && containsString(state.WeComBot.AllowedUsers, "user-1")
 	})
-	if err := channel.Send("来电通知"); err != nil {
+	if err := channel.Send("Incoming call"); err != nil {
 		t.Fatal(err)
 	}
 	outbound := receiveWeComTestFrame(t, notification)
-	if frameChatID(outbound) != "direct-1" || frameMarkdown(outbound) != "来电通知" {
+	if frameChatID(outbound) != "direct-1" || frameMarkdown(outbound) != "Incoming call" {
 		t.Fatalf("notification = %#v", outbound)
 	}
 	closeWeComBotTestChannel(t, channel, startDone)

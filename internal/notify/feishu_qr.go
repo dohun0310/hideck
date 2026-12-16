@@ -31,7 +31,7 @@ const (
 	FeishuQRError     FeishuQRStatus = "error"
 )
 
-var ErrFeishuQRSessionNotFound = errors.New("飞书二维码会话不存在")
+var ErrFeishuQRSessionNotFound = errors.New("Feishu QR session not found")
 
 type FeishuQRCredentials struct {
 	AppID     string
@@ -128,11 +128,11 @@ func (s *FeishuQRService) Start(ctx context.Context) (FeishuQRView, error) {
 	}
 	qrURL := annotateFeishuQRURL(begin.VerificationURIComplete)
 	if strings.TrimSpace(begin.DeviceCode) == "" || qrURL == "" {
-		return FeishuQRView{}, errors.New("飞书扫码服务返回的数据不完整，请手工填写 App ID 与 App Secret")
+		return FeishuQRView{}, errors.New("Feishu QR service returned incomplete data; enter the App ID and App Secret manually")
 	}
 	sessionID, err := randomHex(16)
 	if err != nil {
-		return FeishuQRView{}, fmt.Errorf("生成飞书二维码会话 ID 失败: %w", err)
+		return FeishuQRView{}, fmt.Errorf("failed to generate Feishu QR session ID: %w", err)
 	}
 	ttl := feishuQRSessionTTL
 	if begin.ExpireIn > 0 {
@@ -271,7 +271,7 @@ func (s *FeishuQRService) pollLocked(ctx context.Context, session *feishuQRSessi
 		"tp":          {"ob_app"},
 	})
 	if err != nil {
-		return fmt.Errorf("查询飞书扫码状态失败: %w", err)
+		return fmt.Errorf("failed to query Feishu QR status: %w", err)
 	}
 	if strings.EqualFold(strings.TrimSpace(response.UserInfo.TenantBrand), "lark") {
 		session.domain = "lark"
@@ -293,19 +293,19 @@ func applyFeishuQRPoll(session *feishuQRSession, response feishuQRRegistrationRe
 		session.status = FeishuQRWait
 		return nil
 	case "access_denied":
-		return errors.New("飞书扫码已被拒绝，请重试或手工填写 App ID 与 App Secret")
+		return errors.New("Feishu QR login was rejected; retry or enter the App ID and App Secret manually")
 	case "expired_token":
 		session.status = FeishuQRExpired
 		return nil
 	default:
-		return fmt.Errorf("飞书扫码服务返回未知状态: %q", response.Error)
+		return fmt.Errorf("Feishu QR service returned an unknown status: %q", response.Error)
 	}
 }
 
 func (s *FeishuQRService) initRegistration(ctx context.Context, baseURL string) error {
 	response, err := s.postRegistration(ctx, baseURL, url.Values{"action": {"init"}})
 	if err != nil {
-		return fmt.Errorf("初始化飞书扫码失败: %w", err)
+		return fmt.Errorf("failed to initialize Feishu QR login: %w", err)
 	}
 	for _, method := range response.SupportedAuthMethods {
 		if strings.TrimSpace(method) == "client_secret" {
@@ -315,7 +315,7 @@ func (s *FeishuQRService) initRegistration(ctx context.Context, baseURL string) 
 	if len(response.SupportedAuthMethods) == 0 {
 		return nil
 	}
-	return fmt.Errorf("飞书扫码环境不支持自动创建应用，请手工填写 App ID 与 App Secret")
+	return fmt.Errorf("this Feishu QR environment cannot create apps automatically; enter the App ID and App Secret manually")
 }
 
 func (s *FeishuQRService) beginRegistration(ctx context.Context, baseURL string) (feishuQRRegistrationResponse, error) {
@@ -326,7 +326,7 @@ func (s *FeishuQRService) beginRegistration(ctx context.Context, baseURL string)
 		"request_user_info": {"open_id"},
 	})
 	if err != nil {
-		return feishuQRRegistrationResponse{}, fmt.Errorf("获取飞书二维码失败: %w", err)
+		return feishuQRRegistrationResponse{}, fmt.Errorf("failed to get Feishu QR code: %w", err)
 	}
 	return response, nil
 }
@@ -350,9 +350,9 @@ func (s *FeishuQRService) postRegistration(ctx context.Context, baseURL string, 
 	var parsed feishuQRRegistrationResponse
 	if err := json.Unmarshal(body, &parsed); err != nil {
 		if response.StatusCode >= 400 {
-			return feishuQRRegistrationResponse{}, fmt.Errorf("飞书扫码服务返回 %d", response.StatusCode)
+			return feishuQRRegistrationResponse{}, fmt.Errorf("Feishu QR service returned %d", response.StatusCode)
 		}
-		return feishuQRRegistrationResponse{}, fmt.Errorf("解析飞书扫码响应失败: %w", err)
+		return feishuQRRegistrationResponse{}, fmt.Errorf("failed to parse Feishu QR response: %w", err)
 	}
 	return parsed, nil
 }

@@ -7,15 +7,15 @@ import (
 )
 
 var (
-	ErrNotificationChannelNotFound = errors.New("通知渠道未运行")
-	ErrRegistrationHelpUnsupported = errors.New("通知渠道不支持定向注册帮助")
+	ErrNotificationChannelNotFound = errors.New("notification channel is not running")
+	ErrRegistrationHelpUnsupported = errors.New("notification channel does not support targeted registration help")
 )
 
 func (m *Manager) SendRegistrationHelp(channelName, target string) error {
 	channelName = strings.TrimSpace(channelName)
 	target = strings.TrimSpace(target)
 	if channelName == "" || target == "" {
-		return errors.New("注册帮助的渠道和目标不能为空")
+		return errors.New("registration help channel and target must not be empty")
 	}
 	delivery, ok := m.beginNamedChannelSend(channelName)
 	if !ok {

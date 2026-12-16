@@ -78,7 +78,7 @@ func TestSendSMSRecordsUnconfirmedSubmission(t *testing.T) {
 				t.Fatal(err)
 			}
 			if recorder.Code != http.StatusAccepted || response.Status != "uncertain" || response.DeliveryState != test.state ||
-				!strings.Contains(response.Message, "请勿重发整条") || response.MessageID != "" ||
+				!strings.Contains(response.Message, "do not resend the whole message") || response.MessageID != "" ||
 				response.PartsTotal != test.total || response.PartsConfirmed != test.confirmed || csCalls != 1 || (imsCalls == 1) != test.fallback {
 				t.Fatalf("HTTP %d: %s (IMS calls %d, CS calls %d)", recorder.Code, recorder.Body, imsCalls, csCalls)
 			}
@@ -132,7 +132,7 @@ func TestRESTSMSUncertainResultSurvivesWriteTimeout(t *testing.T) {
 		t.Fatalf("decode HTTP %d: %v", resp.StatusCode, err)
 	}
 	if resp.StatusCode != http.StatusAccepted || result.DeliveryState != db.SMSDeliveryStateUnknown ||
-		result.PartsTotal != 3 || result.PartsConfirmed != 2 || !strings.Contains(result.Message, "请勿重发整条") || sends.Load() != 1 {
+		result.PartsTotal != 3 || result.PartsConfirmed != 2 || !strings.Contains(result.Message, "do not resend the whole message") || sends.Load() != 1 {
 		t.Fatalf("HTTP %d result=%+v CS sends=%d", resp.StatusCode, result, sends.Load())
 	}
 }

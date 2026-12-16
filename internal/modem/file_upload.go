@@ -16,7 +16,7 @@ const (
 	fileUploadBaud        = 115200
 )
 
-var ErrUploadSynchronization = errors.New("文件传输后未确认 AT 命令模式，需要恢复控制通道")
+var ErrUploadSynchronization = errors.New("AT command mode not confirmed after file transfer; control channel needs recovery")
 
 type uploadIO struct {
 	write       func([]byte) (int, error)
@@ -46,7 +46,7 @@ func writeUploadBytes(write func([]byte) (int, error), data []byte) error {
 // command is sent cannot release the port into the middle of transparent mode.
 func uploadFile(wire uploadIO, name string, data []byte) error {
 	if !strings.HasPrefix(name, "RAM:hideck-") || strings.ContainsAny(name, "\"\\\r\n\x00") || len(data) == 0 {
-		return errors.New("无效文件上传请求")
+		return errors.New("invalid file upload request")
 	}
 	deadline := time.Now().Add(time.Duration(len(data))*20*time.Second/fileUploadBaud + 30*time.Second)
 	command := fmt.Sprintf("AT+QFUPL=\"%s\",%d,%d\r\n", name, len(data), int(fileUploadIdleTimeout/time.Second))
@@ -64,7 +64,7 @@ func uploadFile(wire uploadIO, name string, data []byte) error {
 		switch {
 		case line == "CONNECT":
 			if sent {
-				return errors.Join(ErrUploadSynchronization, errors.New("重复 CONNECT"))
+				return errors.Join(ErrUploadSynchronization, errors.New("duplicate CONNECT"))
 			}
 			if err := writeUploadBytes(wire.write, data); err != nil {
 				return errors.Join(ErrUploadSynchronization, err)
@@ -73,17 +73,17 @@ func uploadFile(wire uploadIO, name string, data []byte) error {
 		case strings.HasPrefix(line, "+QFUPL:"):
 			fields := strings.Split(strings.TrimSpace(strings.TrimPrefix(line, "+QFUPL:")), ",")
 			if len(fields) != 2 {
-				resultErr = errors.New("上传结果格式无效")
+				resultErr = errors.New("invalid upload result format")
 				continue
 			}
 			size, err := strconv.Atoi(strings.TrimSpace(fields[0]))
 			if err != nil || size != len(data) {
-				resultErr = errors.New("上传长度不匹配")
+				resultErr = errors.New("upload length mismatch")
 				continue
 			}
 			checksum, err := strconv.ParseUint(strings.TrimPrefix(strings.TrimSpace(fields[1]), "0x"), 16, 16)
 			if err != nil || uint16(checksum) != uploadChecksum(data) {
-				resultErr = errors.New("上传校验和不匹配")
+				resultErr = errors.New("upload checksum mismatch")
 				continue
 			}
 			confirmed = true
@@ -92,11 +92,11 @@ func uploadFile(wire uploadIO, name string, data []byte) error {
 				return resultErr
 			}
 			if !sent || !confirmed {
-				return errors.New("缺少文件上传完成凭据")
+				return errors.New("missing file upload completion acknowledgement")
 			}
 			return nil
 		case line == "ERROR" || strings.HasPrefix(line, "+CME ERROR"):
-			return fmt.Errorf("模组拒绝文件上传: %s", line)
+			return fmt.Errorf("module rejected file upload: %s", line)
 		default:
 			if wire.unsolicited != nil {
 				wire.unsolicited(line)
@@ -159,7 +159,7 @@ func (s *SerialAT) UploadFile(ctx context.Context, name string, data []byte) err
 
 func (m *Manager) UploadFile(ctx context.Context, name string, data []byte) error {
 	if m == nil || !m.CanExecuteAT() || !m.IsHealthy() {
-		return errors.New("AT 管理器不可用")
+		return errors.New("AT manager unavailable")
 	}
 	req := commandRequest{ctx: ctx, cmd: name, upload: append([]byte(nil), data...), respChan: make(chan string, 1), errChan: make(chan error, 1)}
 	// Join the queue result even after caller cancellation; do not release an
@@ -168,7 +168,7 @@ func (m *Manager) UploadFile(ctx context.Context, name string, data []byte) erro
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-m.stop:
-		return errors.New("AT 管理器停止")
+		return errors.New("AT manager stopped")
 	case m.cmdChan <- req:
 	}
 	select {
@@ -177,7 +177,7 @@ func (m *Manager) UploadFile(ctx context.Context, name string, data []byte) erro
 	case <-req.respChan:
 		return ctx.Err()
 	case <-m.stopped:
-		return errors.New("AT 管理器停止")
+		return errors.New("AT manager stopped")
 	}
 }
 
@@ -193,7 +193,7 @@ func (m *Manager) handleFileUpload(req commandRequest) {
 		case <-timer.C:
 			return "", context.DeadlineExceeded
 		case <-m.stop:
-			return "", errors.New("AT 管理器停止")
+			return "", errors.New("AT manager stopped")
 		case msg := <-m.rxChan:
 			return msg.Data, msg.Err
 		}

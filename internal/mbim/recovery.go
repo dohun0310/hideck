@@ -67,14 +67,14 @@ func (m *Manager) runRecovery(reason string) {
 		}
 		cancel()
 		if err == nil {
-			logger.Info("[mbim] 控制面 reopen 恢复成功",
+			logger.Info("[mbim] control plane reopen recovered",
 				"control_device", m.controlDevice,
 				"attempt", attempt,
 				"reason", reason)
 			return
 		}
 		lastErr = err
-		logger.Warn("[mbim] 控制面 reopen 失败",
+		logger.Warn("[mbim] control plane reopen failed",
 			"control_device", m.controlDevice,
 			"attempt", attempt,
 			"reason", reason,
@@ -83,7 +83,7 @@ func (m *Manager) runRecovery(reason string) {
 			time.Sleep(backoff)
 		}
 	}
-	logger.Warn("[mbim] 控制面 reopen 耗尽，转交 worker 重建",
+	logger.Warn("[mbim] control plane reopen attempts exhausted; handing over to worker rebuild",
 		"control_device", m.controlDevice,
 		"reason", reason,
 		"err", lastErr)

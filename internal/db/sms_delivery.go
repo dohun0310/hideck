@@ -85,7 +85,7 @@ func UpsertSMSDeliveryPart(messageID string, partNo int, callID string, rpMR int
 	}
 	messageID = strings.TrimSpace(messageID)
 	if messageID == "" || partNo <= 0 {
-		return errors.New("message_id/part_no 非法")
+		return errors.New("invalid message_id/part_no")
 	}
 	if sentAt.IsZero() {
 		sentAt = time.Now()
@@ -126,7 +126,7 @@ func MarkSMSDeliveryPartSIPResult(
 	}
 	messageID = strings.TrimSpace(messageID)
 	if messageID == "" || partNo <= 0 {
-		return errors.New("message_id/part_no 非法")
+		return errors.New("invalid message_id/part_no")
 	}
 	if at.IsZero() {
 		at = time.Now()

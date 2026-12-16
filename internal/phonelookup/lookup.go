@@ -12,8 +12,21 @@ type Result struct {
 	Carrier       string `json:"carrier,omitempty"`
 	Region        string `json:"region,omitempty"`
 	Country       string `json:"country,omitempty"`
-	Kind          string `json:"kind"`
+	// CountryCode is the ISO 3166-1 alpha-2 code behind Country, so clients
+	// can render the country name in their own language.
+	CountryCode string `json:"country_code,omitempty"`
+	// NonGeo identifies a non-geographic calling code (e.g. "toll_free")
+	// when Country is a service label rather than a country.
+	NonGeo string `json:"non_geo,omitempty"`
+	Kind   string `json:"kind"`
 }
+
+const (
+	countryChina       = "China"
+	regionService      = "Customer service"
+	carrierFixedLine   = "Landline"
+	unknownNumberTitle = "Unknown number"
+)
 
 func Lookup(raw string) Result {
 	return LookupWithRegion(raw, "")
@@ -29,7 +42,7 @@ func LookupWithRegion(raw, region string) Result {
 	if normalized == "" {
 		out.Title = strings.TrimSpace(raw)
 		if out.Title == "" {
-			out.Title = "未知号码"
+			out.Title = unknownNumberTitle
 		}
 		return out
 	}
@@ -39,31 +52,29 @@ func LookupWithRegion(raw, region string) Result {
 	if svc, ok := matchService(candidates...); ok {
 		out.Kind = "service"
 		out.Carrier = svc.carrier
-		out.Region = "客服"
-		out.Country = "中国"
+		out.Region = regionService
+		out.Country = countryChina
+		out.CountryCode = "CN"
 		out.Title = out.DisplayNumber
 		out.Subtitle = joinMeta(out.Carrier, out.Region)
 		return out
 	}
 
 	if cc == "86" {
+		out.Country = countryChina
+		out.CountryCode = "CN"
+		carrier := ""
 		if rec, ok := lookupCNHLR(national); ok {
-			out.Kind = "mobile"
-			out.Carrier = rec.CardType
-			out.Country = "中国"
-			out.Region = formatCNRegion(rec.Province, rec.City)
-			out.Title = formatCNMobile(national)
-			out.DisplayNumber = out.Title
-			out.Subtitle = joinMeta(out.Carrier, out.Region)
-			return out
+			carrier = rec.CardType
+		} else if name, ok := matchCNMobile(national); ok {
+			carrier = name
 		}
-		if carrier, ok := matchCNMobile(national); ok {
+		if carrier != "" {
 			out.Kind = "mobile"
 			out.Carrier = carrier
-			out.Country = "中国"
-			out.Region = intlRegionHint(normalized, "中国")
+			out.Region = intlRegionHint(normalized, countryChina)
 			if out.Region == "" {
-				out.Region = "中国"
+				out.Region = countryChina
 			}
 			out.Title = formatCNMobile(national)
 			out.DisplayNumber = out.Title
@@ -72,19 +83,19 @@ func LookupWithRegion(raw, region string) Result {
 		}
 		if area, ok := matchCNArea(national); ok {
 			out.Kind = "landline"
-			out.Country = "中国"
 			out.Region = area
-			out.Carrier = "固定电话"
+			out.Carrier = carrierFixedLine
 			out.Title = out.DisplayNumber
 			out.Subtitle = joinMeta(out.Region, out.Country)
 			return out
 		}
-		out.Country = "中国"
 	}
 
 	info := lookupIntl(normalized)
 	if info.Country != "" {
 		out.Country = info.Country
+		out.CountryCode = info.ISO
+		out.NonGeo = info.NonGeo
 	} else if country, ok := matchCountry(normalized); ok {
 		out.Country = country
 	}

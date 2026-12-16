@@ -70,7 +70,7 @@ func TestHandleDeviceMgmtExecuteATDoesNotOpenSecondSessionForMBIMBackend(t *test
 	if opened {
 		t.Fatal("MBIM manual AT opened a transient serial session")
 	}
-	if !strings.Contains(rec.Body.String(), "没有可用 AT 管理器") {
+	if !strings.Contains(rec.Body.String(), "no AT manager available") {
 		t.Fatalf("body=%s want explicit scheduler error", rec.Body.String())
 	}
 }

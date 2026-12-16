@@ -45,30 +45,30 @@ func prepareWeComMedia(attachment CommandAttachment) (weComMediaPlan, error) {
 				return source, nil
 			}
 			source.mediaType = "file"
-			source.note = "AMR-NB 录音超过 2 MiB，已按文件发送"
+			source.note = "AMR-NB recording exceeds 2 MiB; sent as a file"
 			return source, nil
 		}
-		fallbackNote = "原始 AMR-NB 录音不可用，已发送 MP3 文件"
+		fallbackNote = "original AMR-NB recording unavailable; sent an MP3 file"
 	case "AMR-WB":
 		source, sourceErr := weComFilePlan(attachment.SourcePath, "", "file")
 		if sourceErr == nil && hasRecordingHeader(source.path, "#!AMR-WB\n") {
-			source.note = "企业微信语音仅支持 AMR-NB，AMR-WB 录音已按文件发送"
+			source.note = "WeCom voice supports only AMR-NB; AMR-WB recording sent as a file"
 			return source, nil
 		}
-		fallbackNote = "原始 AMR-WB 录音不可用，已发送 MP3 文件"
+		fallbackNote = "original AMR-WB recording unavailable; sent an MP3 file"
 	case "EVS":
 		source, sourceErr := weComFilePlan(attachment.SourcePath, "", "file")
 		if sourceErr == nil && hasRecordingHeader(source.path, "#!EVS_MC1.0\n") {
-			source.note = "企业微信语音仅支持 AMR-NB，EVS 录音已按文件发送"
+			source.note = "WeCom voice supports only AMR-NB; EVS recording sent as a file"
 			return source, nil
 		}
-		fallbackNote = "原始 EVS 录音不可用，已发送 MP3 文件"
+		fallbackNote = "original EVS recording unavailable; sent an MP3 file"
 	default:
 		codec := strings.TrimSpace(attachment.Codec)
 		if codec == "" {
-			codec = "当前格式"
+			codec = "this"
 		}
-		fallbackNote = "企业微信语音仅支持 AMR-NB，" + codec + " 录音已按文件发送"
+		fallbackNote = "WeCom voice supports only AMR-NB; " + codec + " recording sent as a file"
 	}
 	mainPlan, err := weComFilePlan(attachment.Path, attachment.Recording, "file")
 	if err != nil {
@@ -81,17 +81,17 @@ func prepareWeComMedia(attachment CommandAttachment) (weComMediaPlan, error) {
 func weComFilePlan(path, filename, mediaType string) (weComMediaPlan, error) {
 	path = strings.TrimSpace(path)
 	if path == "" {
-		return weComMediaPlan{}, errors.New("录音附件缺少服务端文件路径")
+		return weComMediaPlan{}, errors.New("recording attachment is missing a server file path")
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		return weComMediaPlan{}, fmt.Errorf("读取录音文件信息失败: %w", err)
+		return weComMediaPlan{}, fmt.Errorf("failed to stat recording file: %w", err)
 	}
 	if !info.Mode().IsRegular() || info.Size() <= 0 {
-		return weComMediaPlan{}, errors.New("录音附件不是非空普通文件")
+		return weComMediaPlan{}, errors.New("recording attachment is not a non-empty regular file")
 	}
 	if info.Size() > weComFileMaxSize {
-		return weComMediaPlan{}, fmt.Errorf("录音文件大小 %d 超过企业微信 20 MiB 限制", info.Size())
+		return weComMediaPlan{}, fmt.Errorf("recording size %d exceeds the WeCom 20 MiB limit", info.Size())
 	}
 	filename = strings.TrimSpace(filename)
 	if filename == "" {
@@ -116,15 +116,15 @@ func hasRecordingHeader(path, expected string) bool {
 func (w *WeComBotChannel) uploadMediaPlan(ctx context.Context, plan weComMediaPlan) (weComUploadedMedia, error) {
 	file, err := os.Open(plan.path)
 	if err != nil {
-		return weComUploadedMedia{}, fmt.Errorf("打开企业微信媒体文件失败: %w", err)
+		return weComUploadedMedia{}, fmt.Errorf("failed to open WeCom media file: %w", err)
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil {
-		return weComUploadedMedia{}, fmt.Errorf("读取企业微信媒体文件信息失败: %w", err)
+		return weComUploadedMedia{}, fmt.Errorf("failed to stat WeCom media file: %w", err)
 	}
 	if info.Size() != plan.size {
-		return weComUploadedMedia{}, errors.New("企业微信媒体文件在发送前发生变化")
+		return weComUploadedMedia{}, errors.New("WeCom media file changed before sending")
 	}
 	digest, err := hashWeComMedia(file, plan.size)
 	if err != nil {
@@ -132,7 +132,7 @@ func (w *WeComBotChannel) uploadMediaPlan(ctx context.Context, plan weComMediaPl
 	}
 	totalChunks := int((plan.size + weComUploadChunkSize - 1) / weComUploadChunkSize)
 	if totalChunks > weComMaxUploadChunks {
-		return weComUploadedMedia{}, fmt.Errorf("企业微信媒体分片数 %d 超过限制 %d", totalChunks, weComMaxUploadChunks)
+		return weComUploadedMedia{}, fmt.Errorf("WeCom media chunk count %d exceeds limit %d", totalChunks, weComMaxUploadChunks)
 	}
 	uploadID, err := w.initializeMediaUpload(ctx, plan, totalChunks, digest)
 	if err != nil {
@@ -147,14 +147,14 @@ func (w *WeComBotChannel) uploadMediaPlan(ctx context.Context, plan weComMediaPl
 func hashWeComMedia(file *os.File, expectedSize int64) (string, error) {
 	hash := md5.New()
 	if _, err := io.CopyN(hash, file, expectedSize); err != nil {
-		return "", fmt.Errorf("计算企业微信媒体 MD5 失败: %w", err)
+		return "", fmt.Errorf("failed to compute WeCom media MD5: %w", err)
 	}
 	extra := make([]byte, 1)
 	if count, err := file.Read(extra); err != io.EOF || count != 0 {
-		return "", errors.New("企业微信媒体文件在发送前发生变化")
+		return "", errors.New("WeCom media file changed before sending")
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return "", fmt.Errorf("重置企业微信媒体文件失败: %w", err)
+		return "", fmt.Errorf("failed to rewind WeCom media file: %w", err)
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
@@ -170,13 +170,13 @@ func (w *WeComBotChannel) initializeMediaUpload(
 		"total_chunks": totalChunks, "md5": digest,
 	})
 	if err != nil {
-		return "", fmt.Errorf("企业微信媒体初始化失败: %w", err)
+		return "", fmt.Errorf("WeCom media upload init failed: %w", err)
 	}
 	var body struct {
 		UploadID string `json:"upload_id"`
 	}
 	if err := json.Unmarshal(frame.Body, &body); err != nil || strings.TrimSpace(body.UploadID) == "" {
-		return "", errors.New("企业微信媒体初始化响应缺少 upload_id")
+		return "", errors.New("WeCom media init response is missing upload_id")
 	}
 	return strings.TrimSpace(body.UploadID), nil
 }
@@ -193,19 +193,19 @@ func (w *WeComBotChannel) uploadMediaChunks(
 	for index := 0; index < totalChunks; index++ {
 		chunkSize := min(int64(len(buffer)), remaining)
 		if _, err := io.ReadFull(file, buffer[:chunkSize]); err != nil {
-			return fmt.Errorf("读取企业微信媒体分片 %d 失败: %w", index, err)
+			return fmt.Errorf("failed to read WeCom media chunk %d: %w", index, err)
 		}
 		_, err := w.sendRequest(ctx, weComCommandUploadChunk, "", map[string]any{
 			"upload_id": uploadID, "chunk_index": index,
 			"base64_data": base64.StdEncoding.EncodeToString(buffer[:chunkSize]),
 		})
 		if err != nil {
-			return fmt.Errorf("企业微信媒体分片 %d 上传失败: %w", index, err)
+			return fmt.Errorf("WeCom media chunk %d upload failed: %w", index, err)
 		}
 		remaining -= chunkSize
 	}
 	if remaining != 0 {
-		return errors.New("企业微信媒体分片大小与文件不一致")
+		return errors.New("WeCom media chunk sizes do not match the file")
 	}
 	return nil
 }
@@ -217,21 +217,21 @@ func (w *WeComBotChannel) finishMediaUpload(
 ) (weComUploadedMedia, error) {
 	frame, err := w.sendRequest(ctx, weComCommandUploadFinish, "", map[string]any{"upload_id": uploadID})
 	if err != nil {
-		return weComUploadedMedia{}, fmt.Errorf("企业微信媒体完成上传失败: %w", err)
+		return weComUploadedMedia{}, fmt.Errorf("WeCom media upload finish failed: %w", err)
 	}
 	var body struct {
 		Type    string `json:"type"`
 		MediaID string `json:"media_id"`
 	}
 	if err := json.Unmarshal(frame.Body, &body); err != nil || strings.TrimSpace(body.MediaID) == "" {
-		return weComUploadedMedia{}, errors.New("企业微信媒体完成响应缺少 media_id")
+		return weComUploadedMedia{}, errors.New("WeCom media finish response is missing media_id")
 	}
 	mediaType := strings.TrimSpace(body.Type)
 	if mediaType == "" {
 		mediaType = fallbackType
 	}
 	if mediaType != "voice" && mediaType != "file" {
-		return weComUploadedMedia{}, fmt.Errorf("企业微信媒体完成响应返回未知类型: %q", mediaType)
+		return weComUploadedMedia{}, fmt.Errorf("WeCom media finish response returned unknown type: %q", mediaType)
 	}
 	return weComUploadedMedia{mediaType: mediaType, mediaID: strings.TrimSpace(body.MediaID)}, nil
 }

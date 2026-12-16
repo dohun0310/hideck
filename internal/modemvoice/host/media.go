@@ -41,7 +41,7 @@ func relay(sdp string) (netip.AddrPort, error) {
 	}
 	address, err := netip.ParseAddr(host)
 	if err != nil || !address.IsLoopback() || port <= 0 || port > 65535 || !pcmu {
-		return netip.AddrPort{}, errors.New("模组直拨需要本机 PCMU 媒体通道")
+		return netip.AddrPort{}, errors.New("modem direct calling requires a local PCMU media channel")
 	}
 	return netip.AddrPortFrom(address, uint16(port)), nil
 }
@@ -133,7 +133,7 @@ func (c *Controller) endMedia(d *device, reason string) error {
 	var err error
 	if current.bridge != nil {
 		stats := current.bridge.Stats()
-		logger.Info("模组音频转发统计", "device_id", d.id, "from_modem", stats.FromModem, "to_modem", stats.ToModem, "playback_peak", stats.PlaybackPeak, "muted", stats.Muted, "rejected_peer", stats.RejectedPeer, "other_payload", stats.OtherPayload, "end_reason", reason)
+		logger.Info("modem audio relay stats", "device_id", d.id, "from_modem", stats.FromModem, "to_modem", stats.ToModem, "playback_peak", stats.PlaybackPeak, "muted", stats.Muted, "rejected_peer", stats.RejectedPeer, "other_payload", stats.OtherPayload, "end_reason", reason)
 		err = current.bridge.Close()
 	} else if current.conn != nil {
 		err = current.conn.Close()

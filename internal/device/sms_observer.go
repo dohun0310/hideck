@@ -36,7 +36,7 @@ func (p *Pool) notifyInboundSMS(message InboundSMS) {
 	p.inboundSMSHandlersMu.RUnlock()
 	for _, handler := range handlers {
 		if err := handler(message); err != nil {
-			logger.Warn("入站短信观察器处理失败", "device", message.DeviceID, "sender", message.Sender, "err", err)
+			logger.Warn("inbound SMS observer failed", "device", message.DeviceID, "sender", message.Sender, "err", err)
 		}
 	}
 }

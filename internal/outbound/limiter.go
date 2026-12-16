@@ -37,14 +37,14 @@ type LimitedError struct {
 }
 
 func (e *LimitedError) Error() string {
-	label := "短信发送"
+	label := "SMS sending"
 	if e.Kind == Call {
-		label = "外呼"
+		label = "Outgoing calls"
 	}
 	if e.Reason == "request_too_large" {
-		return label + "分段数量超过单卡额度，请缩短内容或调整限流配置"
+		return label + ": the message has more segments than the per-SIM quota allows; shorten the content or adjust the rate limit config"
 	}
-	return fmt.Sprintf("本 SIM 的%s已达到限流额度（%s），请在 %d 秒后重试", label, e.Reason, e.RetrySeconds())
+	return fmt.Sprintf("%s on this SIM has reached its rate limit (%s); retry in %d seconds", label, e.Reason, e.RetrySeconds())
 }
 
 func (e *LimitedError) RetrySeconds() int64 { return int64(math.Ceil(e.RetryAfter.Seconds())) }
@@ -87,7 +87,7 @@ func (l *Limiter) Consume(ctx context.Context, request Request) error {
 		return nil
 	}
 	if id == "" {
-		return errors.New("尚未识别 SIM 的 ICCID，无法记录外发额度，请等待设备就绪")
+		return errors.New("SIM ICCID not identified yet, so outbound usage cannot be recorded; wait for the device to become ready")
 	}
 	if request.Units > limit.PerHour || request.Units > limit.PerDay {
 		return &LimitedError{Kind: request.Kind, Reason: "request_too_large"}
@@ -135,9 +135,9 @@ func consumeHistory(events []Event, request historyRequest) ([]Event, error) {
 		}
 	}
 	deadline := latest.Add(time.Duration(request.Limit.IntervalSeconds) * time.Second)
-	reason := "最小间隔"
+	reason := "minimum interval"
 	for _, window := range []usageWindow{
-		{time.Hour, request.Limit.PerHour, "滚动一小时"}, {24 * time.Hour, request.Limit.PerDay, "滚动24小时"},
+		{time.Hour, request.Limit.PerHour, "rolling 1 hour"}, {24 * time.Hour, request.Limit.PerDay, "rolling 24 hours"},
 	} {
 		until := windowDeadline(kept, request, window)
 		if until.After(deadline) {

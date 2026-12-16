@@ -83,15 +83,15 @@ func ensureMBIMRegistration(ctx context.Context, deviceID string, cfg config.Dev
 
 	mode, err := ctrl.GetOperatingMode(ctx)
 	if err != nil {
-		return fmt.Errorf("读取 MBIM radio mode 失败: %w", err)
+		return fmt.Errorf("read MBIM radio mode failed: %w", err)
 	}
 	if isFlightOperatingMode(mode) {
 		if err := ensureCellularRegistrationAllowed(opts.ShouldAbort); err != nil {
 			return err
 		}
-		logger.Info("MBIM radio 初始处于飞行/低功耗，恢复 Online 后再驻网", "device", deviceID, "mode", int(mode))
+		logger.Info("MBIM radio initially in flight/low-power mode, restoring Online before registering", "device", deviceID, "mode", int(mode))
 		if err := ctrl.SetOperatingMode(ctx, backend.ModeOnline); err != nil {
-			return fmt.Errorf("MBIM radio mode 恢复 Online 失败: %w", err)
+			return fmt.Errorf("MBIM radio mode restore to Online failed: %w", err)
 		}
 		if err := sleepQMIRegistrationPoll(ctx, opts.PollInterval); err != nil {
 			return err
@@ -111,10 +111,10 @@ func ensureMBIMRegistration(ctx context.Context, deviceID string, cfg config.Dev
 		}
 		ss, err := ctrl.GetServingSystem(ctx)
 		if err != nil {
-			return fmt.Errorf("读取 MBIM serving system 失败: %w", err)
+			return fmt.Errorf("read MBIM serving system failed: %w", err)
 		}
 		if ss == nil {
-			return fmt.Errorf("读取 MBIM serving system 返回空结果")
+			return fmt.Errorf("read MBIM serving system returned empty result")
 		}
 
 		switch ss.RegStatus {
@@ -126,9 +126,9 @@ func ensureMBIMRegistration(ctx context.Context, deviceID string, cfg config.Dev
 				if err := ensureCellularRegistrationAllowed(opts.ShouldAbort); err != nil {
 					return err
 				}
-				logger.Info("MBIM 已驻网但 packet service 未 attach，发起 attach", "device", deviceID, "reg_status", ss.RegStatus)
+				logger.Info("MBIM registered but packet service not attached, attaching", "device", deviceID, "reg_status", ss.RegStatus)
 				if err := ctrl.AttachPacketService(ctx); err != nil {
-					return fmt.Errorf("MBIM packet service attach 失败: %w", err)
+					return fmt.Errorf("MBIM packet service attach failed: %w", err)
 				}
 				attachIssued = true
 			}
@@ -141,14 +141,14 @@ func ensureMBIMRegistration(ctx context.Context, deviceID string, cfg config.Dev
 			}
 			if registerIssued && !radioCycleIssued && attempt >= opts.RadioCycleAfterAttempts {
 				if opts.SuppressRadioCycle != nil && opts.SuppressRadioCycle() {
-					logger.Info("MBIM 驻网恢复暂缓 radio cycle：运营商扫描进行中", "device", deviceID, "attempt", attempt)
+					logger.Info("MBIM registration recovery deferring radio cycle: operator scan in progress", "device", deviceID, "attempt", attempt)
 				} else {
 					radioCycleIssued = true
 					if err := command.radioCycle(ctx, opts.PollInterval); err != nil {
 						if errors.Is(err, errQMIRegistrationSkipped) {
 							return err
 						}
-						logger.Warn("MBIM 驻网恢复 radio cycle 失败，继续等待模组自主驻网", "device", deviceID, "err", err)
+						logger.Warn("MBIM registration recovery radio cycle failed, waiting for modem to register on its own", "device", deviceID, "err", err)
 					}
 					registerIssued = false
 					attachIssued = false
@@ -169,7 +169,7 @@ func ensureMBIMRegistration(ctx context.Context, deviceID string, cfg config.Dev
 			return err
 		}
 	}
-	return fmt.Errorf("MBIM 驻网/packet attach 超时: attempts=%d", opts.MaxAttempts)
+	return fmt.Errorf("MBIM registration/packet attach timed out: attempts=%d", opts.MaxAttempts)
 }
 
 func waitMBIMSIMReady(ctx context.Context, deviceID string, ctrl mbimRegistrationController, opts mbimRegistrationOptions) error {
@@ -179,12 +179,12 @@ func waitMBIMSIMReady(ctx context.Context, deviceID string, ctrl mbimRegistratio
 		}
 		inserted, err := ctrl.IsSimInserted(ctx)
 		if err != nil {
-			return fmt.Errorf("读取 MBIM SIM 状态失败: %w", err)
+			return fmt.Errorf("read MBIM SIM state failed: %w", err)
 		}
 		if inserted {
 			return nil
 		}
-		logger.Debug("MBIM SIM 尚未 READY，等待后重试", "device", deviceID, "attempt", attempt)
+		logger.Debug("MBIM SIM not READY yet, retrying after wait", "device", deviceID, "attempt", attempt)
 		if err := sleepQMIRegistrationPoll(ctx, opts.PollInterval); err != nil {
 			return err
 		}
@@ -205,9 +205,9 @@ func (c mbimRegistrationCommand) initiate(ctx context.Context) error {
 		}
 	}
 	if _, err := c.controller.SetOperatorSelection(ctx, req); err != nil {
-		return fmt.Errorf("MBIM 注册选择提交失败: %w", err)
+		return fmt.Errorf("MBIM register selection submit failed: %w", err)
 	}
-	logger.Info("MBIM 注册选择已提交", "device", c.deviceID, "mode", req.Mode, "plmn", req.PLMN)
+	logger.Info("MBIM register selection submitted", "device", c.deviceID, "mode", req.Mode, "plmn", req.PLMN)
 	return nil
 }
 
@@ -215,12 +215,12 @@ func (c mbimRegistrationCommand) radioCycle(ctx context.Context, wait time.Durat
 	if wait <= 0 {
 		wait = 2 * time.Second
 	}
-	logger.Info("MBIM 搜网持续未恢复，执行 radio flight-mode cycle 重新触发搜网", "device", c.deviceID)
+	logger.Info("MBIM network search not recovering, running radio flight-mode cycle to retrigger search", "device", c.deviceID)
 	if err := ensureCellularRegistrationAllowed(c.shouldAbort); err != nil {
 		return err
 	}
 	if err := c.controller.SetOperatingMode(ctx, backend.ModeRFOff); err != nil {
-		return fmt.Errorf("设置 RFOff 失败: %w", err)
+		return fmt.Errorf("set RFOff failed: %w", err)
 	}
 	if err := sleepQMIRegistrationPoll(ctx, wait); err != nil {
 		return err
@@ -229,7 +229,7 @@ func (c mbimRegistrationCommand) radioCycle(ctx context.Context, wait time.Durat
 		return err
 	}
 	if err := c.controller.SetOperatingMode(ctx, backend.ModeOnline); err != nil {
-		return fmt.Errorf("恢复 Online 失败: %w", err)
+		return fmt.Errorf("restore Online failed: %w", err)
 	}
 	if err := sleepQMIRegistrationPoll(ctx, wait); err != nil {
 		return err
@@ -244,14 +244,14 @@ func (w *Worker) EnsureMBIMRegistration(ctx context.Context, requiredForData boo
 	}
 	if errors.Is(err, errQMIRegistrationSkipped) {
 		if requiredForData {
-			return fmt.Errorf("蜂窝射频被 VoWiFi/飞行策略抑制: %w", err)
+			return fmt.Errorf("cellular radio suppressed by VoWiFi/flight policy: %w", err)
 		}
 		return nil
 	}
 	if requiredForData {
 		return err
 	}
-	logger.Warn("MBIM 驻网协调失败，数据网络未开启，按非致命处理", "device", w.ID, "err", err)
+	logger.Warn("MBIM registration coordination failed, data network not enabled, treating as non-fatal", "device", w.ID, "err", err)
 	return nil
 }
 
@@ -260,7 +260,7 @@ func (w *Worker) ensureMBIMRegistration(ctx context.Context, requiredForData boo
 		return nil
 	}
 	if w.shouldAbortCellularRegistration() {
-		logger.Debug("MBIM 驻网协调跳过：蜂窝射频被 VoWiFi/飞行策略抑制", "device", w.ID)
+		logger.Debug("MBIM registration coordination skipped: cellular radio suppressed by VoWiFi/flight policy", "device", w.ID)
 		return errQMIRegistrationSkipped
 	}
 	ctrl, ok := w.Backend.(mbimRegistrationController)
@@ -283,7 +283,7 @@ func (w *Worker) StartMBIMRegistrationReconcile(ctx context.Context, reason stri
 		return false
 	}
 	if w.shouldAbortCellularRegistration() {
-		logger.Debug("MBIM 后台驻网协调跳过：蜂窝射频被 VoWiFi/飞行策略抑制", "device", w.ID, "reason", reason)
+		logger.Debug("MBIM background registration coordination skipped: cellular radio suppressed by VoWiFi/flight policy", "device", w.ID, "reason", reason)
 		return false
 	}
 	return w.startQMIRegistrationReconcile(ctx, reason, func(runCtx context.Context) error {

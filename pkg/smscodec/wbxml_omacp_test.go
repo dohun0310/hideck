@@ -212,7 +212,7 @@ func TestDecodeOmaCPFromTPDU_EncryptedFallback(t *testing.T) {
 	if err == nil {
 		t.Fatal("加密数据应返回错误")
 	}
-	if !strings.Contains(err.Error(), "加密") {
+	if !strings.Contains(err.Error(), "encrypted") {
 		t.Errorf("错误信息应提及加密，实际: %s", err.Error())
 	}
 	t.Logf("加密数据正确返回错误: %v", err)
@@ -235,7 +235,7 @@ func TestFormatOmaCPSummary(t *testing.T) {
 		"GSM-GPRS",
 		"APN",
 		"APPLICATION",
-		"浏览器书签", // w4 的中文名
+		"Browser bookmarks", // w4 的中文名
 		"Telekom",
 	}
 	for _, check := range checks {

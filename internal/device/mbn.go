@@ -42,14 +42,14 @@ func (g MBNGateway) Identity(ctx context.Context, id string) (mbn.Owner, error) 
 	ready := w.state.Identity.Ready
 	w.cacheMu.RUnlock()
 	if !ready || owner.IMEI == "" || owner.ICCID == "" || g.Pool.IsESIMSwitching(id) {
-		return owner, errors.New("模组或 SIM 身份未就绪")
+		return owner, errors.New("modem or SIM identity not ready")
 	}
 	return owner, nil
 }
 
 func (p *Pool) CheckMBNIdle(id string) error {
 	if p == nil {
-		return errors.New("设备管理器未初始化")
+		return errors.New("device manager not initialized")
 	}
 	transition := p.policyTransitionFor(id)
 	if transition.mbnSession.Load() != nil {
@@ -60,7 +60,7 @@ func (p *Pool) CheckMBNIdle(id string) error {
 
 func (p *Pool) AcquireDeviceOperation(id string) (func(), error) {
 	if p == nil {
-		return nil, errors.New("设备管理器未初始化")
+		return nil, errors.New("device manager not initialized")
 	}
 	t := p.policyTransitionFor(id)
 	if !t.operations.TryRLock() {
@@ -100,7 +100,7 @@ func (g MBNGateway) Open(ctx context.Context, id string, writable bool) (mbn.Ses
 	}
 	w := p.GetWorker(id)
 	if w == nil || w.Backend == nil || w.Modem == nil {
-		return nil, errors.New("模组控制接口未就绪")
+		return nil, errors.New("modem control interface not ready")
 	}
 	if p.IsESIMSwitching(id) || w.IsOperatorScanActive() {
 		return nil, mbn.ErrConflict
@@ -109,19 +109,19 @@ func (g MBNGateway) Open(ctx context.Context, id string, writable bool) (mbn.Ses
 	identity, firmware := w.state.Identity, w.state.Runtime.Firmware
 	w.cacheMu.RUnlock()
 	if identity.IMEI == "" || identity.ICCID == "" || !identity.Ready {
-		return nil, errors.New("等待模组和 SIM 身份就绪")
+		return nil, errors.New("waiting for modem and SIM identity to be ready")
 	}
 	s := &mbnDeviceSession{pool: p, worker: w, epoch: transition.switchEpoch, identityGeneration: identity.Generation, writable: writable, probe: g.Probe,
 		owner: mbn.Owner{DeviceID: id, IMEI: identity.IMEI, ICCID: db.CanonicalICCID(identity.ICCID), Firmware: firmware, Generation: w.generation, IdentityGeneration: identity.Generation}}
 	if writable {
 		if p.voiceGateway != nil && p.voiceGateway.ActiveCall(id) != nil {
-			return nil, errors.New("通话中不能修改 MBN")
+			return nil, errors.New("cannot modify MBN during a call")
 		}
 		if p.volteCtl != nil && p.volteCtl.ActiveCall(id) != nil {
-			return nil, errors.New("通话中不能修改 MBN")
+			return nil, errors.New("cannot modify MBN during a call")
 		}
 		if p.modemVoiceCtl != nil && p.modemVoiceCtl.ActiveCall(id) != nil {
-			return nil, errors.New("通话中不能修改 MBN")
+			return nil, errors.New("cannot modify MBN during a call")
 		}
 	}
 	if writable {
@@ -135,7 +135,7 @@ func (g MBNGateway) Open(ctx context.Context, id string, writable bool) (mbn.Ses
 	s.owner.Model = mbnIdentityLine(response)
 	if s.owner.Model == "" {
 		transition.mbnSession.Store(nil)
-		return nil, errors.New("模组型号未读取成功")
+		return nil, errors.New("failed to read modem model")
 	}
 	response, err = s.executeLocked(ctx, "AT+CGMR")
 	if err != nil {
@@ -145,7 +145,7 @@ func (g MBNGateway) Open(ctx context.Context, id string, writable bool) (mbn.Ses
 	s.owner.Firmware = mbnIdentityLine(response)
 	if s.owner.Firmware == "" {
 		transition.mbnSession.Store(nil)
-		return nil, errors.New("未读取到模组固件")
+		return nil, errors.New("modem firmware not read")
 	}
 	opened = true
 	return s, nil
@@ -267,7 +267,7 @@ func (s *mbnDeviceSession) Upload(ctx context.Context, name string, data []byte)
 		UploadFile(context.Context, string, []byte) error
 	})
 	if !ok {
-		return errors.Join(errors.New("当前 AT 适配器不支持二进制上传"), port.Close())
+		return errors.Join(errors.New("current AT adapter does not support binary upload"), port.Close())
 	}
 	return errors.Join(uploader.UploadFile(ctx, name, data), port.Close())
 }

@@ -71,14 +71,14 @@ func (s *Server) inspectMCP(ctx context.Context) (mcpDiagnostics, error) {
 func mcpReadiness(result mcpDiagnostics, initError error, active int) (string, string) {
 	switch {
 	case initError != nil:
-		return "initialization_failed", "工具初始化失败：" + initError.Error()
+		return "initialization_failed", "Tool initialization failed: " + initError.Error()
 	case !result.Enabled:
-		return "disabled", "MCP 已关闭，请先开启服务。"
+		return "disabled", "MCP is disabled; enable the service first."
 	case !result.DisclaimerAccepted:
-		return "disclaimer_required", "请先在网页确认当前版本的免责声明。"
+		return "disclaimer_required", "Accept the disclaimer for the current version in the web UI first."
 	case active == 0:
-		return "token_required", "尚无有效令牌，请创建令牌后配置客户端。"
+		return "token_required", "No valid token yet; create a token, then configure the client."
 	default:
-		return "ready", "服务已就绪；客户端是否连通请查看实际请求和调用记录。"
+		return "ready", "Service is ready; check the actual request and call records to see whether a client is connected."
 	}
 }

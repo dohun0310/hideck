@@ -42,7 +42,7 @@ func TestUnsupportedUACSkipsQPCMVAndKeepsVoLTE(t *testing.T) {
 	if !st.UACUnusable || st.UACEnabled || st.AudioDevice != "" || st.QPCMVFailed {
 		t.Fatalf("status=%+v", st)
 	}
-	if got := audioError(st); !strings.Contains(got, "声卡不可用") {
+	if got := audioError(st); !strings.Contains(got, "sound card unavailable") {
 		t.Fatalf("audioError=%q", got)
 	}
 	if !st.IMSEnabled {
@@ -529,7 +529,7 @@ func TestIncomingEndReasonCancelsRinging(t *testing.T) {
 		RemotePartyNumbers: []qmi.VoiceRemotePartyNumber{{CallID: 1, Number: "18500002222"}},
 	})
 	host.fireVoice(&qmi.VoiceAllCallInfo{
-		Calls: []qmi.VoiceCallInfo{{ID: 1, State: qmiCallIncoming, Direction: qmiDirMT}},
+		Calls:              []qmi.VoiceCallInfo{{ID: 1, State: qmiCallIncoming, Direction: qmiDirMT}},
 		RemotePartyNumbers: []qmi.VoiceRemotePartyNumber{{CallID: 1, Number: "18500002222"}},
 		EndReasons:         []qmi.VoiceCallEndReason{{CallID: 1, Reason: 16}},
 	})

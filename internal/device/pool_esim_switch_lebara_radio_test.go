@@ -195,9 +195,9 @@ func TestESIMSwitchToLebaraAbortsWhateverTheModeReadsBack(t *testing.T) {
 		readErr  error
 		wantText string
 	}{
-		{name: "reads back as flight", getMode: backend.ModeRFOff, wantText: "读回射频模式 4"},
-		{name: "reads back as low power", getMode: backend.ModeLowPower, wantText: "读回射频模式 0"},
-		{name: "read back fails", readErr: errors.New("dms timeout"), wantText: "读回射频模式失败: dms timeout"},
+		{name: "reads back as flight", getMode: backend.ModeRFOff, wantText: "radio mode read back 4"},
+		{name: "reads back as low power", getMode: backend.ModeLowPower, wantText: "radio mode read back 0"},
+		{name: "read back fails", readErr: errors.New("dms timeout"), wantText: "reading back radio mode failed: dms timeout"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			initSwitchTargetDB(t)

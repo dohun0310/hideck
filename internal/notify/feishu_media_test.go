@@ -66,7 +66,7 @@ func TestFeishuCommandContextSendsRecordingAfterText(t *testing.T) {
 	replyVoiceCallCompletion(ctx, "呼叫完成", &voicehost.SimulateCallResult{
 		Success: true, AudioPath: path, AudioCodec: "MP3",
 	})
-	if len(texts) != 1 || texts[0] != "呼叫完成\n录音    call.mp3" {
+	if len(texts) != 1 || texts[0] != "呼叫完成\nRecording    call.mp3" {
 		t.Fatalf("texts = %#v", texts)
 	}
 	if media.filename != "call.mp3" || media.fileType != "stream" || media.msgType != "file" ||
@@ -87,7 +87,7 @@ func TestFeishuRecordingFailureKeepsCompletionText(t *testing.T) {
 	}
 	ctx := &feishuCommandContext{channel: channel, msg: &larkim.EventMessage{ChatId: &chatID}}
 	ctx.ReplyWithAttachments("呼叫完成", []CommandAttachment{{Path: "/missing.mp3", Codec: "MP3", Recording: "missing.mp3"}})
-	if len(texts) != 2 || texts[0] != "呼叫完成" || !strings.Contains(texts[1], "录音发送失败") || strings.Contains(texts[1], "呼叫完成") {
+	if len(texts) != 2 || texts[0] != "呼叫完成" || !strings.Contains(texts[1], "Recording delivery failed") || strings.Contains(texts[1], "呼叫完成") {
 		t.Fatalf("texts = %#v", texts)
 	}
 }

@@ -29,6 +29,7 @@ var decodedBinarySummaryMarkers = []string{
 	"[OMA CP",
 	"[WAP SI Push]",
 	"[WAP SL Push]",
+	"[Binary data]",
 	"[二进制数据]",
 }
 

@@ -42,28 +42,30 @@ func (s *Server) useDeviceVoWiFiCall(c businessContext) {
 		return
 	}
 	if !s.voiceAgentReady(deviceID) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "code": "vowifi_voice_not_ready", "message": "VoWiFi 语音未就绪"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "code": "vowifi_voice_not_ready", "message": "VoWiFi voice is not ready"})
 		return
 	}
 
 	traceID := requestID(c)
 	ctx, cancel := context.WithTimeout(businessRequestContext(c), time.Duration(holdSeconds)*time.Second+voWiFiCallSetupGrace)
 	defer cancel()
-	logger.Info("VoWiFi 外呼请求开始", "device", deviceID, "callee_suffix", maskedCallee(req.Callee), "hold_seconds", holdSeconds, "trace_id", traceID)
+	logger.Info("VoWiFi outbound call request started", "device", deviceID, "callee_suffix", maskedCallee(req.Callee), "hold_seconds", holdSeconds, "trace_id", traceID)
 	result, err := s.simulateCall(ctx, deviceID, voicehost.SimulateCallRequest{
 		Callee: req.Callee, HoldSeconds: holdSeconds,
-		OnConnected: func() { logger.Info("VoWiFi 外呼已接通并启动 RTP", "device", deviceID, "trace_id", traceID) },
+		OnConnected: func() {
+			logger.Info("VoWiFi outbound call connected and RTP started", "device", deviceID, "trace_id", traceID)
+		},
 	})
 	if err != nil {
 		if respondOutboundLimit(c, err) {
 			return
 		}
-		logger.Error("VoWiFi 外呼失败", "device", deviceID, "err", err, "trace_id", traceID)
+		logger.Error("VoWiFi outbound call failed", "device", deviceID, "err", err, "trace_id", traceID)
 		c.JSON(http.StatusBadGateway, gin.H{"status": "error", "code": "vowifi_call_failed", "message": err.Error(), "trace_id": traceID})
 		return
 	}
 	logger.Info(
-		"VoWiFi 外呼完成并已发送 BYE",
+		"VoWiFi outbound call completed and BYE sent",
 		"device", deviceID, "duration_ms", result.DurationMs,
 		"audio_path", result.AudioPath, "audio_codec", result.AudioCodec,
 		"source_audio_path", result.SourceAudioPath, "source_audio_codec", result.SourceAudioCodec,
@@ -81,13 +83,13 @@ func (s *Server) useDeviceVoWiFiCall(c businessContext) {
 
 func validateVoWiFiCallRequest(deviceID string, req deviceVoWiFiCallRequest) (int, string) {
 	if deviceID == "" {
-		return 0, "device_id 不能为空"
+		return 0, "device_id is required"
 	}
 	if req.Callee == "" {
-		return 0, "callee 不能为空"
+		return 0, "callee is required"
 	}
 	if req.HoldSeconds < 0 || req.HoldSeconds > voicehost.MaxSimulateCallHoldSeconds {
-		return 0, "hold_seconds 必须在 0 到 60 之间"
+		return 0, "hold_seconds must be between 0 and 60"
 	}
 	if req.HoldSeconds == 0 {
 		return voicehost.DefaultSimulateCallHoldSeconds, ""

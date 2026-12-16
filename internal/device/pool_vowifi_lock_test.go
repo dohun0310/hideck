@@ -120,8 +120,8 @@ func TestEnableVoWiFiBlockedWhenESIMSwitching(t *testing.T) {
 	if err == nil {
 		t.Fatal("EnableVoWiFi expected error when eSIM switching, got nil")
 	}
-	if !strings.Contains(err.Error(), "正在切卡") {
-		t.Fatalf("EnableVoWiFi error = %v, want contains %q", err, "正在切卡")
+	if !strings.Contains(err.Error(), "is switching SIM") {
+		t.Fatalf("EnableVoWiFi error = %v, want contains %q", err, "is switching SIM")
 	}
 }
 
@@ -558,7 +558,7 @@ func TestWaitRadioRecoveryReadyMissingWorker(t *testing.T) {
 	if err == nil {
 		t.Fatal("waitRadioRecoveryReady() expected error, got nil")
 	}
-	if !strings.Contains(err.Error(), "不存在") {
-		t.Fatalf("waitRadioRecoveryReady() error = %v, want contains 不存在", err)
+	if !strings.Contains(err.Error(), "does not exist") {
+		t.Fatalf("waitRadioRecoveryReady() error = %v, want contains does not exist", err)
 	}
 }

@@ -12,57 +12,57 @@ func (c NotificationContext) NotificationTitle() string {
 func notificationTitle(event string) string {
 	switch strings.ToLower(strings.TrimSpace(event)) {
 	case "sms_received":
-		return "收到新短信"
+		return "New SMS"
 	case "incoming_call":
-		return "来电通知"
+		return "Incoming call"
 	case "call_missed":
-		return "未接来电"
+		return "Missed call"
 	case "call_rejected":
-		return "已拒接"
+		return "Call rejected"
 	case "call_busy":
-		return "忙线"
+		return "Busy"
 	case "call_failed":
-		return "呼叫失败"
+		return "Call failed"
 	case "call_completed", "call_ended":
-		return "通话结束"
+		return "Call ended"
 	case "ip_rotated":
-		return "公网切换"
+		return "Public IP rotated"
 	case "wecom_test", "bark_test", "webhook_test":
-		return "通知测试"
+		return "Notification test"
 	default:
-		return "HiDeck 通知"
+		return "HiDeck notification"
 	}
 }
 
 func callResultTitle(status, reason string) string {
 	switch strings.ToLower(strings.TrimSpace(reason)) {
 	case "local_hangup":
-		return "已挂断"
+		return "Hung up"
 	case "remote_bye", "remote_hangup":
-		return "对方已挂断"
+		return "Remote party hung up"
 	case "local_reject", "rejected":
-		return "已拒接"
+		return "Call rejected"
 	case "remote_cancel":
-		return "未接来电"
+		return "Missed call"
 	case "device_busy", "busy":
-		return "忙线"
+		return "Busy"
 	}
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "completed":
-		return "通话结束"
+		return "Call ended"
 	case "missed":
-		return "未接来电"
+		return "Missed call"
 	case "rejected":
-		return "已拒接"
+		return "Call rejected"
 	case "busy":
-		return "忙线"
+		return "Busy"
 	case "failed":
-		return "呼叫失败"
+		return "Call failed"
 	}
 	if title := strings.TrimSpace(status); title != "" {
 		return title
 	}
-	return "通话结束"
+	return "Call ended"
 }
 
 func notificationLines(title string, fields ...string) string {

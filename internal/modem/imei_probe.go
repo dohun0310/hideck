@@ -213,10 +213,10 @@ func (m *Manager) verifyOpenedIMEI(expected string) error {
 		live, err = readOpenedIMEI(m.port, dialect, timeout)
 	}
 	if err != nil {
-		return fmt.Errorf("无法验证 AT 口 %s 的实时 IMEI: %w", m.atPort, err)
+		return fmt.Errorf("cannot verify live IMEI on AT port %s: %w", m.atPort, err)
 	}
 	if !config.IMEIMatches(live, expected) {
-		return fmt.Errorf("AT 口 %s 的实时 IMEI 与配置不匹配", m.atPort)
+		return fmt.Errorf("live IMEI on AT port %s does not match configuration", m.atPort)
 	}
 	return nil
 }

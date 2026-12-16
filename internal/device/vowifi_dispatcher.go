@@ -59,7 +59,7 @@ func (d poolVoWiFiRuntimeDispatcher) Dispatch(ctx context.Context, e eventhost.E
 		}
 		reportVoWiFiSMSPersistence(v.PersistenceResult, err)
 		if err != nil {
-			logger.Warn("VoWiFi 上层入库入站短信失败", "device", v.DevID, "sender", v.Sender, "err", err)
+			logger.Warn("VoWiFi upper layer failed to store inbound SMS", "device", v.DevID, "sender", v.Sender, "err", err)
 		}
 		recordResult = res
 		if res.Stored && !v.Incomplete {
@@ -70,18 +70,18 @@ func (d poolVoWiFiRuntimeDispatcher) Dispatch(ctx context.Context, e eventhost.E
 		}
 	case eventhost.SMSSent:
 		if err := recorder.RecordSent(v); err != nil {
-			logger.Warn("VoWiFi 上层入库出站短信失败", "device", v.DevID, "to", v.TargetURI, "err", err)
+			logger.Warn("VoWiFi upper layer failed to store outbound SMS", "device", v.DevID, "to", v.TargetURI, "err", err)
 		}
 	case eventhost.LocalNumberLearned:
 		if err := recorder.RecordLocalNumberLearned(v); err != nil {
-			logger.Warn("VoWiFi 上层持久化本机号码失败", "device", v.DevID, "imsi", v.IMSI, "phone", v.Number, "err", err)
+			logger.Warn("VoWiFi upper layer failed to persist own number", "device", v.DevID, "imsi", v.IMSI, "phone", v.Number, "err", err)
 		}
 	case eventhost.MWIUpdated:
 		d.pool.RecordVoWiFiMWI(v.DevID, VoWiFiMWIState{
 			MessagesWaiting: v.MessagesWaiting, VoiceNew: v.VoiceNew, VoiceOld: v.VoiceOld,
 			Account: v.Account, UpdatedAt: v.Time,
 		})
-		logger.Info("VoWiFi MWI 更新", "device", v.DevID, "waiting", v.MessagesWaiting,
+		logger.Info("VoWiFi MWI update", "device", v.DevID, "waiting", v.MessagesWaiting,
 			"voice_new", v.VoiceNew, "voice_old", v.VoiceOld)
 	case eventhost.CallWaiting:
 		d.pool.notifyCallWaiting(v)
@@ -94,15 +94,15 @@ func (d poolVoWiFiRuntimeDispatcher) Dispatch(ctx context.Context, e eventhost.E
 
 	if sms, ok := e.(eventhost.SMSReceived); ok {
 		if smsnotify.ShouldSuppressReceivedSMS(sms.Content) {
-			logger.Info("VoWiFi 短信已过滤（运营商 OTA/无法解码二进制包），不进行通知推送", "device", sms.DevID, "sender", sms.Sender)
+			logger.Info("VoWiFi SMS filtered (carrier OTA/undecodable binary), not sending notification", "device", sms.DevID, "sender", sms.Sender)
 			return
 		}
 		if recordResult.Duplicate {
-			logger.Info("VoWiFi 短信重复（通过数据库去重兜底），不进行重复通知推送", "device", sms.DevID, "sender", sms.Sender)
+			logger.Info("VoWiFi SMS duplicate (database dedup fallback), not sending duplicate notification", "device", sms.DevID, "sender", sms.Sender)
 			return
 		}
 		if receivedOn.ICCID == "" || receivedOn.IMSI == "" {
-			logger.Warn("VoWiFi 短信身份不完整，不发送可能串卡的通知", "device", sms.DevID, "sender", sms.Sender)
+			logger.Warn("VoWiFi SMS identity incomplete, not sending notification that may mix SIMs", "device", sms.DevID, "sender", sms.Sender)
 			return
 		}
 		notifySMS(notifier, InboundSMS{
@@ -134,7 +134,7 @@ func (p *Pool) notifyCallWaiting(event eventhost.CallWaiting) {
 }
 
 func formatCallWaitingNotify(deviceID, caller, callee string) string {
-	return "呼叫等待\n设备    " + strings.TrimSpace(deviceID) +
-		"\n主叫    " + strings.TrimSpace(caller) +
-		"\n被叫    " + strings.TrimSpace(callee)
+	return "Call waiting\nDevice    " + strings.TrimSpace(deviceID) +
+		"\nCaller    " + strings.TrimSpace(caller) +
+		"\nCallee    " + strings.TrimSpace(callee)
 }

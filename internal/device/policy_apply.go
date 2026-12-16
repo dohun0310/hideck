@@ -32,7 +32,7 @@ func (p *Pool) resolveAndApplyPolicy(worker *Worker, reason string) policyApplyR
 	transition.Unlock()
 	iccid := owner.iccid
 	if iccid == "" {
-		logger.Info("跳过策略投影：ICCID 未就绪", "device", worker.ID, "reason", reason)
+		logger.Info("skipping policy projection: ICCID not ready", "device", worker.ID, "reason", reason)
 		return policyApplyResult{Reason: "iccid_empty"}
 	}
 	if ownerErr != nil {
@@ -45,7 +45,7 @@ func (p *Pool) resolveAndApplyPolicy(worker *Worker, reason string) policyApplyR
 	defer releaseOperation()
 	pol, err := p.policyResolver.Resolve(iccid)
 	if err != nil {
-		logger.Warn("解析卡策略失败", "device", worker.ID, "iccid", iccid, "err", err)
+		logger.Warn("parse SIM policy failed", "device", worker.ID, "iccid", iccid, "err", err)
 		return policyApplyResult{ICCID: iccid, Reason: "resolve_failed", Err: err}
 	}
 	transition.Lock()
@@ -56,7 +56,7 @@ func (p *Pool) resolveAndApplyPolicy(worker *Worker, reason string) policyApplyR
 	}
 	class, err := ClassifyWorkerLebaraUK(worker)
 	if err != nil {
-		logger.Warn("识别 Lebara UK 射频策略失败", "device", worker.ID, "iccid", iccid, "err", err)
+		logger.Warn("identify Lebara UK radio policy failed", "device", worker.ID, "iccid", iccid, "err", err)
 		return policyApplyResult{ICCID: iccid, Reason: "apply_failed", Err: err}
 	}
 	pol = effectiveCardPhonePolicy(worker, pol, class)
@@ -105,7 +105,7 @@ func (p *Pool) resolveAndApplyPolicy(worker *Worker, reason string) policyApplyR
 	effective := worker.Config
 	p.mu.Unlock()
 	transition.effects.Unlock()
-	logger.Info("已投影卡策略", "device", worker.ID, "iccid", iccid,
+	logger.Info("SIM policy projected", "device", worker.ID, "iccid", iccid,
 		"network", effective.NetworkEnabled, "vowifi", effective.VoWiFiEnabled,
 		"airplane", effective.AirplaneEnabled, "reason", reason)
 	// Apply the current SIM's RF restrictions before inspecting or queuing MBN.
@@ -129,7 +129,7 @@ func (p *Pool) resolveAndApplyPolicy(worker *Worker, reason string) policyApplyR
 			return policyApplyResult{ICCID: iccid, Reason: "owner_changed", Err: err}
 		}
 		if worker.Config != effective {
-			return policyApplyResult{ICCID: iccid, Reason: "policy_changed", Err: errors.New("MBN 检查期间设备策略已改变，请按当前策略重试")}
+			return policyApplyResult{ICCID: iccid, Reason: "policy_changed", Err: errors.New("device policy changed during MBN check, retry with current policy")}
 		}
 		if (mbnPending || mbnErr != nil) && !radioSuppressed {
 			return policyApplyResult{ICCID: iccid, Reason: "mbn_policy", Err: mbnErr}
@@ -145,19 +145,19 @@ func (p *Pool) resolveAndApplyPolicy(worker *Worker, reason string) policyApplyR
 		// 蜂窝软件电话 / 原生 VoLTE：射频保持在线以驻网。网络开着才连上网数据。
 		p.exitAirplaneModeIfNeeded(worker, reason)
 		if err := p.applyNetworkPreference(worker); err != nil {
-			logger.Warn("应用网络偏好失败", "device", worker.ID, "err", err)
+			logger.Warn("apply network preference failed", "device", worker.ID, "err", err)
 		}
 	case PhoneServiceEnabled(effective):
 		// WiFi calling：先关射频，再停数据。不要等 VoWiFi 启动后再补飞。
 		p.enterAirplaneModeFromPolicy(worker, reason)
 		if err := p.applyNetworkPreference(worker); err != nil {
-			logger.Warn("应用网络偏好失败", "device", worker.ID, "err", err)
+			logger.Warn("apply network preference failed", "device", worker.ID, "err", err)
 		}
 	default:
 		// 在线待机或连网：飞行关着就驻网；网络开关只决定是否拉起数据。
 		p.exitAirplaneModeIfNeeded(worker, reason)
 		if err := p.applyNetworkPreference(worker); err != nil {
-			logger.Warn("应用网络偏好失败", "device", worker.ID, "err", err)
+			logger.Warn("apply network preference failed", "device", worker.ID, "err", err)
 		}
 	}
 	if err := validate(); err != nil {

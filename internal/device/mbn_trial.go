@@ -21,17 +21,17 @@ func (s *mbnDeviceSession) Prepare(ctx context.Context, request mbn.Request) err
 	}
 	s.goal = request.Goal
 	if request.Goal == "ims" && (!request.AllowNativeIMS || !IsNativeVoLTEMode(s.worker.Config.PhoneMode)) {
-		return errors.New("原生 IMS 试配需要已处于 VoLTE 模式并明确授权")
+		return errors.New("native IMS trial requires VoLTE mode and explicit authorization")
 	}
 	if request.Goal == "data" && (!request.AllowData || s.probe == nil || s.worker.NetworkController() == nil) {
-		return errors.New("蜂窝数据验证尚未授权或没有数据接口")
+		return errors.New("cellular data verification not authorized or no data interface")
 	}
 	class, err := ClassifyWorkerLebaraUK(s.worker)
 	if err != nil {
 		return err
 	}
 	if shouldSuppressCellularRadio(s.worker.Config) || class.IsLebara || class.BlocksVoWiFi() {
-		return errors.New("当前飞行/运营商射频锁禁止重启驻网；请先明确调整设备模式，MBN 操作不会解锁")
+		return errors.New("current flight/carrier radio lock forbids restart and registration; adjust device mode explicitly first, MBN operations will not unlock it")
 	}
 	if err := s.pool.StopSoftwareIMS(s.owner.DeviceID); err != nil {
 		return err
@@ -61,7 +61,7 @@ func (s *mbnDeviceSession) Registration(ctx context.Context) (mbn.Registration, 
 		return mbn.Registration{}, err
 	}
 	if shouldSuppressCellularRadio(w.Config) || class.IsLebara || class.BlocksVoWiFi() {
-		return mbn.Registration{}, errors.New("飞行/运营商射频策略禁止驻网试配；未修改射频策略")
+		return mbn.Registration{}, errors.New("flight/carrier radio policy forbids registration trial; radio policy not changed")
 	}
 	if controller, ok := w.Backend.(backend.OperatingModeController); ok {
 		mode, err := controller.GetOperatingMode(ctx)
@@ -79,7 +79,7 @@ func (s *mbnDeviceSession) Registration(ctx context.Context) (mbn.Registration, 
 		return mbn.Registration{}, err
 	}
 	if serving == nil {
-		return mbn.Registration{}, errors.New("未返回驻网状态")
+		return mbn.Registration{}, errors.New("no registration status returned")
 	}
 	r := mbn.Registration{Registered: serving.RegStatus == 1 || serving.RegStatus == 5, Attached: serving.PSAttached, PLMN: fmt.Sprintf("%03d%02d", serving.MCC, serving.MNC)}
 	if s.goal == "ims" {
@@ -109,11 +109,11 @@ func (s *mbnDeviceSession) Probe(ctx context.Context, target string) error {
 		return err
 	}
 	if s.probe == nil || s.goal != "data" {
-		return errors.New("未授权数据探测")
+		return errors.New("data probe not authorized")
 	}
 	network := s.worker.NetworkController()
 	if network == nil {
-		return errors.New("没有可用数据接口")
+		return errors.New("no data interface available")
 	}
 	if !network.IsConnected() {
 		if err := network.Connect(); err != nil {
@@ -121,7 +121,7 @@ func (s *mbnDeviceSession) Probe(ctx context.Context, target string) error {
 		}
 	}
 	if s.worker.Config.Interface == "" {
-		return errors.New("无法确定蜂窝数据接口，拒绝使用主机默认网络验证")
+		return errors.New("cannot determine cellular data interface, refusing to verify over host default network")
 	}
 	return s.probe(ctx, s.worker.Config.Interface, target)
 }

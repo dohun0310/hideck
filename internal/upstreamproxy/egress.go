@@ -72,7 +72,7 @@ func probeSOCKS5Egress(ctx context.Context, cfg ProbeConfig) EgressProbe {
 
 func egressTransport(cfg ProbeConfig) (*http.Transport, error) {
 	if _, _, err := net.SplitHostPort(strings.TrimSpace(cfg.ProxyAddr)); err != nil {
-		return nil, errors.New("SOCKS5 地址不是有效的 host:port")
+		return nil, errors.New("SOCKS5 address is not a valid host:port")
 	}
 	proxyURL := &url.URL{Scheme: "socks5", Host: strings.TrimSpace(cfg.ProxyAddr)}
 	if cfg.Username != "" || cfg.Password != "" {
@@ -89,18 +89,18 @@ func probeEgress(ctx context.Context, client httpDoer) EgressProbe {
 	req.Header.Set("Cache-Control", "no-cache")
 	response, err := client.Do(req)
 	if err != nil {
-		return failedEgress(fmt.Errorf("经代理访问 HTTPS 出口检测服务失败: %w", err))
+		return failedEgress(fmt.Errorf("failed to reach the HTTPS egress check service through the proxy: %w", err))
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return failedEgress(fmt.Errorf("出口检测服务返回 HTTP %d", response.StatusCode))
+		return failedEgress(fmt.Errorf("egress check service returned HTTP %d", response.StatusCode))
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxTraceBytes+1))
 	if err != nil {
-		return failedEgress(fmt.Errorf("读取出口检测结果失败: %w", err))
+		return failedEgress(fmt.Errorf("failed to read egress check result: %w", err))
 	}
 	if len(body) > maxTraceBytes {
-		return failedEgress(errors.New("出口检测响应过大"))
+		return failedEgress(errors.New("egress check response too large"))
 	}
 	return parseEgressTrace(string(body))
 }
@@ -115,19 +115,19 @@ func parseEgressTrace(body string) EgressProbe {
 		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
 		if ok {
 			if _, duplicate := fields[key]; duplicate && (key == "ip" || key == "loc") {
-				return failedEgress(errors.New("出口检测响应包含重复字段"))
+				return failedEgress(errors.New("egress check response contains duplicate fields"))
 			}
 			fields[key] = value
 		}
 	}
 	ip, err := netip.ParseAddr(fields["ip"])
 	if err != nil || ip.Zone() != "" || !ip.IsGlobalUnicast() || ip.IsPrivate() {
-		return failedEgress(errors.New("出口检测响应没有有效公网 IP"))
+		return failedEgress(errors.New("egress check response has no valid public IP"))
 	}
 	result := EgressProbe{Source: "Cloudflare HTTPS", CheckedAt: time.Now(), Reachable: true, IP: ip.Unmap().String()}
 	code := NormalizeCountryCode(fields["loc"])
 	if len(code) != 2 || code == "XX" || code[0] < 'A' || code[0] > 'Z' || code[1] < 'A' || code[1] > 'Z' {
-		result.Error = "检测服务未返回可识别的出口国家"
+		result.Error = "check service returned no recognizable egress country"
 		return result
 	}
 	result.CountryCode = code

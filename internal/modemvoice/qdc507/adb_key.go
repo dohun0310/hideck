@@ -18,19 +18,19 @@ func parseADBChallenge(response string) (string, error) {
 		}
 		line = strings.TrimSpace(strings.TrimPrefix(line, "+QADBKEY:"))
 		if !adbChallenge.MatchString(line) || challenge != "" {
-			return "", fmt.Errorf("qdc507: 不支持的 ADB 授权挑战格式（内容已隐藏）")
+			return "", fmt.Errorf("qdc507: unsupported ADB authorization challenge format (content hidden)")
 		}
 		challenge = line
 	}
 	if challenge == "" {
-		return "", fmt.Errorf("qdc507: 未收到 ADB 授权挑战")
+		return "", fmt.Errorf("qdc507: no ADB authorization challenge received")
 	}
 	return challenge, nil
 }
 
 func deriveADBKey(challenge string) (string, error) {
 	if !adbChallenge.MatchString(challenge) {
-		return "", fmt.Errorf("qdc507: 无效的 ADB 授权挑战")
+		return "", fmt.Errorf("qdc507: invalid ADB authorization challenge")
 	}
 	// Public firmware protocol constant, not a deployment credential. The
 	// challenge-derived result must never be logged or persisted.

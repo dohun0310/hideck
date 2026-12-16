@@ -70,19 +70,19 @@ func (m *Manager) stopInstanceForTeardown(ctx context.Context, deviceID, reason 
 	err := inst.Stop(stopCtx)
 	cancel()
 	if errors.Is(err, runtimehost.ErrRunnerNotExited) {
-		logger.Error("VoWiFi 旧实例未确认退出，保留实例，暂不交接硬件", "device", deviceID, "reason", reason, "err", err)
+		logger.Error("old VoWiFi instance exit not confirmed; keeping it and not handing over hardware yet", "device", deviceID, "reason", reason, "err", err)
 		m.BroadcastState(deviceID)
 		go m.releaseInstanceAfterExit(deviceID, inst, reason)
-		return true, fmt.Errorf("设备 %s 的旧 VoWiFi 任务未确认退出(%s): %w", deviceID, reason, err)
+		return true, fmt.Errorf("old VoWiFi task for device %s did not confirm exit (%s): %w", deviceID, reason, err)
 	}
 	m.RuntimeStore().DeleteInstance(deviceID, inst)
 	m.BroadcastState(deviceID)
 	if errors.Is(err, runtimehost.ErrCleanupFailed) {
-		logger.Error("VoWiFi 旧任务已退出，但本地清理失败", "device", deviceID, "reason", reason, "err", err)
-		return true, fmt.Errorf("设备 %s 的旧 VoWiFi 任务已退出，但本地清理失败(%s): %w", deviceID, reason, err)
+		logger.Error("old VoWiFi task exited, but local cleanup failed", "device", deviceID, "reason", reason, "err", err)
+		return true, fmt.Errorf("old VoWiFi task for device %s exited, but local cleanup failed (%s): %w", deviceID, reason, err)
 	}
 	if err != nil {
-		logger.Warn("VoWiFi teardown 失败", "device", deviceID, "reason", reason, "err", err)
+		logger.Warn("VoWiFi teardown failed", "device", deviceID, "reason", reason, "err", err)
 	}
 	return true, nil
 }
@@ -100,9 +100,9 @@ func (m *Manager) releaseInstanceAfterExit(deviceID string, inst *runtimehost.In
 		return
 	}
 	if errors.Is(err, runtimehost.ErrCleanupFailed) {
-		logger.Error("VoWiFi 旧任务已退出，已移除实例，但本地清理失败", "device", deviceID, "reason", reason, "err", err)
+		logger.Error("old VoWiFi task exited and the instance was removed, but local cleanup failed", "device", deviceID, "reason", reason, "err", err)
 	} else {
-		logger.Info("VoWiFi 旧任务已退出，已移除实例", "device", deviceID, "reason", reason, "err", err)
+		logger.Info("old VoWiFi task exited; instance removed", "device", deviceID, "reason", reason, "err", err)
 	}
 	m.BroadcastState(deviceID)
 }
@@ -156,13 +156,13 @@ func (m *Manager) TeardownForReconnect(ctx context.Context, deviceID string) boo
 	m.InvalidateRuntime(deviceID, "reconnect")
 	found, err := m.teardownSession(ctx, deviceID, TeardownOptions{Reason: "reconnect", RestoreSMS: true, SkipInvalidate: true})
 	if err != nil {
-		logger.Error("模块掉线，旧 VoWiFi 实例停止未完成", "device", strings.TrimSpace(deviceID), "err", err)
+		logger.Error("modem went offline; stopping the old VoWiFi instance did not complete", "device", strings.TrimSpace(deviceID), "err", err)
 	}
 	if !found {
 		return false
 	}
 	if err == nil {
-		logger.Info("模块掉线，已拆除旧 VoWiFi 实例", "device", strings.TrimSpace(deviceID))
+		logger.Info("modem went offline; old VoWiFi instance torn down", "device", strings.TrimSpace(deviceID))
 	}
 	return true
 }
@@ -178,7 +178,7 @@ func (m *Manager) teardownForSwitch(ctx context.Context, deviceID string) (bool,
 	if !found || err != nil {
 		return found, err
 	}
-	logger.Info("eSIM 切卡前已拆除旧 VoWiFi 实例", "device", strings.TrimSpace(deviceID))
+	logger.Info("old VoWiFi instance torn down before eSIM switch", "device", strings.TrimSpace(deviceID))
 	return true, nil
 }
 

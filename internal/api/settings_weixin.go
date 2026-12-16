@@ -80,7 +80,7 @@ func (s *Server) persistMissingAllowedUserIDs(channel string, merged []string) {
 		nextConfig.WeComBot.AllowedUserIDs = append([]string(nil), merged...)
 	}
 	if err := config.UpdateNotificationInFile(s.configPath, notificationConfigsFrom(&nextConfig)); err != nil {
-		logger.Warn("回写通知绑定用户失败", "channel", channel, "err", err)
+		logger.Warn("Failed to write back the notification bound user", "channel", channel, "err", err)
 		return
 	}
 	switch channel {
@@ -114,7 +114,7 @@ func buildWeixinConfig(
 func validateWeixinBaseURL(raw string) error {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return errors.New("个人微信 iLink 地址无效")
+		return errors.New("Invalid WeChat iLink URL")
 	}
 	if parsed.Scheme == "https" {
 		return nil
@@ -122,5 +122,5 @@ func validateWeixinBaseURL(raw string) error {
 	if parsed.Scheme == "http" && isLoopbackHost(parsed.Hostname()) {
 		return nil
 	}
-	return errors.New("个人微信 iLink 地址必须使用 HTTPS；本机测试可使用 HTTP")
+	return errors.New("WeChat iLink URL must use HTTPS; HTTP is allowed for local testing")
 }

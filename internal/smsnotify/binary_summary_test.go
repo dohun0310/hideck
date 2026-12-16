@@ -81,6 +81,10 @@ func TestSummarizeBinaryNotificationLeavesDecodedSummaries(t *testing.T) {
 		"[SIM OTA 23.048]\nspi=0x1122\ndecrypt=not_attempted\nsecurity=可能加密\nraw=00112233",
 		"[OMA CP 运营商配置短信]\n📋 NAPDEF\nraw=0102030405",
 		"[二进制数据]\nraw=deadbeef",
+		"[OMA CP carrier provisioning SMS]\n📋 NAPDEF\nraw=0102030405",
+		"[Binary data]\nraw=deadbeef",
+		"[Binary data]",
+		"[二进制数据]",
 	}
 	for _, content := range cases {
 		if got := SummarizeBinaryNotification("10086", content); got != content {

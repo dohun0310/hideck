@@ -26,7 +26,7 @@ func (s *Server) registerMBNRoutes(api *gin.RouterGroup) {
 
 func (s *Server) mbnForRequest(c businessContext) *mbn.Service {
 	if s.pool == nil || s.pool.MBNService() == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "MBN 服务未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "MBN service is not initialized"})
 		return nil
 	}
 	return s.pool.MBNService()
@@ -88,7 +88,7 @@ func (s *Server) useMBNStart(c businessContext) {
 		return
 	}
 	if request.ExpectedOwner == nil {
-		mbnError(c, errors.New("请先读取模组，并提交 expected_owner 防止对换卡后的设备执行旧操作"))
+		mbnError(c, errors.New("Read the modem first and submit expected_owner so stale operations are not run after a SIM change"))
 		return
 	}
 	op, err := service.Start(businessRequestContext(c), c.Param("device_id"), request)
@@ -262,7 +262,7 @@ func (s *Server) useMBNPolicy(c businessContext) {
 		mbnError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"saved": true, "message": "策略已保存，将在下一次身份就绪或重连时应用"})
+	c.JSON(http.StatusOK, gin.H{"saved": true, "message": "Policy saved; it will apply on the next identity ready or reconnect"})
 }
 
 // Long-running MBN jobs retain logical device ownership while allowing status

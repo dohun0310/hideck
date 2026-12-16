@@ -21,10 +21,10 @@ const (
 )
 
 var (
-	ErrLebaraUKIdentityRecoverNoParking = errors.New("Lebara Profile 不允许停用，且没有可用的停车 Profile")
-	ErrLebaraUKIdentityRecoverStopped   = errors.New("两轮清污后仍是 20404，已停止自动恢复")
-	ErrLebaraUKIdentityNotLebara        = errors.New("当前不是 Lebara UK 分享卡")
-	ErrLebaraUKIdentityICCIDMismatch    = errors.New("ICCID 不是当前 Lebara Profile")
+	ErrLebaraUKIdentityRecoverNoParking = errors.New("Lebara profile cannot be disabled and no parking profile is available")
+	ErrLebaraUKIdentityRecoverStopped   = errors.New("still 20404 after two cleanup rounds, automatic recovery stopped")
+	ErrLebaraUKIdentityNotLebara        = errors.New("current SIM is not a Lebara UK shared SIM")
+	ErrLebaraUKIdentityICCIDMismatch    = errors.New("ICCID is not the current Lebara profile")
 
 	lebaraUKIdentityPollInterval = 2 * time.Second
 	lebaraUKIdentityStableCount  = 3
@@ -113,13 +113,13 @@ func (p *Pool) scheduleLebaraUKIdentityRecover(w *Worker, manual bool) {
 
 func (p *Pool) launchLebaraUKIdentityRecover(w *Worker, iccid string, manual, fromSwitchFinalize bool) error {
 	if p == nil || w == nil {
-		return fmt.Errorf("设备不可用")
+		return fmt.Errorf("device unavailable")
 	}
 	if w.EsimMgr == nil {
-		return fmt.Errorf("设备没有 eSIM 管理器")
+		return fmt.Errorf("device has no eSIM manager")
 	}
 	if !manual && !fromSwitchFinalize && p.IsESIMSwitching(w.ID) {
-		logger.Info("Lebara 清污推迟：设备正在切卡", "device", w.ID)
+		logger.Info("Lebara cleanup deferred: device is switching SIM", "device", w.ID)
 		return nil
 	}
 	target := normalizeSIMIdentity(iccid)
@@ -131,7 +131,7 @@ func (p *Pool) launchLebaraUKIdentityRecover(w *Worker, iccid string, manual, fr
 	}
 	class, err := ClassifyWorkerLebaraUK(w)
 	if err != nil {
-		return fmt.Errorf("识别 Lebara UK 状态失败: %w", err)
+		return fmt.Errorf("identify Lebara UK state failed: %w", err)
 	}
 	if class.LiveHome23487 && normalizeSIMIdentityForCompare(w.CurrentICCID()) == normalizeSIMIdentityForCompare(target) {
 		p.clearLebaraUKIdentityRecover(w.ID)
@@ -153,7 +153,7 @@ func (p *Pool) launchLebaraUKIdentityRecover(w *Worker, iccid string, manual, fr
 			return ErrLebaraUKIdentityRecoverStopped
 		}
 		if manual {
-			return fmt.Errorf("无法开始恢复英国身份")
+			return fmt.Errorf("cannot start UK identity recovery")
 		}
 		return nil
 	}
@@ -241,7 +241,7 @@ func (p *Pool) beginLebaraUKIdentityRecoverRun(
 	state.InFlight = true
 	state.Manual = manual
 	state.Status = LebaraUKIdentityRecovering
-	state.Message = "正在恢复英国身份"
+	state.Message = "Restoring UK identity"
 	state.UpdatedAt = time.Now()
 	p.lebaraRecover[deviceID] = state
 	p.lebaraRecoverMu.Unlock()
@@ -266,11 +266,11 @@ func (p *Pool) runLebaraUKIdentityRecoverState(w *Worker, manual bool, run *leba
 	deviceID := strings.TrimSpace(w.ID)
 	defer func() {
 		if rec := recover(); rec != nil {
-			logger.Error("Lebara 清污过程异常",
+			logger.Error("Lebara cleanup panicked",
 				"event", "LEBARA_UK_IDENTITY_RECOVER_PANIC",
 				"device", deviceID,
 				"panic", rec)
-			p.finishLebaraUKIdentityRecoverFailedForRun(deviceID, run, fmt.Errorf("eSIM 操作异常"))
+			p.finishLebaraUKIdentityRecoverFailedForRun(deviceID, run, fmt.Errorf("eSIM operation panicked"))
 		}
 		p.lebaraRecoverMu.Lock()
 		if state := p.lebaraRecover[deviceID]; state != nil && state == run {
@@ -315,7 +315,7 @@ func (p *Pool) runLebaraUKIdentityRecoverState(w *Worker, manual bool, run *leba
 		if !p.lebaraUKIdentityRecoverRunCurrent(run) {
 			return
 		}
-		logger.Warn("Lebara 英国身份清污一轮未成功",
+		logger.Warn("Lebara UK identity cleanup round failed",
 			"event", "LEBARA_UK_IDENTITY_RECOVER_ROUND_FAILED",
 			"device", deviceID,
 			"round", round,
@@ -331,14 +331,14 @@ func (p *Pool) runLebaraUKIdentityRecoverState(w *Worker, manual bool, run *leba
 
 func (p *Pool) recoverLebaraUKIdentityOnce(w *Worker) error {
 	if w == nil {
-		return fmt.Errorf("设备没有 eSIM 管理器")
+		return fmt.Errorf("device has no eSIM manager")
 	}
 	return p.recoverLebaraUKIdentityOnceForRun(w, p.currentLebaraUKIdentityRecover(w.ID))
 }
 
 func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentityRecoverState) error {
 	if w == nil || w.EsimMgr == nil {
-		return fmt.Errorf("设备没有 eSIM 管理器")
+		return fmt.Errorf("device has no eSIM manager")
 	}
 	ctx := p.recoverContext()
 	if run != nil && run.ctx != nil {
@@ -355,7 +355,7 @@ func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentit
 		targetICCID = normalizeSIMIdentity(w.CurrentICCID())
 	}
 	if targetICCID == "" {
-		return fmt.Errorf("当前 ICCID 不可用")
+		return fmt.Errorf("current ICCID unavailable")
 	}
 
 	groups := w.EsimMgr.CachedProfileGroups()
@@ -363,7 +363,7 @@ func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentit
 	if !pprKnown {
 		loaded, err := w.EsimMgr.GetProfiles()
 		if err != nil {
-			logger.Warn("Lebara 清污读取 Profile 列表失败", "device", w.ID, "err", err)
+			logger.Warn("Lebara cleanup failed to read profile list", "device", w.ID, "err", err)
 		} else {
 			groups = loaded
 			disablingNotAllowed, pprKnown = w.EsimMgr.LookupProfilePPR(targetICCID)
@@ -379,7 +379,7 @@ func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentit
 
 	p.setLebaraUKIdentityRecoverStatusForRun(w.ID, run, lebaraUKIdentityRecoverUpdate{
 		status:  LebaraUKIdentityRecovering,
-		message: "正在重置 eSIM Profile",
+		message: "Resetting eSIM profile",
 	})
 	switch plan.Mode {
 	case "self_cycle":
@@ -387,19 +387,19 @@ func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentit
 			if plan.ParkingICCID == "" {
 				return err
 			}
-			logger.Warn("Lebara 同卡停用失败，改走停车 Profile",
+			logger.Warn("Lebara same-profile disable failed, using parking profile",
 				"device", w.ID, "err", err)
 			plan.Mode = "parking"
 		} else {
 			if err := p.waitLebaraUKSwitchIdle(w.ID); err != nil {
-				logger.Warn("Lebara 停用后等待切卡结束超时，仍尝试重新启用",
+				logger.Warn("timed out waiting for SIM switch after Lebara disable, still trying to re-enable",
 					"device", w.ID, "err", err)
 			}
 			p.sleepLebaraUKSettle(ctx)
 			if err := p.lebaraUKEnableProfile(ctx, w, plan.TargetICCID, plan.TargetAIDHex); err != nil {
 				retryErr := p.lebaraUKEnableProfile(ctx, w, plan.TargetICCID, plan.TargetAIDHex)
 				if retryErr != nil && plan.ParkingICCID != "" {
-					logger.Warn("Lebara 重新启用失败，尝试经停车 Profile 拉回",
+					logger.Warn("Lebara re-enable failed, trying to pull back via parking profile",
 						"device", w.ID, "err", retryErr)
 					if parkErr := p.lebaraUKSwitchThroughParking(ctx, w, plan); parkErr != nil {
 						return parkErr
@@ -424,13 +424,13 @@ func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentit
 	}
 	p.setLebaraUKIdentityRecoverStatusForRun(w.ID, run, lebaraUKIdentityRecoverUpdate{
 		status:  LebaraUKIdentityWaiting,
-		message: "等待英国 IMSI 稳定",
+		message: "Waiting for UK IMSI to stabilize",
 	})
 	if err := p.waitLebaraUKHomeIdentity(ctx, w, plan.TargetICCID); err != nil {
 		return err
 	}
 	if err := w.RefreshIdentityLive(ctx, "lebara_uk_identity_recover"); err != nil {
-		logger.Warn("Lebara 清污后刷新身份缓存失败", "device", w.ID, "err", err)
+		logger.Warn("Lebara failed to refresh identity cache after cleanup", "device", w.ID, "err", err)
 	}
 	class, err := ClassifyWorkerLebaraUK(w)
 	if err != nil {
@@ -440,7 +440,7 @@ func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentit
 		if class.LiveFlipped {
 			return NewLebaraUKFlippedIMSIError(class.LiveIMSI)
 		}
-		return fmt.Errorf("Lebara 身份尚未回到 23487")
+		return fmt.Errorf("Lebara identity has not returned to 23487 yet")
 	}
 	return nil
 }
@@ -484,7 +484,7 @@ func (p *Pool) finishLebaraUKIdentityRecoverSuccessForRun(w *Worker, run *lebara
 		return
 	}
 	if err := p.waitLebaraUKSwitchIdle(w.ID); err != nil {
-		logger.Warn("Lebara 身份恢复后等待切卡结束超时，暂不启动 VoWiFi", "device", w.ID, "err", err)
+		logger.Warn("timed out waiting for SIM switch after Lebara identity recovery, not starting VoWiFi yet", "device", w.ID, "err", err)
 		return
 	}
 	if run != nil && !p.workerLifecycleOwnerCurrent(run.owner) {
@@ -501,12 +501,12 @@ func (p *Pool) finishLebaraUKIdentityRecoverSuccessForRun(w *Worker, run *lebara
 	}
 	start := p.captureVoWiFiReadyStart(w)
 	if err := p.enableVoWiFiWhenReady(start, 5*time.Second, "lebara_uk_identity_recovered"); err != nil {
-		logger.Warn("Lebara 身份恢复后启动 VoWiFi 失败", "device", w.ID, "err", err)
+		logger.Warn("starting VoWiFi after Lebara identity recovery failed", "device", w.ID, "err", err)
 	}
 }
 
 func (p *Pool) finishLebaraUKIdentityRecoverFailedForRun(deviceID string, run *lebaraUKIdentityRecoverState, err error) {
-	message := "恢复英国身份失败"
+	message := "UK identity recovery failed"
 	if err != nil {
 		message = err.Error()
 	}
@@ -526,7 +526,7 @@ func (p *Pool) finishLebaraUKIdentityRecoverFailedForRun(deviceID string, run *l
 	if !updated {
 		return
 	}
-	logger.Warn("Lebara 英国身份清污失败，保留 Profile 且不开 VoWiFi",
+	logger.Warn("Lebara UK identity cleanup failed, keeping profile and leaving VoWiFi off",
 		"event", "LEBARA_UK_IDENTITY_RECOVER_FAILED",
 		"device", deviceID,
 		"err", err)
@@ -576,7 +576,7 @@ func (p *Pool) waitLebaraUKHomeIdentity(ctx context.Context, worker *Worker, tar
 			}
 			lastIMSI = imsi
 			if consecutive >= need {
-				logger.Info("Lebara 英国身份已稳定",
+				logger.Info("Lebara UK identity stable",
 					"event", "LEBARA_UK_IDENTITY_STABLE",
 					"device", worker.ID,
 					"iccid", maskICCIDForLog(iccid),
@@ -587,7 +587,7 @@ func (p *Pool) waitLebaraUKHomeIdentity(ctx context.Context, worker *Worker, tar
 			consecutive = 0
 			lastIMSI = imsi
 			if IsLebaraUKFlippedIMSI(imsi) {
-				logger.Warn("Lebara 身份仍为 20404，继续等待",
+				logger.Warn("Lebara identity still 20404, waiting",
 					"device", worker.ID,
 					"iccid", maskICCIDForLog(iccid))
 			}
@@ -598,9 +598,9 @@ func (p *Pool) waitLebaraUKHomeIdentity(ctx context.Context, worker *Worker, tar
 				return NewLebaraUKFlippedIMSIError(imsi)
 			}
 			if lastErr != nil {
-				return fmt.Errorf("等待 Lebara 英国身份超时: %w", lastErr)
+				return fmt.Errorf("timed out waiting for Lebara UK identity: %w", lastErr)
 			}
-			return fmt.Errorf("等待 Lebara 英国身份超时")
+			return fmt.Errorf("timed out waiting for Lebara UK identity")
 		}
 		sleep := interval
 		if sleep > remaining {
@@ -613,7 +613,7 @@ func (p *Pool) waitLebaraUKHomeIdentity(ctx context.Context, worker *Worker, tar
 			return ctx.Err()
 		case <-p.doneCh():
 			timer.Stop()
-			return fmt.Errorf("设备池已停止")
+			return fmt.Errorf("device pool stopped")
 		case <-timer.C:
 		}
 	}
@@ -675,7 +675,7 @@ func planLebaraUKIdentityRecover(groups []esim.EUICCProfiles, lebaraICCID string
 		return plan, nil
 	}
 	if !pprKnown {
-		return plan, fmt.Errorf("无法确认 Profile Policy Rules，且没有停车 Profile")
+		return plan, fmt.Errorf("cannot confirm Profile Policy Rules and no parking profile available")
 	}
 	return plan, ErrLebaraUKIdentityRecoverNoParking
 }
@@ -781,7 +781,7 @@ func (p *Pool) lebaraUKProfileOp(ctx context.Context, w *Worker, iccid, aidHex s
 			} else if w != nil && w.EsimMgr != nil {
 				err = w.EsimMgr.DisableProfile(ctx, iccid, aidHex)
 			} else {
-				err = fmt.Errorf("设备没有 eSIM 管理器")
+				err = fmt.Errorf("device has no eSIM manager")
 			}
 		} else {
 			if lebaraUKEnableProfileHook != nil {
@@ -789,7 +789,7 @@ func (p *Pool) lebaraUKProfileOp(ctx context.Context, w *Worker, iccid, aidHex s
 			} else if w != nil && w.EsimMgr != nil {
 				err = w.EsimMgr.SwitchProfile(ctx, iccid, aidHex)
 			} else {
-				err = fmt.Errorf("设备没有 eSIM 管理器")
+				err = fmt.Errorf("device has no eSIM manager")
 			}
 		}
 		if err == nil || !errors.Is(err, esim.ErrOperationInProgress) {
@@ -811,13 +811,13 @@ func (p *Pool) waitLebaraUKSwitchIdle(deviceID string) error {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("等待 eSIM 切卡结束超时")
+			return fmt.Errorf("timed out waiting for eSIM switch to finish")
 		}
 		timer := time.NewTimer(200 * time.Millisecond)
 		select {
 		case <-p.doneCh():
 			timer.Stop()
-			return fmt.Errorf("设备池已停止")
+			return fmt.Errorf("device pool stopped")
 		case <-timer.C:
 		}
 	}

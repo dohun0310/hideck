@@ -17,7 +17,7 @@ func logVoWiFiFailureSummary(traceID, deviceID, stage, errorClass, reason string
 	if strings.TrimSpace(errorClass) == "" {
 		errorClass = "unknown"
 	}
-	logger.Warn("VoWiFi 失败汇总",
+	logger.Warn("VoWiFi failure summary",
 		"trace_id", traceID,
 		"device", deviceID,
 		"stage", stage,
@@ -30,17 +30,17 @@ func logVoWiFiFailureSummary(traceID, deviceID, stage, errorClass, reason string
 func (p *Pool) handleVoWiFiStartupError(traceID, deviceID, runtimeEPDGOverride string, generation uint64, enableStart time.Time, w *Worker, state runtimehost.State, err error) error {
 	defer p.clearVoWiFiStartupStateAndBroadcast(deviceID)
 	if errors.Is(err, apduarbiter.ErrAPDUBusy) {
-		logger.Debug("VoWiFi 启动遇到 APDU busy，等待短退避恢复",
+		logger.Debug("VoWiFi start hit APDU busy, waiting for short backoff recovery",
 			"trace_id", traceID,
 			"device", deviceID,
 			"err", err)
 		p.scheduleVoWiFiAPDUBusyRecover(deviceID, runtimeEPDGOverride, generation)
 		p.restoreNetworkAfterVoWiFiStartupFailure(traceID, deviceID, w)
-		logger.Debug("EnableVoWiFi 结束（APDU busy）", "trace_id", traceID, "device", deviceID, "cost_ms", time.Since(enableStart).Milliseconds())
+		logger.Debug("EnableVoWiFi finished (APDU busy)", "trace_id", traceID, "device", deviceID, "cost_ms", time.Since(enableStart).Milliseconds())
 		return err
 	}
 
-	logger.Error("VoWiFi 启动失败", "trace_id", traceID, "device", deviceID, "err", err)
+	logger.Error("VoWiFi start failed", "trace_id", traceID, "device", deviceID, "err", err)
 	retryable := shouldRetryVoWiFiAutoStart(err)
 	nextRetry := vowifihost.DesiredRecoverDelay(0)
 	if !retryable {
@@ -48,7 +48,7 @@ func (p *Pool) handleVoWiFiStartupError(traceID, deviceID, runtimeEPDGOverride s
 	}
 	logVoWiFiFailureSummary(traceID, deviceID, "startup", state.LastErrorClass, err.Error(), retryable, nextRetry)
 	p.restoreNetworkAfterVoWiFiStartupFailure(traceID, deviceID, w)
-	logger.Debug("EnableVoWiFi 结束（失败）", "trace_id", traceID, "device", deviceID, "cost_ms", time.Since(enableStart).Milliseconds())
+	logger.Debug("EnableVoWiFi finished (failed)", "trace_id", traceID, "device", deviceID, "cost_ms", time.Since(enableStart).Milliseconds())
 	return err
 }
 
@@ -67,7 +67,7 @@ func (p *Pool) restoreNetworkAfterVoWiFiStartupFailure(traceID, deviceID string,
 	}
 	blocked, guardErr := p.guardLebaraUKRadioRestore(w, "vowifi_start_failed")
 	if guardErr != nil {
-		logger.Warn("VoWiFi 启动失败后恢复数据已中止", "trace_id", traceID, "device", deviceID, "err", guardErr)
+		logger.Warn("restoring data after VoWiFi start failure aborted", "trace_id", traceID, "device", deviceID, "err", guardErr)
 	}
 	if blocked {
 		return
@@ -78,11 +78,11 @@ func (p *Pool) restoreNetworkAfterVoWiFiStartupFailure(traceID, deviceID string,
 	}
 	w.setCellularRadioSuppressed(false)
 	if restoreErr := w.Backend.SetOperatingMode(p.ctx, backend.ModeOnline); restoreErr != nil {
-		logger.Warn("恢复射频失败", "trace_id", traceID, "device", deviceID, "err", restoreErr)
+		logger.Warn("restore radio failed", "trace_id", traceID, "device", deviceID, "err", restoreErr)
 	}
 	time.Sleep(500 * time.Millisecond)
 	if connectErr := w.StartNetwork(); connectErr != nil {
-		logger.Warn("恢复数据连接失败", "trace_id", traceID, "device", deviceID, "err", connectErr)
+		logger.Warn("restore data connection failed", "trace_id", traceID, "device", deviceID, "err", connectErr)
 	}
 }
 
@@ -120,7 +120,7 @@ func (p *Pool) scheduleVoWiFiAPDUBusyRecover(deviceID, overrideEPDG string, gene
 				OverrideEPDG: strings.TrimSpace(overrideEPDG),
 				Generation:   generation,
 			}); err != nil {
-				logger.Debug("VoWiFi APDU busy 短退避恢复提交失败", "device", deviceID, "delay", delay.String(), "err", err)
+				logger.Debug("VoWiFi APDU busy short backoff recovery submit failed", "device", deviceID, "delay", delay.String(), "err", err)
 			}
 		}()
 	}

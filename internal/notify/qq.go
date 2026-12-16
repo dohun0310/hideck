@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	ErrNoQQRecipients        = errors.New("QQ 渠道没有已授权的通知目标")
-	ErrQQRecipientNotAllowed = errors.New("QQ 注册帮助目标不在私聊白名单中")
+	ErrNoQQRecipients        = errors.New("QQ channel has no authorized notification targets")
+	ErrQQRecipientNotAllowed = errors.New("QQ registration help target is not in the private chat allowlist")
 )
 
 type qqApp interface {
@@ -59,7 +59,7 @@ func NewQQChannel(cfg config.QQConfig) (*QQChannel, error) {
 			if !channel.isAllowed(c.Incoming()) {
 				return nil
 			}
-			_, err := c.RespondText(ctx, "未知命令")
+			_, err := c.RespondText(ctx, "unknown command")
 			return newQQConversationDeliveryError(err, c)
 		}))
 	if err != nil {
@@ -72,9 +72,9 @@ func NewQQChannel(cfg config.QQConfig) (*QQChannel, error) {
 	channel.app.OnText(channel.handleText)
 
 	if len(allowed) > 0 {
-		logger.Info("QQ Bot OpenID 白名单已加载", "count", len(allowed))
+		logger.Info("QQ bot OpenID allowlist loaded", "count", len(allowed))
 	} else {
-		logger.Warn("QQ Bot 未配置 OpenID 白名单，将不会回复任何会话，也不会推送消息。请在设置中配置 open_id")
+		logger.Warn("QQ bot has no OpenID allowlist; it will not reply to any conversation or push messages. Configure open_id in settings")
 	}
 
 	return channel, nil
@@ -102,7 +102,7 @@ func (q *QQChannel) Send(text string) error {
 		})
 		if err != nil {
 			lastErr = newQQDeliveryError(err, recipient)
-			logger.Warn("发送 QQ 消息失败", "recipient_hash", qqLogID(recipient.ID), "kind", recipient.Kind, "err", lastErr)
+			logger.Warn("failed to send QQ message", "recipient_hash", qqLogID(recipient.ID), "kind", recipient.Kind, "err", lastErr)
 		}
 	}
 	return lastErr
@@ -110,7 +110,7 @@ func (q *QQChannel) Send(text string) error {
 
 func (q *QQChannel) SendRegistrationHelp(target, text string) error {
 	if q == nil || q.app == nil {
-		return errors.New("QQ 渠道未初始化")
+		return errors.New("QQ channel is not initialized")
 	}
 	recipient := qqbot.Recipient{Kind: qqbot.DirectRecipient, ID: strings.TrimSpace(target)}
 	if !q.isAllowed(qqbot.Incoming{To: recipient}) {
@@ -139,7 +139,7 @@ func newQQDeliveryError(err error, recipient qqbot.Recipient) error {
 		message = strings.ReplaceAll(message, recipient.ID, "<redacted>")
 	}
 	return &qqDeliveryError{
-		cause: err, message: "QQ " + string(recipient.Kind) + " 消息发送失败: " + message,
+		cause: err, message: "QQ " + string(recipient.Kind) + " message send failed: " + message,
 	}
 }
 
@@ -178,14 +178,14 @@ func (q *QQChannel) RegisterCommand(cmd string, handler CommandHandler) {
 		cmdCtx.release()
 		return responseErr
 	})
-	logger.Info("注册 QQ 命令", "command", "/"+name)
+	logger.Info("registering QQ command", "command", "/"+name)
 }
 
 func (q *QQChannel) Start() error {
 	if q == nil || q.app == nil {
 		return nil
 	}
-	logger.Info("QQ Bot 命令监听已启动")
+	logger.Info("QQ bot command listener started")
 	return q.app.Run(context.Background())
 }
 
@@ -202,13 +202,13 @@ func (q *QQChannel) handleText(ctx context.Context, conversation qqbot.Conversat
 	if !q.isAllowed(incoming) {
 		return nil
 	}
-	_, err := conversation.RespondText(ctx, "请发送 /help 查看可用命令")
+	_, err := conversation.RespondText(ctx, "Send /help to see available commands")
 	return newQQConversationDeliveryError(err, conversation)
 }
 
 // logIncoming 只记录排障元数据，不把消息正文或完整 OpenID 写入日志。
 func (q *QQChannel) logIncoming(incoming qqbot.Incoming) {
-	logger.Info("QQ Bot 收到消息",
+	logger.Info("QQ bot received message",
 		"kind", string(incoming.Kind),
 		"from_openid_hash", qqLogID(incoming.From),
 		"to_openid_hash", qqLogID(incoming.To.ID),
@@ -265,7 +265,7 @@ func parseAllowedRecipients(groupIDs, directIDs string) map[string]qqbot.Recipie
 			Kind: qqbot.GroupRecipient,
 			ID:   id,
 		}
-		logger.Info("QQ Bot 添加群组白名单", "openid_hash", qqLogID(id))
+		logger.Info("QQ bot added group to allowlist", "openid_hash", qqLogID(id))
 	}
 
 	// 解析私聊 ID
@@ -279,7 +279,7 @@ func parseAllowedRecipients(groupIDs, directIDs string) map[string]qqbot.Recipie
 			Kind: qqbot.DirectRecipient,
 			ID:   id,
 		}
-		logger.Info("QQ Bot 添加私聊白名单", "openid_hash", qqLogID(id))
+		logger.Info("QQ bot added private chat to allowlist", "openid_hash", qqLogID(id))
 	}
 
 	return result

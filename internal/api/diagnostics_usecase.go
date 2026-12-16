@@ -36,7 +36,7 @@ func (s *Server) useLogHistory(c businessContext) {
 
 	recentLines, err := readLastLines(logFile, lines, 1<<20)
 	if err != nil {
-		c.JSON(http.StatusOK, gin.H{"logs": []logger.LogEntry{}, "error": "无法读取日志文件"})
+		c.JSON(http.StatusOK, gin.H{"logs": []logger.LogEntry{}, "error": "Cannot read log file"})
 		return
 	}
 

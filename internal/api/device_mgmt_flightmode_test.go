@@ -16,8 +16,8 @@ func TestFlightModeSuccessMessageUsesRequestedState(t *testing.T) {
 		enabled bool
 		want    string
 	}{
-		{name: "enable", enabled: true, want: "飞行模式已开启"},
-		{name: "disable", enabled: false, want: "飞行模式已关闭"},
+		{name: "enable", enabled: true, want: "Airplane mode enabled"},
+		{name: "disable", enabled: false, want: "Airplane mode disabled"},
 	}
 
 	for _, tt := range tests {
@@ -43,7 +43,7 @@ func TestSetWorkerFlightModeFailsWhenBackendMissingEvenWithATModem(t *testing.T)
 	if err == nil {
 		t.Fatal("setWorkerFlightMode() error = nil, want backend initialization error")
 	}
-	if !strings.Contains(err.Error(), "设备后端未初始化") {
+	if !strings.Contains(err.Error(), "device backend is not initialized") {
 		t.Fatalf("setWorkerFlightMode() error = %q, want backend initialization error", err.Error())
 	}
 	if strings.Contains(err.Error(), "AT 管理器") || strings.Contains(err.Error(), "AT 端口") {

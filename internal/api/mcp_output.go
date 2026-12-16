@@ -56,7 +56,7 @@ func mcpResponseOutputBody(spec map[string]any, value any) any {
 	if body := media["schema"]; body != nil {
 		return body
 	}
-	return map[string]any{"description": "现有业务响应；此接口未在 OpenAPI 声明更细的字段约束。"}
+	return map[string]any{"description": "Existing business response; this endpoint declares no finer field constraints in OpenAPI."}
 }
 
 func mcpResponseEnvelope(status, body any) map[string]any {
@@ -155,7 +155,7 @@ func mcpSpecialOutput(name string) (json.RawMessage, error) {
 	case "hideck_phone_auto_answer_audio":
 		return mcpOutputVariants([]any{mcpResponseEnvelope(map[string]any{"type": "integer", "minimum": 200, "maximum": 299}, map[string]any{"type": "object"})})
 	default:
-		return nil, fmt.Errorf("%s: 缺少输出契约", name)
+		return nil, fmt.Errorf("%s: missing output contract", name)
 	}
 	body, err := schemaForMCPOutput(value)
 	if err != nil {
@@ -218,7 +218,7 @@ func sanitizeMCPOutputProperties(schema map[string]any) {
 	if len(removed) == 0 {
 		return
 	}
-	properties["recording_uri"] = map[string]any{"type": "string", "description": "使用 MCP resources/read 读取，不是服务器文件路径。"}
+	properties["recording_uri"] = map[string]any{"type": "string", "description": "Read with MCP resources/read; this is not a server file path."}
 	if required, ok := schema["required"].([]any); ok {
 		filtered := []any{}
 		for _, name := range required {

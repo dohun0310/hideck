@@ -11,10 +11,10 @@ func (s *Service) Policies(ctx context.Context) ([]Policy, error) { return s.sto
 
 func (s *Service) SavePolicy(ctx context.Context, p Policy) error {
 	if !strings.HasPrefix(p.Key, "sim:") && !strings.HasPrefix(p.Key, "device:") {
-		return errors.New("MBN 策略必须绑定 SIM 或物理模组")
+		return errors.New("an MBN policy must be bound to a SIM or a physical modem")
 	}
 	if len(strings.TrimSpace(strings.SplitN(p.Key, ":", 2)[1])) == 0 {
-		return errors.New("策略标识为空")
+		return errors.New("policy identifier is empty")
 	}
 	switch p.Mode {
 	case "inherit", "autosel":
@@ -27,13 +27,13 @@ func (s *Service) SavePolicy(ctx context.Context, p Policy) error {
 			return err
 		}
 		if p.Model == "" || p.Firmware == "" {
-			return errors.New("固定策略必须包含模组型号和固件")
+			return errors.New("a pinned policy must include the modem model and firmware")
 		}
 		if p.AllowImport && p.AssetID == "" {
-			return errors.New("允许自动导入时必须指定文件")
+			return errors.New("a file must be specified when auto-import is allowed")
 		}
 	default:
-		return errors.New("未知 MBN 策略")
+		return errors.New("unknown MBN policy")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -112,7 +112,7 @@ func (s *Service) Reconcile(ctx context.Context, owner Owner) (bool, error) {
 	}
 	if policy.Mode == "fixed" {
 		if policy.Model != current.Owner.Model || policy.Firmware != current.Owner.Firmware {
-			return false, errors.New("固定 MBN 策略的型号或固件不匹配")
+			return false, errors.New("model or firmware does not match the pinned MBN policy")
 		}
 		versionMatches := policy.Version == ""
 		for _, p := range current.Profiles {
@@ -121,7 +121,7 @@ func (s *Service) Reconcile(ctx context.Context, owner Owner) (bool, error) {
 			}
 		}
 		if hasProfile(current, policy.Profile) && !versionMatches {
-			return false, errors.New("固定 MBN 版本不匹配，未替换现有配置")
+			return false, errors.New("pinned MBN version mismatch; existing config not replaced")
 		}
 		if activeProfile(current, policy.Profile) && !current.AutoSel {
 			return false, nil
@@ -137,7 +137,7 @@ func (s *Service) Reconcile(ctx context.Context, owner Owner) (bool, error) {
 	}
 	if policy.Mode == "fixed" && !hasProfile(current, policy.Profile) {
 		if !policy.AllowImport {
-			return false, errors.New("策略指定的 MBN 不在模组中，且未授权自动导入")
+			return false, errors.New("the MBN specified by the policy is not on the modem and auto-import is not authorized")
 		}
 		request.AssetID = policy.AssetID
 		request.AcceptUnknownCompatibility = true
@@ -147,7 +147,7 @@ func (s *Service) Reconcile(ctx context.Context, owner Owner) (bool, error) {
 		return false, err
 	}
 	if !op.Running() {
-		return false, fmt.Errorf("MBN 策略未生效，前次操作 %s: %s", op.ID, op.Error)
+		return false, fmt.Errorf("MBN policy not applied; previous operation %s: %s", op.ID, op.Error)
 	}
 	return true, nil
 }

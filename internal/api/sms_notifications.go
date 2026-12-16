@@ -19,8 +19,8 @@ func (s *Server) handleSMSNotifications(c *gin.Context) {
 	}
 	result, err := db.GetSMSNotifications(c.Request.Context(), afterID)
 	if err != nil {
-		slog.Error("查询短信提醒失败", "err", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "短信提醒查询失败，请稍后重试"})
+		slog.Error("Failed to query SMS notifications", "err", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "SMS notification query failed; try again later"})
 		return
 	}
 	c.Header("Cache-Control", "no-store")
@@ -33,7 +33,7 @@ func parseSMSQueryAfterID(c *gin.Context) (*uint, bool) {
 		return nil, true
 	}
 	if len(values) != 1 {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "after_id 只能提供一次"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "after_id can only be provided once"})
 		return nil, false
 	}
 	return parseSMSCursorValue(c, values[0])
@@ -42,7 +42,7 @@ func parseSMSQueryAfterID(c *gin.Context) (*uint, bool) {
 func parseSMSCursorValue(c *gin.Context, value string) (*uint, bool) {
 	parsed, err := strconv.ParseUint(value, 10, smsNotificationCursorBits)
 	if err != nil || uint64(uint(parsed)) != parsed {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "短信游标必须是有效的非负短信 ID"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "SMS cursor must be a valid non-negative SMS ID"})
 		return nil, false
 	}
 	id := uint(parsed)

@@ -37,19 +37,19 @@ func (s *Server) useDeviceNetworkPatch(c businessContext) {
 
 	var req networkPatchRequest
 	if err := c.ShouldBindJSON(&req); err != nil || req.Enabled == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "enabled 为必填项"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "enabled is required"})
 		return
 	}
 
 	deviceID := deviceIDParam(c)
 	if deviceID == "" || s == nil || s.pool == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "设备参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid device parameter"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(deviceID)
 	defer releaseMutation()
 	if s.pool.IsESIMSwitching(deviceID) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "设备正在切换 SIM，暂不能修改网络"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "Device is switching SIM; cannot change the network right now"})
 		return
 	}
 
@@ -107,7 +107,7 @@ func (s *Server) useDeviceNetworkPatch(c businessContext) {
 	}
 	s.pool.SetWorkerNetworkPolicy(deviceID, false, "", "")
 	if err := s.pool.ApplyCurrentCardPolicy(deviceID, "network_disabled"); err != nil {
-		logger.Debug("关闭网络后重投影卡策略失败", "device", deviceID, "err", err)
+		logger.Debug("Failed to re-project card policy after turning off the network", "device", deviceID, "err", err)
 	}
 	s.useDeviceMgmtStopNetworkLocked(c, deviceID)
 }
@@ -132,19 +132,19 @@ func (s *Server) patchDeviceVoWiFiLocked(c businessContext) *voWiFiStart {
 
 	var req enabledPatchRequest
 	if err := c.ShouldBindJSON(&req); err != nil || req.Enabled == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "enabled 为必填项"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "enabled is required"})
 		return nil
 	}
 
 	deviceID := deviceIDParam(c)
 	if deviceID == "" || s == nil || s.pool == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "设备参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid device parameter"})
 		return nil
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(deviceID)
 	defer releaseMutation()
 	if s.pool.IsESIMSwitching(deviceID) {
-		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "设备正在切换 SIM，暂不能修改通话模式"})
+		c.JSON(http.StatusConflict, gin.H{"status": "error", "message": "Device is switching SIM; cannot change the call mode right now"})
 		return nil
 	}
 
@@ -167,7 +167,7 @@ func (s *Server) patchDeviceVoWiFiLocked(c businessContext) *voWiFiStart {
 				class, err := s.classifyLebaraUKForDevice(businessRequestContext(c), deviceID)
 				switch {
 				case err != nil:
-					rfPolicyErr = fmt.Errorf("识别 Lebara UK 射频策略失败: %w", err)
+					rfPolicyErr = fmt.Errorf("detect Lebara UK radio policy: %w", err)
 				case class.IsLebara && req.Mode == nil && !softwareIMSBlocked:
 					// Lebara projects the saved mode to WiFi while its RF lock is active.
 					mode = device.PhoneModeWiFi
@@ -183,7 +183,7 @@ func (s *Server) patchDeviceVoWiFiLocked(c businessContext) *voWiFiStart {
 				return err
 			}
 			if device.IsNativeVoLTEMode(mode) && !s.pool.HasQMIVoice(deviceID) {
-				return &device.PhoneModeUnsupportedError{Reason: "该设备没有 QMI 语音接口，无法启用 VoLTE，请改用模组直拨"}
+				return &device.PhoneModeUnsupportedError{Reason: "This device has no QMI voice interface; cannot enable VoLTE. Use modem direct calling instead"}
 			}
 			if rfPolicyErr != nil {
 				return rfPolicyErr
@@ -208,7 +208,7 @@ func (s *Server) patchDeviceVoWiFiLocked(c businessContext) *voWiFiStart {
 		if !handoff && (changed || s.pool.PhoneTargetTransitionPending(deviceID)) {
 			return &voWiFiStart{
 				task:    s.pool.ChangePhoneTargetAsync(deviceID, device.PhoneTarget{Mode: mode, DataStrategy: strategy}),
-				message: "通话模式已切换", errPrefix: "切换通话模式失败: ", saved: true,
+				message: "Call mode switched", errPrefix: "Call mode switch failed: ", saved: true,
 			}
 		}
 		if handoff {
@@ -224,17 +224,17 @@ func (s *Server) patchDeviceVoWiFiLocked(c businessContext) *voWiFiStart {
 				c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
 				return nil
 			}
-			c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "正在准备模组直拨音频", "device": deviceID})
+			c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "Preparing modem direct-call audio", "device": deviceID})
 			return nil
 		}
 		if w := s.pool.GetWorker(deviceID); w != nil && device.IsNativeVoLTEMode(w.Config.PhoneMode) {
 			if err := s.pool.ApplyCurrentCardPolicy(deviceID, "api_enable_native_volte"); err != nil {
-				logger.Warn("VoLTE 投影射频失败，仍尝试启用原生 IMS", "device", deviceID, "err", err)
+				logger.Warn("VoLTE radio projection failed; still trying to enable native IMS", "device", deviceID, "err", err)
 				s.pool.ScheduleNativeVoLTE(deviceID, "api_enable_native_volte_fallback")
 			}
 			c.JSON(http.StatusOK, gin.H{
 				"status":  "ok",
-				"message": "VoLTE 已设置，会驻网并由模组原生 IMS 打电话。打开「网络」才会走上网流量",
+				"message": "VoLTE set; the device registers and calls through the modem's native IMS. Internet data is only used after turning on \"Network\"",
 				"device":  deviceID,
 			})
 			return nil
@@ -248,9 +248,9 @@ func (s *Server) patchDeviceVoWiFiLocked(c businessContext) *voWiFiStart {
 				writeVoWiFiOldTaskExiting(c, deviceID, err)
 				return nil
 			}
-			message := "蜂窝模式已设置，会正常驻网。打开「网络」后才会走流量"
+			message := "Cellular mode set; the device registers normally. Data is only used after turning on \"Network\""
 			if w.Config.NetworkEnabled {
-				message = "蜂窝模式已设置，仅打电话时开：拨号才连数据"
+				message = "Cellular mode set to on-call only: data connects only when dialing"
 			}
 			c.JSON(http.StatusOK, gin.H{
 				"status":  "ok",
@@ -277,7 +277,7 @@ func (s *Server) patchDeviceVoWiFiLocked(c businessContext) *voWiFiStart {
 	return nil
 }
 
-var errDataBlockedByWiFiCalling = errors.New("VoWiFi 运行中，无法启动数据网络，什么都没有改")
+var errDataBlockedByWiFiCalling = errors.New("VoWiFi is running; cannot start the data network. Nothing was changed")
 
 // modemOwnsVoice reports a phone mode whose calls the modem carries instead of software IMS.
 func modemOwnsVoice(mode string) bool {

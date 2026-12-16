@@ -54,7 +54,7 @@ func (p *Pool) scheduleInitialDesiredVoWiFiStarts(now time.Time) {
 	if len(candidates) == 0 {
 		return
 	}
-	logger.Info("启动期调度 VoWiFi 期望态自动拉起", "count", len(candidates), "reason", vowifiInitialAutoStartReason)
+	logger.Info("scheduling VoWiFi desired-state auto-start at startup", "count", len(candidates), "reason", vowifiInitialAutoStartReason)
 	for _, deviceID := range candidates {
 		p.scheduleDesiredVoWiFiRecover(deviceID, vowifiInitialAutoStartReason, now)
 	}

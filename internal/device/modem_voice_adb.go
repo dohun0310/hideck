@@ -39,7 +39,7 @@ func (port *modemVoicePort) prepareADB(ctx context.Context, client *qdc507.ADB, 
 		Backup: func(original string) error {
 			path, err := saveModemUSBBackup(filepath.Join(state, "usb-backups"), usb, original)
 			if err == nil {
-				logger.Info("模组直拨准备自动开启 ADB，原 USB 配置已备份", "device", port.worker.ID, "usb", usb, "backup", path)
+				logger.Info("modem voice enabling ADB automatically, original USB config backed up", "device", port.worker.ID, "usb", usb, "backup", path)
 			}
 			return err
 		},
@@ -63,7 +63,7 @@ func (port *modemVoicePort) adbAT(ctx context.Context, command string, timeout t
 // This infrastructure adapter stores no SIM identity, challenge or authorization key.
 func saveModemUSBBackup(directory, usb, original string) (string, error) {
 	if filepath.Base(usb) != usb || usb == "." || usb == ".." {
-		return "", fmt.Errorf("无效的 USB 备份路径")
+		return "", fmt.Errorf("invalid USB backup path")
 	}
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		return "", err

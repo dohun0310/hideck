@@ -15,7 +15,7 @@ type pendingMediaDrop struct {
 }
 
 func (s *Service) handleMediaState(mediaID string, state webrtc.PeerConnectionState) {
-	logger.Info("浏览器媒体连接状态", "media_id", mediaID, "state", state.String())
+	logger.Info("browser media connection state", "media_id", mediaID, "state", state.String())
 	if state == webrtc.PeerConnectionStateConnected {
 		s.cancelDisconnectTimer(mediaID)
 		return
@@ -78,9 +78,9 @@ func (s *Service) expireDisconnectedMedia(callID, mediaID string) {
 	}
 	ctx, cancel := context.WithTimeout(s.ctx, disconnectHangupTimeout)
 	defer cancel()
-	logger.Warn("浏览器媒体连接未恢复，自动挂断", "device_id", deviceID, "call_id", resolvedCallID)
+	logger.Warn("browser media connection did not recover; hanging up", "device_id", deviceID, "call_id", resolvedCallID)
 	if err := s.gateway.HangupCall(ctx, deviceID, resolvedCallID); err != nil {
-		logger.Error("媒体恢复超时挂断失败", "device_id", deviceID, "call_id", resolvedCallID, "err", err)
+		logger.Error("failed to hang up after media recovery timeout", "device_id", deviceID, "call_id", resolvedCallID, "err", err)
 	}
 }
 
@@ -96,7 +96,7 @@ func (s *Service) expireUnboundMedia(mediaID string, pending *pendingMediaDrop) 
 	if media == nil {
 		return
 	}
-	logger.Warn("未绑定电话的浏览器媒体连接未恢复，释放服务端会话", "media_id", mediaID)
+	logger.Warn("browser media connection without a call did not recover; releasing server session", "media_id", mediaID)
 	_ = media.Close()
 }
 

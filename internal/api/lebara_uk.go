@@ -46,7 +46,7 @@ func rejectLebaraUKRFUnlock(c businessContext, class device.LebaraUKClass, err e
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
-			"message": fmt.Sprintf("识别 Lebara UK 射频策略失败: %v", err),
+			"message": fmt.Sprintf("Failed to detect Lebara UK radio policy: %v", err),
 		})
 		return true
 	}
@@ -75,21 +75,21 @@ func (s *Server) useEsimRecoverLebaraIdentity(c businessContext) {
 	id := deviceIDParam(c)
 	iccid := strings.TrimSpace(c.Param("iccid"))
 	if iccid == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "iccid 不能为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "iccid is required"})
 		return
 	}
 	if s == nil || s.pool == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found"})
 		return
 	}
 	worker := s.pool.GetWorker(id)
 	if worker == nil {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备未找到或未运行"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device not found or not running"})
 		return
 	}
 	err := s.pool.ScheduleLebaraUKIdentityRecover(worker, iccid, true)
 	if err == nil {
-		c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "已开始恢复英国身份"})
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "message": "Started restoring the UK identity"})
 		return
 	}
 	status := http.StatusConflict

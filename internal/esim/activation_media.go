@@ -33,10 +33,10 @@ type DecodedActivation struct {
 // DecodeActivationMedia reads a QR from a screenshot, photo, or carrier PDF.
 func DecodeActivationMedia(data []byte, filename, contentType string) (DecodedActivation, error) {
 	if len(data) == 0 {
-		return DecodedActivation{}, fmt.Errorf("请上传二维码图片或 PDF")
+		return DecodedActivation{}, fmt.Errorf("Upload a QR code image or PDF")
 	}
 	if len(data) > maxActivationMediaBytes {
-		return DecodedActivation{}, fmt.Errorf("文件太大，请换一张截图或更小的 PDF")
+		return DecodedActivation{}, fmt.Errorf("File is too large; use a different screenshot or a smaller PDF")
 	}
 	var texts []string
 	if looksLikePDF(data, filename, contentType) {
@@ -55,7 +55,7 @@ func DecodeActivationMedia(data []byte, filename, contentType string) (DecodedAc
 		}
 	}
 	if len(texts) == 0 {
-		return DecodedActivation{}, fmt.Errorf("没有识别到二维码，请换一张更清晰的截图或带二维码的 PDF")
+		return DecodedActivation{}, fmt.Errorf("No QR code detected; use a clearer screenshot or a PDF containing a QR code")
 	}
 	chosen := pickActivationText(texts)
 	decoded := DecodedActivation{Text: chosen}
@@ -102,7 +102,7 @@ func decodeQRCodesFromPDF(data []byte) ([]string, error) {
 		return nil
 	}, conf)
 	if err != nil && len(texts) == 0 {
-		return nil, fmt.Errorf("无法读取 PDF，请改用二维码截图")
+		return nil, fmt.Errorf("Cannot read the PDF; use a QR code screenshot instead")
 	}
 	return texts, nil
 }
@@ -110,7 +110,7 @@ func decodeQRCodesFromPDF(data []byte) ([]string, error) {
 func decodeQRCodeFromImageBytes(data []byte) (string, error) {
 	img, err := decodeRasterImage(data)
 	if err != nil {
-		return "", fmt.Errorf("无法读取图片，请换 PNG、JPEG 或 PDF")
+		return "", fmt.Errorf("Cannot read the image; use PNG, JPEG, or PDF")
 	}
 	if text := decodeQRImage(img); text != "" {
 		return text, nil

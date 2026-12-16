@@ -43,7 +43,7 @@ func TestPoolAddWorkerFromConfigKeepsExistingDeviceErrorBeforeLimitError(t *test
 	if err == nil {
 		t.Fatal("AddWorkerFromConfig() error = nil, want existing device error")
 	}
-	if !strings.Contains(err.Error(), "设备已存在") {
+	if !strings.Contains(err.Error(), "device already exists") {
 		t.Fatalf("AddWorkerFromConfig() error = %q, want existing device error", err.Error())
 	}
 }

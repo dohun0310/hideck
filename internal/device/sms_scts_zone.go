@@ -35,12 +35,12 @@ func correctSMSCTimestamp(deviceID, imsi string, ts, received time.Time) time.Ti
 	hour, minute, second := ts.Clock()
 	corrected := time.Date(year, month, day, hour, minute, second, ts.Nanosecond(), loc)
 	if gap := received.Sub(corrected); gap > smscLocalTimeTolerance || gap < -smscLocalTimeTolerance {
-		logger.Info("短信中心时间戳时区为 0，按本地时区解读与收到时间不符，保留原值",
+		logger.Info("SMSC timestamp zone is 0 and local-zone interpretation disagrees with receive time, keeping original value",
 			"device", deviceID, "plmn", imsi[:5],
 			"scts", ts.Format(time.RFC3339), "received", received.Format(time.RFC3339))
 		return ts
 	}
-	logger.Info("短信中心时间戳时区为 0，按运营商本地时区更正",
+	logger.Info("SMSC timestamp zone is 0, corrected using carrier local time zone",
 		"device", deviceID, "plmn", imsi[:5],
 		"scts", ts.Format(time.RFC3339), "corrected", corrected.Format(time.RFC3339))
 	return corrected

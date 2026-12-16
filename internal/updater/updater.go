@@ -20,7 +20,7 @@ const (
 )
 
 var (
-	ErrDisabled          = errors.New("当前构建不支持应用内更新，请按部署方式重新部署")
+	ErrDisabled          = errors.New("this build does not support in-app updates; redeploy using your deployment method")
 	stableVersionPattern = regexp.MustCompile(`^[vV]?(\d+)\.(\d+)(?:\.(\d+))?$`)
 )
 
@@ -80,7 +80,7 @@ func NewChecker(client HTTPClient, options CheckerOptions) *Checker {
 func (c *Checker) CheckUpdate(ctx context.Context) (*UpdateInfo, error) {
 	current, err := parseStableVersion(c.currentVersion)
 	if err != nil {
-		return nil, fmt.Errorf("当前构建版本无效 %q: %w", c.currentVersion, err)
+		return nil, fmt.Errorf("invalid current build version %q: %w", c.currentVersion, err)
 	}
 	latest, err := c.fetchLatestVersion(ctx)
 	if err != nil {
@@ -99,11 +99,11 @@ func (c *Checker) CheckUpdate(ctx context.Context) (*UpdateInfo, error) {
 
 func (c *Checker) fetchLatestVersion(ctx context.Context) (semanticVersion, error) {
 	if c.client == nil {
-		return semanticVersion{}, errors.New("更新检查 HTTP 客户端未初始化")
+		return semanticVersion{}, errors.New("update check HTTP client not initialized")
 	}
 	endpoint, err := url.Parse(c.tagsURL)
 	if err != nil || endpoint.Scheme == "" || endpoint.Host == "" {
-		return semanticVersion{}, fmt.Errorf("Docker Hub 标签地址无效: %q", c.tagsURL)
+		return semanticVersion{}, fmt.Errorf("invalid Docker Hub tags URL: %q", c.tagsURL)
 	}
 
 	seenPages := make(map[string]struct{})
@@ -123,7 +123,7 @@ func (c *Checker) fetchLatestVersion(ctx context.Context) (semanticVersion, erro
 		}
 	}
 	if latest == nil {
-		return semanticVersion{}, errors.New("Docker Hub 未返回可用的稳定版本标签")
+		return semanticVersion{}, errors.New("Docker Hub returned no usable stable version tag")
 	}
 	return *latest, nil
 }
@@ -131,18 +131,18 @@ func (c *Checker) fetchLatestVersion(ctx context.Context) (semanticVersion, erro
 func (c *Checker) fetchPage(ctx context.Context, endpoint string) (dockerHubTagsPage, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return dockerHubTagsPage{}, fmt.Errorf("创建更新检查请求失败: %w", err)
+		return dockerHubTagsPage{}, fmt.Errorf("failed to create update check request: %w", err)
 	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("User-Agent", "HiDeck-Update-Checker")
 
 	response, err := c.client.Do(request)
 	if err != nil {
-		return dockerHubTagsPage{}, fmt.Errorf("请求 Docker Hub 版本信息失败: %w", err)
+		return dockerHubTagsPage{}, fmt.Errorf("failed to request Docker Hub version info: %w", err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return dockerHubTagsPage{}, fmt.Errorf("Docker Hub 版本接口返回 HTTP %d", response.StatusCode)
+		return dockerHubTagsPage{}, fmt.Errorf("Docker Hub version API returned HTTP %d", response.StatusCode)
 	}
 	return decodeTagsPage(response.Body)
 }
@@ -150,14 +150,14 @@ func (c *Checker) fetchPage(ctx context.Context, endpoint string) (dockerHubTags
 func decodeTagsPage(body io.Reader) (dockerHubTagsPage, error) {
 	payload, err := io.ReadAll(io.LimitReader(body, maxResponseBytes+1))
 	if err != nil {
-		return dockerHubTagsPage{}, fmt.Errorf("读取 Docker Hub 版本信息失败: %w", err)
+		return dockerHubTagsPage{}, fmt.Errorf("failed to read Docker Hub version info: %w", err)
 	}
 	if len(payload) > maxResponseBytes {
-		return dockerHubTagsPage{}, errors.New("Docker Hub 版本响应超过 2 MiB")
+		return dockerHubTagsPage{}, errors.New("Docker Hub version response exceeds 2 MiB")
 	}
 	var page dockerHubTagsPage
 	if err := json.Unmarshal(payload, &page); err != nil {
-		return dockerHubTagsPage{}, fmt.Errorf("解析 Docker Hub 版本信息失败: %w", err)
+		return dockerHubTagsPage{}, fmt.Errorf("failed to parse Docker Hub version info: %w", err)
 	}
 	return page, nil
 }
@@ -179,7 +179,7 @@ func latestFromPage(page dockerHubTagsPage, latest *semanticVersion) *semanticVe
 func parseStableVersion(raw string) (semanticVersion, error) {
 	match := stableVersionPattern.FindStringSubmatch(strings.TrimSpace(raw))
 	if match == nil {
-		return semanticVersion{}, errors.New("需要 major.minor 或 major.minor.patch 格式")
+		return semanticVersion{}, errors.New("expected major.minor or major.minor.patch format")
 	}
 	parts := make([]uint64, 3)
 	for index := range parts {
@@ -188,7 +188,7 @@ func parseStableVersion(raw string) (semanticVersion, error) {
 		}
 		value, err := strconv.ParseUint(match[index+1], 10, 64)
 		if err != nil {
-			return semanticVersion{}, fmt.Errorf("版本号段超出范围: %w", err)
+			return semanticVersion{}, fmt.Errorf("version component out of range: %w", err)
 		}
 		parts[index] = value
 	}
@@ -219,11 +219,11 @@ func preferredTag(candidate, current semanticVersion) bool {
 
 func validatePageURL(endpoint *url.URL, seenPages map[string]struct{}) error {
 	if endpoint.Scheme != "http" && endpoint.Scheme != "https" {
-		return fmt.Errorf("Docker Hub 分页地址协议无效: %s", endpoint.Scheme)
+		return fmt.Errorf("invalid Docker Hub pagination URL scheme: %s", endpoint.Scheme)
 	}
 	key := endpoint.String()
 	if _, exists := seenPages[key]; exists {
-		return errors.New("Docker Hub 版本接口返回了循环分页地址")
+		return errors.New("Docker Hub version API returned a circular pagination URL")
 	}
 	seenPages[key] = struct{}{}
 	return nil
@@ -235,23 +235,23 @@ func resolveNextPage(current *url.URL, rawNext string) (*url.URL, error) {
 	}
 	next, err := url.Parse(rawNext)
 	if err != nil {
-		return nil, fmt.Errorf("Docker Hub 分页地址无效: %w", err)
+		return nil, fmt.Errorf("invalid Docker Hub pagination URL: %w", err)
 	}
 	next = current.ResolveReference(next)
 	if next.Scheme != current.Scheme || next.Host != current.Host {
-		return nil, errors.New("Docker Hub 分页地址跳转到了非预期服务")
+		return nil, errors.New("Docker Hub pagination URL points to an unexpected service")
 	}
 	return next, nil
 }
 
 func releaseMessage(hasUpdate, isDocker bool, latestVersion string) string {
 	if !hasUpdate {
-		return "当前版本不低于 Docker Hub 最新稳定版本。"
+		return "The current version is up to date with the latest stable version on Docker Hub."
 	}
 	if isDocker {
-		return fmt.Sprintf("Docker Hub 已发布 HiDeck %s，请拉取最新镜像并重新创建容器。", latestVersion)
+		return fmt.Sprintf("HiDeck %s is available on Docker Hub. Pull the latest image and recreate the container.", latestVersion)
 	}
-	return fmt.Sprintf("Docker Hub 已发布 HiDeck %s；当前构建不支持应用内热替换，请按现有部署方式升级。", latestVersion)
+	return fmt.Sprintf("HiDeck %s is available on Docker Hub. This build does not support in-app replacement; upgrade using your existing deployment method.", latestVersion)
 }
 
 func DetectDockerEnvironment() bool {

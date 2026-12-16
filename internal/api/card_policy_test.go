@@ -610,14 +610,14 @@ func TestPhoneModePatchUsesEffectivePolicy(t *testing.T) {
 		wantEnabled, defaultProfile, missingPolicy           bool
 	}{
 		{name: "AT-only default profile rejects VoLTE", imsi: "530010000000001", workerMode: "modem_voice", storedMode: "modem_voice", body: `{"enabled":true,"mode":"volte"}`, defaultProfile: true,
-			wantReason: "该设备没有 QMI 语音接口"},
+			wantReason: "This device has no QMI voice interface"},
 		{name: "AT-only default profile does not create rejected policy", imsi: "530010000000001", workerMode: "modem_voice", body: `{"enabled":true,"mode":"volte"}`, defaultProfile: true, missingPolicy: true,
-			wantReason: "该设备没有 QMI 语音接口"},
+			wantReason: "This device has no QMI voice interface"},
 		{name: "native VoLTE", imsi: "530010000000001", workerMode: "wifi", storedMode: "wifi", body: `{"enabled":true,"mode":"volte"}`},
 		{name: "cellular IMS on demand", imsi: "530010000000001", workerMode: "wifi", storedMode: "wifi", body: `{"enabled":true,"mode":"cellular","data_strategy":"on_demand"}`,
-			wantReason: "ML307C 在 HiDeck 中不支持通过模组蜂窝数据使用软件 IMS"},
+			wantReason: "ML307C does not support software IMS over the modem's cellular data in HiDeck"},
 		{name: "saved cellular IMS mode", imsi: "530010000000001", workerMode: "wifi", storedMode: "cellular", body: `{"enabled":true}`,
-			wantReason: "ML307C 在 HiDeck 中不支持通过模组蜂窝数据使用软件 IMS"},
+			wantReason: "ML307C does not support software IMS over the modem's cellular data in HiDeck"},
 		{name: "direct dial", imsi: "530010000000001", workerMode: "wifi", storedMode: "wifi", body: `{"enabled":true,"mode":"modem_voice"}`},
 		{name: "China software fallback", imsi: "460011234567890", workerMode: "wifi", storedMode: "wifi", body: `{"enabled":true,"mode":"wifi"}`},
 		{name: "stored VoLTE ahead of worker", imsi: "530010000000001", workerMode: "wifi", storedMode: "volte", body: `{"enabled":true}`},
@@ -668,7 +668,7 @@ func TestPhoneModePatchUsesEffectivePolicy(t *testing.T) {
 			}
 			wantReason := tc.wantReason
 			if wantReason == "" {
-				wantReason = "ML307C 在 HiDeck 中不支持原生 VoLTE 和模组直拨"
+				wantReason = "ML307C does not support native VoLTE or modem voice in HiDeck"
 			}
 			if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), wantReason) {
 				t.Fatalf("code=%d body=%s", rec.Code, rec.Body.String())
@@ -710,7 +710,7 @@ func TestPhoneDevicesReportsCellularIMSAvailability(t *testing.T) {
 		t.Fatalf("code=%d error=%v body=%s", rec.Code, err, rec.Body.String())
 	}
 	for _, item := range response.Devices {
-		if item.ID == "ml307c" && (item.Reason == nil || *item.Reason != "ML307C 在 HiDeck 中不支持通过模组蜂窝数据使用软件 IMS") {
+		if item.ID == "ml307c" && (item.Reason == nil || *item.Reason != "ML307C does not support software IMS over the modem's cellular data in HiDeck") {
 			t.Fatalf("missing ML307C reason: %s", rec.Body.String())
 		}
 		if item.ID == "default" && item.Reason != nil {
@@ -833,7 +833,7 @@ func TestLebaraUKRFLockClassificationErrorBlocksNetworkMutation(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("network enable code=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "识别 Lebara UK 射频策略失败") {
+	if !strings.Contains(rec.Body.String(), "Failed to detect Lebara UK radio policy") {
 		t.Fatalf("classification failure was hidden: %s", rec.Body.String())
 	}
 }

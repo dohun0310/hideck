@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 )
 
-var errPolicyOwnerChanged = errors.New("卡策略任务已失效：设备或 SIM 已更换，或正在切卡")
+var errPolicyOwnerChanged = errors.New("SIM policy task invalidated: device or SIM changed, or SIM switch in progress")
 
 // Stable across removal/re-addition; never hold the registry mutex during I/O.
 type policyTransition struct {

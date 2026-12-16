@@ -54,7 +54,7 @@ func (w *WeixinChannel) SendNotificationWithAttachments(ctx NotificationContext,
 	state := w.snapshotState()
 	target := strings.TrimSpace(state.Weixin.DefaultTarget)
 	if target == "" {
-		return errors.New("个人微信尚未绑定默认通知目标")
+		return errors.New("personal WeChat has no default notification target yet")
 	}
 	var sendErrors []error
 	for _, attachment := range attachments {
@@ -71,11 +71,11 @@ func (w *WeixinChannel) SendNotificationWithAttachments(ctx NotificationContext,
 func (w *WeixinChannel) sendAttachment(ctx context.Context, target string, attachment CommandAttachment) error {
 	path := strings.TrimSpace(attachment.Path)
 	if path == "" {
-		return errors.New("录音附件缺少服务端文件路径")
+		return errors.New("recording attachment is missing a server file path")
 	}
 	plaintext, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("读取录音文件失败: %w", err)
+		return fmt.Errorf("failed to read recording file: %w", err)
 	}
 	state := w.snapshotState()
 	contextToken, err := requiredWeixinContextToken(state, target)
@@ -84,7 +84,7 @@ func (w *WeixinChannel) sendAttachment(ctx context.Context, target string, attac
 	}
 	key := make([]byte, aes.BlockSize)
 	if _, err := rand.Read(key); err != nil {
-		return fmt.Errorf("生成微信媒体密钥失败: %w", err)
+		return fmt.Errorf("failed to generate WeChat media key: %w", err)
 	}
 	ciphertext, err := encryptWeixinMedia(plaintext, key)
 	if err != nil {
@@ -92,7 +92,7 @@ func (w *WeixinChannel) sendAttachment(ctx context.Context, target string, attac
 	}
 	fileKey, err := randomHex(16)
 	if err != nil {
-		return fmt.Errorf("生成微信媒体文件标识失败: %w", err)
+		return fmt.Errorf("failed to generate WeChat media file ID: %w", err)
 	}
 	credentials := weixinCredentials(state)
 	upload, err := w.requestUpload(ctx, weixinUploadRequest{
@@ -139,7 +139,7 @@ func (w *WeixinChannel) requestUpload(ctx context.Context, input weixinUploadReq
 		return response, err
 	}
 	if response.Ret != 0 || response.ErrCode != 0 {
-		return response, fmt.Errorf("iLink getuploadurl 失败: ret=%d errcode=%d errmsg=%s", response.Ret, response.ErrCode, response.ErrMsg)
+		return response, fmt.Errorf("iLink getuploadurl failed: ret=%d errcode=%d errmsg=%s", response.Ret, response.ErrCode, response.ErrMsg)
 	}
 	return response, nil
 }
@@ -155,14 +155,14 @@ func (w *WeixinChannel) resolveUploadURL(response weixinUploadResponse, fileKey 
 			url.QueryEscape(response.UploadParam) + "&filekey=" + url.QueryEscape(fileKey)
 	}
 	if value == "" {
-		return "", errors.New("iLink getuploadurl 未返回上传地址")
+		return "", errors.New("iLink getuploadurl returned no upload URL")
 	}
 	parsed, err := url.Parse(value)
 	if err != nil || parsed.Host == "" || parsed.User != nil || (parsed.Scheme != "https" && !isLoopbackHTTP(parsed)) {
-		return "", errors.New("微信媒体上传地址无效")
+		return "", errors.New("invalid WeChat media upload URL")
 	}
 	if parsed.Scheme == "https" && !strings.HasSuffix(strings.ToLower(parsed.Hostname()), ".qq.com") {
-		return "", errors.New("微信媒体上传地址不是腾讯域名")
+		return "", errors.New("WeChat media upload URL is not a Tencent domain")
 	}
 	return parsed.String(), nil
 }
@@ -175,16 +175,16 @@ func (w *WeixinChannel) uploadCiphertext(ctx context.Context, uploadURL string, 
 	request.Header.Set("Content-Type", "application/octet-stream")
 	response, err := w.client.httpClient.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("上传微信媒体失败: %w", err)
+		return "", fmt.Errorf("failed to upload WeChat media: %w", err)
 	}
 	defer response.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
 	if response.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("上传微信媒体失败: HTTP %d", response.StatusCode)
+		return "", fmt.Errorf("failed to upload WeChat media: HTTP %d", response.StatusCode)
 	}
 	value := strings.TrimSpace(response.Header.Get("x-encrypted-param"))
 	if value == "" {
-		return "", errors.New("上传微信媒体成功但缺少 x-encrypted-param")
+		return "", errors.New("WeChat media upload succeeded but x-encrypted-param is missing")
 	}
 	return value, nil
 }
@@ -192,7 +192,7 @@ func (w *WeixinChannel) uploadCiphertext(ctx context.Context, uploadURL string, 
 func encryptWeixinMedia(plaintext, key []byte) ([]byte, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		return nil, fmt.Errorf("创建微信媒体加密器失败: %w", err)
+		return nil, fmt.Errorf("failed to create WeChat media cipher: %w", err)
 	}
 	padding := aes.BlockSize - len(plaintext)%aes.BlockSize
 	padded := append(append([]byte(nil), plaintext...), bytes.Repeat([]byte{byte(padding)}, padding)...)

@@ -14,16 +14,16 @@ import (
 // ErrVoWiFiStartSuperseded reports that a later lifecycle operation (disable,
 // reconnect, switch, restart, delete) took the device over before the start
 // command returned.
-var ErrVoWiFiStartSuperseded = errors.New("VoWiFi 启动已被后续操作取代")
+var ErrVoWiFiStartSuperseded = errors.New("VoWiFi start superseded by a later operation")
 
 // ErrVoWiFiOldTaskExiting reports that an earlier VoWiFi command or runtime
 // of the device has been stopped but has not exited yet; the modem is not
 // handed to a new start before it has.
-var ErrVoWiFiOldTaskExiting = errors.New("旧 VoWiFi 任务尚未退出")
+var ErrVoWiFiOldTaskExiting = errors.New("old VoWiFi task has not exited yet")
 
 // ErrVoWiFiStartPending reports that the caller's wait ended before the start
 // command returned; the start keeps running with the pool lifecycle.
-var ErrVoWiFiStartPending = errors.New("VoWiFi 仍在连接")
+var ErrVoWiFiStartPending = errors.New("VoWiFi still connecting")
 
 // VoWiFiStartTask is a start or reconnect registered for a device.
 // Generation is the lifecycle generation the command runs with; any later
@@ -77,7 +77,7 @@ func (p *Pool) RestartVoWiFiAsync(deviceID, reason string, targetChanged bool) *
 		task := p.runningVoWiFiStartLocked(deviceID, true)
 		p.voWiFiStartMu.Unlock()
 		if task != nil {
-			logger.Info("VoWiFi 重连复用进行中的重连", "device", deviceID, "generation", task.Generation, "reason", reason)
+			logger.Info("VoWiFi reconnect reusing in-progress reconnect", "device", deviceID, "generation", task.Generation, "reason", reason)
 			return task
 		}
 	}
@@ -233,7 +233,7 @@ func (p *Pool) launchVoWiFiStart(task *VoWiFiStartTask, reason string) {
 		// Overview streams push on state events; announce the pending start.
 		host.BroadcastState(task.DeviceID)
 	}
-	logger.Info("VoWiFi 启动任务已登记", "device", task.DeviceID, "kind", kind.String(), "generation", task.Generation, "reason", reason)
+	logger.Info("VoWiFi start task registered", "device", task.DeviceID, "kind", kind.String(), "generation", task.Generation, "reason", reason)
 	go func() {
 		startedAt := time.Now()
 		task.err = host.SubmitLifecycle(p.ctx, cmd)
@@ -247,11 +247,11 @@ func (p *Pool) launchVoWiFiStart(task *VoWiFiStartTask, reason string) {
 		close(task.done)
 		p.voWiFiStartMu.Unlock()
 		if task.err != nil {
-			logger.Warn("VoWiFi 启动任务失败", "device", task.DeviceID, "kind", kind.String(), "generation", task.Generation,
+			logger.Warn("VoWiFi start task failed", "device", task.DeviceID, "kind", kind.String(), "generation", task.Generation,
 				"current", current, "cost_ms", time.Since(startedAt).Milliseconds(), "err", task.err)
 		} else {
 			// current=false: the command was retired and returned without running.
-			logger.Info("VoWiFi 启动任务结束", "device", task.DeviceID, "kind", kind.String(), "generation", task.Generation,
+			logger.Info("VoWiFi start task finished", "device", task.DeviceID, "kind", kind.String(), "generation", task.Generation,
 				"current", current, "cost_ms", time.Since(startedAt).Milliseconds())
 		}
 		host.BroadcastState(task.DeviceID)
@@ -294,7 +294,7 @@ func (p *Pool) WaitVoWiFiStart(ctx context.Context, task *VoWiFiStartTask) error
 				return p.voWiFiStartResult(task)
 			default:
 			}
-			return fmt.Errorf("服务正在停止: %w", p.ctx.Err())
+			return fmt.Errorf("service is stopping: %w", p.ctx.Err())
 		case <-ctx.Done():
 			select {
 			case <-task.done:
@@ -302,7 +302,7 @@ func (p *Pool) WaitVoWiFiStart(ctx context.Context, task *VoWiFiStartTask) error
 			default:
 			}
 			if p.ctx.Err() != nil {
-				return fmt.Errorf("服务正在停止: %w", p.ctx.Err())
+				return fmt.Errorf("service is stopping: %w", p.ctx.Err())
 			}
 			if host.CurrentLifecycleGeneration(task.DeviceID) != task.Generation {
 				return ErrVoWiFiStartSuperseded
@@ -351,7 +351,7 @@ func (p *Pool) waitVoWiFiStartsExited(ctx context.Context) error {
 				continue
 			default:
 			}
-			return fmt.Errorf("设备 %s 的 VoWiFi 启动任务（代数 %d）未在期限内退出: %w", task.DeviceID, task.Generation, waitCtx.Err())
+			return fmt.Errorf("device %s VoWiFi start task (generation %d) did not exit in time: %w", task.DeviceID, task.Generation, waitCtx.Err())
 		}
 	}
 	return nil

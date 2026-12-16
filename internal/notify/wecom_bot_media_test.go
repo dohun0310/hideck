@@ -48,7 +48,7 @@ func TestPrepareWeComMediaFormatMatrix(t *testing.T) {
 			name: "invalid AMR falls back explicitly", attachment: CommandAttachment{
 				Path: mp3Path, Codec: "MP3", SourcePath: invalidAMRPath, SourceCodec: "AMR",
 			},
-			wantPath: mp3Path, wantType: "file", wantNote: "不可用",
+			wantPath: mp3Path, wantType: "file", wantNote: "unavailable",
 		},
 	}
 	for _, test := range tests {
@@ -240,7 +240,7 @@ func TestWeComBotCommandMediaRejectionDoesNotSendCompletionText(t *testing.T) {
 		t.Fatalf("first reply = %#v", mediaFrame)
 	}
 	failure := frameMarkdown(failureFrame)
-	if !strings.Contains(failure, "录音发送失败") || strings.Contains(failure, "呼叫完成") {
+	if !strings.Contains(failure, "Recording delivery failed") || strings.Contains(failure, "呼叫完成") {
 		t.Fatalf("failure reply = %q", failure)
 	}
 }
@@ -270,7 +270,7 @@ func TestWeComBotMediaUploadReportsInitFailureAndStops(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = channel.uploadMediaPlan(context.Background(), plan)
-	if err == nil || !strings.Contains(err.Error(), "初始化") || !strings.Contains(err.Error(), "40058") {
+	if err == nil || !strings.Contains(err.Error(), "init failed") || !strings.Contains(err.Error(), "40058") {
 		t.Fatalf("error = %v", err)
 	}
 	if command := <-commands; command != weComCommandUploadInit {

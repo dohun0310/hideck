@@ -145,7 +145,7 @@ func (m *Manager) StartRuntime(ctx context.Context, req RuntimeStartRequest) (Ru
 		// The stale instance is not registered, so no later teardown can wait
 		// for it: hold this lifecycle command until its runner has exited.
 		if err := inst.Stop(context.Background()); err != nil {
-			logger.Warn("VoWiFi 过期实例停止时出错", "device", deviceID, "err", err)
+			logger.Warn("error stopping stale VoWiFi instance", "device", deviceID, "err", err)
 		}
 		return RuntimeStartResult{Instance: inst, Stale: true}, nil
 	}
@@ -157,7 +157,7 @@ func (m *Manager) StartRuntime(ctx context.Context, req RuntimeStartRequest) (Ru
 		m.RuntimeStore().DeleteInstance(deviceID, inst)
 		stateMu.Unlock()
 		if err := inst.Stop(context.Background()); err != nil {
-			logger.Warn("VoWiFi 过期实例停止时出错", "device", deviceID, "err", err)
+			logger.Warn("error stopping stale VoWiFi instance", "device", deviceID, "err", err)
 		}
 		return RuntimeStartResult{Instance: inst, Stale: true}, nil
 	}

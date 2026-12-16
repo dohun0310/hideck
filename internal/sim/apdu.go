@@ -11,10 +11,10 @@ import (
 // BuildUSIMAuthAPDU 构造 USIM AKA 鉴权 APDU（RAND/AUTN），用于逻辑通道下发。
 func BuildUSIMAuthAPDU(rand16, autn16 []byte, includeLe bool) ([]byte, error) {
 	if len(rand16) != 16 {
-		return nil, fmt.Errorf("RAND 长度必须为 16 字节: %d", len(rand16))
+		return nil, fmt.Errorf("RAND must be 16 bytes: %d", len(rand16))
 	}
 	if len(autn16) != 16 {
-		return nil, fmt.Errorf("AUTN 长度必须为 16 字节: %d", len(autn16))
+		return nil, fmt.Errorf("AUTN must be 16 bytes: %d", len(autn16))
 	}
 
 	authData := make([]byte, 0, 1+16+1+16)
@@ -35,24 +35,24 @@ func BuildUSIMAuthAPDU(rand16, autn16 []byte, includeLe bool) ([]byte, error) {
 // ParseUSIMAuthResponse 解析 USIM AKA 鉴权响应（支持成功/同步失败等分支）。
 func ParseUSIMAuthResponse(deviceID string, resp []byte) (AKAResult, error) {
 	if len(resp) == 2 {
-		return AKAResult{}, fmt.Errorf("APDU 状态码非 9000: %02X%02X", resp[0], resp[1])
+		return AKAResult{}, fmt.Errorf("APDU status word is not 9000: %02X%02X", resp[0], resp[1])
 	}
 	if len(resp) < 4 {
-		return AKAResult{}, fmt.Errorf("响应过短: %d", len(resp))
+		return AKAResult{}, fmt.Errorf("response too short: %d", len(resp))
 	}
 
 	sw1 := resp[len(resp)-2]
 	sw2 := resp[len(resp)-1]
 	body := resp[:len(resp)-2]
 	if sw1 != 0x90 || sw2 != 0x00 {
-		return AKAResult{}, fmt.Errorf("APDU 状态码非 9000: %02X%02X", sw1, sw2)
+		return AKAResult{}, fmt.Errorf("APDU status word is not 9000: %02X%02X", sw1, sw2)
 	}
 	if len(body) < 2 {
-		return AKAResult{}, errors.New("响应体过短")
+		return AKAResult{}, errors.New("response body too short")
 	}
 
 	tag := body[0]
-	logger.Debug("USIM AKA 响应解析",
+	logger.Debug("Parsing USIM AKA response",
 		"device", deviceID,
 		"tag", fmt.Sprintf("0x%02X", tag),
 		"sw", fmt.Sprintf("%02X%02X", sw1, sw2),
@@ -62,7 +62,7 @@ func ParseUSIMAuthResponse(deviceID string, resp []byte) (AKAResult, error) {
 	switch tag {
 	case 0xDB:
 		if out, ok := parseUSIMAuthDB(body); ok {
-			logger.Debug("USIM AKA 成功响应已解析",
+			logger.Debug("Parsed USIM AKA success response",
 				"device", deviceID,
 				"res_len", len(out.RES), "ck_len", len(out.CK), "ik_len", len(out.IK),
 				"res", maskHexBytes(out.RES), "ck", maskHexBytes(out.CK), "ik", maskHexBytes(out.IK))
@@ -73,13 +73,13 @@ func ParseUSIMAuthResponse(deviceID string, resp []byte) (AKAResult, error) {
 			return AKAResult{}, err
 		}
 		if out, ok := parseUSIMAuthDB(append([]byte{0xDB}, data...)); ok {
-			logger.Debug("USIM AKA 成功响应已解析（TLV 回退）",
+			logger.Debug("Parsed USIM AKA success response (TLV fallback)",
 				"device", deviceID,
 				"res_len", len(out.RES), "ck_len", len(out.CK), "ik_len", len(out.IK),
 				"res", maskHexBytes(out.RES), "ck", maskHexBytes(out.CK), "ik", maskHexBytes(out.IK))
 			return out, nil
 		}
-		return AKAResult{}, errors.New("AKA 成功响应解析失败")
+		return AKAResult{}, errors.New("failed to parse AKA success response")
 
 	case 0xDC:
 		data, err := parseTLVData(body)
@@ -87,7 +87,7 @@ func ParseUSIMAuthResponse(deviceID string, resp []byte) (AKAResult, error) {
 			return AKAResult{}, err
 		}
 		auts := append([]byte(nil), data...)
-		logger.Warn("USIM AKA 同步失败，返回 AUTS",
+		logger.Warn("USIM AKA sync failure; returning AUTS",
 			"device", deviceID,
 			"auts_len", len(auts),
 			"auts", maskHexBytes(auts))
@@ -96,24 +96,24 @@ func ParseUSIMAuthResponse(deviceID string, resp []byte) (AKAResult, error) {
 		return AKAResult{AUTS: auts}, swusim.ErrSyncFailure
 
 	case 0xDD:
-		return AKAResult{}, errors.New("AKA MAC 校验失败")
+		return AKAResult{}, errors.New("AKA MAC verification failed")
 	default:
 		_, err := parseTLVData(body)
 		if err != nil {
 			return AKAResult{}, err
 		}
-		return AKAResult{}, fmt.Errorf("未知 AKA 响应 tag: 0x%02X", tag)
+		return AKAResult{}, fmt.Errorf("unknown AKA response tag: 0x%02X", tag)
 	}
 }
 
 // parseTLVData 提取 TLV 格式响应中的数据部分。
 func parseTLVData(body []byte) ([]byte, error) {
 	if len(body) < 2 {
-		return nil, errors.New("响应体过短")
+		return nil, errors.New("response body too short")
 	}
 	l := int(body[1])
 	if len(body) < 2+l {
-		return nil, fmt.Errorf("响应体长度不匹配: need=%d have=%d", 2+l, len(body))
+		return nil, fmt.Errorf("response body length mismatch: need=%d have=%d", 2+l, len(body))
 	}
 	return body[2 : 2+l], nil
 }

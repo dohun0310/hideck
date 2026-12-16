@@ -36,7 +36,7 @@ func buildWeComBotConfig(request *weComBotNotificationSettings, current config.W
 	if request == nil {
 		return current, nil
 	}
-	secret, err := resolveMaskedNotificationSecret(request.Secret, current.Secret, "企业微信长连接 Secret")
+	secret, err := resolveMaskedNotificationSecret(request.Secret, current.Secret, "WeCom bot Secret")
 	if err != nil {
 		return config.WeComBotConfig{}, err
 	}
@@ -53,7 +53,7 @@ func buildWeComBotConfig(request *weComBotNotificationSettings, current config.W
 		return config.WeComBotConfig{}, err
 	}
 	if cfg.Enabled && (cfg.BotID == "" || cfg.Secret == "") {
-		return config.WeComBotConfig{}, errors.New("企业微信长连接启用时必须填写 Bot ID 与 Secret")
+		return config.WeComBotConfig{}, errors.New("Bot ID and Secret are required when the WeCom bot is enabled")
 	}
 	return cfg, nil
 }
@@ -61,7 +61,7 @@ func buildWeComBotConfig(request *weComBotNotificationSettings, current config.W
 func validateWeComBotWebSocketURL(raw string) error {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return errors.New("企业微信长连接地址无效")
+		return errors.New("Invalid WeCom bot URL")
 	}
 	if parsed.Scheme == "wss" {
 		return nil
@@ -69,7 +69,7 @@ func validateWeComBotWebSocketURL(raw string) error {
 	if parsed.Scheme == "ws" && isLoopbackHost(parsed.Hostname()) {
 		return nil
 	}
-	return errors.New("企业微信长连接地址必须使用 WSS；本机测试可使用 WS")
+	return errors.New("WeCom bot URL must use WSS; WS is allowed for local testing")
 }
 
 func normalizeStringList(values []string) []string {

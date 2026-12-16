@@ -190,7 +190,7 @@ func TestWorker_StartOrGetOperatorScanClassifiesDeadlineAsRetryable(t *testing.T
 	if !got.Retryable {
 		t.Fatal("retryable=false want true")
 	}
-	if got.Message != "扫描超时或模组忙，请稍后重试" {
+	if got.Message != "scan timed out or modem busy; retry later" {
 		t.Fatalf("message=%q", got.Message)
 	}
 }
@@ -226,7 +226,7 @@ func TestWorker_StartOrGetOperatorScanExpiresStaleRunningTask(t *testing.T) {
 		Status:    OperatorScanStatusRunning,
 		StartedAt: expired,
 		UpdatedAt: expired,
-		Message:   "扫描进行中",
+		Message:   "Scan in progress",
 	}
 	w.operatorScanActive = true
 	w.operatorScanCancel = func() {}
@@ -241,7 +241,7 @@ func TestWorker_StartOrGetOperatorScanExpiresStaleRunningTask(t *testing.T) {
 	if !got.Retryable {
 		t.Fatal("retryable=false want true")
 	}
-	if got.Message != "扫描超时或模组忙，请稍后重试" {
+	if got.Message != "scan timed out or modem busy; retry later" {
 		t.Fatalf("message=%q", got.Message)
 	}
 	if w.IsOperatorScanActive() {

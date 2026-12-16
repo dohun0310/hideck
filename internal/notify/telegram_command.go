@@ -114,7 +114,7 @@ func (c *tgCommandContext) respond(reply telegramCommandReply) error {
 	defer c.sendMu.Unlock()
 	for _, attachment := range reply.attachments {
 		if err := c.channel.sendRecording(c.target, attachment); err != nil {
-			return fmt.Errorf("上传或发送 Telegram 录音附件失败: %w", err)
+			return fmt.Errorf("failed to upload or send Telegram recording attachment: %w", err)
 		}
 	}
 	if strings.TrimSpace(reply.text) == "" {
@@ -125,10 +125,10 @@ func (c *tgCommandContext) respond(reply telegramCommandReply) error {
 
 func (c *tgCommandContext) respondAndReport(reply telegramCommandReply) {
 	if err := c.respond(reply); err != nil {
-		logger.Warn("回复 Telegram 命令录音失败", "err", err)
-		failure := "录音发送失败\n原因    " + err.Error()
+		logger.Warn("failed to reply with Telegram command recording", "err", err)
+		failure := "Recording delivery failed\nReason    " + err.Error()
 		if sendErr := c.channel.sendTo(c.target, failure); sendErr != nil {
-			logger.Warn("发送 Telegram 录音失败说明失败", "err", sendErr)
+			logger.Warn("failed to send Telegram recording failure notice", "err", sendErr)
 		}
 	}
 }
@@ -144,25 +144,25 @@ func (t *TelegramChannel) sendRecording(chatID int64, attachment CommandAttachme
 	case config.TelegramRecordingModeAudio:
 		return t.sendAudio(chatID, path, attachment)
 	default:
-		return fmt.Errorf("未知的 Telegram 录音发送样式: %q", t.recordingMode)
+		return fmt.Errorf("unknown Telegram recording delivery mode: %q", t.recordingMode)
 	}
 }
 
 func validateTelegramRecordingAttachment(attachment CommandAttachment) (string, error) {
 	path := strings.TrimSpace(attachment.Path)
 	if path == "" {
-		return "", errors.New("录音路径为空")
+		return "", errors.New("recording path is empty")
 	}
 	if !strings.EqualFold(strings.TrimSpace(attachment.Codec), "MP3") ||
 		!strings.EqualFold(filepath.Ext(path), ".mp3") {
-		return "", errors.New("Telegram 录音附件必须是 MP3")
+		return "", errors.New("Telegram recording attachment must be MP3")
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		return "", redactTelegramError(fmt.Errorf("读取录音文件失败: %w", err), path)
+		return "", redactTelegramError(fmt.Errorf("failed to read recording file: %w", err), path)
 	}
 	if !info.Mode().IsRegular() {
-		return "", errors.New("录音路径不是普通文件")
+		return "", errors.New("recording path is not a regular file")
 	}
 	return path, nil
 }
@@ -181,9 +181,9 @@ func (t *TelegramChannel) sendAudio(chatID int64, path string, attachment Comman
 }
 
 var telegramCommandDescriptions = map[string]string{
-	"help": "查看命令与设备 ID", "list": "查看设备列表", "status": "查看设备状态",
-	"send": "发送短信", "sms": "查看短信", "esim": "管理 eSIM", "switch": "切换 eSIM",
-	"rotate": "切换公网 IP", "vocall": "发起 VoWiFi 呼叫", "cellcall": "发起蜂窝通话", "balance": "查询余额",
+	"help": "Show commands and device IDs", "list": "List devices", "status": "Show device status",
+	"send": "Send SMS", "sms": "Show SMS", "esim": "Manage eSIM", "switch": "Switch eSIM",
+	"rotate": "Rotate public IP", "vocall": "Place VoWiFi call", "cellcall": "Place cellular call", "balance": "Query balance",
 }
 
 func (t *TelegramChannel) registerCommandMenu() error {
@@ -193,11 +193,11 @@ func (t *TelegramChannel) registerCommandMenu() error {
 	}
 	sort.Strings(commands)
 	menu := make([]tgbotapi.BotCommand, 0, len(commands)+1)
-	menu = append(menu, tgbotapi.BotCommand{Command: "start", Description: "开始使用并查看帮助"})
+	menu = append(menu, tgbotapi.BotCommand{Command: "start", Description: "Get started and show help"})
 	for _, name := range commands {
 		description := telegramCommandDescriptions[name]
 		if description == "" {
-			description = "执行 " + name + " 命令"
+			description = "Run " + name + " command"
 		}
 		menu = append(menu, tgbotapi.BotCommand{Command: name, Description: description})
 	}

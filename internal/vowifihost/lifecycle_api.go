@@ -80,7 +80,7 @@ func (m *Manager) StopOrDrain(ctx context.Context, deviceID, reason string, rest
 	}
 	err := m.Disable(ctx, deviceID, reason, restoreRadio)
 	if IsCleanupOnlyError(err) {
-		logger.Error("VoWiFi 旧任务已退出但本地清理失败，继续后续操作", "device", deviceID, "reason", reason, "err", err)
+		logger.Error("old VoWiFi task exited but local cleanup failed; continuing", "device", deviceID, "reason", reason, "err", err)
 		return nil
 	}
 	return err

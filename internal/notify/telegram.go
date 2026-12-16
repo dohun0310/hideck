@@ -38,7 +38,7 @@ type TelegramChannelOptions struct {
 	StateStore RuntimeStateStore
 }
 
-var ErrNoTelegramTarget = errors.New("Telegram 尚未绑定通知目标")
+var ErrNoTelegramTarget = errors.New("Telegram has no bound notification target yet")
 
 // NewTelegramChannel 根据配置创建 Telegram 渠道
 func NewTelegramChannel(cfg config.TelegramConfig) (*TelegramChannel, error) {
@@ -58,7 +58,7 @@ func NewTelegramChannelWithOptions(options TelegramChannelOptions) (*TelegramCha
 	if err != nil {
 		return nil, err
 	}
-	logger.Info("已授权账户 (TG)", "username", bot.Self.UserName)
+	logger.Info("authorized account (TG)", "username", bot.Self.UserName)
 
 	channel := &TelegramChannel{
 		api: bot, configuredChatID: cfg.ChatID, adminID: cfg.AdminID,
@@ -68,7 +68,7 @@ func NewTelegramChannelWithOptions(options TelegramChannelOptions) (*TelegramCha
 	if cfg.ChatID == 0 && options.StateStore != nil {
 		state, loadErr := options.StateStore.Load()
 		if loadErr != nil {
-			return nil, fmt.Errorf("读取 Telegram 绑定状态失败: %w", loadErr)
+			return nil, fmt.Errorf("failed to read Telegram binding state: %w", loadErr)
 		}
 		channel.defaultTarget = state.Telegram.DefaultTarget
 	}
@@ -88,10 +88,10 @@ func newTelegramBotAPI(cfg config.TelegramConfig) (*tgbotapi.BotAPI, error) {
 	if cfg.Proxy != "" {
 		proxyURL, err := url.Parse(cfg.Proxy)
 		if err != nil {
-			logger.Error("解析 Telegram 代理地址失败", "err", err)
+			logger.Error("failed to parse Telegram proxy URL", "err", err)
 		} else {
 			transport.Proxy = http.ProxyURL(proxyURL)
-			logger.Info("Telegram Bot 使用代理")
+			logger.Info("Telegram bot is using a proxy")
 		}
 	}
 
@@ -102,7 +102,7 @@ func newTelegramBotAPI(cfg config.TelegramConfig) (*tgbotapi.BotAPI, error) {
 
 	bot, err := tgbotapi.NewBotAPIWithClient(cfg.BotToken, endpoint, httpClient)
 	if err != nil {
-		return nil, fmt.Errorf("创建 telegram bot 失败: %w", redactTelegramError(err, cfg.BotToken))
+		return nil, fmt.Errorf("failed to create telegram bot: %w", redactTelegramError(err, cfg.BotToken))
 	}
 	return bot, nil
 }
@@ -143,7 +143,7 @@ func (t *TelegramChannel) sendTo(chatID int64, text string) error {
 	_, err := t.api.Send(msg)
 	if err != nil {
 		err = t.redactAPIError(err, strconv.FormatInt(chatID, 10))
-		logger.Error("发送 telegram 消息失败", "err", err)
+		logger.Error("failed to send telegram message", "err", err)
 		return err
 	}
 	return nil
@@ -154,7 +154,7 @@ func (t *TelegramChannel) RegisterCommand(cmd string, handler CommandHandler) {
 		return
 	}
 	t.handlers[cmd] = handler
-	logger.Info("注册 Telegram 命令", "command", "/"+cmd)
+	logger.Info("registering Telegram command", "command", "/"+cmd)
 }
 
 func (t *TelegramChannel) authorized(message *tgbotapi.Message) bool {
@@ -229,7 +229,7 @@ func (t *TelegramChannel) bindPrivateTarget(message *tgbotapi.Message) (bool, er
 			persistedTarget = state.Telegram.DefaultTarget
 			return nil
 		}); err != nil {
-			return false, fmt.Errorf("保存 Telegram 默认通知目标失败: %w", err)
+			return false, fmt.Errorf("failed to save Telegram default notification target: %w", err)
 		}
 		t.defaultTarget = persistedTarget
 		return bound, nil
@@ -245,7 +245,7 @@ func (t *TelegramChannel) handleMessage(message *tgbotapi.Message) {
 	ctx := &tgCommandContext{channel: t, target: message.Chat.ID}
 	bound, err := t.bindPrivateTarget(message)
 	if err != nil {
-		ctx.Reply("Telegram 绑定失败\n原因    " + err.Error())
+		ctx.Reply("Telegram binding failed\nReason    " + err.Error())
 		ctx.release()
 		return
 	}
@@ -254,7 +254,7 @@ func (t *TelegramChannel) handleMessage(message *tgbotapi.Message) {
 		command = "help"
 	}
 	args := strings.Fields(message.CommandArguments())
-	logger.Info("收到 Telegram 命令", "command", command)
+	logger.Info("received Telegram command", "command", command)
 	if bound && command != "help" {
 		if help := t.handlers["help"]; help != nil {
 			ctx.Reply(help(ctx, nil))
@@ -284,11 +284,11 @@ func (t *TelegramChannel) Start() error {
 	u := tgbotapi.NewUpdate(0)
 	u.Timeout = 60
 	if err := t.registerCommandMenu(); err != nil {
-		logger.Warn("注册 Telegram 命令菜单失败", "err", err)
+		logger.Warn("failed to register Telegram command menu", "err", err)
 	}
 
 	updates := t.api.GetUpdatesChan(u)
-	logger.Info("Telegram Bot 命令监听已启动")
+	logger.Info("Telegram bot command listener started")
 
 	for update := range updates {
 		t.handleMessage(update.Message)

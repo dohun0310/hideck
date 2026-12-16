@@ -36,7 +36,7 @@ func (c *PushplusChannel) Name() string {
 }
 
 func (c *PushplusChannel) Send(text string) error {
-	return c.SendWithContext(NotificationContext{Event: "通知", Text: text})
+	return c.SendWithContext(NotificationContext{Event: "notification", Text: text})
 }
 
 func (c *PushplusChannel) SendWithContext(ctx NotificationContext) error {
@@ -75,14 +75,14 @@ func (c *PushplusChannel) SendWithContext(ctx NotificationContext) error {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		logger.Warn("Pushplus 发送失败", "err", err)
+		logger.Warn("Pushplus send failed", "err", err)
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		err := fmt.Errorf("http status code %d", resp.StatusCode)
-		logger.Warn("Pushplus 发送失败", "err", err)
+		logger.Warn("Pushplus send failed", "err", err)
 		return err
 	}
 

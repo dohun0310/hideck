@@ -22,9 +22,9 @@ func stopManagedDevice(c businessContext, id string, abandon func(string) error)
 		return true
 	}
 	if err := abandon(id); err != nil {
-		logger.Warn("停止设备失败，保留设备配置", "device", id, "err", err)
+		logger.Warn("Failed to stop device; keeping device config", "device", id, "err", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"status": "error", "message": "停止设备失败，配置未修改；请检查设备日志后重试",
+			"status": "error", "message": "Failed to stop device; config unchanged. Check the device logs and try again",
 		})
 		return false
 	}
@@ -34,7 +34,7 @@ func stopManagedDevice(c businessContext, id string, abandon func(string) error)
 func deleteManagedDevice(c businessContext, configPath string, ops managedDeviceDeleteOps) {
 	id := deviceIDParam(c)
 	if id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "必须填写 id"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "id is required"})
 		return
 	}
 	if !stopManagedDevice(c, id, ops.abandon) {
@@ -45,13 +45,13 @@ func deleteManagedDevice(c businessContext, configPath string, ops managedDevice
 		deleteConfig = func(deviceID string) error { return config.DeleteDeviceInFile(configPath, deviceID) }
 	}
 	if err := deleteConfig(id); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "删除设备配置失败: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to delete device config: " + err.Error()})
 		return
 	}
 	if ops.detach != nil {
 		if err := ops.detach(id); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
-				"status": "error", "message": "设备配置已删除，但清理历史设备绑定失败: " + err.Error(),
+				"status": "error", "message": "Device config deleted, but clearing historical device bindings failed: " + err.Error(),
 			})
 			return
 		}

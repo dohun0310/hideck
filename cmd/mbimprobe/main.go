@@ -4,10 +4,10 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"time"
-	"encoding/hex"
 
 	dev "github.com/yibaiba/hideck/internal/device"
 	mbimcore "github.com/yibaiba/hideck/internal/mbim"
@@ -51,18 +51,18 @@ func runSimAuth() {
 	defer ocancel()
 	m := mbimcore.New(node, "auto")
 	if err := m.Open(octx); err != nil {
-		fmt.Println("Open 失败:", err)
+		fmt.Println("Open failed:", err)
 		os.Exit(1)
 	}
 	defer m.Close()
-	fmt.Println("== 测试智能选卡与逻辑通道 APDU (MBIM AKA) ==")
+	fmt.Println("== Testing smart application selection and logical channel APDU (MBIM AKA) ==")
 
 	aidStr, source, err := m.ResolveLogicalChannelAID("usim", "")
 	if err != nil {
-		fmt.Println("智能选卡提取 USIM 失败:", err)
+		fmt.Println("smart selection failed to extract USIM:", err)
 		return
 	}
-	fmt.Printf("成功提取 USIM 长 AID: %s (Source: %s)\n", aidStr, source)
+	fmt.Printf("extracted full USIM AID: %s (Source: %s)\n", aidStr, source)
 
 	aid, _ := hex.DecodeString(aidStr)
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
@@ -70,7 +70,7 @@ func runSimAuth() {
 
 	ch, err := m.OpenChannel(ctx, aid)
 	if err != nil {
-		fmt.Printf("OpenChannel(USIM) 失败: %v\n", err)
+		fmt.Printf("OpenChannel(USIM) failed: %v\n", err)
 		return
 	}
 	fmt.Printf("OpenChannel(USIM) OK channel=%d\n", ch)
@@ -86,19 +86,19 @@ func runSimAuth() {
 	apdu = append(apdu, 0x10)
 	apdu = append(apdu, autnBytes...)
 
-	fmt.Printf("发送 3G AKA 鉴权 APDU: %X\n", apdu)
+	fmt.Printf("sending 3G AKA authentication APDU: %X\n", apdu)
 	resp, err := m.TransmitAPDU(ctx, ch, apdu)
 	if err != nil {
-		fmt.Println("TransmitAPDU(AKA) 失败:", err)
+		fmt.Println("TransmitAPDU(AKA) failed:", err)
 		return
 	}
-	fmt.Printf("TransmitAPDU(AKA) 响应: %X\n", resp)
+	fmt.Printf("TransmitAPDU(AKA) response: %X\n", resp)
 	if len(resp) >= 2 && resp[len(resp)-2] == 0x98 && resp[len(resp)-1] == 0x62 {
-		fmt.Println("验证成功：收到 9862(MAC Failure)！底层逻辑通道鉴权完全打通。")
+		fmt.Println("Verified: received 9862 (MAC Failure)! Logical channel authentication works end to end.")
 	} else if len(resp) >= 2 && resp[len(resp)-2] == 0x61 {
-		fmt.Println("验证成功：收到 61xx！有响应数据。底层逻辑通道鉴权完全打通。")
+		fmt.Println("Verified: received 61xx with response data! Logical channel authentication works end to end.")
 	} else {
-		fmt.Println("收到其他响应，可能是通道状态或指令参数不支持。")
+		fmt.Println("Received another response; the channel state or command parameters may be unsupported.")
 	}
 }
 
@@ -115,11 +115,11 @@ func runAuth() {
 	defer ocancel()
 	m := mbimcore.New(node, "auto")
 	if err := m.Open(octx); err != nil {
-		fmt.Println("Open 失败:", err)
+		fmt.Println("Open failed:", err)
 		os.Exit(1)
 	}
 	defer m.Close()
-	fmt.Println("== MBIM Open 成功，测试 AUTH 服务可用性 ==")
+	fmt.Println("== MBIM Open succeeded; testing AUTH service availability ==")
 
 	r16 := func() []byte {
 		b := make([]byte, 16)
@@ -131,33 +131,33 @@ func runAuth() {
 	sres, kc, err := m.AuthSIM(ctx1, r16())
 	c1()
 	if err != nil {
-		fmt.Printf("AUTH_SIM(2G): 报错 -> %v\n", err)
-		fmt.Println("  判定: AUTH 服务大概率是 stub(连无 MAC 校验的 GSM 鉴权都失败)")
+		fmt.Printf("AUTH_SIM(2G): error -> %v\n", err)
+		fmt.Println("  Verdict: the AUTH service is most likely a stub (even GSM auth without MAC check failed)")
 	} else {
 		fmt.Printf("AUTH_SIM(2G): OK  SRES=0x%08x Kc=0x%016x\n", sres, kc)
-		fmt.Println("  判定: AUTH 子系统是工作的 → AKA 的 status=35 不是 stub,需查应用上下文(USIM/ISIM)")
+		fmt.Println("  Verdict: the AUTH subsystem works -> AKA status=35 is not a stub; check the application context (USIM/ISIM)")
 	}
 
 	ctx2, c2 := context.WithTimeout(context.Background(), 8*time.Second)
 	_, _, _, _, akaErr := m.CalculateAKA(ctx2, r16(), r16())
 	c2()
 	if akaErr != nil {
-		fmt.Printf("AUTH_AKA(随机): %v  (基线:随机 AUTN 必然 MAC 失败,预期 0x23/35)\n", akaErr)
+		fmt.Printf("AUTH_AKA(random): %v  (baseline: a random AUTN must fail MAC, expected 0x23/35)\n", akaErr)
 	} else {
-		fmt.Println("AUTH_AKA(随机): 竟然成功? 异常,随机 AUTN 不应通过 MAC")
+		fmt.Println("AUTH_AKA(random): succeeded?! Unexpected: a random AUTN should not pass MAC")
 	}
 }
 
 func runScan() {
 	// 复现 API handleDeviceMgmtDiscovered 的发现路径：QMI+fallback 合并。
-	fmt.Println("== DiscoverCompatibleModemsFromQMI(nil)  [= /devices/discovered 路径] ==")
+	fmt.Println("== DiscoverCompatibleModemsFromQMI(nil)  [= /devices/discovered path] ==")
 	list, err := dev.DiscoverCompatibleModemsFromQMI(nil)
 	if err != nil {
-		fmt.Println("发现错误:", err)
+		fmt.Println("discovery error:", err)
 		return
 	}
 	if len(list) == 0 {
-		fmt.Println("（未发现兼容 modem）")
+		fmt.Println("(no compatible modem found)")
 		return
 	}
 	for i, m := range list {
@@ -170,7 +170,7 @@ func runScan() {
 				EnableATProbe:  true,
 				ATProbeTimeout: 900 * time.Millisecond,
 			})
-			fmt.Printf("    [enrich] AT口=%s IMEI=%q (enrichment 未崩溃)\n", enriched.ATPort, imei)
+			fmt.Printf("    [enrich] AT port=%s IMEI=%q (enrichment did not crash)\n", enriched.ATPort, imei)
 		}
 	}
 }
@@ -184,19 +184,19 @@ func runUICC() {
 	defer ocancel()
 	m := mbimcore.New(node, "auto")
 	if err := m.Open(octx); err != nil {
-		fmt.Println("Open 失败:", err)
+		fmt.Println("Open failed:", err)
 		os.Exit(1)
 	}
 	defer m.Close()
-	fmt.Println("== MBIM Open 成功（走 mbim-proxy，不与现有进程抢占设备），测试 UICC 逻辑通道 ==")
+	fmt.Println("== MBIM Open succeeded (via mbim-proxy, without taking the device from existing processes); testing UICC logical channels ==")
 
 	// 尝试直接通过 QMI over MBIM 隧道获取长 AID 列表
-	fmt.Println("== 尝试通过原生 QMI over MBIM 隧道获取所有应用信息 ==")
+	fmt.Println("== Trying to fetch all application info through the native QMI over MBIM tunnel ==")
 	qmiCtx, qmiCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	apps, qmiErr := m.QMIUIMApplicationList(qmiCtx)
 	qmiCancel()
 	if qmiErr != nil {
-		fmt.Printf("QMIUIMApplicationList 失败: %v\n", qmiErr)
+		fmt.Printf("QMIUIMApplicationList failed: %v\n", qmiErr)
 	} else {
 		appTypeNames := map[uint8]string{1: "SIM(2G)", 2: "USIM(3G/4G/5G)", 3: "RUIM", 4: "CSIM", 5: "ISIM"}
 		for i, app := range apps {
@@ -204,7 +204,7 @@ func runUICC() {
 			if name == "" {
 				name = fmt.Sprintf("Unknown(%d)", app.Type)
 			}
-			fmt.Printf("  发现应用[%d]: 类型=%-14s AID=%X\n", i, name, app.AID)
+			fmt.Printf("  found application[%d]: type=%-14s AID=%X\n", i, name, app.AID)
 		}
 	}
 	fmt.Println("==================================================")
@@ -217,13 +217,13 @@ func runUICC() {
 		{"ISD-R(eSIM)", []byte{0xA0, 0x00, 0x00, 0x05, 0x59, 0x10, 0x10, 0xFF, 0xFF, 0xFF, 0xFF, 0x89, 0x00, 0x00, 0x01, 0x00}},
 		{"USIM Partial(7)", []byte{0xA0, 0x00, 0x00, 0x00, 0x87, 0x10, 0x02}},
 		{"USIM Fake(16)", []byte{0xA0, 0x00, 0x00, 0x00, 0x87, 0x10, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}},
-		{"空AID(基础通道)", nil},
+		{"empty AID (basic channel)", nil},
 	}
 	for _, c := range cases {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		ch, err := m.OpenChannel(ctx, c.aid)
 		if err != nil {
-			fmt.Printf("%-16s OpenChannel 失败: %v\n", c.name, err)
+			fmt.Printf("%-16s OpenChannel failed: %v\n", c.name, err)
 			cancel()
 			continue
 		}
@@ -242,11 +242,11 @@ func runProbe() {
 	defer ocancel()
 	m := mbimcore.New(node, "direct")
 	if err := m.Open(octx); err != nil {
-		fmt.Println("Open 失败:", err)
+		fmt.Println("Open failed:", err)
 		os.Exit(1)
 	}
 	defer m.Close()
-	fmt.Println("== MBIM Open 成功 ==")
+	fmt.Println("== MBIM Open succeeded ==")
 
 	step := func(name string, fn func(context.Context) string) {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
@@ -257,7 +257,7 @@ func runProbe() {
 		case s := <-done:
 			fmt.Printf("%-14s %s\n", name+":", s)
 		case <-ctx.Done():
-			fmt.Printf("%-14s 超时/无响应\n", name+":")
+			fmt.Printf("%-14s timeout/no response\n", name+":")
 		}
 	}
 

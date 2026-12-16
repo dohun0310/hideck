@@ -76,7 +76,7 @@ func (s *Server) usePhoneDevices(c businessContext) {
 		for _, worker := range s.pool.GetAllWorkers() {
 			class, err := device.ClassifyWorkerLebaraUK(worker)
 			if err != nil {
-				logger.Warn("电话设备列表识别 Lebara UK 射频策略失败", "device", worker.ID, "err", err)
+				logger.Warn("Phone device list failed to detect Lebara UK radio policy", "device", worker.ID, "err", err)
 			}
 			voice := map[string]interface{}{}
 			if s.pool.IsModemVoice(worker.ID) {
@@ -459,7 +459,7 @@ func (s *Server) requirePhone(c businessContext) bool {
 	if s.phone != nil {
 		return true
 	}
-	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "code": "phone_unavailable", "message": "电话服务未启用"})
+	c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "code": "phone_unavailable", "message": "Phone service is not enabled"})
 	return false
 }
 

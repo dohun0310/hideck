@@ -29,10 +29,10 @@ func phoneIdentityFieldsWithRegion(numberKey, raw, region string) []string {
 	}
 	fields := []string{numberKey, display}
 	if name := strings.TrimSpace(id.Name); name != "" {
-		fields = append(fields, "联系人", name)
+		fields = append(fields, "Contact", name)
 	}
 	if attr := strings.TrimSpace(id.Subtitle); attr != "" {
-		fields = append(fields, "归属", attr)
+		fields = append(fields, "Region", attr)
 	}
 	return fields
 }
@@ -42,7 +42,7 @@ func phoneIdentityFieldsWithRegion(numberKey, raw, region string) []string {
 func localSIMLabel(imsi, iccid, region string) string {
 	phone, err := db.GetPhoneNumberForSMSIdentity(db.SMSIdentity{IMSI: imsi, ICCID: iccid})
 	if err != nil {
-		logger.Warn("通知查询本机号码失败", "err", err)
+		logger.Warn("failed to look up local number for notification", "err", err)
 	}
 	if phone = strings.TrimSpace(phone); phone != "" {
 		if display := strings.TrimSpace(phonelookup.LookupWithRegion(phone, region).DisplayNumber); display != "" {
@@ -54,7 +54,7 @@ func localSIMLabel(imsi, iccid, region string) string {
 	if len(iccid) < 4 || strings.HasPrefix(iccid, "imsi:") {
 		return ""
 	}
-	return "ICCID 尾号 " + iccid[len(iccid)-4:]
+	return "ICCID ending " + iccid[len(iccid)-4:]
 }
 
 func fillPhoneIdentityWithRegion(ctx *NotificationContext, raw, region string) {

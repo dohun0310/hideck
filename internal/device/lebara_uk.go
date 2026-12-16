@@ -22,9 +22,9 @@ const (
 
 var (
 	// ErrLebaraUKRFLocked 是分享卡射频锁：不能关飞行、开网络或切蜂窝。
-	ErrLebaraUKRFLocked = errors.New("Lebara UK 分享卡不能驻国内网或开流量，否则 IMSI 会切到 20404，WiFi calling 会废")
+	ErrLebaraUKRFLocked = errors.New("Lebara UK shared SIM must not register on domestic networks or use mobile data, otherwise the IMSI switches to 20404 and WiFi calling breaks")
 	// ErrLebaraUKFlippedIMSI 是活 IMSI 已离开 23487 时拒绝 WiFi calling。
-	ErrLebaraUKFlippedIMSI = errors.New("Lebara UK IMSI 已切到 20404，英国 WiFi calling 不可用，请保持飞行")
+	ErrLebaraUKFlippedIMSI = errors.New("Lebara UK IMSI switched to 20404, UK WiFi calling unavailable; keep flight mode on")
 
 	lebaraUKProfileName = regexp.MustCompile(`(?i)(?:^|[\s\-_])(?:\d+\s+)?lebara\s*uk(?:$|[\s\-_])`)
 )
@@ -53,7 +53,7 @@ func NewLebaraUKFlippedIMSIError(imsi string) error {
 	if imsi == "" {
 		return ErrLebaraUKFlippedIMSI
 	}
-	return fmt.Errorf("%w（当前 %s）", ErrLebaraUKFlippedIMSI, maskIMSIPrefix(imsi))
+	return fmt.Errorf("%w (current %s)", ErrLebaraUKFlippedIMSI, maskIMSIPrefix(imsi))
 }
 
 func maskIMSIPrefix(imsi string) string {
@@ -117,11 +117,11 @@ func ClassifyWorkerLebaraUKForControl(ctx context.Context, w *Worker) (LebaraUKC
 		liveIMSI, err := w.Backend.GetIMSI(liveCtx)
 		if err != nil {
 			if liveCtx.Err() != nil {
-				return LebaraUKClass{}, fmt.Errorf("读取实时 IMSI 失败: %w", err)
+				return LebaraUKClass{}, fmt.Errorf("read live IMSI failed: %w", err)
 			}
 			// UIM 读失败（换卡卡死、QMI 0x0003）不是 Lebara 证据。
 			// 有档名/历史 23487 仍会锁射频；没有证据则允许关飞行，避免死锁。
-			logger.Warn("实时 IMSI 不可用，按缓存与卡历史识别 Lebara", "err", err)
+			logger.Warn("live IMSI unavailable, identifying Lebara from cache and SIM history", "err", err)
 			imsi = strings.TrimSpace(w.GetCachedIMSI())
 		} else {
 			imsi = strings.TrimSpace(liveIMSI)
@@ -187,7 +187,7 @@ func (p *Pool) guardLebaraUKRadioRestore(w *Worker, reason string) (bool, error)
 		if p != nil {
 			p.enterAirplaneModeFromPolicy(w, reason)
 		}
-		return true, fmt.Errorf("识别 Lebara UK 射频策略失败: %w", err)
+		return true, fmt.Errorf("identify Lebara UK radio policy failed: %w", err)
 	}
 	if !class.IsLebara {
 		return false, nil

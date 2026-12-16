@@ -330,20 +330,20 @@ func (m *Manager) holdSwitchLease(operation SwitchOperation, targetICCID string)
 	}
 	release, err := m.acquireSwitchLease(operation, targetICCID)
 	if err != nil {
-		return nil, fmt.Errorf("eSIM 切卡设备归属已失效: %w", err)
+		return nil, fmt.Errorf("eSIM switch device ownership is no longer valid: %w", err)
 	}
 	if release == nil {
-		return nil, errors.New("eSIM 切卡设备归属租约未返回释放函数")
+		return nil, errors.New("eSIM switch device ownership lease returned no release function")
 	}
 	return release, nil
 }
 
 // ErrOperationInProgress 表示当前有写操作（下载/切换/删除）正在进行中
 // 读操作（GetProfiles / GetEsimOverview）在检测到此情况时立即降级，不进入 SIM 卡通道
-var ErrOperationInProgress = fmt.Errorf("eSIM 操作进行中，请稍后重试")
+var ErrOperationInProgress = fmt.Errorf("An eSIM operation is in progress; try again later")
 
 // ErrNoEUICC 表示所有候选 eUICC AID 均不存在；物理 SIM 卡属于正常的此状态。
-var ErrNoEUICC = errors.New("未检测到 eUICC")
+var ErrNoEUICC = errors.New("No eUICC detected")
 
 type ManagerOptions struct {
 	DeviceID             string
@@ -433,7 +433,7 @@ var basicProfileTags = []bertlv.Tag{
 
 func listBasicProfiles(client *lpa.Client) ([]*sgp22.ProfileInfo, error) {
 	if client == nil || client.APDU == nil {
-		return nil, fmt.Errorf("未配置 eUICC APDU 通道")
+		return nil, fmt.Errorf("eUICC APDU channel is not configured")
 	}
 	response, err := sgp22.InvokeAPDU(client.APDU, &sgp22.ProfileInfoListRequest{
 		Tags: basicProfileTags,
@@ -480,7 +480,7 @@ func newLPAClientWithChannel(ch driver.SmartCardChannel, aid []byte) (*lpa.Clien
 			}
 		}
 		_ = ch.Disconnect()
-		return nil, fmt.Errorf("创建 LPA client 失败 (AID=%X): %w", aid, err)
+		return nil, fmt.Errorf("failed to create LPA client (AID=%X): %w", aid, err)
 	}
 	return client, nil
 }
@@ -514,10 +514,10 @@ func NewManager(opts ManagerOptions) (*Manager, error) {
 	switch transport {
 	case transportAT:
 		if opts.Backend == nil {
-			return nil, fmt.Errorf("AT 传输需要 device backend")
+			return nil, fmt.Errorf("AT transport requires a device backend")
 		}
 		if opts.Modem == nil {
-			return nil, fmt.Errorf("AT 传输需要 modem 管理器")
+			return nil, fmt.Errorf("AT transport requires a modem manager")
 		}
 		mgr.smartCardChannelFactory = func() (driver.SmartCardChannel, error) {
 			return NewModemChannel(opts.Modem), nil
@@ -531,7 +531,7 @@ func NewManager(opts ManagerOptions) (*Manager, error) {
 		// MBIM 与 QMI 共用泛化 APDU 通道（QMIChannel）：QMI 走 QMI UIM transport，
 		// MBIM 走 MBIMEx UICC transport（均实现 QMIAPDUTransport）。
 		if opts.Backend == nil {
-			return nil, fmt.Errorf("%s 传输需要 device backend", transport)
+			return nil, fmt.Errorf("%s transport requires a device backend", transport)
 		}
 		if opts.QMITransport == nil {
 			return nil, ErrQMITransportNotAvailable
@@ -550,7 +550,7 @@ func NewManager(opts ManagerOptions) (*Manager, error) {
 			return ch, nil
 		}
 	default:
-		return nil, fmt.Errorf("不支持的 eSIM transport: %s", transport)
+		return nil, fmt.Errorf("unsupported eSIM transport: %s", transport)
 	}
 
 	mgr.channelFactory = func(aid []byte) (*lpa.Client, error) {
@@ -645,7 +645,7 @@ func NewManagerWithChannelFactory(
 
 func (m *Manager) newSmartCardChannel() (driver.SmartCardChannel, error) {
 	if m.smartCardChannelFactory == nil {
-		return nil, fmt.Errorf("未配置 APDU 通道工厂")
+		return nil, fmt.Errorf("APDU channel factory is not configured")
 	}
 	channel, err := m.smartCardChannelFactory()
 	if err != nil {
@@ -875,13 +875,13 @@ func (m *Manager) preCleanChannels() {
 // createLPAWithAID 用指定 AID 创建 LPA client（通过 channelFactory 统一分发）
 func (m *Manager) createLPAWithAID(aid []byte) (*lpa.Client, error) {
 	if m == nil || m.channelFactory == nil {
-		return nil, fmt.Errorf("eUICC 通道未就绪")
+		return nil, fmt.Errorf("eUICC channel is not ready")
 	}
 	client, err := m.channelFactory(aid)
 	if err != nil {
-		return nil, fmt.Errorf("创建 LPA client 失败 (AID=%X): %w", aid, err)
+		return nil, fmt.Errorf("failed to create LPA client (AID=%X): %w", aid, err)
 	}
-	logger.Info("LPA client 创建成功",
+	logger.Info("LPA client created",
 		"device", m.deviceID,
 		"AID", fmt.Sprintf("%X", aid),
 		"transport", m.transport,
@@ -895,7 +895,7 @@ func closeLPAClient(client *lpa.Client) (err error) {
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			logger.Warn("关闭 LPA client panic 已恢复", "err", r)
+			logger.Warn("Recovered from panic while closing LPA client", "err", r)
 			err = nil
 		}
 	}()
@@ -927,13 +927,13 @@ func (m *Manager) closeLPAClientForOperation(operation string, client *lpa.Clien
 	err := closeFn(client)
 	if err != nil {
 		if isExpectedPostResetLPAClientCloseError(operation, err) {
-			logger.Debug("关闭 LPA client 失败，卡片 reset 后按预期忽略",
+			logger.Debug("Failed to close LPA client; ignored as expected after card reset",
 				"device", m.deviceID,
 				"operation", operation,
 				"err", err)
 			return err
 		}
-		logger.Warn("关闭 LPA client 失败",
+		logger.Warn("Failed to close LPA client",
 			"device", m.deviceID,
 			"operation", operation,
 			"err", err)
@@ -949,7 +949,7 @@ func (m *Manager) logWriteOperationHold(operation string, started time.Time) {
 	if hold < writeOperationWarnThreshold {
 		return
 	}
-	logger.Warn("eSIM 写操作长时间持有写锁",
+	logger.Warn("eSIM write operation held the write lock for a long time",
 		"device", m.deviceID,
 		"operation", operation,
 		"hold_ms", hold.Milliseconds())
@@ -962,26 +962,26 @@ func (m *Manager) forEachEUICC(fn func(client *lpa.Client, aid []byte, eidStr st
 	// 读请求在写操作进行中采用排队等待策略，超时才返回 busy。
 	writeWaitStarted := time.Now()
 	if err := m.waitForNoWriteOperation(); err != nil {
-		logger.Warn("eSIM 读操作等待写锁超时",
+		logger.Warn("eSIM read timed out waiting for the write lock",
 			"device", m.deviceID,
 			"wait_ms", time.Since(writeWaitStarted).Milliseconds())
 		return err
 	}
 	if waited := time.Since(writeWaitStarted); waited > 100*time.Millisecond {
-		logger.Debug("eSIM 读操作已等待写锁释放",
+		logger.Debug("eSIM read waited for the write lock to be released",
 			"device", m.deviceID,
 			"wait_ms", waited.Milliseconds())
 	}
 	// 设备级 APDU 仲裁：等待其它 APDU 会话（如 VoWiFi 鉴权）释放，避免冲突。
 	apduWaitStarted := time.Now()
 	if err := m.waitForAPDUIdleForRead(); err != nil {
-		logger.Warn("eSIM 读操作等待 APDU 仲裁空闲超时",
+		logger.Warn("eSIM read timed out waiting for the APDU arbiter to become idle",
 			"device", m.deviceID,
 			"wait_ms", time.Since(apduWaitStarted).Milliseconds())
 		return ErrOperationInProgress
 	}
 	if waited := time.Since(apduWaitStarted); waited > 100*time.Millisecond {
-		logger.Debug("eSIM 读操作已等待 APDU 仲裁空闲",
+		logger.Debug("eSIM read waited for the APDU arbiter to become idle",
 			"device", m.deviceID,
 			"wait_ms", waited.Milliseconds())
 	}
@@ -990,7 +990,7 @@ func (m *Manager) forEachEUICC(fn func(client *lpa.Client, aid []byte, eidStr st
 
 	plan := m.getEffectiveAIDPlan()
 	aids := plan.CloneAIDs()
-	logger.Debug("准备执行 eUICC AID 扫描",
+	logger.Debug("Preparing eUICC AID scan",
 		"device", m.deviceID,
 		"policy", plan.Policy,
 		"candidate_count", len(aids),
@@ -1001,19 +1001,19 @@ func (m *Manager) forEachEUICC(fn func(client *lpa.Client, aid []byte, eidStr st
 	}
 
 	if errors.Is(err, ErrQMIUIMApplicationMissing) {
-		logger.Info("AID 扫描确认当前卡片不含 eUICC",
+		logger.Info("AID scan confirmed the current card has no eUICC",
 			"device", m.deviceID,
 			"policy", plan.Policy,
 			"triedCount", len(aids))
 		return fmt.Errorf("%w: %v", ErrNoEUICC, err)
 	}
-	logger.Warn("AID 扫描未发现 eUICC",
+	logger.Warn("AID scan found no eUICC",
 		"device", m.deviceID,
 		"policy", plan.Policy,
 		"triedCount", len(aids),
 		"err", err)
 	if err != nil {
-		return fmt.Errorf("未发现任何 eUICC: %w", err)
+		return fmt.Errorf("no eUICC found: %w", err)
 	}
 	return ErrNoEUICC
 }
@@ -1126,13 +1126,13 @@ func (m *Manager) waitForAPDUIdleForRead() error {
 func (m *Manager) runEUICCCallback(aidHex, eidStr string, client *lpa.Client, aid []byte, fn func(client *lpa.Client, aid []byte, eidStr string) error) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			logger.Warn("eUICC 回调 panic 已恢复",
+			logger.Warn("Recovered from panic in eUICC callback",
 				"device", m.deviceID,
 				"AID", aidHex,
 				"EID", eidStr,
 				"panic", r,
 				"stack", string(debug.Stack()))
-			err = fmt.Errorf("eUICC 回调处理失败 (AID=%s): %v", aidHex, r)
+			err = fmt.Errorf("eUICC callback failed (AID=%s): %v", aidHex, r)
 		}
 	}()
 	return fn(client, aid, eidStr)
@@ -1147,7 +1147,7 @@ func (m *Manager) doForEachEUICC(aids [][]byte, fn func(client *lpa.Client, aid 
 
 	for _, aid := range aids {
 		if !shouldContinueAIDScanAfterSuccess(successAIDs, aid) {
-			logger.Debug("命中可用 AID 后停止剩余 AID 扫描",
+			logger.Debug("Found a usable AID; stopping the remaining AID scan",
 				"device", m.deviceID,
 				"next_aid", fmt.Sprintf("%X", aid),
 				"success_count", len(successAIDs))
@@ -1158,7 +1158,7 @@ func (m *Manager) doForEachEUICC(aids [][]byte, fn func(client *lpa.Client, aid 
 			aidHex := fmt.Sprintf("%X", aid)
 			client, err := m.createLPAWithAID(aid)
 			if err != nil {
-				logger.Debug("eUICC AID 扫描阶段",
+				logger.Debug("eUICC AID scan stage",
 					"device", m.deviceID,
 					"stage", "select_open_failed",
 					"AID", aidHex,
@@ -1166,14 +1166,14 @@ func (m *Manager) doForEachEUICC(aids [][]byte, fn func(client *lpa.Client, aid 
 				return err
 			}
 			defer m.closeLPAClientForOperation("for_each_euicc", client)
-			logger.Debug("eUICC AID 扫描阶段",
+			logger.Debug("eUICC AID scan stage",
 				"device", m.deviceID,
 				"stage", "select_open_ok",
 				"AID", aidHex)
 
 			eid, err := client.EID()
 			if err != nil {
-				logger.Debug("eUICC AID 扫描阶段",
+				logger.Debug("eUICC AID scan stage",
 					"device", m.deviceID,
 					"stage", "eid_failed",
 					"AID", aidHex,
@@ -1182,13 +1182,13 @@ func (m *Manager) doForEachEUICC(aids [][]byte, fn func(client *lpa.Client, aid 
 			}
 
 			eidStr := hex.EncodeToString(eid)
-			logger.Debug("eUICC AID 扫描阶段",
+			logger.Debug("eUICC AID scan stage",
 				"device", m.deviceID,
 				"stage", "eid_ok",
 				"AID", aidHex,
 				"EID", eidStr)
 			if seenEIDs[eidStr] {
-				logger.Debug("跳过重复 EID", "AID", aidHex, "EID", eidStr)
+				logger.Debug("Skipping duplicate EID", "AID", aidHex, "EID", eidStr)
 				return nil
 			}
 
@@ -1216,7 +1216,7 @@ func (m *Manager) doForEachEUICC(aids [][]byte, fn func(client *lpa.Client, aid 
 	}
 
 	if lastErr != nil {
-		logger.Debug("AID 扫描过程中有错误，本轮已发现 eUICC，后续读取仍会重新全量扫描",
+		logger.Debug("AID scan had errors but found an eUICC this round; later reads will rescan all AIDs",
 			"device", m.deviceID,
 			"success_aids_count", len(successAIDs),
 			"err", lastErr)
@@ -1229,20 +1229,20 @@ func (m *Manager) doForEachEUICC(aids [][]byte, fn func(client *lpa.Client, aid 
 // GetEIDs 获取所有 eUICC 的 EID 列表
 func (m *Manager) GetEIDs() ([]EUICCInfo, error) {
 	v, err, _ := m.sf.Do("GetEIDs", func() (interface{}, error) {
-		logger.Info("读取 eUICC EID",
+		logger.Info("Reading eUICC EID",
 			"device", m.deviceID,
 			"source", "scan")
 		var result []EUICCInfo
 		if err := m.forEachEUICC(func(client *lpa.Client, aid []byte, eidStr string) error {
 			euiccInfo := buildDiscoveredEUICCInfo(aid, eidStr)
 			result = append(result, euiccInfo)
-			logger.Info("发现 eUICC", "device", m.deviceID, "AID", euiccInfo.AIDHex, "EID", eidStr)
+			logger.Info("Found eUICC", "device", m.deviceID, "AID", euiccInfo.AIDHex, "EID", eidStr)
 			return nil
 		}); err != nil {
 			return nil, err
 		}
 		m.SeedDiscoveredEUICCs(result)
-		logger.Info("读取 eUICC EID 完成",
+		logger.Info("Finished reading eUICC EID",
 			"device", m.deviceID,
 			"source", "scan",
 			"count", len(result))
@@ -1291,7 +1291,7 @@ func (m *Manager) GetEUICCChipInfo(forceRefresh bool) (*EUICCChipInfo, error) {
 			info.EIDs = append(info.EIDs, euiccInfo)
 			fnMu.Unlock()
 
-			logger.Info("获取 eUICC 信息",
+			logger.Info("Fetching eUICC info",
 				"device", m.deviceID,
 				"AID", euiccInfo.AIDHex,
 				"EID", eidStr,
@@ -1311,7 +1311,7 @@ func (m *Manager) GetEUICCChipInfo(forceRefresh bool) (*EUICCChipInfo, error) {
 			info.SkuName = cachedChip.SkuName
 			info.SerialNumber = cachedChip.SerialNumber
 			info.Firmware = cachedChip.Firmware
-			logger.Debug("复用 chipInfoCache 跳过 eSTK.me Product AID 查询",
+			logger.Debug("Reusing chipInfoCache; skipping eSTK.me Product AID query",
 				"device", m.deviceID,
 				"cached_sku", cachedChip.SkuName)
 		} else {
@@ -1328,7 +1328,7 @@ func (m *Manager) GetEUICCChipInfo(forceRefresh bool) (*EUICCChipInfo, error) {
 		if info.SkuName == "" && len(info.EIDs) > 0 {
 			if guessedName := predictSkuName(info.EIDs[0].EID, info.Firmware); guessedName != "" {
 				info.SkuName = guessedName
-				logger.Info("基于特征预测了 eSIM 品牌信息", "device", m.deviceID, "guessed_sku", info.SkuName)
+				logger.Info("Guessed eSIM brand from chip characteristics", "device", m.deviceID, "guessed_sku", info.SkuName)
 			}
 		}
 
@@ -1361,14 +1361,14 @@ func (m *Manager) parseEUICCInfo2ForEID(client *lpa.Client, euicc *EUICCInfo) {
 func (m *Manager) parseESTKmeInfo(info *EUICCChipInfo) {
 	ch, err := m.newSmartCardChannel()
 	if err != nil {
-		logger.Debug("当前 transport 无法创建原始 APDU 通道，跳过 Product AID 查询",
+		logger.Debug("Current transport cannot create a raw APDU channel; skipping Product AID query",
 			"device", m.deviceID,
 			"transport", m.transport,
 			"err", err)
 		return
 	}
 	if err := ch.Connect(); err != nil {
-		logger.Debug("连接原始 APDU 通道失败，跳过 Product AID 查询",
+		logger.Debug("Failed to connect raw APDU channel; skipping Product AID query",
 			"device", m.deviceID,
 			"transport", m.transport,
 			"err", err)
@@ -1379,7 +1379,7 @@ func (m *Manager) parseESTKmeInfo(info *EUICCChipInfo) {
 	channelNum, err := ch.OpenLogicalChannel(estkmeProductAID)
 	if err != nil {
 		// 不是 eSTK.me 设备，跳过
-		logger.Debug("非 eSTK.me 设备，跳过 Product AID 查询",
+		logger.Debug("Not an eSTK.me device; skipping Product AID query",
 			"device", m.deviceID,
 			"transport", m.transport,
 			"err", err)
@@ -1413,7 +1413,7 @@ func (m *Manager) parseESTKmeInfo(info *EUICCChipInfo) {
 		info.Firmware = fw
 	}
 
-	logger.Info("获取到 eSTK.me 设备信息",
+	logger.Info("Got eSTK.me device info",
 		"device", m.deviceID,
 		"sku", info.SkuName,
 		"serial", info.SerialNumber,
@@ -1504,7 +1504,7 @@ func (m *Manager) invalidateOverviewCache(reason string) {
 	m.chipInfoCache = nil
 	m.cacheMu.Unlock()
 	if strings.TrimSpace(reason) != "" {
-		logger.Info("eSIM 总览缓存已失效", "device", m.deviceID, "reason", reason)
+		logger.Info("eSIM overview cache invalidated", "device", m.deviceID, "reason", reason)
 	}
 }
 
@@ -1637,11 +1637,11 @@ func (m *Manager) patchCachedActiveProfile(targetICCID string, aidHex string) bo
 			isTarget := isTargetICCIDActive(target, group.Profiles[pi].ICCID)
 			if isTarget {
 				group.Profiles[pi].State = int(sgp22.ProfileEnabled)
-				group.Profiles[pi].StateText = "已启用"
+				group.Profiles[pi].StateText = "Enabled"
 				patched = true
 			} else {
 				group.Profiles[pi].State = int(sgp22.ProfileDisabled)
-				group.Profiles[pi].StateText = "已禁用"
+				group.Profiles[pi].StateText = "Disabled"
 			}
 		}
 	}
@@ -1671,7 +1671,7 @@ func (m *Manager) loadOverview() (*EsimOverview, error) {
 		if loadErr != nil {
 			if errors.Is(loadErr, ErrNoEUICC) {
 				empty := &EsimOverview{Profiles: []EUICCProfiles{}}
-				logger.Info("未检测到 eUICC，返回空总览", "device", m.deviceID, "reason", loadErr)
+				logger.Info("No eUICC detected; returning empty overview", "device", m.deviceID, "reason", loadErr)
 				m.setOverviewCache(empty, nil, generation)
 				return cloneOverview(empty), nil
 			}
@@ -1705,11 +1705,11 @@ func (m *Manager) triggerOverviewReload(reason string) {
 			m.cacheMu.Unlock()
 		}()
 		if err := m.waitForOverviewReloadAllowed(context.Background()); err != nil {
-			logger.Warn("eSIM 总览异步重载等待窗口失败", "device", m.deviceID, "reason", reason, "err", err)
+			logger.Warn("eSIM overview async reload failed while waiting for window", "device", m.deviceID, "reason", reason, "err", err)
 			return
 		}
 		if _, err := m.loadOverview(); err != nil {
-			logger.Warn("eSIM 总览异步重载失败", "device", m.deviceID, "reason", reason, "err", err)
+			logger.Warn("eSIM overview async reload failed", "device", m.deviceID, "reason", reason, "err", err)
 		}
 	}()
 }
@@ -1730,9 +1730,9 @@ func buildProfileGroup(eidStr string, aid []byte, profiles []*sgp22.ProfileInfo)
 		if name == "" {
 			name = p.ProfileName
 		}
-		stateText := "已禁用"
+		stateText := "Disabled"
 		if p.ProfileState == sgp22.ProfileEnabled {
-			stateText = "已启用"
+			stateText = "Enabled"
 		}
 		group.Profiles = append(group.Profiles, ProfileItem{
 			ICCID:               p.ICCID.String(),
@@ -1753,7 +1753,7 @@ func (m *Manager) loadProfilesFresh() ([]EUICCProfiles, error) {
 	var fnMu sync.Mutex
 	if err := m.forEachEUICC(func(client *lpa.Client, aid []byte, eidStr string) error {
 		aidHex := fmt.Sprintf("%X", aid)
-		logger.Debug("eUICC AID 扫描阶段",
+		logger.Debug("eUICC AID scan stage",
 			"device", m.deviceID,
 			"stage", "profiles_start",
 			"AID", aidHex,
@@ -1763,7 +1763,7 @@ func (m *Manager) loadProfilesFresh() ([]EUICCProfiles, error) {
 		fnMu.Lock()
 		defer fnMu.Unlock()
 		if profileErr != nil {
-			logger.Debug("eUICC AID 扫描阶段",
+			logger.Debug("eUICC AID scan stage",
 				"device", m.deviceID,
 				"stage", "profiles_failed",
 				"AID", aidHex,
@@ -1778,13 +1778,13 @@ func (m *Manager) loadProfilesFresh() ([]EUICCProfiles, error) {
 		}
 		group := buildProfileGroup(eidStr, aid, profiles)
 		profileGroups = append(profileGroups, group)
-		logger.Debug("eUICC AID 扫描阶段",
+		logger.Debug("eUICC AID scan stage",
 			"device", m.deviceID,
 			"stage", "profiles_ok",
 			"AID", aidHex,
 			"EID", eidStr,
 			"profileCount", len(profiles))
-		logger.Info("获取 eUICC profiles",
+		logger.Info("Fetching eUICC profiles",
 			"device", m.deviceID,
 			"AID", aidHex,
 			"EID", eidStr,
@@ -1833,7 +1833,7 @@ func (m *Manager) loadProfileGroupForAIDFresh(aid []byte) (EUICCProfiles, error)
 
 	eidStr := ""
 	if eid, err := client.EID(); err != nil {
-		logger.Debug("指定 AID 读取 profiles 前获取 EID 失败，复用缓存 EID",
+		logger.Debug("Failed to get EID before reading profiles for the given AID; reusing cached EID",
 			"device", m.deviceID,
 			"AID", aidHex,
 			"err", err)
@@ -1847,7 +1847,7 @@ func (m *Manager) loadProfileGroupForAIDFresh(aid []byte) (EUICCProfiles, error)
 		return EUICCProfiles{EID: eidStr, AIDHex: aidHex, Profiles: []ProfileItem{}}, err
 	}
 	group := buildProfileGroup(eidStr, aid, profiles)
-	logger.Info("获取指定 eUICC profiles",
+	logger.Info("Fetching profiles for the given eUICC",
 		"device", m.deviceID,
 		"AID", aidHex,
 		"EID", eidStr,
@@ -1896,7 +1896,7 @@ func (m *Manager) loadOverviewFresh() (*EsimOverview, error) {
 		euiccInfo := buildDiscoveredEUICCInfo(aid, eidStr)
 		aidHex := euiccInfo.AIDHex
 		m.parseEUICCInfo2ForEID(client, &euiccInfo)
-		logger.Debug("eUICC AID 扫描阶段",
+		logger.Debug("eUICC AID scan stage",
 			"device", m.deviceID,
 			"stage", "profiles_start",
 			"AID", aidHex,
@@ -1907,7 +1907,7 @@ func (m *Manager) loadOverviewFresh() (*EsimOverview, error) {
 		defer fnMu.Unlock()
 		info.EIDs = append(info.EIDs, euiccInfo)
 		if profileErr != nil {
-			logger.Debug("eUICC AID 扫描阶段",
+			logger.Debug("eUICC AID scan stage",
 				"device", m.deviceID,
 				"stage", "profiles_failed",
 				"AID", aidHex,
@@ -1922,13 +1922,13 @@ func (m *Manager) loadOverviewFresh() (*EsimOverview, error) {
 		}
 		group := buildProfileGroup(eidStr, aid, profiles)
 		profileGroups = append(profileGroups, group)
-		logger.Debug("eUICC AID 扫描阶段",
+		logger.Debug("eUICC AID scan stage",
 			"device", m.deviceID,
 			"stage", "profiles_ok",
 			"AID", aidHex,
 			"EID", eidStr,
 			"profileCount", len(profiles))
-		logger.Info("获取 eUICC 信息和 profiles",
+		logger.Info("Fetching eUICC info and profiles",
 			"device", m.deviceID,
 			"AID", aidHex,
 			"EID", eidStr,
@@ -1948,7 +1948,7 @@ func (m *Manager) loadOverviewFresh() (*EsimOverview, error) {
 		info.SkuName = cachedChip.SkuName
 		info.SerialNumber = cachedChip.SerialNumber
 		info.Firmware = cachedChip.Firmware
-		logger.Debug("复用 chipInfoCache 跳过 eSTK.me Product AID 查询",
+		logger.Debug("Reusing chipInfoCache; skipping eSTK.me Product AID query",
 			"device", m.deviceID,
 			"cached_sku", cachedChip.SkuName)
 	} else {
@@ -1960,7 +1960,7 @@ func (m *Manager) loadOverviewFresh() (*EsimOverview, error) {
 	if info.SkuName == "" && len(info.EIDs) > 0 {
 		if guessedName := predictSkuName(info.EIDs[0].EID, info.Firmware); guessedName != "" {
 			info.SkuName = guessedName
-			logger.Info("基于特征预测了 eSIM 品牌信息", "device", m.deviceID, "guessed_sku", info.SkuName)
+			logger.Info("Guessed eSIM brand from chip characteristics", "device", m.deviceID, "guessed_sku", info.SkuName)
 		}
 	}
 
@@ -2119,7 +2119,7 @@ func (m *Manager) findAIDForICCID(targetICCID string) ([]byte, error) {
 	if err != nil {
 		return nil, NewDeleteProfileError(
 			DeleteProfileErrorInvalidICCID,
-			fmt.Sprintf("无效的 ICCID %q: %v", targetICCID, err),
+			fmt.Sprintf("invalid ICCID %q: %v", targetICCID, err),
 			err,
 		)
 	}
@@ -2131,7 +2131,7 @@ func (m *Manager) findAIDForICCID(targetICCID string) ([]byte, error) {
 		found, err := func() (bool, error) {
 			triedCount++
 			aidHex := fmt.Sprintf("%X", aid)
-			logger.Debug("查找 ICCID 所属 eUICC",
+			logger.Debug("Looking up the eUICC that owns ICCID",
 				"device", m.deviceID,
 				"stage", "select_open_start",
 				"ICCID", targetICCID,
@@ -2139,7 +2139,7 @@ func (m *Manager) findAIDForICCID(targetICCID string) ([]byte, error) {
 				"triedCount", triedCount)
 			client, err := m.createLPAWithAID(aid)
 			if err != nil {
-				logger.Debug("查找 ICCID 所属 eUICC",
+				logger.Debug("Looking up the eUICC that owns ICCID",
 					"device", m.deviceID,
 					"stage", "select_open_failed",
 					"ICCID", targetICCID,
@@ -2148,20 +2148,20 @@ func (m *Manager) findAIDForICCID(targetICCID string) ([]byte, error) {
 				return false, err
 			}
 			defer m.closeLPAClientForOperation("find_aid_for_iccid", client)
-			logger.Debug("查找 ICCID 所属 eUICC",
+			logger.Debug("Looking up the eUICC that owns ICCID",
 				"device", m.deviceID,
 				"stage", "select_open_ok",
 				"ICCID", targetICCID,
 				"AID", aidHex)
 
-			logger.Debug("查找 ICCID 所属 eUICC",
+			logger.Debug("Looking up the eUICC that owns ICCID",
 				"device", m.deviceID,
 				"stage", "profiles_start",
 				"ICCID", targetICCID,
 				"AID", aidHex)
 			profiles, err := listBasicProfiles(client)
 			if err != nil {
-				logger.Debug("查找 ICCID 所属 eUICC",
+				logger.Debug("Looking up the eUICC that owns ICCID",
 					"device", m.deviceID,
 					"stage", "profiles_failed",
 					"ICCID", targetICCID,
@@ -2169,7 +2169,7 @@ func (m *Manager) findAIDForICCID(targetICCID string) ([]byte, error) {
 					"err", err)
 				return false, err
 			}
-			logger.Debug("查找 ICCID 所属 eUICC",
+			logger.Debug("Looking up the eUICC that owns ICCID",
 				"device", m.deviceID,
 				"stage", "profiles_ok",
 				"ICCID", targetICCID,
@@ -2187,16 +2187,16 @@ func (m *Manager) findAIDForICCID(targetICCID string) ([]byte, error) {
 			continue
 		}
 		if found {
-			logger.Info("找到 ICCID 所属 eUICC",
+			logger.Info("Found the eUICC that owns ICCID",
 				"device", m.deviceID,
 				"ICCID", targetICCID,
 				"AID", fmt.Sprintf("%X", aid))
 			return aid, nil
 		}
 	}
-	msg := fmt.Sprintf("在所有 eUICC 中未找到 ICCID %s (triedCount=%d)", targetICCID, triedCount)
+	msg := fmt.Sprintf("ICCID %s not found on any eUICC (triedCount=%d)", targetICCID, triedCount)
 	if lastErr != nil {
-		msg = fmt.Sprintf("%s，lastErr=%v", msg, lastErr)
+		msg = fmt.Sprintf("%s, lastErr=%v", msg, lastErr)
 	}
 	return nil, NewDeleteProfileError(
 		DeleteProfileErrorProfileNotFound,
@@ -2243,7 +2243,7 @@ func (m *Manager) NotifyUIMIndication(source string) {
 		}
 	}
 	if m.shouldSuppressOverviewReload() {
-		logger.Info("切卡窗口内跳过 eSIM 总览自动重载", "device", m.deviceID, "source", source)
+		logger.Info("Skipping eSIM overview auto-reload during profile switch window", "device", m.deviceID, "source", source)
 		return
 	}
 	m.invalidateOverviewCache("uim_" + source)
@@ -2261,10 +2261,10 @@ func (m *Manager) NotifyModemReset() {
 	m.clearHardwareDiscoveryCachesLocked()
 	m.cacheMu.Unlock()
 	if m.shouldSuppressOverviewReload() {
-		logger.Info("切卡窗口内跳过 modem reset 导致的 eSIM 自动重载", "device", m.deviceID)
+		logger.Info("Skipping eSIM auto-reload triggered by modem reset during profile switch window", "device", m.deviceID)
 		return
 	}
-	logger.Info("eSIM 缓存已清空（modem reset）", "device", m.deviceID)
+	logger.Info("eSIM cache cleared (modem reset)", "device", m.deviceID)
 	m.triggerOverviewReload("modem_reset")
 }
 
@@ -2276,10 +2276,10 @@ func (m *Manager) NotifyModemResetDelayed(delay time.Duration) {
 	m.clearHardwareDiscoveryCachesLocked()
 	m.cacheMu.Unlock()
 	if m.shouldSuppressOverviewReload() {
-		logger.Info("切卡窗口内跳过 modem reset 导致的 eSIM 自动重载", "device", m.deviceID)
+		logger.Info("Skipping eSIM auto-reload triggered by modem reset during profile switch window", "device", m.deviceID)
 		return
 	}
-	logger.Info("eSIM 缓存已清空（modem reset）", "device", m.deviceID, "reload_delay", delay.String())
+	logger.Info("eSIM cache cleared (modem reset)", "device", m.deviceID, "reload_delay", delay.String())
 	if delay > 0 {
 		m.beginOverviewReloadSuppression(delay)
 	}
@@ -2304,7 +2304,7 @@ func (m *Manager) waitForTargetProfileActive(ctx context.Context, targetICCID st
 		if m.transport == transportCustom {
 			return m.waitForTargetProfileActiveFromProfiles(ctx, targetICCID, targetAID)
 		}
-		return fmt.Errorf("eSIM manager 未配置 device backend")
+		return fmt.Errorf("eSIM manager has no device backend configured")
 	}
 
 	targetICCID = normalizeICCIDValue(targetICCID)
@@ -2328,7 +2328,7 @@ func (m *Manager) waitForTargetProfileActive(ctx context.Context, targetICCID st
 
 		lastObservedICCID = normalizeICCIDValue(currentICCID)
 		if isTargetICCIDActive(targetICCID, lastObservedICCID) {
-			logger.Info("检测到目标 eSIM profile 已生效",
+			logger.Info("Target eSIM profile is now active",
 				"device", m.deviceID,
 				"backend", backendMode,
 				"target", targetICCID,
@@ -2349,10 +2349,10 @@ func (m *Manager) waitForTargetProfileActive(ctx context.Context, targetICCID st
 		select {
 		case <-ctx.Done():
 			if lastErr != nil {
-				return fmt.Errorf("等待目标 profile 生效超时 (backend=%s target=%s current=%s last_err=%v): %w",
+				return fmt.Errorf("timed out waiting for target profile to become active (backend=%s target=%s current=%s last_err=%v): %w",
 					backendMode, targetICCID, lastObservedICCID, lastErr, ctx.Err())
 			}
-			return fmt.Errorf("等待目标 profile 生效超时 (backend=%s target=%s current=%s): %w",
+			return fmt.Errorf("timed out waiting for target profile to become active (backend=%s target=%s current=%s): %w",
 				backendMode, targetICCID, lastObservedICCID, ctx.Err())
 		case source := <-switchSignal:
 			if verify("indication:" + source) {
@@ -2405,7 +2405,7 @@ func (m *Manager) waitForTargetProfileActiveFromProfiles(ctx context.Context, ta
 					lastObservedICCID = normalizeICCIDValue(profile.ICCID)
 				}
 				if profile.State == int(sgp22.ProfileEnabled) && isTargetICCIDActive(targetICCID, profile.ICCID) {
-					logger.Info("检测到目标 eSIM profile 已在 profiles 中生效",
+					logger.Info("Target eSIM profile is active in the profile list",
 						"device", m.deviceID,
 						"backend", transportCustom,
 						"target", targetICCID,
@@ -2427,10 +2427,10 @@ func (m *Manager) waitForTargetProfileActiveFromProfiles(ctx context.Context, ta
 		select {
 		case <-ctx.Done():
 			if lastErr != nil {
-				return fmt.Errorf("等待目标 profile 生效超时 (backend=%s target=%s current=%s last_err=%v): %w",
+				return fmt.Errorf("timed out waiting for target profile to become active (backend=%s target=%s current=%s last_err=%v): %w",
 					transportCustom, targetICCID, lastObservedICCID, lastErr, ctx.Err())
 			}
-			return fmt.Errorf("等待目标 profile 生效超时 (backend=%s target=%s current=%s): %w",
+			return fmt.Errorf("timed out waiting for target profile to become active (backend=%s target=%s current=%s): %w",
 				transportCustom, targetICCID, lastObservedICCID, ctx.Err())
 		case source := <-switchSignal:
 			if verify("indication:" + source) {
@@ -2456,10 +2456,10 @@ func (m *Manager) waitForTargetProfileActiveWithFallback(ctx context.Context, ta
 
 	fallbackErr := m.trySIMPowerCycleAndConfirm(targetICCID)
 	if fallbackErr != nil {
-		return fmt.Errorf("%s: 主路径确认超时后 SIM 重载兜底失败: %w (initial=%v)", stage, fallbackErr, confirmErr)
+		return fmt.Errorf("%s: SIM reload fallback failed after primary confirmation timed out: %w (initial=%v)", stage, fallbackErr, confirmErr)
 	}
 
-	logger.Info("主路径确认超时后，SIM 重载兜底已使目标 profile 生效",
+	logger.Info("Primary confirmation timed out; SIM reload fallback activated the target profile",
 		"device", m.deviceID,
 		"target", targetICCID,
 		"stage", stage)
@@ -2471,15 +2471,15 @@ func (m *Manager) forceSIMPowerCycle(reason string) error {
 		return nil
 	}
 	if m.backend == nil {
-		return fmt.Errorf("eSIM manager 未配置 device backend")
+		return fmt.Errorf("eSIM manager has no device backend configured")
 	}
 
 	controller, ok := m.backend.(simPowerController)
 	if !ok {
-		return fmt.Errorf("backend=%s 不支持 UIM SIM 电源控制", m.backendMode())
+		return fmt.Errorf("backend=%s does not support UIM SIM power control", m.backendMode())
 	}
 
-	logger.Info("切卡后执行 SIM power cycle 强制重载卡片",
+	logger.Info("Power-cycling SIM after profile switch to force card reload",
 		"device", m.deviceID,
 		"reason", reason,
 		"slot", defaultSIMSlot)
@@ -2490,13 +2490,13 @@ func (m *Manager) forceSIMPowerCycle(reason string) error {
 	var errPowerOff error
 	for {
 		if err := powerCtx.Err(); err != nil {
-			return fmt.Errorf("UIMPowerOffSIM(slot=%d) 重试超时: %w", defaultSIMSlot, errPowerOff)
+			return fmt.Errorf("UIMPowerOffSIM(slot=%d) retries timed out: %w", defaultSIMSlot, errPowerOff)
 		}
 		errPowerOff = controller.UIMPowerOffSIM(powerCtx, defaultSIMSlot)
 		if errPowerOff == nil {
 			break
 		}
-		logger.Warn("UIMPowerOffSIM 失败，0.5秒后重试", "device", m.deviceID, "err", errPowerOff)
+		logger.Warn("UIMPowerOffSIM failed; retrying in 0.5s", "device", m.deviceID, "err", errPowerOff)
 		select {
 		case <-powerCtx.Done():
 		case <-time.After(500 * time.Millisecond):
@@ -2507,13 +2507,13 @@ func (m *Manager) forceSIMPowerCycle(reason string) error {
 	var errPowerOn error
 	for {
 		if err := powerCtx.Err(); err != nil {
-			return fmt.Errorf("UIMPowerOnSIM(slot=%d) 重试超时: %w", defaultSIMSlot, errPowerOn)
+			return fmt.Errorf("UIMPowerOnSIM(slot=%d) retries timed out: %w", defaultSIMSlot, errPowerOn)
 		}
 		errPowerOn = controller.UIMPowerOnSIM(powerCtx, defaultSIMSlot)
 		if errPowerOn == nil {
 			break
 		}
-		logger.Warn("UIMPowerOnSIM 失败，0.5秒后重试", "device", m.deviceID, "err", errPowerOn)
+		logger.Warn("UIMPowerOnSIM failed; retrying in 0.5s", "device", m.deviceID, "err", errPowerOn)
 		select {
 		case <-powerCtx.Done():
 		case <-time.After(500 * time.Millisecond):
@@ -2530,10 +2530,10 @@ func (m *Manager) forceATSIMReload(reason string) error {
 		return nil
 	}
 	if m.backend == nil {
-		return fmt.Errorf("eSIM manager 未配置 device backend")
+		return fmt.Errorf("eSIM manager has no device backend configured")
 	}
 
-	logger.Info("切卡后执行 AT CFUN reload 强制重载卡片",
+	logger.Info("Running AT CFUN reload after profile switch to force card reload",
 		"device", m.deviceID,
 		"reason", reason)
 
@@ -2542,13 +2542,13 @@ func (m *Manager) forceATSIMReload(reason string) error {
 
 	// 切换到射频关闭模式 (CFUN=4)
 	if err := m.backend.SetOperatingMode(reloadCtx, backendpkg.ModeRFOff); err != nil {
-		return fmt.Errorf("AT CFUN=4 SIM reload 失败: %w", err)
+		return fmt.Errorf("AT CFUN=4 SIM reload failed: %w", err)
 	}
 	time.Sleep(switchFallbackPowerCycleWait)
 
 	// 重新切换回在线模式 (CFUN=1)
 	if err := m.backend.SetOperatingMode(reloadCtx, backendpkg.ModeOnline); err != nil {
-		return fmt.Errorf("AT CFUN=1 SIM reload 失败: %w", err)
+		return fmt.Errorf("AT CFUN=1 SIM reload failed: %w", err)
 	}
 	time.Sleep(switchFallbackPowerCycleWait)
 
@@ -2623,14 +2623,14 @@ func (m *Manager) finalizeEnableProfileResult(targetICCID string, enableErr erro
 		return nil
 	}
 	if isExpectedCardResetSignal(enableErr) {
-		logger.Info("EnableProfile 触发了 eUICC 内部 RESET（预期信号），按切卡命令已提交处理",
+		logger.Info("EnableProfile triggered an internal eUICC RESET (expected); treating the switch command as submitted",
 			"device", m.deviceID,
 			"target", targetICCID)
 		return nil
 	}
 	return NewSwitchProfileError(
 		ClassifySwitchProfileError(enableErr),
-		fmt.Sprintf("启用 profile %s 失败: %v", targetICCID, enableErr),
+		fmt.Sprintf("failed to enable profile %s: %v", targetICCID, enableErr),
 		enableErr,
 	)
 }
@@ -2697,7 +2697,7 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 	if err != nil {
 		return result, NewSwitchProfileError(
 			SwitchProfileErrorInvalidICCID,
-			fmt.Sprintf("无效的 ICCID %q: %v", targetICCID, err),
+			fmt.Sprintf("invalid ICCID %q: %v", targetICCID, err),
 			err,
 		)
 	}
@@ -2716,11 +2716,11 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 		if err != nil {
 			return result, NewSwitchProfileError(
 				SwitchProfileErrorInvalidAIDHex,
-				fmt.Sprintf("无效的 AID hex %q: %v", aidHex, err),
+				fmt.Sprintf("invalid AID hex %q: %v", aidHex, err),
 				err,
 			)
 		}
-		logger.Info("使用前端传入的 AID", "device", m.deviceID, "AID", aidHex)
+		logger.Info("Using AID provided by the client", "device", m.deviceID, "AID", aidHex)
 	}
 
 	// 切卡前的回调断开 VoWiFi 并等旧任务退出。之后才访问 SIM：查 AID、打开
@@ -2732,7 +2732,7 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 		if beforeErr != nil {
 			result.SwitchToken = switchToken
 			switchFailureErr = beforeErr
-			return result, fmt.Errorf("切卡前准备失败，未切换 profile: %w", beforeErr)
+			return result, fmt.Errorf("pre-switch preparation failed; profile not switched: %w", beforeErr)
 		}
 	}
 	result.SwitchToken = switchToken
@@ -2763,7 +2763,7 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 		}
 	}()
 
-	logger.Info("开始切换 eSIM profile",
+	logger.Info("Starting eSIM profile switch",
 		"device", m.deviceID,
 		"target", targetICCID,
 		"AID", fmt.Sprintf("%X", targetAID))
@@ -2786,7 +2786,7 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 	defer releaseSwitchBarrier("")
 	if err != nil {
 		switchFailureErr = err
-		return result, fmt.Errorf("等待切卡 APDU barrier 失败: %w", err)
+		return result, fmt.Errorf("failed waiting for profile switch APDU barrier: %w", err)
 	}
 
 	// refresh flag 由配置控制；refresh=true 可能立即触发 UIM refresh/slot indication，
@@ -2806,7 +2806,7 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 			break
 		}
 		if attempt < maxCatBusyRetries {
-			logger.Warn("EnableProfile 返回 CatBusy，卡片 CAT 忙碌中，等待后重试",
+			logger.Warn("EnableProfile returned CatBusy; card CAT is busy, retrying after a wait",
 				"device", m.deviceID,
 				"target", targetICCID,
 				"attempt", fmt.Sprintf("%d/%d", attempt+1, maxCatBusyRetries))
@@ -2834,7 +2834,7 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 	patched := m.patchCachedActiveProfile(targetICCID, fmt.Sprintf("%X", targetAID))
 	result.CachePatched = patched
 
-	logger.Info("eSIM profile 切换指令已提交，后处理将异步继续",
+	logger.Info("eSIM profile switch command submitted; post-processing continues asynchronously",
 		"device", m.deviceID, "target", targetICCID, "cache_patched", patched, "degraded_reason", result.DegradedReason)
 
 	// 6. 切卡后回调改为 Ready + Delay 门控，避免与 eSIM 重读/VoWiFi 鉴权冲突。
@@ -2877,7 +2877,7 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 	if err != nil {
 		return NewDisableProfileError(
 			DisableProfileErrorInvalidICCID,
-			fmt.Sprintf("无效的 ICCID %q: %v", targetICCID, err),
+			fmt.Sprintf("invalid ICCID %q: %v", targetICCID, err),
 			err,
 		)
 	}
@@ -2894,7 +2894,7 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 		if err != nil {
 			return NewDisableProfileError(
 				DisableProfileErrorInvalidAIDHex,
-				fmt.Sprintf("无效的 AID hex %q: %v", aidHex, err),
+				fmt.Sprintf("invalid AID hex %q: %v", aidHex, err),
 				err,
 			)
 		}
@@ -2907,7 +2907,7 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 		disableStarted = true
 		if beforeErr != nil {
 			switchFailureErr = beforeErr
-			return fmt.Errorf("禁用 profile 前准备失败，未禁用: %w", beforeErr)
+			return fmt.Errorf("pre-disable preparation failed; profile not disabled: %w", beforeErr)
 		}
 	}
 
@@ -2935,7 +2935,7 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 		}
 	}()
 
-	logger.Info("开始禁用 eSIM profile",
+	logger.Info("Starting eSIM profile disable",
 		"device", m.deviceID,
 		"ICCID", targetICCID,
 		"AID", fmt.Sprintf("%X", targetAID))
@@ -2956,7 +2956,7 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 	defer releaseSwitchBarrier("")
 	if err != nil {
 		switchFailureErr = err
-		return fmt.Errorf("等待禁用 profile APDU barrier 失败: %w", err)
+		return fmt.Errorf("failed waiting for profile disable APDU barrier: %w", err)
 	}
 
 	disableErr := client.DisableProfile(iccid, true)
@@ -2969,12 +2969,12 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 
 	if disableErr != nil {
 		if isExpectedCardResetSignal(disableErr) {
-			logger.Info("DisableProfile 触发了 eUICC 内部 RESET（预期信号），按禁用指令提交成功处理",
+			logger.Info("DisableProfile triggered an internal eUICC RESET (expected); treating the disable command as submitted",
 				"device", m.deviceID,
 				"target", targetICCID)
 		} else {
 			switchFailureErr = disableErr
-			return fmt.Errorf("禁用 profile %s 失败: %w", targetICCID, disableErr)
+			return fmt.Errorf("failed to disable profile %s: %w", targetICCID, disableErr)
 		}
 	}
 	m.beginSwitchOverviewSuppression()
@@ -2982,7 +2982,7 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 	m.invalidateOverviewCache("disable_profile")
 	m.triggerOverviewReload("disable_profile")
 
-	logger.Info("eSIM profile 禁用指令已提交",
+	logger.Info("eSIM profile disable command submitted",
 		"device", m.deviceID,
 		"target", targetICCID)
 
@@ -3022,7 +3022,7 @@ func (m *Manager) runPostSwitchSIMReload(operation SwitchOperation, token uint64
 	shouldReload, reloadReason := m.shouldForcePostSwitchSIMReload(context.Background(), targetICCID)
 	if !shouldReload {
 		m.emitSwitchPhase(operation, token, SwitchPhaseReloadSkipped)
-		logger.Info("切卡后目标 ICCID 已生效，跳过 SIM reload",
+		logger.Info("Target ICCID is active after profile switch; skipping SIM reload",
 			"device", m.deviceID,
 			"target", targetICCID,
 			"reload_reason", reloadReason)
@@ -3033,7 +3033,7 @@ func (m *Manager) runPostSwitchSIMReload(operation SwitchOperation, token uint64
 	}
 	if err := m.forcePostSwitchSIMReload("enable_profile"); err != nil {
 		m.emitSwitchPhase(operation, token, SwitchPhaseReloadWarning)
-		logger.Warn("切卡后 SIM reload 失败",
+		logger.Warn("SIM reload after profile switch failed",
 			"device", m.deviceID,
 			"target", targetICCID,
 			"reload_reason", reloadReason,
@@ -3045,7 +3045,7 @@ func (m *Manager) runPostSwitchSIMReload(operation SwitchOperation, token uint64
 }
 
 func (m *Manager) finishPostSwitchHook(operation SwitchOperation, token uint64, hookStart time.Time, postSwitchDelayMS int64) {
-	logger.Info("切卡后 hook 阶段完成",
+	logger.Info("Post-switch hook stage finished",
 		"device", m.deviceID,
 		"operation", operation,
 		"switch_token", token,
@@ -3234,19 +3234,19 @@ func downloadNotificationBaseline(preDownloadNotifications []*sgp22.Notification
 func downloadNotificationResult(observed bool, retrieveErr error, handleErr error) DownloadProfileResult {
 	if !observed {
 		return DownloadProfileResult{
-			Warning:     "Profile 下载完成，但通知未完全确认",
+			Warning:     "Profile downloaded, but notifications were not fully confirmed",
 			WarningCode: "download_notification_not_observed",
 		}
 	}
 	if retrieveErr != nil {
 		return DownloadProfileResult{
-			Warning:     "Profile 下载完成，但通知未完全确认",
+			Warning:     "Profile downloaded, but notifications were not fully confirmed",
 			WarningCode: "download_notification_retrieve_failed",
 		}
 	}
 	if handleErr != nil {
 		return DownloadProfileResult{
-			Warning:     "Profile 下载完成，但通知未完全确认",
+			Warning:     "Profile downloaded, but notifications were not fully confirmed",
 			WarningCode: "download_notification_handle_failed",
 		}
 	}
@@ -3255,41 +3255,41 @@ func downloadNotificationResult(observed bool, retrieveErr error, handleErr erro
 
 func downloadFinalizeRecoveredResult() DownloadProfileResult {
 	return DownloadProfileResult{
-		Warning:     "Profile 已安装，下载会话收尾返回异常；安装通知已发送，已按成功处理",
+		Warning:     "Profile installed; the download session ended with an error, but the install notification was sent, so it was treated as success",
 		WarningCode: "download_installed_finalize_error_recovered",
 	}
 }
 
 func safeListNotification(client *lpa.Client, filters ...sgp22.NotificationEvent) (notifications []*sgp22.NotificationMetadata, err error) {
 	if client == nil {
-		return nil, fmt.Errorf("LPA client 为空")
+		return nil, fmt.Errorf("LPA client is nil")
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			err = fmt.Errorf("解析通知列表响应失败: %v", r)
+			err = fmt.Errorf("failed to parse notification list response: %v", r)
 			notifications = nil
 		}
 	}()
 	notifications, err = client.ListNotification(filters...)
 	if err != nil {
-		return nil, wrapNotificationParseError("解析通知列表响应失败", err)
+		return nil, wrapNotificationParseError("failed to parse notification list response", err)
 	}
 	return notifications, nil
 }
 
 func safeRetrieveNotificationList(client *lpa.Client, seq sgp22.SequenceNumber) (pendingNotifications []*sgp22.PendingNotification, err error) {
 	if client == nil {
-		return nil, fmt.Errorf("LPA client 为空")
+		return nil, fmt.Errorf("LPA client is nil")
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			err = fmt.Errorf("解析待发送通知响应失败: %v", r)
+			err = fmt.Errorf("failed to parse pending notification response: %v", r)
 			pendingNotifications = nil
 		}
 	}()
 	pendingNotifications, err = client.RetrieveNotificationList(seq)
 	if err != nil {
-		return nil, wrapNotificationParseError("解析待发送通知响应失败", err)
+		return nil, wrapNotificationParseError("failed to parse pending notification response", err)
 	}
 	return pendingNotifications, nil
 }
@@ -3334,19 +3334,19 @@ func isRecoverableDownloadInstallFinalizeError(err error) bool {
 func deleteNotificationResult(observed bool, retrieveErr error, handleErr error) DeleteProfileResult {
 	if !observed {
 		return DeleteProfileResult{
-			Warning:     "Profile 已删除，但删除通知发送未完全确认",
+			Warning:     "Profile deleted, but sending the delete notification was not fully confirmed",
 			WarningCode: "delete_notification_not_observed",
 		}
 	}
 	if retrieveErr != nil {
 		return DeleteProfileResult{
-			Warning:     "Profile 已删除，但删除通知发送未完全确认",
+			Warning:     "Profile deleted, but sending the delete notification was not fully confirmed",
 			WarningCode: "delete_notification_retrieve_failed",
 		}
 	}
 	if handleErr != nil {
 		return DeleteProfileResult{
-			Warning:     "Profile 已删除，但删除通知发送未完全确认",
+			Warning:     "Profile deleted, but sending the delete notification was not fully confirmed",
 			WarningCode: "delete_notification_handle_failed",
 		}
 	}
@@ -3429,7 +3429,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 		var pendingNotifications []*sgp22.PendingNotification
 		if err := retryWithBackoff(3, 300*time.Millisecond,
 			func(attempt int, wait time.Duration, err error) {
-				logger.Warn("eSIM 加载通知自动清理获取待发送通知失败，稍后重试",
+				logger.Warn("eSIM load notification auto-cleanup failed to get pending notification; will retry",
 					"device", m.deviceID,
 					"AID", aidHex,
 					"sequence", seq,
@@ -3444,7 +3444,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 				return err
 			},
 		); err != nil {
-			logger.Warn("eSIM 加载通知自动清理失败，获取待发送通知失败",
+			logger.Warn("eSIM load notification auto-cleanup failed: could not get pending notification",
 				"device", m.deviceID,
 				"AID", aidHex,
 				"sequence", seq,
@@ -3453,7 +3453,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 			continue
 		}
 		if len(pendingNotifications) == 0 {
-			logger.Warn("eSIM 加载通知自动清理跳过，卡片未返回待发送通知",
+			logger.Warn("eSIM load notification auto-cleanup skipped: card returned no pending notification",
 				"device", m.deviceID,
 				"AID", aidHex,
 				"sequence", seq,
@@ -3469,7 +3469,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 			}
 			if err := retryWithBackoff(3, 300*time.Millisecond,
 				func(attempt int, wait time.Duration, err error) {
-					logger.Warn("eSIM 加载通知自动清理发送通知失败，稍后重试",
+					logger.Warn("eSIM load notification auto-cleanup failed to send notification; will retry",
 						"device", m.deviceID,
 						"AID", aidHex,
 						"sequence", seq,
@@ -3482,7 +3482,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 					return client.HandleNotification(notification)
 				},
 			); err != nil {
-				logger.Warn("eSIM 加载通知自动清理失败，发送通知失败",
+				logger.Warn("eSIM load notification auto-cleanup failed: could not send notification",
 					"device", m.deviceID,
 					"AID", aidHex,
 					"sequence", seq,
@@ -3497,7 +3497,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 			continue
 		}
 		if !handledAny {
-			logger.Warn("eSIM 加载通知自动清理跳过，卡片返回空待发送通知",
+			logger.Warn("eSIM load notification auto-cleanup skipped: card returned an empty pending notification",
 				"device", m.deviceID,
 				"AID", aidHex,
 				"sequence", seq,
@@ -3507,7 +3507,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 
 		if err := retryWithBackoff(3, 300*time.Millisecond,
 			func(attempt int, wait time.Duration, err error) {
-				logger.Warn("eSIM 加载通知自动清理移除卡内通知失败，稍后重试",
+				logger.Warn("eSIM load notification auto-cleanup failed to remove notification from card; will retry",
 					"device", m.deviceID,
 					"AID", aidHex,
 					"sequence", seq,
@@ -3524,7 +3524,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 				return err
 			},
 		); err != nil {
-			logger.Warn("eSIM 加载通知自动清理失败，移除卡内通知失败",
+			logger.Warn("eSIM load notification auto-cleanup failed: could not remove notification from card",
 				"device", m.deviceID,
 				"AID", aidHex,
 				"sequence", seq,
@@ -3534,7 +3534,7 @@ func (m *Manager) autoCleanLoadedNotifications(client *lpa.Client, notifications
 		}
 
 		cleaned[seq] = true
-		logger.Info("eSIM 加载通知已自动清理状态通知",
+		logger.Info("eSIM load notification auto-cleanup removed status notifications",
 			"device", m.deviceID,
 			"AID", aidHex,
 			"sequence", seq,
@@ -3552,7 +3552,7 @@ func (m *Manager) listNotificationItemsWithCleanup(client *lpa.Client, aidHex st
 	if len(cleaned) > 0 {
 		refreshed, refreshErr := safeListNotification(client)
 		if refreshErr != nil {
-			logger.Warn("eSIM 加载通知自动清理后刷新列表失败，使用本地过滤结果",
+			logger.Warn("Failed to refresh list after eSIM load notification auto-cleanup; using locally filtered result",
 				"device", m.deviceID,
 				"AID", aidHex,
 				"err", refreshErr)
@@ -3570,7 +3570,7 @@ func (m *Manager) resolveNotificationAID(aidHex string) ([]byte, error) {
 		if err != nil {
 			return nil, NewNotificationError(
 				NotificationErrorInvalidAIDHex,
-				fmt.Sprintf("无效的 AID hex %q: %v", aidHex, err),
+				fmt.Sprintf("invalid AID hex %q: %v", aidHex, err),
 				err,
 			)
 		}
@@ -3628,7 +3628,7 @@ func (m *Manager) listNotificationsForCurrentCard() ([]NotificationItem, error) 
 		return []NotificationItem{}, nil
 	}
 	if lastErr != nil {
-		return nil, NewNotificationError(NotificationErrorInternal, fmt.Sprintf("获取通知列表失败: %v", lastErr), lastErr)
+		return nil, NewNotificationError(NotificationErrorInternal, fmt.Sprintf("failed to list notifications: %v", lastErr), lastErr)
 	}
 	return []NotificationItem{}, nil
 }
@@ -3652,14 +3652,14 @@ func (m *Manager) ListNotifications(aidHex string) ([]NotificationItem, error) {
 	m.preCleanChannels()
 	client, err := m.createLPAWithAID(targetAID)
 	if err != nil {
-		return nil, NewNotificationError(NotificationErrorInternal, fmt.Sprintf("创建 LPA client 失败: %v", err), err)
+		return nil, NewNotificationError(NotificationErrorInternal, fmt.Sprintf("failed to create LPA client: %v", err), err)
 	}
 	items, err := m.listNotificationItemsWithCleanup(client, strings.ToUpper(hex.EncodeToString(targetAID)))
 	if closeErr := m.closeLPAClientForOperation("list_notifications", client); closeErr != nil && err == nil {
 		err = closeErr
 	}
 	if err != nil {
-		return nil, NewNotificationError(NotificationErrorInternal, fmt.Sprintf("获取通知列表失败: %v", err), err)
+		return nil, NewNotificationError(NotificationErrorInternal, fmt.Sprintf("failed to list notifications: %v", err), err)
 	}
 	return items, nil
 }
@@ -3673,7 +3673,7 @@ func (m *Manager) RetryNotification(sequenceNumber int64, aidHex string) error {
 		m.notifyWriteDone()
 	}()
 	if sequenceNumber <= 0 {
-		return NewNotificationError(NotificationErrorInvalidSequence, fmt.Sprintf("无效的通知序号 %d", sequenceNumber), nil)
+		return NewNotificationError(NotificationErrorInvalidSequence, fmt.Sprintf("invalid notification sequence number %d", sequenceNumber), nil)
 	}
 	targetAID, err := m.resolveNotificationAID(aidHex)
 	if err != nil {
@@ -3681,19 +3681,19 @@ func (m *Manager) RetryNotification(sequenceNumber int64, aidHex string) error {
 	}
 	client, err := m.createLPAWithAID(targetAID)
 	if err != nil {
-		return NewNotificationError(NotificationErrorInternal, fmt.Sprintf("创建 LPA client 失败: %v", err), err)
+		return NewNotificationError(NotificationErrorInternal, fmt.Sprintf("failed to create LPA client: %v", err), err)
 	}
 	defer m.closeLPAClientForOperation("retry_notification", client)
 	seq := sgp22.SequenceNumber(sequenceNumber)
 	pendingNotifications, err := safeRetrieveNotificationList(client, seq)
 	if err != nil {
 		if errors.Is(err, sgp22.ErrUndefined) {
-			return NewNotificationError(NotificationErrorNotFound, fmt.Sprintf("通知 %d 不存在", sequenceNumber), err)
+			return NewNotificationError(NotificationErrorNotFound, fmt.Sprintf("notification %d does not exist", sequenceNumber), err)
 		}
-		return NewNotificationError(NotificationErrorInternal, fmt.Sprintf("获取待发送通知失败: %v", err), err)
+		return NewNotificationError(NotificationErrorInternal, fmt.Sprintf("failed to get pending notification: %v", err), err)
 	}
 	if len(pendingNotifications) == 0 {
-		return NewNotificationError(NotificationErrorNotFound, fmt.Sprintf("通知 %d 不存在", sequenceNumber), nil)
+		return NewNotificationError(NotificationErrorNotFound, fmt.Sprintf("notification %d does not exist", sequenceNumber), nil)
 	}
 	for _, notification := range pendingNotifications {
 		if notification == nil {
@@ -3702,7 +3702,7 @@ func (m *Manager) RetryNotification(sequenceNumber int64, aidHex string) error {
 		if err := retryWithBackoff(3, 300*time.Millisecond, nil, func() error {
 			return client.HandleNotification(notification)
 		}); err != nil {
-			return NewNotificationError(NotificationErrorInternal, fmt.Sprintf("重试发送通知失败: %v", err), err)
+			return NewNotificationError(NotificationErrorInternal, fmt.Sprintf("failed to resend notification: %v", err), err)
 		}
 	}
 	return nil
@@ -3737,7 +3737,7 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 	if aidHex != "" {
 		aid, err := hex.DecodeString(aidHex)
 		if err != nil {
-			return DownloadProfileResult{}, fmt.Errorf("无效的 AID hex %q: %w", aidHex, err)
+			return DownloadProfileResult{}, fmt.Errorf("invalid AID hex %q: %w", aidHex, err)
 		}
 		targetAID = aid
 		client, err = m.createLPAWithAID(targetAID)
@@ -3757,7 +3757,7 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 			break
 		}
 		if client == nil {
-			return DownloadProfileResult{}, fmt.Errorf("未找到可用的 eUICC AID")
+			return DownloadProfileResult{}, fmt.Errorf("no usable eUICC AID found")
 		}
 	}
 	defer func() {
@@ -3768,17 +3768,17 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 
 	preDownloadNotifications, preDownloadNotificationsErr := safeListNotification(client, sgp22.NotificationEventInstall)
 
-	report("preflight", "正在检查 eUICC 剩余空间...", 10)
+	report("preflight", "Checking free eUICC space...", 10)
 	beforeFreeNvramBytes := int32(0)
 	{
 		checkInfo := EUICCInfo{}
 		m.parseEUICCInfo2ForEID(client, &checkInfo)
 		beforeFreeNvramBytes = checkInfo.FreeNvramBytes
 		if checkInfo.FreeNvramBytes > 0 && checkInfo.FreeNvramBytes < 81920 {
-			return DownloadProfileResult{}, fmt.Errorf("已触发防炸卡保护拦截：目标 EID 剩余空间极度紧张（%d Bytes / %s，低于安全阈值 80KB）。请先删除多余的 Profile 释放空间后再试。",
+			return DownloadProfileResult{}, fmt.Errorf("Blocked by eUICC overflow protection: free space on the target EID is critically low (%d bytes / %s, below the 80KB safety threshold). Delete unneeded profiles to free space and try again.",
 				checkInfo.FreeNvramBytes, checkInfo.FreeNvram)
 		}
-		logger.Info("防炸卡预检通过", "device", m.deviceID, "freeNvram", checkInfo.FreeNvram)
+		logger.Info("eUICC overflow protection pre-check passed", "device", m.deviceID, "freeNvram", checkInfo.FreeNvram)
 	}
 
 	imei, err := m.resolveDownloadIMEI(ctx, downloadIMEI)
@@ -3792,7 +3792,7 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 	}
 	parsedURL, err := url.Parse("https://" + smdpHost)
 	if err != nil || parsedURL.Host == "" {
-		return DownloadProfileResult{}, fmt.Errorf("无效的 SM-DP+ 地址 %q", smdp)
+		return DownloadProfileResult{}, fmt.Errorf("invalid SM-DP+ address %q", smdp)
 	}
 
 	activationCode := &lpa.ActivationCode{
@@ -3802,7 +3802,7 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 		ConfirmationCode: strings.TrimSpace(confirmationCode),
 	}
 
-	logger.Info("开始下载 eSIM profile",
+	logger.Info("Starting eSIM profile download",
 		"device", m.deviceID,
 		"smdp", parsedURL.Host,
 		"matchingID", matchingID,
@@ -3813,19 +3813,19 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 		OnProgress: func(stage lpa.DownloadStage) {
 			switch stage {
 			case lpa.DownloadStageAuthenticateClient:
-				report("auth_client", "正在向 SM-DP+ 进行客户端身份认证...", 30)
+				report("auth_client", "Authenticating client with SM-DP+...", 30)
 			case lpa.DownloadStageAuthenticateServer:
-				report("auth_server", "正在向 SM-DP+ 请求 Profile 数据包...", 60)
+				report("auth_server", "Requesting profile package from SM-DP+...", 60)
 			case lpa.DownloadStageInstall:
 				installStarted = true
-				report("install", "正在将 Profile 写入 eUICC...", 80)
+				report("install", "Writing profile to eUICC...", 80)
 			}
 		},
 	}
 	downloadResult, err := client.DownloadProfile(ctx, activationCode, opts)
 	if err != nil {
 		downloadErr := NewDownloadProfileError(err)
-		logger.Warn("下载 eSIM profile 失败",
+		logger.Warn("eSIM profile download failed",
 			"device", m.deviceID,
 			"smdp", parsedURL.Host,
 			"matchingID", matchingID,
@@ -3837,7 +3837,7 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 			"details", downloadErr.Details,
 			"err", err)
 		if installStarted && preDownloadNotificationsErr == nil {
-			report("notify", "安装结果异常，正在确认并发送下载通知...", 90)
+			report("notify", "Unexpected install result; confirming and sending download notification...", 90)
 			m.closeLPAClientForOperation("download_profile_finalize_error", client)
 			client = nil
 			if recovered, ok := m.recoverDownloadInstallFinalizeError(ctx, targetAID, preDownloadNotifications, err); ok {
@@ -3852,14 +3852,14 @@ func (m *Manager) DownloadProfile(ctx context.Context, aidHex, smdp, matchingID,
 		return DownloadProfileResult{}, downloadErr
 	}
 
-	report("notify", "正在向运营商发送下载通知...", 90)
+	report("notify", "Sending download notification to the carrier...", 90)
 	lastSeq := downloadNotificationBaseline(preDownloadNotifications, downloadResultNotificationMetadata(downloadResult))
 	result = m.sendDownloadInstallNotification(client, lastSeq, 300*time.Millisecond)
 
 	afterFreeNvramBytes := m.readFreeNvramBytesWithRetry(client, 3, 300*time.Millisecond)
 	result.SpaceDelta = buildSpaceDeltaForOperation(spaceDeltaOperationDownload, beforeFreeNvramBytes, afterFreeNvramBytes)
 
-	logger.Info("eSIM profile 下载完成",
+	logger.Info("eSIM profile download complete",
 		"device", m.deviceID,
 		"AID", aidHex,
 		"warning_code", result.WarningCode,
@@ -3887,7 +3887,7 @@ func (m *Manager) resolveDownloadIMEI(ctx context.Context, downloadIMEI string) 
 			return imei, nil
 		}
 		if err != nil {
-			logger.Warn("eSIM 下载获取设备 IMEI 失败", "device", m.deviceID, "err", err)
+			logger.Warn("Failed to get device IMEI for eSIM download", "device", m.deviceID, "err", err)
 		}
 	}
 	if m.backend != nil {
@@ -3897,27 +3897,27 @@ func (m *Manager) resolveDownloadIMEI(ctx context.Context, downloadIMEI string) 
 			return imei, nil
 		}
 		if err != nil {
-			logger.Warn("eSIM 下载获取设备 IMEI 失败",
+			logger.Warn("Failed to get device IMEI for eSIM download",
 				"device", m.deviceID,
 				"backend", m.backendMode(),
 				"err", err)
 		}
 	}
-	return "", fmt.Errorf("无法获取设备 IMEI")
+	return "", fmt.Errorf("cannot get device IMEI")
 }
 
 func validateDownloadIMEI(imei string) (string, error) {
 	imei = strings.TrimSpace(imei)
 	if len(imei) != 15 {
-		return "", fmt.Errorf("无效的 IMEI：必须为 15 位数字")
+		return "", fmt.Errorf("invalid IMEI: must be 15 digits")
 	}
 	for _, r := range imei {
 		if r < '0' || r > '9' {
-			return "", fmt.Errorf("无效的 IMEI：必须为 15 位数字")
+			return "", fmt.Errorf("invalid IMEI: must be 15 digits")
 		}
 	}
 	if imei[14] != imeiLuhnCheckDigit(imei[:14]) {
-		return "", fmt.Errorf("无效的 IMEI：校验位不正确")
+		return "", fmt.Errorf("invalid IMEI: incorrect check digit")
 	}
 	return imei, nil
 }
@@ -3952,7 +3952,7 @@ func (m *Manager) RenameProfile(targetICCID string, newName string, aidHex strin
 
 	iccid, err := sgp22.NewICCID(targetICCID)
 	if err != nil {
-		return fmt.Errorf("无效的 ICCID %q: %w", targetICCID, err)
+		return fmt.Errorf("invalid ICCID %q: %w", targetICCID, err)
 	}
 
 	// 1. 确定 ICCID 所属的 AID
@@ -3960,7 +3960,7 @@ func (m *Manager) RenameProfile(targetICCID string, newName string, aidHex strin
 	if aidHex != "" {
 		targetAID, err = hex.DecodeString(aidHex)
 		if err != nil {
-			return fmt.Errorf("无效的 AID hex %q: %w", aidHex, err)
+			return fmt.Errorf("invalid AID hex %q: %w", aidHex, err)
 		}
 	} else {
 		// 回退：遍历查找
@@ -3979,10 +3979,10 @@ func (m *Manager) RenameProfile(targetICCID string, newName string, aidHex strin
 
 	// 3. 设置新名称
 	if err := client.SetNickname(iccid, newName); err != nil {
-		return fmt.Errorf("修改 profile 名称失败: %w", err)
+		return fmt.Errorf("failed to rename profile: %w", err)
 	}
 
-	logger.Info("eSIM profile 名称修改成功",
+	logger.Info("eSIM profile renamed",
 		"device", m.deviceID,
 		"ICCID", targetICCID,
 		"newName", newName)
@@ -4007,7 +4007,7 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 	if err != nil {
 		return DeleteProfileResult{}, NewDeleteProfileError(
 			DeleteProfileErrorInvalidICCID,
-			fmt.Sprintf("无效的 ICCID %q: %v", targetICCID, err),
+			fmt.Sprintf("invalid ICCID %q: %v", targetICCID, err),
 			err,
 		)
 	}
@@ -4018,7 +4018,7 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 		if err != nil {
 			return DeleteProfileResult{}, NewDeleteProfileError(
 				DeleteProfileErrorInvalidAIDHex,
-				fmt.Sprintf("无效的 AID hex %q: %v", aidHex, err),
+				fmt.Sprintf("invalid AID hex %q: %v", aidHex, err),
 				err,
 			)
 		}
@@ -4033,13 +4033,13 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 	if err != nil {
 		return DeleteProfileResult{}, NewDeleteProfileError(
 			DeleteProfileErrorInternal,
-			fmt.Sprintf("创建 LPA client 失败: %v", err),
+			fmt.Sprintf("failed to create LPA client: %v", err),
 			err,
 		)
 	}
 	defer m.closeLPAClientForOperation("delete_profile", client)
 
-	logger.Info("开始删除 eSIM profile",
+	logger.Info("Starting eSIM profile deletion",
 		"device", m.deviceID,
 		"ICCID", targetICCID,
 		"AID", fmt.Sprintf("%X", targetAID))
@@ -4059,7 +4059,7 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 	if err := client.DeleteProfile(iccid); err != nil {
 		return DeleteProfileResult{}, NewDeleteProfileError(
 			ClassifyDeleteProfileError(err),
-			fmt.Sprintf("删除 profile %s 失败: %v", targetICCID, err),
+			fmt.Sprintf("failed to delete profile %s: %v", targetICCID, err),
 			err,
 		)
 	}
@@ -4068,12 +4068,12 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 	result = m.resolveDeleteNotificationResult(func() ([]*sgp22.NotificationMetadata, error) {
 		return safeListNotification(client, sgp22.NotificationEventDelete)
 	}, lastSeq, iccid, 300*time.Millisecond, func(seq sgp22.SequenceNumber) error {
-		logger.Info("发送删除通知",
+		logger.Info("Sending delete notification",
 			"device", m.deviceID,
 			"sequence", seq)
 		return retryWithBackoff(3, 300*time.Millisecond,
 			func(attempt int, wait time.Duration, err error) {
-				logger.Warn("获取通知列表失败，稍后重试",
+				logger.Warn("Failed to list notifications; will retry",
 					"device", m.deviceID,
 					"sequence", seq,
 					"attempt", fmt.Sprintf("%d/%d", attempt, 3),
@@ -4090,7 +4090,7 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 		for _, notif := range pendingNotifications {
 			herr := retryWithBackoff(3, 300*time.Millisecond,
 				func(attempt int, wait time.Duration, err error) {
-					logger.Warn("处理删除通知失败，稍后重试",
+					logger.Warn("Failed to handle delete notification; will retry",
 						"device", m.deviceID,
 						"sequence", seq,
 						"attempt", fmt.Sprintf("%d/%d", attempt, 3),
@@ -4102,7 +4102,7 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 				},
 			)
 			if herr != nil {
-				logger.Warn("处理删除通知失败，已达到重试上限",
+				logger.Warn("Failed to handle delete notification; retry limit reached",
 					"device", m.deviceID,
 					"sequence", seq,
 					"err", herr)
@@ -4115,7 +4115,7 @@ func (m *Manager) DeleteProfile(targetICCID string, aidHex string) (DeleteProfil
 	afterFreeNvramBytes := m.readFreeNvramBytesWithRetry(client, 3, 300*time.Millisecond)
 	result.SpaceDelta = buildSpaceDeltaForOperation(spaceDeltaOperationDelete, beforeFreeNvramBytes, afterFreeNvramBytes)
 
-	logger.Info("eSIM profile 删除完成",
+	logger.Info("eSIM profile deletion complete",
 		"device", m.deviceID,
 		"ICCID", targetICCID,
 		"delete_ok", true,
@@ -4216,12 +4216,12 @@ func (m *Manager) sendDownloadInstallNotification(client *lpa.Client, lastSeq sg
 	return m.resolveDownloadNotificationResult(func() ([]*sgp22.NotificationMetadata, error) {
 		return safeListNotification(client, sgp22.NotificationEventInstall)
 	}, lastSeq, delay, func(seq sgp22.SequenceNumber) error {
-		logger.Info("发送下载通知",
+		logger.Info("Sending download notification",
 			"device", m.deviceID,
 			"sequence", seq)
 		return retryWithBackoff(3, 300*time.Millisecond,
 			func(attempt int, wait time.Duration, err error) {
-				logger.Warn("获取下载通知列表失败",
+				logger.Warn("Failed to list download notifications",
 					"device", m.deviceID,
 					"sequence", seq,
 					"attempt", fmt.Sprintf("%d/%d", attempt, 3),
@@ -4238,7 +4238,7 @@ func (m *Manager) sendDownloadInstallNotification(client *lpa.Client, lastSeq sg
 		for _, notification := range pendingNotifications {
 			herr := retryWithBackoff(3, 300*time.Millisecond,
 				func(attempt int, wait time.Duration, err error) {
-					logger.Warn("处理下载通知失败，稍后重试",
+					logger.Warn("Failed to handle download notification; will retry",
 						"device", m.deviceID,
 						"sequence", seq,
 						"attempt", fmt.Sprintf("%d/%d", attempt, 3),
@@ -4250,7 +4250,7 @@ func (m *Manager) sendDownloadInstallNotification(client *lpa.Client, lastSeq sg
 				},
 			)
 			if herr != nil {
-				logger.Warn("处理下载通知失败，已达到重试上限",
+				logger.Warn("Failed to handle download notification; retry limit reached",
 					"device", m.deviceID,
 					"sequence", seq,
 					"err", herr)
@@ -4270,7 +4270,7 @@ func (m *Manager) recoverDownloadInstallFinalizeError(ctx context.Context, targe
 	}
 	client, err := m.createLPAWithAID(targetAID)
 	if err != nil {
-		logger.Warn("下载收尾异常后重建 LPA client 失败，无法恢复确认",
+		logger.Warn("Failed to recreate LPA client after download finalization error; cannot confirm recovery",
 			"device", m.deviceID,
 			"AID", fmt.Sprintf("%X", targetAID),
 			"err", err)
@@ -4281,7 +4281,7 @@ func (m *Manager) recoverDownloadInstallFinalizeError(ctx context.Context, targe
 	lastSeq := downloadNotificationBaseline(preDownloadNotifications, nil)
 	notificationResult := m.sendDownloadInstallNotification(client, lastSeq, 300*time.Millisecond)
 	if strings.TrimSpace(notificationResult.WarningCode) != "" {
-		logger.Warn("下载收尾异常后未能确认安装通知，保持下载失败",
+		logger.Warn("Could not confirm install notification after download finalization error; keeping download as failed",
 			"device", m.deviceID,
 			"AID", fmt.Sprintf("%X", targetAID),
 			"warning_code", notificationResult.WarningCode,
@@ -4289,7 +4289,7 @@ func (m *Manager) recoverDownloadInstallFinalizeError(ctx context.Context, targe
 		return DownloadProfileResult{}, false
 	}
 	result := downloadFinalizeRecoveredResult()
-	logger.Warn("下载收尾异常，但安装通知已发送，按成功处理",
+	logger.Warn("Download finalization error, but install notification was sent; treating as success",
 		"device", m.deviceID,
 		"AID", fmt.Sprintf("%X", targetAID),
 		"warning_code", result.WarningCode,

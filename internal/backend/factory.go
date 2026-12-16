@@ -38,7 +38,7 @@ func ValidateBackendMode(in string) error {
 	case "", BackendAT, BackendQMI, BackendMBIM, BackendPCSC:
 		return nil
 	default:
-		return fmt.Errorf("无效的 device_backend 值: %q (可选: at, qmi, mbim, pcsc)", in)
+		return fmt.Errorf("invalid device_backend value: %q (options: at, qmi, mbim, pcsc)", in)
 	}
 }
 
@@ -54,33 +54,33 @@ func NewBackend(mode, controlPath string, m *modem.Manager, source QMISource, mb
 	switch mode {
 	case BackendAT:
 		if m == nil {
-			return nil, fmt.Errorf("AT 模式需要 modem.Manager")
+			return nil, fmt.Errorf("AT mode requires modem.Manager")
 		}
-		logger.Info("[backend] 使用 AT 后端模式")
+		logger.Info("[backend] using AT backend mode")
 		return NewATBackend(m), nil
 
 	case BackendQMI:
 		b, err := NewQMIBackend(controlPath, source)
 		if err != nil {
-			return nil, fmt.Errorf("QMI 后端初始化失败: %w", err)
+			return nil, fmt.Errorf("QMI backend initialization failed: %w", err)
 		}
-		logger.Info("[backend] 使用 QMI 后端模式", "control_path", controlPath)
+		logger.Info("[backend] using QMI backend mode", "control_path", controlPath)
 		return b, nil
 
 	case BackendMBIM:
 		if mbimSource == nil {
-			return nil, fmt.Errorf("MBIM 模式需要 MBIMSource")
+			return nil, fmt.Errorf("MBIM mode requires MBIMSource")
 		}
 		if m == nil {
-			return nil, fmt.Errorf("MBIM 模式需要 AT 短信调度器")
+			return nil, fmt.Errorf("MBIM mode requires an AT SMS scheduler")
 		}
 		if !m.IsSMSAuxiliary() {
-			return nil, fmt.Errorf("MBIM 模式需要短信辅助角色的 AT 调度器")
+			return nil, fmt.Errorf("MBIM mode requires an AT scheduler for the SMS helper role")
 		}
-		logger.Info("[backend] 使用 MBIM 后端模式", "control_path", controlPath)
+		logger.Info("[backend] using MBIM backend mode", "control_path", controlPath)
 		return NewMBIMBackendWithSMS(controlPath, mbimSource, NewATBackend(m)), nil
 
 	default:
-		return nil, fmt.Errorf("不支持的后端模式: %s", mode)
+		return nil, fmt.Errorf("unsupported backend mode: %s", mode)
 	}
 }

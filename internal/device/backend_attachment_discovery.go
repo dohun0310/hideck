@@ -77,7 +77,7 @@ func (d BackendAttachmentDiscovery) WaitWithHint(
 		ctx = context.Background()
 	}
 	if config.NormalizeIMEI(query.IMEI) == "" {
-		return BackendAttachment{}, fmt.Errorf("IMEI 无效，无法验证重枚举设备")
+		return BackendAttachment{}, fmt.Errorf("invalid IMEI, cannot verify re-enumerated device")
 	}
 	target, err := normalizeAttachmentBackend(query.TargetBackend)
 	if err != nil {
@@ -85,7 +85,7 @@ func (d BackendAttachmentDiscovery) WaitWithHint(
 	}
 	query.TargetBackend = target
 	if d.Scan == nil || d.ProbeIdentity == nil || d.Resolve == nil {
-		return BackendAttachment{}, fmt.Errorf("设备发现器未初始化")
+		return BackendAttachment{}, fmt.Errorf("device discoverer not initialized")
 	}
 
 	pollInterval := d.PollInterval
@@ -107,7 +107,7 @@ func (d BackendAttachmentDiscovery) WaitWithHint(
 		select {
 		case <-ctx.Done():
 			timer.Stop()
-			return BackendAttachment{}, fmt.Errorf("等待设备重枚举失败: %w（最后状态: %v）", ctx.Err(), lastErr)
+			return BackendAttachment{}, fmt.Errorf("waiting for device re-enumeration failed: %w (last state: %v)", ctx.Err(), lastErr)
 		case <-timer.C:
 		}
 	}
@@ -119,7 +119,7 @@ func normalizeAttachmentBackend(raw string) (string, error) {
 	case "", "qmi", "mbim":
 		return backend, nil
 	default:
-		return "", fmt.Errorf("不支持按 %q 验证设备，仅支持 qmi 或 mbim", backend)
+		return "", fmt.Errorf("verifying devices by %q is not supported; only qmi or mbim", backend)
 	}
 }
 
@@ -129,7 +129,7 @@ func (d BackendAttachmentDiscovery) findOnce(
 ) (BackendAttachment, error) {
 	modems, err := d.Scan()
 	if err != nil {
-		return BackendAttachment{}, fmt.Errorf("扫描设备失败: %w", err)
+		return BackendAttachment{}, fmt.Errorf("scan devices failed: %w", err)
 	}
 
 	matches := make(map[string]BackendAttachment)
@@ -173,7 +173,7 @@ func (d BackendAttachmentDiscovery) findOnce(
 	}
 	if len(matches) > 1 {
 		return BackendAttachment{}, fmt.Errorf(
-			"%w: IMEI %s 对应到 %d 个设备路径，拒绝自动选择",
+			"%w: IMEI %s maps to %d device paths, refusing automatic selection",
 			errBackendAttachmentAmbiguous,
 			query.IMEI,
 			len(matches),
@@ -182,14 +182,14 @@ func (d BackendAttachmentDiscovery) findOnce(
 	for _, attachment := range matches {
 		return attachment, nil
 	}
-	return BackendAttachment{}, fmt.Errorf("设备发现结果为空")
+	return BackendAttachment{}, fmt.Errorf("device discovery returned no results")
 }
 
 func attachmentNotFoundError(imei, backend string, probeErr error) error {
 	if probeErr == nil {
-		return fmt.Errorf("未发现 IMEI %s 对应的 %s 设备", imei, backend)
+		return fmt.Errorf("IMEI %s: no %s device found", imei, backend)
 	}
-	return fmt.Errorf("未发现 IMEI %s 对应的 %s 设备（最后探测错误: %v）", imei, backend, probeErr)
+	return fmt.Errorf("IMEI %s: no %s device found (last probe error: %v)", imei, backend, probeErr)
 }
 
 func attachmentFromCompatibleModem(
@@ -208,7 +208,7 @@ func attachmentFromCompatibleModem(
 	needsATAndInterface := !strings.EqualFold(backend, "mbim")
 	if attachment.ControlDevice == "" || (needsATAndInterface && (attachment.Interface == "" || attachment.ATPort == "")) {
 		return BackendAttachment{}, fmt.Errorf(
-			"IMEI %s 的 %s 枚举不完整: control=%q interface=%q at=%q",
+			"IMEI %s %s enumeration incomplete: control=%q interface=%q at=%q",
 			imei,
 			strings.ToUpper(backend),
 			attachment.ControlDevice,

@@ -24,7 +24,7 @@ type udpProbeRequest struct {
 func openProbeUDPClient(control net.Conn) (*net.UDPConn, error) {
 	tcpLocal, ok := control.LocalAddr().(*net.TCPAddr)
 	if !ok || tcpLocal.IP == nil {
-		return nil, errors.New("创建 UDP 探测套接字失败: SOCKS5 控制连接没有本地 IP")
+		return nil, errors.New("failed to create UDP probe socket: SOCKS5 control connection has no local IP")
 	}
 
 	network := "udp6"
@@ -33,7 +33,7 @@ func openProbeUDPClient(control net.Conn) (*net.UDPConn, error) {
 	}
 	conn, err := net.ListenUDP(network, &net.UDPAddr{IP: tcpLocal.IP, Zone: tcpLocal.Zone})
 	if err != nil {
-		return nil, fmt.Errorf("创建 UDP 探测套接字失败: %w", err)
+		return nil, fmt.Errorf("failed to create UDP probe socket: %w", err)
 	}
 	return conn, nil
 }
@@ -46,7 +46,7 @@ func resolveProbeRelay(
 	port int,
 ) (*net.UDPAddr, error) {
 	if port <= 0 || port > 65535 {
-		return nil, fmt.Errorf("socks5 UDP ASSOCIATE 返回无效 relay 端口: %d", port)
+		return nil, fmt.Errorf("socks5 UDP ASSOCIATE returned an invalid relay port: %d", port)
 	}
 
 	ip := net.ParseIP(strings.TrimSpace(host))
@@ -54,7 +54,7 @@ func resolveProbeRelay(
 	if ip != nil && ip.IsUnspecified() {
 		remote, ok := control.RemoteAddr().(*net.TCPAddr)
 		if !ok || remote.IP == nil {
-			return nil, errors.New("socks5 UDP ASSOCIATE 返回未指定 relay 地址，且无法取得代理 IP")
+			return nil, errors.New("socks5 UDP ASSOCIATE returned an unspecified relay address and the proxy IP is unavailable")
 		}
 		ip = remote.IP
 		zone = remote.Zone
@@ -65,7 +65,7 @@ func resolveProbeRelay(
 
 	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, strings.TrimSpace(host))
 	if err != nil {
-		return nil, fmt.Errorf("解析 SOCKS5 UDP relay 域名 %q 失败: %w", host, err)
+		return nil, fmt.Errorf("failed to resolve SOCKS5 UDP relay domain %q: %w", host, err)
 	}
 	wantIPv4 := clientAddr != nil && clientAddr.IP.To4() != nil
 	for _, address := range addresses {
@@ -73,7 +73,7 @@ func resolveProbeRelay(
 			return &net.UDPAddr{IP: address.IP, Port: port, Zone: address.Zone}, nil
 		}
 	}
-	return nil, fmt.Errorf("SOCKS5 UDP relay 域名 %q 没有匹配控制连接地址族的地址", host)
+	return nil, fmt.Errorf("SOCKS5 UDP relay domain %q has no address matching the control connection's address family", host)
 }
 
 func probeUDPRelay(
@@ -88,7 +88,7 @@ func probeUDPRelay(
 		return "", err
 	}
 	if err := conn.SetDeadline(deadline); err != nil {
-		return "", fmt.Errorf("设置 UDP 数据探测超时失败: %w", err)
+		return "", fmt.Errorf("failed to set UDP data probe timeout: %w", err)
 	}
 
 	sent, err := sendUDPProbeRequests(conn, relay, requests)
@@ -102,7 +102,7 @@ func probeUDPRelay(
 		length, source, readErr := conn.ReadFromUDP(buffer)
 		if readErr != nil {
 			if lastInvalidResponse != nil {
-				return "", fmt.Errorf("SOCKS5 UDP relay 返回无效探测响应: %w", lastInvalidResponse)
+				return "", fmt.Errorf("SOCKS5 UDP relay returned an invalid probe response: %w", lastInvalidResponse)
 			}
 			return "", udpProbeReadError(ctx, readErr)
 		}
@@ -133,7 +133,7 @@ func sendUDPProbeRequests(
 		sent[request.id] = request.target
 	}
 	if len(sent) == 0 {
-		return nil, fmt.Errorf("SOCKS5 UDP 数据探测发送失败: %w", lastWriteError)
+		return nil, fmt.Errorf("SOCKS5 UDP data probe send failed: %w", lastWriteError)
 	}
 	return sent, nil
 }
@@ -148,14 +148,14 @@ func matchUDPProbeResponse(
 	}
 	id, valid := validDNSProbeResponse(payload)
 	if !valid {
-		return "", errors.New("DNS 探测响应缺少匹配的响应标志")
+		return "", errors.New("DNS probe response is missing the response flag")
 	}
 	target, expected := sent[id]
 	if !expected {
-		return "", fmt.Errorf("DNS 探测响应包含未知事务 ID 0x%04x", id)
+		return "", fmt.Errorf("DNS probe response has unknown transaction ID 0x%04x", id)
 	}
 	if !sameUDPAddr(origin, target) {
-		return "", fmt.Errorf("DNS 探测响应来源 %s 与目标 %s 不一致", origin, target)
+		return "", fmt.Errorf("DNS probe response source %s does not match target %s", origin, target)
 	}
 	return target.String(), nil
 }
@@ -195,11 +195,11 @@ func defaultUDPProbeTargets() []string {
 func resolveUDPProbeTarget(ctx context.Context, target string) (*net.UDPAddr, error) {
 	host, portText, err := net.SplitHostPort(strings.TrimSpace(target))
 	if err != nil {
-		return nil, fmt.Errorf("无效的 UDP 探测目标 %q: %w", target, err)
+		return nil, fmt.Errorf("invalid UDP probe target %q: %w", target, err)
 	}
 	port, err := strconv.Atoi(portText)
 	if err != nil || port != udpProbeDNSPort {
-		return nil, fmt.Errorf("UDP 探测目标 %q 必须使用 DNS 端口 53", target)
+		return nil, fmt.Errorf("UDP probe target %q must use DNS port 53", target)
 	}
 
 	ip := net.ParseIP(host)
@@ -208,12 +208,12 @@ func resolveUDPProbeTarget(ctx context.Context, target string) (*net.UDPAddr, er
 	}
 	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 	if err != nil {
-		return nil, fmt.Errorf("解析 UDP 探测目标 %q 失败: %w", target, err)
+		return nil, fmt.Errorf("failed to resolve UDP probe target %q: %w", target, err)
 	}
 	if len(addresses) > 0 {
 		return &net.UDPAddr{IP: addresses[0].IP, Port: port, Zone: addresses[0].Zone}, nil
 	}
-	return nil, fmt.Errorf("UDP 探测目标 %q 没有可用地址", target)
+	return nil, fmt.Errorf("UDP probe target %q has no usable address", target)
 }
 
 func buildSOCKS5UDPDatagram(target *net.UDPAddr, payload []byte) []byte {
@@ -237,10 +237,10 @@ func buildSOCKS5UDPDatagram(target *net.UDPAddr, payload []byte) []byte {
 
 func decodeSOCKS5UDPDatagram(packet []byte) (*net.UDPAddr, []byte, error) {
 	if len(packet) < 4 || packet[0] != 0 || packet[1] != 0 {
-		return nil, nil, errors.New("SOCKS5 UDP relay 返回无效保留字段")
+		return nil, nil, errors.New("SOCKS5 UDP relay returned an invalid reserved field")
 	}
 	if packet[2] != 0 {
-		return nil, nil, errors.New("SOCKS5 UDP relay 返回了不支持的分片报文")
+		return nil, nil, errors.New("SOCKS5 UDP relay returned an unsupported fragmented datagram")
 	}
 
 	addressLength := 0
@@ -250,11 +250,11 @@ func decodeSOCKS5UDPDatagram(packet []byte) (*net.UDPAddr, []byte, error) {
 	case socks5AtypIPv6:
 		addressLength = net.IPv6len
 	default:
-		return nil, nil, fmt.Errorf("SOCKS5 UDP relay 返回未知地址类型: 0x%02x", packet[3])
+		return nil, nil, fmt.Errorf("SOCKS5 UDP relay returned an unknown address type: 0x%02x", packet[3])
 	}
 	headerLength := 4 + addressLength + 2
 	if len(packet) < headerLength {
-		return nil, nil, errors.New("SOCKS5 UDP relay 返回报文过短")
+		return nil, nil, errors.New("SOCKS5 UDP relay returned a datagram that is too short")
 	}
 	ip := append(net.IP(nil), packet[4:4+addressLength]...)
 	port := int(binary.BigEndian.Uint16(packet[4+addressLength : headerLength]))
@@ -282,13 +282,13 @@ func validDNSProbeResponse(packet []byte) (uint16, bool) {
 
 func udpProbeReadError(ctx context.Context, err error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return fmt.Errorf("SOCKS5 UDP 数据探测失败: %w", ctxErr)
+		return fmt.Errorf("SOCKS5 UDP data probe failed: %w", ctxErr)
 	}
 	var netErr net.Error
 	if errors.As(err, &netErr) && netErr.Timeout() {
-		return fmt.Errorf("SOCKS5 UDP 数据转发超时: %w", err)
+		return fmt.Errorf("SOCKS5 UDP data relay timed out: %w", err)
 	}
-	return fmt.Errorf("读取 SOCKS5 UDP relay 响应失败: %w", err)
+	return fmt.Errorf("failed to read SOCKS5 UDP relay response: %w", err)
 }
 
 func sameUDPAddr(left, right *net.UDPAddr) bool {

@@ -50,11 +50,11 @@ func (m *Manager) releaseFailedRuntime(deviceID string, inst *runtimehost.Instan
 	err := inst.Stop(stopCtx)
 	cancel()
 	if errors.Is(err, runtimehost.ErrRunnerNotExited) {
-		logger.Error("VoWiFi 故障实例未在期限内退出，保留实例直到退出", "device", deviceID, "err", err)
+		logger.Error("failed VoWiFi instance did not exit in time; keeping it until it exits", "device", deviceID, "err", err)
 		err = inst.Stop(context.Background())
 	}
 	if err != nil {
-		logger.Warn("VoWiFi 故障实例停止失败", "device", deviceID, "err", err)
+		logger.Warn("failed to stop the failed VoWiFi instance", "device", deviceID, "err", err)
 	}
 	stateMu.Lock()
 	if !m.RuntimeStore().DeleteInstance(deviceID, inst) {
@@ -72,11 +72,11 @@ func (m *Manager) releaseFailedRuntime(deviceID string, inst *runtimehost.Instan
 	}
 	stateMu.Unlock()
 	if controlledReauth {
-		logger.Info("VoWiFi IKE 重鉴权旧实例已释放，立即请求新运行时", "device", deviceID)
+		logger.Info("old VoWiFi instance released for IKE re-authentication; requesting a new runtime now", "device", deviceID)
 		m.requestRuntimeRecycle(deviceID, ikeReauthenticationReason)
 		return true
 	}
-	logger.Error("VoWiFi 运行时故障已释放，等待目标态恢复",
+	logger.Error("failed VoWiFi runtime released; waiting for desired-state recovery",
 		"device", deviceID,
 		"class", state.LastErrorClass,
 		"reason", state.LastReason,

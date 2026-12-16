@@ -45,7 +45,7 @@ func resolveWeComURLs(incoming, current []string) ([]string, error) {
 			continue
 		}
 		if index >= len(current) || strings.TrimSpace(current[index]) == "" {
-			return nil, errors.New("企业微信 Webhook URL 脱敏值没有可保留的原配置")
+			return nil, errors.New("WeCom Webhook URL is a masked value but there is no existing config to keep")
 		}
 		resolved = append(resolved, current[index])
 	}
@@ -66,7 +66,7 @@ func buildWeComConfig(request *weComNotificationSettings, current config.WeComCo
 		PayloadTemplate: request.PayloadTemplate,
 	}
 	if strings.TrimSpace(cfg.PayloadTemplate) == "" {
-		return config.WeComConfig{}, errors.New("企业微信 JSON 请求体模板不能为空")
+		return config.WeComConfig{}, errors.New("WeCom JSON body template is required")
 	}
 	if err := notify.ValidateWeComPayloadTemplate(cfg.PayloadTemplate); err != nil {
 		return config.WeComConfig{}, err
@@ -83,11 +83,11 @@ func buildWeComConfig(request *weComNotificationSettings, current config.WeComCo
 func (s *Server) handleTestWeComNotification(c *gin.Context) {
 	var request weComNotificationSettings
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid parameters"})
 		return
 	}
 	if !request.Enabled {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "请先启用企业微信消息推送后再测试"})
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Enable WeCom message push before testing"})
 		return
 	}
 	s.notificationConfigMu.Lock()
@@ -107,18 +107,18 @@ func (s *Server) handleTestWeComNotification(c *gin.Context) {
 
 	result, sendErr := channel.SendWithContextDetailed(notify.NotificationContext{
 		Event:      "wecom_test",
-		Text:       "这是一条来自 HiDeck 的企业微信测试通知",
+		Text:       "This is a WeCom test notification from HiDeck",
 		DeviceID:   "test_device_001",
-		DeviceName: "测试设备",
+		DeviceName: "Test device",
 		Timestamp:  time.Now(),
 	})
 	if sendErr != nil {
 		c.JSON(http.StatusOK, testWeComResponse{
 			OK:          false,
-			Message:     "企业微信测试通知发送失败: " + sendErr.Error(),
+			Message:     "Failed to send WeCom test notification: " + sendErr.Error(),
 			FailedCount: result.FailedCount,
 		})
 		return
 	}
-	c.JSON(http.StatusOK, testWeComResponse{OK: true, Message: "企业微信测试通知已发送"})
+	c.JSON(http.StatusOK, testWeComResponse{OK: true, Message: "WeCom test notification sent"})
 }

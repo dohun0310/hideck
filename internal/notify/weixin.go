@@ -60,7 +60,7 @@ func NewWeixinChannel(options WeixinChannelOptions) (*WeixinChannel, error) {
 		return nil, err
 	}
 	if strings.TrimSpace(state.Weixin.AccountID) == "" || strings.TrimSpace(state.Weixin.Token) == "" {
-		return nil, errors.New("个人微信已启用，但尚未完成扫码登录")
+		return nil, errors.New("personal WeChat is enabled but QR login has not been completed")
 	}
 	return &WeixinChannel{
 		config: options.Config, stateStore: options.StateStore,
@@ -74,17 +74,17 @@ func (w *WeixinChannel) Send(text string) error {
 	state := w.snapshotState()
 	target := strings.TrimSpace(state.Weixin.DefaultTarget)
 	if target == "" {
-		return errors.New("个人微信尚未绑定默认通知目标")
+		return errors.New("personal WeChat has no default notification target yet")
 	}
 	return w.sendTo(context.Background(), target, text)
 }
 
 func (w *WeixinChannel) SendRegistrationHelp(target, text string) error {
 	if w == nil {
-		return errors.New("个人微信渠道未初始化")
+		return errors.New("personal WeChat channel is not initialized")
 	}
 	if strings.TrimSpace(target) == "" {
-		return errors.New("个人微信注册帮助目标为空")
+		return errors.New("personal WeChat registration help target is empty")
 	}
 	return w.sendTo(context.Background(), target, text)
 }
@@ -103,7 +103,7 @@ func (w *WeixinChannel) Start() error {
 	w.runMu.Lock()
 	if w.cancel != nil {
 		w.runMu.Unlock()
-		return errors.New("个人微信消息监听已经启动")
+		return errors.New("personal WeChat message listener already started")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -132,10 +132,10 @@ func (w *WeixinChannel) notifyStarted(ctx context.Context) {
 	defer cancel()
 	state := w.snapshotState()
 	if err := w.client.notifyStart(lifecycleCtx, weixinCredentials(state)); err != nil {
-		logger.Warn("个人微信在线状态登记失败", "action", "start", "err", err)
+		logger.Warn("failed to register personal WeChat presence", "action", "start", "err", err)
 		return
 	}
-	logger.Info("个人微信在线状态已登记")
+	logger.Info("personal WeChat online status registered")
 }
 
 func (w *WeixinChannel) notifyStopped() error {
@@ -143,10 +143,10 @@ func (w *WeixinChannel) notifyStopped() error {
 	defer cancel()
 	state := w.snapshotState()
 	if err := w.client.notifyStop(lifecycleCtx, weixinCredentials(state)); err != nil {
-		logger.Warn("个人微信在线状态登记失败", "action", "stop", "err", err)
+		logger.Warn("failed to register personal WeChat presence", "action", "stop", "err", err)
 		return err
 	}
-	logger.Info("个人微信离线状态已登记")
+	logger.Info("personal WeChat offline status registered")
 	return nil
 }
 
@@ -208,7 +208,7 @@ func firstNonEmpty(values ...string) string {
 func (w *WeixinChannel) executeMessage(ctx context.Context, chatID, text string) error {
 	name, args, err := parseCommand(text)
 	if errors.Is(err, ErrInvalidCommand) {
-		return w.sendTo(ctx, chatID, "请发送 /help 查看可用命令")
+		return w.sendTo(ctx, chatID, "Send /help to see available commands")
 	}
 	if err != nil {
 		return err
@@ -250,7 +250,7 @@ func (w *WeixinChannel) sendTo(ctx context.Context, target, text string) error {
 func requiredWeixinContextToken(state RuntimeState, target string) (string, error) {
 	contextToken := strings.TrimSpace(state.Weixin.ContextTokens[target])
 	if contextToken == "" {
-		return "", errors.New("个人微信没有可用会话上下文；请先在微信中给机器人发一条消息刷新会话")
+		return "", errors.New("personal WeChat has no usable conversation context; send the bot a message in WeChat to refresh it")
 	}
 	return contextToken, nil
 }
@@ -263,18 +263,18 @@ func (w *WeixinChannel) sendWithContext(
 	if sendErr == nil || !isWeixinStaleContextError(sendErr) {
 		return sendErr
 	}
-	logger.Warn("个人微信会话上下文已失效", "target", target, "err", sendErr)
+	logger.Warn("personal WeChat conversation context expired", "target", target, "err", sendErr)
 	replacement, clearErr := w.invalidateContextToken(target, contextToken)
 	if clearErr != nil {
-		logger.Warn("清理个人微信失效会话上下文失败", "target", target, "err", clearErr)
-		return fmt.Errorf("个人微信会话上下文失效且清理失败: %w", errors.Join(sendErr, clearErr))
+		logger.Warn("failed to clear expired personal WeChat conversation context", "target", target, "err", clearErr)
+		return fmt.Errorf("personal WeChat conversation context expired and could not be cleared: %w", errors.Join(sendErr, clearErr))
 	}
 	if replacement != "" {
-		logger.Info("个人微信已收到新的会话上下文，重试发送", "target", target)
+		logger.Info("personal WeChat received a new conversation context; retrying send", "target", target)
 		return send(replacement)
 	}
 	return fmt.Errorf(
-		"个人微信会话上下文已失效；当前 iLink 需要有效 context_token，请先在微信中给机器人发一条消息刷新会话: %w",
+		"personal WeChat conversation context expired; iLink needs a valid context_token, so send the bot a message in WeChat to refresh it: %w",
 		sendErr,
 	)
 }

@@ -84,7 +84,7 @@ func (m *Manager) ClaimStarted(deviceID string, epoch uint64, inst *runtimehost.
 	defer stateMu.Unlock()
 	current := m.CurrentEpoch(deviceID)
 	if current != epoch {
-		logger.Info("丢弃过期 VoWiFi 启动结果",
+		logger.Info("discarding stale VoWiFi start result",
 			"device", deviceID,
 			"startup_epoch", epoch,
 			"current_epoch", current)

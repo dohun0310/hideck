@@ -45,13 +45,13 @@ func (s *Server) useDeviceMgmtOperatorScan(c businessContext) {
 	deviceID := deviceIDParam(c)
 	w := s.pool.GetWorker(deviceID)
 	if w == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备未找到或已离线"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device not found or offline"})
 		return
 	}
 
 	if err := validateOperatorScanWorker(w); err != nil {
-		logger.Error("扫描运营商失败", "device", deviceID, "err", err)
-		c.JSON(operatorSelectionErrorStatus(err), gin.H{"error": "扫描失败: " + err.Error()})
+		logger.Error("Operator scan failed", "device", deviceID, "err", err)
+		c.JSON(operatorSelectionErrorStatus(err), gin.H{"error": "Scan failed: " + err.Error()})
 		return
 	}
 
@@ -75,7 +75,7 @@ func (s *Server) handleDeviceMgmtOperatorScanStream(c *gin.Context) {
 			Status:    string(device.OperatorScanStatusFailed),
 			UpdatedAt: time.Now(),
 			Retryable: false,
-			Message:   "设备未找到或已离线",
+			Message:   "Device not found or offline",
 			Error:     "device_not_found",
 		})
 		c.Writer.Flush()
@@ -87,7 +87,7 @@ func (s *Server) handleDeviceMgmtOperatorScanStream(c *gin.Context) {
 			Status:    string(device.OperatorScanStatusFailed),
 			UpdatedAt: time.Now(),
 			Retryable: false,
-			Message:   "扫描失败: " + err.Error(),
+			Message:   "Scan failed: " + err.Error(),
 			Error:     err.Error(),
 		})
 		c.Writer.Flush()
@@ -168,14 +168,14 @@ func (s *Server) useDeviceMgmtGetOperatorSelection(c businessContext) {
 	deviceID := deviceIDParam(c)
 	w := s.pool.GetWorker(deviceID)
 	if w == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备未找到或已离线"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device not found or offline"})
 		return
 	}
 
 	sel, err := w.GetOperatorSelection(businessRequestContext(c))
 	if err != nil {
-		logger.Error("读取运营商选择配置失败", "device", deviceID, "err", err)
-		c.JSON(operatorSelectionErrorStatus(err), gin.H{"error": "读取失败: " + err.Error()})
+		logger.Error("Failed to read operator selection config", "device", deviceID, "err", err)
+		c.JSON(operatorSelectionErrorStatus(err), gin.H{"error": "Read failed: " + err.Error()})
 		return
 	}
 
@@ -189,16 +189,16 @@ func (s *Server) handleDeviceMgmtSetOperatorSelection(c *gin.Context) {
 func (s *Server) useDeviceMgmtSetOperatorSelection(c businessContext) {
 	deviceID := deviceIDParam(c)
 	if deviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "必须填写设备 ID"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Device ID is required"})
 		return
 	}
 	var req backend.SetOperatorSelectionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "参数无效"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid parameters"})
 		return
 	}
 	if s == nil || s.pool == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备未找到或已离线"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device not found or offline"})
 		return
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(deviceID)
@@ -206,25 +206,25 @@ func (s *Server) useDeviceMgmtSetOperatorSelection(c businessContext) {
 
 	w := s.pool.GetWorker(deviceID)
 	if w == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "设备未找到或已离线"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device not found or offline"})
 		return
 	}
 
 	sel, err := w.SetOperatorSelection(businessRequestContext(c), req)
 	if err != nil {
-		logger.Error("设置运营商失败", "device", deviceID, "err", err)
-		c.JSON(operatorSelectionErrorStatus(err), gin.H{"error": "设置失败: " + err.Error()})
+		logger.Error("Failed to set operator", "device", deviceID, "err", err)
+		c.JSON(operatorSelectionErrorStatus(err), gin.H{"error": "Set failed: " + err.Error()})
 		return
 	}
 	if s.pool.GetWorker(deviceID) != w {
-		c.JSON(http.StatusConflict, gin.H{"error": "设置期间设备已被替换，请重试"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Device was replaced during the change; try again"})
 		return
 	}
 
 	if err := config.UpdateDeviceInFile(s.configPath, deviceID, w.Config); err != nil {
-		logger.Error("写入设备配置失败 (operator selection)", "device", deviceID, "err", err)
+		logger.Error("Failed to write device config (operator selection)", "device", deviceID, "err", err)
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": "运营商已设置，但保存设备配置失败: " + err.Error(),
+			"error": "Operator set, but saving device config failed: " + err.Error(),
 		})
 		return
 	}

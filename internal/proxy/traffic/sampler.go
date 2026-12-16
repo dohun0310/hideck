@@ -159,7 +159,7 @@ func (s *Sampler) sample(periodStart time.Time) {
 	}
 
 	if err := db.UpsertTrafficMinute(points); err != nil {
-		logger.Warn("写入流量分钟桶失败", "err", err)
+		logger.Warn("failed to write traffic minute bucket", "err", err)
 		return
 	}
 
@@ -167,25 +167,25 @@ func (s *Sampler) sample(periodStart time.Time) {
 	if now.Minute() == 0 {
 		prevHour := now.Truncate(time.Hour).Add(-time.Hour)
 		if err := db.RollupToHour(prevHour); err != nil {
-			logger.Warn("流量小时聚合失败", "period", prevHour, "err", err)
+			logger.Warn("traffic hourly aggregation failed", "period", prevHour, "err", err)
 		}
 	}
 	if now.Hour() == 0 && now.Minute() == 0 {
 		prevDay := now.Truncate(24 * time.Hour).Add(-24 * time.Hour)
 		if err := db.RollupToDay(prevDay); err != nil {
-			logger.Warn("流量日聚合失败", "period", prevDay, "err", err)
+			logger.Warn("traffic daily aggregation failed", "period", prevDay, "err", err)
 		}
 	}
 	if now.Weekday() == time.Monday && now.Hour() == 0 && now.Minute() == 0 {
 		weekStart := startOfWeek(now).Add(-7 * 24 * time.Hour)
 		if err := db.RollupToWeek(weekStart); err != nil {
-			logger.Warn("流量周聚合失败", "period", weekStart, "err", err)
+			logger.Warn("traffic weekly aggregation failed", "period", weekStart, "err", err)
 		}
 	}
 	if now.Day() == 1 && now.Hour() == 0 && now.Minute() == 0 {
 		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).AddDate(0, -1, 0)
 		if err := db.RollupToMonth(monthStart); err != nil {
-			logger.Warn("流量月聚合失败", "period", monthStart, "err", err)
+			logger.Warn("traffic monthly aggregation failed", "period", monthStart, "err", err)
 		}
 	}
 
@@ -198,7 +198,7 @@ func (s *Sampler) sample(periodStart time.Time) {
 			12*7*24*time.Hour,
 			24*31*24*time.Hour,
 		); err != nil {
-			logger.Warn("流量历史清理失败", "err", err)
+			logger.Warn("traffic history cleanup failed", "err", err)
 		}
 	}
 }
@@ -312,5 +312,5 @@ func (s *Sampler) logCounterReadError(deviceID string, iface string, source stri
 		return
 	}
 	s.ifaceReadErrLog[key] = now
-	logger.Warn("流量采样读取计数器失败", "device", deviceID, "interface", iface, "source", source, "err", err)
+	logger.Warn("traffic sampler failed to read counters", "device", deviceID, "interface", iface, "source", source, "err", err)
 }

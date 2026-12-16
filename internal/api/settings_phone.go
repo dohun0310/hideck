@@ -70,27 +70,27 @@ func (s *Server) useUpdateAutoAnswerDevice(c businessContext) {
 	}
 	deviceID := strings.TrimSpace(c.Param("device_id"))
 	if deviceID == "" {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device does not exist"})
 		return
 	}
 	var request updateAutoAnswerDeviceRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
 		return
 	}
 	if request.DelaySeconds <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "自动接听等待时间必须大于 0 秒"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Auto-answer delay must be greater than 0 seconds"})
 		return
 	}
 	delay := time.Duration(request.DelaySeconds) * time.Second
 	if int(delay/time.Second) != request.DelaySeconds || delay <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "自动接听等待时间超出支持范围"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Auto-answer delay is out of the supported range"})
 		return
 	}
 	s.phoneSettingsMu.Lock()
 	defer s.phoneSettingsMu.Unlock()
 	if !s.hasAutoAnswerDevice(deviceID) {
-		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "设备不存在"})
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Device does not exist"})
 		return
 	}
 	status := s.phone.AutoAnswerStatus()
@@ -107,10 +107,10 @@ func (s *Server) useUpdateAutoAnswerDevice(c businessContext) {
 	}
 	if err := config.UpdateAutoAnswerDeviceInFile(s.configPath, deviceID, persisted); err != nil {
 		rollbackErr := s.rollbackAutoAnswerDevice(deviceID, previous, existed)
-		logger.Error("写入自动接听配置失败", "err", err, "rollback_err", rollbackErr)
-		message := "写入配置文件失败: " + err.Error()
+		logger.Error("Failed to write auto-answer config", "err", err, "rollback_err", rollbackErr)
+		message := "Failed to write config file: " + err.Error()
 		if rollbackErr != nil {
-			message += "; 运行时回滚失败: " + rollbackErr.Error()
+			message += "; runtime rollback failed: " + rollbackErr.Error()
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": message})
 		return
@@ -185,7 +185,7 @@ func (s *Server) handleUploadAutoAnswerAudio(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAutoAnswerAudioBytes+(1<<20))
 	file, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "请选择不超过 16 MiB 的音频文件"})
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Select an audio file no larger than 16 MiB"})
 		return
 	}
 	if c.Request.MultipartForm != nil {
@@ -204,7 +204,7 @@ func (s *Server) installAutoAnswerContent(c businessContext, name string, source
 	extension := strings.ToLower(filepath.Ext(name))
 	if _, ok := autoAnswerAudioFormats[extension]; !ok {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"status": "error", "message": "自动接听录音支持 WAV、AMR、AMR-WB 或 MP3 文件",
+			"status": "error", "message": "Auto-answer recordings support WAV, AMR, AMR-WB, or MP3 files",
 		})
 		return
 	}
@@ -231,7 +231,7 @@ func (s *Server) installAutoAnswerContent(c businessContext, name string, source
 	convertedPath := temporaryPath + ".wav"
 	if err := s.phone.ConvertAutoAnswerAudio(temporaryPath, convertedPath); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
-			"status": "error", "message": "音频格式转换失败：" + err.Error(),
+			"status": "error", "message": "Audio format conversion failed: " + err.Error(),
 		})
 		return
 	}
@@ -266,7 +266,7 @@ func copyAutoAnswerAudio(source io.Reader, target *os.File) error {
 		return err
 	}
 	if info.Size() > maxAutoAnswerAudioBytes {
-		return errors.New("自动接听录音不能超过 16 MiB")
+		return errors.New("Auto-answer recording cannot exceed 16 MiB")
 	}
 	return nil
 }
@@ -304,8 +304,8 @@ func (s *Server) autoAnswerAudioPath() string {
 }
 
 func (s *Server) respondAutoAnswerUploadError(c businessContext, err error) {
-	logger.Error("保存自动接听录音失败", "err", err)
+	logger.Error("Failed to save auto-answer recording", "err", err)
 	c.JSON(http.StatusInternalServerError, gin.H{
-		"status": "error", "message": fmt.Sprintf("保存自动接听录音失败: %v", err),
+		"status": "error", "message": fmt.Sprintf("Failed to save auto-answer recording: %v", err),
 	})
 }

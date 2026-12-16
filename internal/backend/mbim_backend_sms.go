@@ -9,7 +9,7 @@ import (
 
 func (b *MBIMBackend) smsProvider() (SMSProvider, error) {
 	if b.sms == nil {
-		return nil, fmt.Errorf("MBIM 原生短信路径已禁用，AT 短信调度器未配置")
+		return nil, fmt.Errorf("MBIM native SMS path is disabled and no AT SMS scheduler is configured")
 	}
 	return b.sms, nil
 }
@@ -29,7 +29,7 @@ func (b *MBIMBackend) SendSMSWithOptions(ctx context.Context, to, body string, o
 		return sender.SendSMSWithOptions(ctx, to, body, opts)
 	}
 	if encoding, _ := smscodec.NormalizeSMSEncoding(string(opts.Encoding)); encoding != smscodec.SMSEncodingAuto {
-		return fmt.Errorf("AT 短信调度器不支持编码选项: %s", opts.Encoding)
+		return fmt.Errorf("AT SMS scheduler does not support encoding option: %s", opts.Encoding)
 	}
 	return provider.SendSMS(ctx, to, body)
 }
@@ -73,7 +73,7 @@ func (b *MBIMBackend) GetSMSC(ctx context.Context) (string, error) {
 	}
 	smsc, ok := provider.(SMSCProvider)
 	if !ok {
-		return "", fmt.Errorf("AT 短信调度器未实现 SMSCProvider")
+		return "", fmt.Errorf("AT SMS scheduler does not implement SMSCProvider")
 	}
 	return smsc.GetSMSC(ctx)
 }
@@ -87,7 +87,7 @@ func (b *MBIMBackend) SetSMSC(ctx context.Context, smsc string) error {
 		SetSMSC(context.Context, string) error
 	})
 	if !ok {
-		return fmt.Errorf("AT 短信调度器不支持设置 SMSC")
+		return fmt.Errorf("AT SMS scheduler does not support setting the SMSC")
 	}
 	return setter.SetSMSC(ctx, smsc)
 }

@@ -11,7 +11,7 @@ import (
 	"github.com/yibaiba/hideck/internal/modem"
 )
 
-var ErrATUnavailable = errors.New("AT 控制不可用")
+var ErrATUnavailable = errors.New("AT control unavailable")
 
 type ATRequest struct {
 	DeviceID string
@@ -50,14 +50,14 @@ func (p *Pool) executeATContextFor(ctx context.Context, request ATRequest, expec
 	}
 	defer releaseOperation()
 	if ctx == nil || request.Timeout <= 0 || strings.TrimSpace(request.Command) == "" || strings.ContainsAny(request.Command, "\r\n\x00") {
-		return "", fmt.Errorf("%w: 无效的 AT 请求", ErrATUnavailable)
+		return "", fmt.Errorf("%w: invalid AT request", ErrATUnavailable)
 	}
 	worker := p.GetWorker(strings.TrimSpace(request.DeviceID))
 	if worker == nil {
-		return "", fmt.Errorf("%w: 设备未找到或未运行", ErrATUnavailable)
+		return "", fmt.Errorf("%w: device not found or not running", ErrATUnavailable)
 	}
 	if expected != nil && worker != expected {
-		return "", fmt.Errorf("%w: 设备已被替换", ErrATUnavailable)
+		return "", fmt.Errorf("%w: device has been replaced", ErrATUnavailable)
 	}
 	iccid := worker.CurrentICCID()
 	gateCtx := ctx
@@ -69,17 +69,17 @@ func (p *Pool) executeATContextFor(ctx context.Context, request ATRequest, expec
 	release, err := p.acquireDeviceAT(gateCtx, worker.ID)
 	if err != nil {
 		if gateWait > 0 {
-			return "", fmt.Errorf("等待 AT 口失败（上限 %s）: %w", gateWait, err)
+			return "", fmt.Errorf("waiting for AT port failed (limit %s): %w", gateWait, err)
 		}
 		return "", err
 	}
 	defer release()
 	if p.GetWorker(worker.ID) != worker || worker.CurrentICCID() != iccid {
-		return "", fmt.Errorf("%w: 排队期间设备或 SIM 已更换", ErrATUnavailable)
+		return "", fmt.Errorf("%w: device or SIM changed while queued", ErrATUnavailable)
 	}
 	select {
 	case <-worker.stop:
-		return "", fmt.Errorf("%w: 设备正在停止", ErrATUnavailable)
+		return "", fmt.Errorf("%w: device is stopping", ErrATUnavailable)
 	default:
 	}
 	return p.executeWorkerAT(ctx, worker, request)
@@ -88,7 +88,7 @@ func (p *Pool) executeATContextFor(ctx context.Context, request ATRequest, expec
 func (p *Pool) executeWorkerAT(ctx context.Context, worker *Worker, request ATRequest) (string, error) {
 	if worker.Modem.OwnsATRuntime() {
 		if !worker.Modem.CanExecuteAT() || !worker.Modem.IsHealthy() {
-			return "", fmt.Errorf("%w: AT 管理器未启动或不可用", ErrATUnavailable)
+			return "", fmt.Errorf("%w: AT manager not started or unavailable", ErrATUnavailable)
 		}
 		return worker.Modem.ExecuteATContext(ctx, request.Command, request.Timeout)
 	}
@@ -97,18 +97,18 @@ func (p *Pool) executeWorkerAT(ctx context.Context, worker *Worker, request ATRe
 		mode = worker.Backend.Mode()
 	}
 	if mode != backend.BackendQMI {
-		return "", fmt.Errorf("%w: 当前设备没有可用 AT 管理器", ErrATUnavailable)
+		return "", fmt.Errorf("%w: no AT manager available for this device", ErrATUnavailable)
 	}
 	port := worker.ResolvedATPort()
 	if port == "" {
-		return "", fmt.Errorf("%w: 当前设备没有可用 AT 端口", ErrATUnavailable)
+		return "", fmt.Errorf("%w: no AT port available for this device", ErrATUnavailable)
 	}
 	if p.openATSession == nil {
-		return "", fmt.Errorf("%w: 未配置 AT 串口适配器", ErrATUnavailable)
+		return "", fmt.Errorf("%w: AT serial adapter not configured", ErrATUnavailable)
 	}
 	session, err := p.openATSession(port)
 	if err != nil {
-		return "", fmt.Errorf("打开 AT 端口 %s 失败: %w", port, err)
+		return "", fmt.Errorf("open AT port %s failed: %w", port, err)
 	}
 	// Do not release the gate while a written command is still waiting for its
 	// final response. Cancellation prevents queued writes; it cannot retract ATD.

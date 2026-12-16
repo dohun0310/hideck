@@ -29,7 +29,7 @@ func (w *WeComBotChannel) SendNotificationWithAttachments(ctx NotificationContex
 	state := w.snapshotState()
 	target := strings.TrimSpace(state.WeComBot.DefaultTarget)
 	if target == "" {
-		return errors.New("企业微信长连接尚未绑定默认通知目标")
+		return errors.New("WeCom long connection has no default notification target yet")
 	}
 	command := &weComCommandContext{channel: w, target: target, released: true}
 	return command.respond(context.Background(), weComCommandReply{
@@ -50,7 +50,7 @@ func (c *weComCommandContext) Reply(text string) {
 	c.stateMu.Unlock()
 	go func() {
 		if err := c.respond(context.Background(), weComCommandReply{text: text}); err != nil {
-			logger.Warn("回复企业微信长连接命令失败", "err", err)
+			logger.Warn("failed to reply to WeCom long-connection command", "err", err)
 		}
 	}()
 }
@@ -97,7 +97,7 @@ func (c *weComCommandContext) release() {
 			continue
 		}
 		if err := c.respond(context.Background(), reply); err != nil {
-			logger.Warn("回复企业微信长连接命令失败", "err", err)
+			logger.Warn("failed to reply to WeCom long-connection command", "err", err)
 		}
 	}
 }
@@ -110,23 +110,23 @@ func (c *weComCommandContext) respond(ctx context.Context, reply weComCommandRep
 	for _, attachment := range reply.attachments {
 		plan, err := prepareWeComMedia(attachment)
 		if err != nil {
-			return fmt.Errorf("准备录音附件失败: %w", err)
+			return fmt.Errorf("failed to prepare recording attachment: %w", err)
 		}
 		media, err := c.channel.uploadMediaPlan(ctx, plan)
 		if err != nil {
-			return fmt.Errorf("上传录音附件失败: %w", err)
+			return fmt.Errorf("failed to upload recording attachment: %w", err)
 		}
 		plans, uploaded = append(plans, plan), append(uploaded, media)
 	}
 	text := strings.TrimSpace(reply.text)
 	for _, plan := range plans {
 		if plan.note != "" {
-			text += "\n说明    " + plan.note
+			text += "\nNote    " + plan.note
 		}
 	}
 	for _, media := range uploaded {
 		if err := c.channel.sendUploadedMedia(ctx, c.target, c.requestID, media); err != nil {
-			return fmt.Errorf("发送录音附件失败: %w", err)
+			return fmt.Errorf("failed to send recording attachment: %w", err)
 		}
 	}
 	if err := c.channel.sendText(ctx, c.target, c.requestID, text); err != nil {
@@ -140,10 +140,10 @@ func (c *weComCommandContext) respond(ctx context.Context, reply weComCommandRep
 
 func (c *weComCommandContext) respondAndReport(reply weComCommandReply) {
 	if err := c.respond(context.Background(), reply); err != nil {
-		logger.Warn("回复企业微信长连接录音失败", "err", err)
-		failure := "录音发送失败\n原因    " + err.Error()
+		logger.Warn("failed to reply with WeCom long-connection recording", "err", err)
+		failure := "Recording delivery failed\nReason    " + err.Error()
 		if sendErr := c.channel.sendText(context.Background(), c.target, c.requestID, failure); sendErr != nil {
-			logger.Warn("发送企业微信长连接录音失败说明失败", "err", sendErr)
+			logger.Warn("failed to send WeCom long-connection recording failure notice", "err", sendErr)
 		}
 	}
 }

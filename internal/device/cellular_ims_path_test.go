@@ -44,7 +44,7 @@ func TestSelectCellularIMSTransportFallsBackToCountryProxy(t *testing.T) {
 }
 
 func TestClassifyCellularIMSErrorKeepsOuterNetFailure(t *testing.T) {
-	err := fmt.Errorf("蜂窝数据已连接但无法访问外网，无法到达 ePDG")
+	err := fmt.Errorf("cellular data connected but has no internet access, cannot reach ePDG")
 	if got := classifyCellularIMSError(err); got != err {
 		t.Fatalf("got %v", got)
 	}
@@ -52,14 +52,14 @@ func TestClassifyCellularIMSErrorKeepsOuterNetFailure(t *testing.T) {
 
 func TestClassifyCellularIMSErrorWrapsEPDGTimeout(t *testing.T) {
 	err := classifyCellularIMSError(fmt.Errorf("runtimehost: SWu tunnel establishment failed: 等待 ePDG 隧道建立超时"))
-	if err == nil || !strings.Contains(err.Error(), "无法到达运营商 ePDG") {
+	if err == nil || !strings.Contains(err.Error(), "cannot reach carrier ePDG") {
 		t.Fatalf("err=%v", err)
 	}
 }
 
 func TestSelectCellularIMSTransportErrorsWithoutInternetOrProxy(t *testing.T) {
 	_, err := selectCellularIMSTransport(false, "wwan0", nil)
-	if err == nil || !strings.Contains(err.Error(), "无法访问外网") {
-		t.Fatalf("err=%v, want 无法访问外网", err)
+	if err == nil || !strings.Contains(err.Error(), "no internet access") {
+		t.Fatalf("err=%v, want no internet access", err)
 	}
 }

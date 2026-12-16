@@ -177,7 +177,7 @@ func TestDecryptQQQRSecretRejectsTamperedCiphertext(t *testing.T) {
 	}
 	raw[len(raw)-1] ^= 0xff
 	_, err = decryptQQQRSecret(base64.StdEncoding.EncodeToString(raw), key)
-	if err == nil || !strings.Contains(err.Error(), "认证失败") {
+	if err == nil || !strings.Contains(err.Error(), "authentication failed") {
 		t.Fatalf("error = %v", err)
 	}
 }

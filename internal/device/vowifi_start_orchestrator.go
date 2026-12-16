@@ -149,7 +149,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 
 	w := p.GetWorker(deviceID)
 	if w == nil {
-		return startCtx, fmt.Errorf("设备 %s 不存在", deviceID)
+		return startCtx, fmt.Errorf("device %s does not exist", deviceID)
 	}
 	// One snapshot of the policy fields: API requests change them meanwhile.
 	cfg := p.workerConfig(w)
@@ -161,7 +161,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 		return startCtx, ErrModemVoiceSoftwareIMS
 	}
 	if IsNativeVoLTEMode(cfg.PhoneMode) {
-		return startCtx, fmt.Errorf("设备 %s 已选择原生 VoLTE，不能启动软件 IMS", deviceID)
+		return startCtx, fmt.Errorf("device %s selected native VoLTE, cannot start software IMS", deviceID)
 	}
 	p.mu.Lock()
 	w.restoreNetworkAfterVoWiFi = cfg.NetworkEnabled
@@ -170,7 +170,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	if cfg.PhoneMode == "cellular" {
 		class, err := ClassifyWorkerLebaraUKForControl(p.Context(), w)
 		if err != nil {
-			return startCtx, fmt.Errorf("识别 Lebara UK 蜂窝模式策略失败: %w", err)
+			return startCtx, fmt.Errorf("identify Lebara UK cellular mode policy failed: %w", err)
 		}
 		if class.IsLebara {
 			p.enforceLebaraUKRadioOff(w, "cellular_start_blocked")
@@ -180,7 +180,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	}
 
 	if err := w.suppressCellularRegistration(p.Context(), "vowifi_start"); err != nil {
-		return startCtx, fmt.Errorf("VoWiFi 启动前停止蜂窝驻网协调失败: %w", err)
+		return startCtx, fmt.Errorf("stop cellular registration coordination before VoWiFi start failed: %w", err)
 	}
 
 	modemIface, errModemIface := newVoWiFiModemInterface(w, deviceID)
@@ -189,7 +189,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	}
 	startCtx.modem = modemIface
 	if _, ok := modemIface.(*qmiModemAdapter); ok {
-		logger.Info("VoWiFi 使用 QMI 模式鉴权", "trace_id", traceID, "device", deviceID)
+		logger.Info("VoWiFi using QMI mode authentication", "trace_id", traceID, "device", deviceID)
 	}
 
 	// A ready cache is not re-read here: buildVoWiFiStartProfile reads the live
@@ -201,7 +201,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	w.cacheMu.RUnlock()
 	if !identityReady {
 		if err := w.RefreshIdentityLive(nil, "enable_vowifi"); err != nil {
-			logger.Error("VoWiFi 启动前刷新当前设备身份失败",
+			logger.Error("refresh current device identity before VoWiFi start failed",
 				"trace_id", traceID,
 				"device", deviceID,
 				"err", err)
@@ -211,7 +211,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	}
 
 	currentStatus := w.ProjectDeviceStatus()
-	logger.Info("VoWiFi 启动前读取当前设备身份",
+	logger.Info("read current device identity before VoWiFi start",
 		"trace_id", traceID,
 		"device", deviceID,
 		"iccid", strings.TrimSpace(currentStatus.ICCID),
@@ -224,7 +224,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 			// Both cancellation and drift already have a specific diagnostic.
 			return startCtx, errProfile
 		}
-		logger.Error("构建 VoWiFi 启动画像失败", "trace_id", traceID, "device", deviceID, "err", errProfile)
+		logger.Error("build VoWiFi start profile failed", "trace_id", traceID, "device", deviceID, "err", errProfile)
 		return startCtx, errProfile
 	}
 	startCtx.Profile = startProfile
@@ -232,18 +232,18 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	akaProvider := buildWorkerAKAProvider(w, deviceID, modemIface)
 	if akaProvider == nil {
 		if strings.EqualFold(workerAKAProviderInput{worker: w}.BackendMode(), backend.BackendMBIM) {
-			return startCtx, fmt.Errorf("设备 %s 的 MBIM 不支持 AKA(AUTH 与逻辑通道均不可用),如需 VoWiFi 请切 QMI 组态", deviceID)
+			return startCtx, fmt.Errorf("device %s MBIM does not support AKA (AUTH and logical channel both unavailable); switch to QMI configuration for VoWiFi", deviceID)
 		}
-		return startCtx, fmt.Errorf("设备 %s 无可用 AKA provider", deviceID)
+		return startCtx, fmt.Errorf("device %s has no available AKA provider", deviceID)
 	}
 	if strings.EqualFold(workerAKAProviderInput{worker: w}.BackendMode(), backend.BackendMBIM) {
-		logger.Info("VoWiFi 使用 MBIM Auth(AKA) 鉴权", "trace_id", traceID, "device", deviceID)
+		logger.Info("VoWiFi using MBIM Auth (AKA) authentication", "trace_id", traceID, "device", deviceID)
 	} else {
-		logger.Info("VoWiFi 使用 APDU(AKA) 鉴权", "trace_id", traceID, "device", deviceID)
+		logger.Info("VoWiFi using APDU (AKA) authentication", "trace_id", traceID, "device", deviceID)
 	}
 	if carrier.IsVoWiFiBlockedMCC(startProfile.MCC) {
 		err := carrier.NewVoWiFiBlockedMCCError(startProfile.MCC)
-		logger.Warn("VoWiFi 启动被运营商策略拦截",
+		logger.Warn("VoWiFi start blocked by carrier policy",
 			"trace_id", traceID,
 			"device", deviceID,
 			"mcc", formatVoWiFiPLMN3(startProfile.MCC),
@@ -254,13 +254,13 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	}
 	class, classifyErr := ClassifyWorkerLebaraUK(w)
 	if classifyErr != nil {
-		err := fmt.Errorf("识别 Lebara UK VoWiFi 策略失败: %w", classifyErr)
+		err := fmt.Errorf("identify Lebara UK VoWiFi policy failed: %w", classifyErr)
 		logVoWiFiFailureSummary(traceID, deviceID, "startup", "policy", err.Error(), false, 0)
 		return startCtx, err
 	}
 	if p.lebaraUKRecoverBlocksVoWiFi(deviceID) {
-		err := fmt.Errorf("正在恢复 Lebara 英国身份，暂不启动 VoWiFi")
-		logger.Warn("VoWiFi 启动被 Lebara 清污维护锁拦截",
+		err := fmt.Errorf("restoring Lebara UK identity, not starting VoWiFi yet")
+		logger.Warn("VoWiFi start blocked by Lebara cleanup maintenance lock",
 			"trace_id", traceID,
 			"device", deviceID,
 			"err", err)
@@ -269,7 +269,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	}
 	if class.BlocksVoWiFi() {
 		err := NewLebaraUKFlippedIMSIError(class.LiveIMSI)
-		logger.Warn("VoWiFi 启动被 Lebara UK 切卡拦截",
+		logger.Warn("VoWiFi start blocked by Lebara UK IMSI flip",
 			"trace_id", traceID,
 			"device", deviceID,
 			"imsi", maskIMSIPrefix(class.LiveIMSI),
@@ -286,7 +286,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 		Access:              runtimehost.NewModemAccessAdapter(modemIface),
 	})
 	if errPrepare != nil {
-		logger.Warn("VoWiFi 启动画像准备失败",
+		logger.Warn("VoWiFi start profile preparation failed",
 			"trace_id", traceID,
 			"device", deviceID,
 			"err", errPrepare)
@@ -302,7 +302,7 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 		akaProvider = innersim.WrapPreferredAKAProvider(preferred, string(prepared.IMSIdentity.AKAAppPreference))
 	}
 	startCtx.SIM = runtimehost.NewReaderSIMAdapter(akaProvider)
-	logger.Info("VoWiFi 启动画像已准备",
+	logger.Info("VoWiFi start profile prepared",
 		"trace_id", traceID,
 		"device", deviceID,
 		"matched_plmn", prepared.EffectiveCarrier.MCC+"/"+prepared.EffectiveCarrier.MNC,
@@ -332,9 +332,9 @@ func (p *Pool) prepareVoWiFiStartContext(ctx context.Context, deviceID, traceID,
 	startCtx.Proxy = proxy
 
 	if nc := w.NetworkController(); nc != nil {
-		logger.Info("VoWiFi 启用中，停止网络功能", "trace_id", traceID, "device", deviceID)
+		logger.Info("VoWiFi enabling, stopping network function", "trace_id", traceID, "device", deviceID)
 		if err := w.StopNetwork(); err != nil {
-			logger.Warn("断开数据连接失败，继续启动 VoWiFi", "trace_id", traceID, "device", deviceID, "err", err)
+			logger.Warn("disconnect data connection failed, continuing VoWiFi start", "trace_id", traceID, "device", deviceID, "err", err)
 		}
 	}
 
@@ -373,12 +373,12 @@ func (p *Pool) prepareCellularStartContext(
 	if w.QMICore != nil {
 		if err := w.QMICore.SetIMSServiceEnabled(p.Context(), false); err != nil {
 			if isQMIServiceUnsupported(err) {
-				logger.Debug("蜂窝模式跳过原生 IMS 抑制：硬件不支持 QMI IMS", "trace_id", traceID, "device", deviceID, "err", err)
+				logger.Debug("cellular mode skipping native IMS suppression: hardware does not support QMI IMS", "trace_id", traceID, "device", deviceID, "err", err)
 			} else {
-				logger.Warn("蜂窝模式抑制原生 IMS 失败，继续启动", "trace_id", traceID, "device", deviceID, "err", err)
+				logger.Warn("cellular mode native IMS suppression failed, continuing start", "trace_id", traceID, "device", deviceID, "err", err)
 			}
 		} else {
-			logger.Info("蜂窝模式已抑制原生 IMS", "trace_id", traceID, "device", deviceID)
+			logger.Info("cellular mode native IMS suppressed", "trace_id", traceID, "device", deviceID)
 		}
 	}
 
@@ -390,9 +390,9 @@ func (p *Pool) prepareCellularStartContext(
 		cancel()
 	}
 	if hasInternet {
-		logger.Info("蜂窝模式外网探测成功，SWu 绑定蜂窝接口", "trace_id", traceID, "device", deviceID, "interface", ifaceName)
+		logger.Info("cellular mode internet probe succeeded, SWu bound to cellular interface", "trace_id", traceID, "device", deviceID, "interface", ifaceName)
 	} else {
-		logger.Warn("蜂窝模式外网探测失败", "trace_id", traceID, "device", deviceID, "interface", ifaceName)
+		logger.Warn("cellular mode internet probe failed", "trace_id", traceID, "device", deviceID, "interface", ifaceName)
 	}
 
 	// Reuse the common identity/modem preparation from the WiFi calling path.
@@ -409,7 +409,7 @@ func (p *Pool) prepareCellularStartContext(
 	w.cacheMu.RUnlock()
 	if !identityReady {
 		if err := w.RefreshIdentityLive(nil, "enable_cellular"); err != nil {
-			logger.Error("蜂窝模式启动前刷新设备身份失败", "trace_id", traceID, "device", deviceID, "err", err)
+			logger.Error("refresh device identity before cellular mode start failed", "trace_id", traceID, "device", deviceID, "err", err)
 			return startCtx, err
 		}
 		p.PersistIdentityState(w)
@@ -421,14 +421,14 @@ func (p *Pool) prepareCellularStartContext(
 			// Both cancellation and drift already have a specific diagnostic.
 			return startCtx, errProfile
 		}
-		logger.Error("蜂窝模式构建启动画像失败", "trace_id", traceID, "device", deviceID, "err", errProfile)
+		logger.Error("cellular mode build start profile failed", "trace_id", traceID, "device", deviceID, "err", errProfile)
 		return startCtx, errProfile
 	}
 	startCtx.Profile = startProfile
 
 	akaProvider := buildWorkerAKAProvider(w, deviceID, modemIface)
 	if akaProvider == nil {
-		return startCtx, fmt.Errorf("设备 %s 无可用 AKA provider", deviceID)
+		return startCtx, fmt.Errorf("device %s has no available AKA provider", deviceID)
 	}
 
 	runtimehost.SetLogger(slog.Default())
@@ -439,7 +439,7 @@ func (p *Pool) prepareCellularStartContext(
 		Access:              runtimehost.NewModemAccessAdapter(modemIface),
 	})
 	if errPrepare != nil {
-		logger.Warn("蜂窝模式启动画像准备失败", "trace_id", traceID, "device", deviceID, "err", errPrepare)
+		logger.Warn("cellular mode start profile preparation failed", "trace_id", traceID, "device", deviceID, "err", errPrepare)
 		return startCtx, errPrepare
 	}
 	startCtx.Prepared = prepared
@@ -469,7 +469,7 @@ func (p *Pool) prepareCellularStartContext(
 	if transport.ViaProxy {
 		startCtx.Proxy = transport.Proxy
 		startCtx.TunnelFactory = nil
-		logger.Warn("蜂窝数据无外网，改走国家前置代理建立 IMS",
+		logger.Warn("cellular data has no internet, establishing IMS via country front proxy",
 			"trace_id", traceID,
 			"device", deviceID,
 			"interface", ifaceName,
@@ -477,12 +477,12 @@ func (p *Pool) prepareCellularStartContext(
 			"proxy_addr", transport.Proxy.Addr)
 		// Re-read: the strategy may have changed while the proxy was resolved.
 		if err := p.stopIdleCellularData(w); err != nil {
-			return startCtx, fmt.Errorf("蜂窝代理就绪后关闭数据失败: %w", err)
+			return startCtx, fmt.Errorf("disable data after cellular proxy ready failed: %w", err)
 		}
 	} else if transport.BindInterface != "" {
 		startCtx.Proxy = nil
 		startCtx.TunnelFactory = buildCellularTunnelFactory(deviceID, transport.BindInterface)
-		logger.Info("蜂窝模式隧道绑定接口", "trace_id", traceID, "device", deviceID, "interface", transport.BindInterface)
+		logger.Info("cellular mode tunnel bound interface", "trace_id", traceID, "device", deviceID, "interface", transport.BindInterface)
 	} else {
 		startCtx.Proxy = countryProxy
 	}
@@ -517,39 +517,39 @@ func buildCellularTunnelFactory(deviceID, interfaceName string) runtimehost.Tunn
 
 func enterVoWiFiRFOff(ctx context.Context, w *Worker, traceID string) error {
 	if w == nil || w.Backend == nil {
-		return fmt.Errorf("VoWiFi 启动缺少射频控制后端")
+		return fmt.Errorf("VoWiFi start lacks radio control backend")
 	}
 	if strings.EqualFold(w.Backend.Mode(), backend.BackendPCSC) {
-		logger.Info("PC/SC 读卡器没有蜂窝射频，跳过射频切换", "trace_id", traceID, "device", w.ID)
+		logger.Info("PC/SC reader has no cellular radio, skipping radio switch", "trace_id", traceID, "device", w.ID)
 		return nil
 	}
 	if strings.EqualFold(w.Backend.Mode(), backend.BackendMBIM) {
-		logger.Info("MBIM 后端不支持真正的低功耗模式", "trace_id", traceID, "device", w.ID)
+		logger.Info("MBIM backend does not support true low-power mode", "trace_id", traceID, "device", w.ID)
 		return nil
 	}
 	mode, err := w.Backend.GetOperatingMode(ctx)
 	if err != nil {
-		return fmt.Errorf("VoWiFi 启动前读取射频模式失败: %w", err)
+		return fmt.Errorf("read radio mode before VoWiFi start failed: %w", err)
 	}
 	if isPersistFlightOperatingMode(mode) {
-		logger.Info("设备已处于飞行模式，跳过冗余的飞行模式切换",
+		logger.Info("device already in flight mode, skipping redundant flight mode switch",
 			"trace_id", traceID, "device", w.ID, "backend", w.Backend.Mode())
 		return nil
 	}
-	logger.Info("进入飞行模式以禁用原生 IMS 注册",
+	logger.Info("entering flight mode to disable native IMS registration",
 		"trace_id", traceID, "device", w.ID, "backend", w.Backend.Mode())
 	if err := w.Backend.SetOperatingMode(ctx, backend.ModeRFOff); err != nil {
-		return fmt.Errorf("进入飞行模式失败: %w", err)
+		return fmt.Errorf("enter flight mode failed: %w", err)
 	}
 	if err := sleepQMIRegistrationPoll(ctx, 500*time.Millisecond); err != nil {
-		return fmt.Errorf("等待飞行模式生效失败: %w", err)
+		return fmt.Errorf("waiting for flight mode to take effect failed: %w", err)
 	}
 	mode, err = w.Backend.GetOperatingMode(ctx)
 	if err != nil {
-		return fmt.Errorf("验证飞行模式失败: %w", err)
+		return fmt.Errorf("verify flight mode failed: %w", err)
 	}
 	if !isFlightOperatingMode(mode) {
-		return fmt.Errorf("飞行模式未生效: mode=%d", int(mode))
+		return fmt.Errorf("flight mode not in effect: mode=%d", int(mode))
 	}
 	return nil
 }
@@ -572,11 +572,11 @@ func resolveVoWiFiCountryProxy(req voWiFiProxyResolveRequest) (*runtimehost.Prox
 	}
 	proxies, countryCode, err := db.GetHomeMCCUpstreamProxies(req.HomeMCC)
 	if err != nil {
-		return nil, fmt.Errorf("读取 VoWiFi 国家前置代理配置失败: %w", err)
+		return nil, fmt.Errorf("read VoWiFi country front proxy config failed: %w", err)
 	}
 	pick := pickCountryPoolProxy(req.Ctx, proxies)
 	if pick.Proxy == nil {
-		logger.Info("VoWiFi 国家前置代理未命中，使用直连",
+		logger.Info("VoWiFi country front proxy not matched, using direct connection",
 			"trace_id", req.TraceID,
 			"device", req.DeviceID,
 			"home_mcc", strings.TrimSpace(req.HomeMCC),
@@ -589,7 +589,7 @@ func resolveVoWiFiCountryProxy(req voWiFiProxyResolveRequest) (*runtimehost.Prox
 	if len(proxies) > 1 {
 		route = "country_pool"
 	}
-	logger.Info("VoWiFi 国家前置代理已命中",
+	logger.Info("VoWiFi country front proxy matched",
 		"trace_id", req.TraceID,
 		"device", req.DeviceID,
 		"home_mcc", strings.TrimSpace(req.HomeMCC),
@@ -619,14 +619,14 @@ func resolveCardVoWiFiUpstreamProxy(iccid, traceID, deviceID string) (*runtimeho
 		if errors.Is(err, db.ErrCardPolicyNotFound) {
 			return nil, false, nil
 		}
-		return nil, false, fmt.Errorf("读取 VoWiFi 卡级前置代理策略失败: %w", err)
+		return nil, false, fmt.Errorf("read VoWiFi SIM-level front proxy policy failed: %w", err)
 	}
 	id := db.NormalizeVoWiFiUpstreamProxyID(pol.VowifiUpstreamProxyID)
 	if id == "" {
 		return nil, false, nil
 	}
 	if id == db.VoWiFiUpstreamProxyDirect {
-		logger.Info("VoWiFi 卡策略指定直连",
+		logger.Info("VoWiFi SIM policy specifies direct connection",
 			"trace_id", traceID,
 			"device", deviceID,
 			"iccid", iccid,
@@ -635,15 +635,15 @@ func resolveCardVoWiFiUpstreamProxy(iccid, traceID, deviceID string) (*runtimeho
 	}
 	proxy, err := db.GetUpstreamProxyByID(id)
 	if err != nil {
-		return nil, true, fmt.Errorf("读取卡级固定前置代理 %s 失败: %w", id, err)
+		return nil, true, fmt.Errorf("read SIM-level fixed front proxy %s failed: %w", id, err)
 	}
 	if proxy == nil {
-		return nil, true, fmt.Errorf("卡级固定前置代理 %s 不存在", id)
+		return nil, true, fmt.Errorf("SIM-level fixed front proxy %s does not exist", id)
 	}
 	if !proxy.Enabled {
-		return nil, true, fmt.Errorf("卡级固定前置代理 %s 已禁用", id)
+		return nil, true, fmt.Errorf("SIM-level fixed front proxy %s is disabled", id)
 	}
-	logger.Info("VoWiFi 卡策略指定前置代理",
+	logger.Info("VoWiFi SIM policy specifies front proxy",
 		"trace_id", traceID,
 		"device", deviceID,
 		"iccid", iccid,
@@ -811,9 +811,9 @@ func classifyCountryPoolPick(proxies []db.UpstreamProxy, collected []countryPool
 	if result.Proxy != nil {
 		chosen = result.Proxy.ID
 	}
-	uncollectedReason := "探测超时"
+	uncollectedReason := "probe timed out"
 	if len(udpOK) > 0 {
-		uncollectedReason = "已有 UDP 正常节点，停止等待"
+		uncollectedReason = "a healthy UDP node already exists, stopped waiting"
 	}
 	skipped := make([]countryPoolSkip, 0)
 	for _, proxy := range proxies {
@@ -875,9 +875,9 @@ func (p *Pool) beforeVoWiFiStart(deviceID string, modemIface runtimehost.Modem, 
 			if probeErr != nil {
 				if probeRes.UDPAssociationOK() {
 					probeSummary := probeRes.FailureSummary()
-					startupState.LastReason = "公共 DNS UDP 探测失败，继续验证实际 ePDG/IKE 链路: " + probeSummary
+					startupState.LastReason = "public DNS UDP probe failed, continuing to verify actual ePDG/IKE path: " + probeSummary
 					record(startupState)
-					logger.Warn("前置代理公共 DNS UDP 探测失败，继续验证实际 ePDG/IKE 链路",
+					logger.Warn("front proxy public DNS UDP probe failed, continuing to verify actual ePDG/IKE path",
 						"device", deviceID,
 						"proxy_addr", proxyCfg.Addr,
 						"probe_stage", probeRes.Stage,
@@ -889,7 +889,7 @@ func (p *Pool) beforeVoWiFiStart(deviceID string, modemIface runtimehost.Modem, 
 				startupState.LastError = probeErr.Error()
 				startupState.LastReason = probeRes.FailureSummary()
 				record(startupState)
-				return fmt.Errorf("前置代理自检失败: %w", probeErr)
+				return fmt.Errorf("front proxy self-check failed: %w", probeErr)
 			}
 		}
 		return nil

@@ -112,7 +112,7 @@ func (c *QMIChannel) OpenLogicalChannel(aid []byte) (byte, error) {
 	}
 	c.channel = channel
 	c.opened = true
-	logger.RunDebug("QMI logical channel 打开成功",
+	logger.RunDebug("QMI logical channel opened",
 		"transport", transportQMI,
 		"control_device", c.transport.ControlDevice(),
 		"aid", strings.ToUpper(hex.EncodeToString(aid)),
@@ -133,7 +133,7 @@ func (c *QMIChannel) Transmit(command []byte) ([]byte, error) {
 		return nil, wrapQMIChannelError("transmit APDU", err)
 	}
 	if elapsed := time.Since(started); shouldLogQMIAPDUSuccess(elapsed) {
-		logger.RunDebug("QMI APDU 透传成功",
+		logger.RunDebug("QMI APDU passthrough succeeded",
 			"transport", transportQMI,
 			"control_device", c.transport.ControlDevice(),
 			"channel", c.channel,
@@ -153,7 +153,7 @@ func (c *QMIChannel) CloseLogicalChannel(channel byte) error {
 	if err := c.transport.CloseEUICCLogicalChannel(closeCtx, c.slot, channel); err != nil {
 		return wrapQMIChannelError("close logical channel", err)
 	}
-	logger.RunDebug("QMI logical channel 已关闭",
+	logger.RunDebug("QMI logical channel closed",
 		"transport", transportQMI,
 		"control_device", c.transport.ControlDevice(),
 		"channel", channel)

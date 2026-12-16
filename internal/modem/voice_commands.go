@@ -18,7 +18,7 @@ func (m *Manager) ExecuteATContext(ctx context.Context, cmd string, timeout time
 		return "", err
 	}
 	if m == nil || !m.CanExecuteAT() || !m.IsHealthy() {
-		return "", errors.New("AT 管理器未启动或不可用")
+		return "", errors.New("AT manager not started or unavailable")
 	}
 	if timeout <= 0 || strings.TrimSpace(cmd) == "" || strings.ContainsAny(cmd, "\r\n") {
 		return "", errors.New("invalid AT request")
@@ -39,7 +39,7 @@ func (m *Manager) WaitATIdle(ctx context.Context) error {
 		return err
 	}
 	if m == nil {
-		return errors.New("AT 管理器未启动或不可用，无法确认队列已完成")
+		return errors.New("AT manager not started or unavailable; cannot confirm the queue has drained")
 	}
 	select {
 	case <-m.stop:
@@ -47,7 +47,7 @@ func (m *Manager) WaitATIdle(ctx context.Context) error {
 	default:
 	}
 	if !m.CanExecuteAT() || !m.IsHealthy() {
-		return errors.New("AT 管理器未启动或不可用，无法确认队列已完成")
+		return errors.New("AT manager not started or unavailable; cannot confirm the queue has drained")
 	}
 	req := commandRequest{ctx: ctx, barrier: true,
 		respChan: make(chan string, 1), errChan: make(chan error, 1)}

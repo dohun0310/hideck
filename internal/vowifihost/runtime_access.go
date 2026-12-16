@@ -85,14 +85,14 @@ func (m *Manager) ResetMWISubscriptionBackoff(sameCard func(iccid string) bool) 
 	}
 	resets := m.subscriptionRetries.ResetMWILocalBackoff(sameCard)
 	if len(resets) == 0 {
-		logger.Info("MWI 本地退避没有失败记录，无需重置")
+		logger.Info("MWI local backoff has no failure records; nothing to reset")
 	}
 	for _, reset := range resets {
 		networkWaitUntil := ""
 		if !reset.NetworkWaitUntil.IsZero() {
 			networkWaitUntil = reset.NetworkWaitUntil.Format(time.RFC3339)
 		}
-		logger.Info("已重置 MWI 本地退避；网络等待和停止状态保留，订阅不一定立即发送",
+		logger.Info("MWI local backoff reset; network wait and stop states are kept, so the subscription may not be sent immediately",
 			"device", reset.Device, "cleared_failures", reset.Failures,
 			"network_wait_until", networkWaitUntil, "stopped", reset.Stopped)
 	}
@@ -103,6 +103,6 @@ func (m *Manager) ResetMWISubscriptionBackoff(sameCard func(iccid string) bool) 
 func (m *Manager) WakeMWISubscription(deviceID string) bool {
 	deviceID = strings.TrimSpace(deviceID)
 	woken := m.Instance(deviceID).WakeMWISubscription()
-	logger.Info("已请求重新检查 MWI 订阅", "device", deviceID, "runtime_woken", woken)
+	logger.Info("MWI subscription recheck requested", "device", deviceID, "runtime_woken", woken)
 	return woken
 }

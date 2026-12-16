@@ -35,13 +35,13 @@ func (s *Server) handleMCPSettingsPut(c *gin.Context) {
 		Enabled *bool `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.Enabled == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "enabled 为必填布尔值"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "enabled is a required boolean"})
 		return
 	}
 	s.mcpMu.Lock()
 	defer s.mcpMu.Unlock()
 	if s.fullCfg == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "配置未初始化"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "configuration not initialized"})
 		return
 	}
 	next := config.MCPConfig{Enabled: *req.Enabled}
@@ -62,7 +62,7 @@ func (s *Server) requireMCPManagement(c *gin.Context) bool {
 	if s.mcpTokens != nil {
 		return true
 	}
-	c.JSON(http.StatusServiceUnavailable, gin.H{"error": "MCP 令牌存储未初始化"})
+	c.JSON(http.StatusServiceUnavailable, gin.H{"error": "MCP token store not initialized"})
 	return false
 }
 func (s *Server) handleMCPTokensList(c *gin.Context) {
@@ -85,7 +85,7 @@ func (s *Server) handleMCPTokensCreate(c *gin.Context) {
 		Name string `json:"name" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Name) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请输入令牌名称"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "enter a token name"})
 		return
 	}
 	token, secret, err := s.mcpTokens.Create(c.Request.Context(), req.Name)
@@ -135,14 +135,14 @@ func (s *Server) handleMCPConnectionBind(c *gin.Context) {
 		Lease   string `json:"lease" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Name) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "需要令牌、连接名称及网页媒体凭据"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "token, connection name and web media credentials are required"})
 		return
 	}
 	// Bind atomically with respect to disabling MCP and revoking its token.
 	s.mcpMu.RLock()
 	defer s.mcpMu.RUnlock()
 	if s.fullCfg == nil || !s.fullCfg.MCP.Enabled {
-		c.JSON(http.StatusConflict, gin.H{"error": "请先在设置页开启 MCP"})
+		c.JSON(http.StatusConflict, gin.H{"error": "enable MCP on the Settings page first"})
 		return
 	}
 	if _, err := s.mcpTokens.Active(c.Request.Context(), req.TokenID); err != nil {
