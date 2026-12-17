@@ -17,6 +17,20 @@ function readFontFamily() {
   return getComputedStyle(document.body).fontFamily || 'sans-serif'
 }
 
+function tooltipText(className: string, text: string, tag: 'div' | 'span' = 'div') {
+  const element = document.createElement(tag)
+  element.className = className
+  element.textContent = text
+  return element
+}
+
+function tooltipRow(label: string, value: string, className = '') {
+  const row = document.createElement('div')
+  row.className = `flex justify-between gap-4 text-xs ${className}`
+  row.append(tooltipText('', label, 'span'), tooltipText('font-mono', value, 'span'))
+  return row
+}
+
 type TrafficAnalysisMode = 'global' | 'device'
 type TooltipParam = {
   axisValue?: string | number
@@ -275,6 +289,7 @@ const chartOption = computed(() => {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross', label: { backgroundColor: readThemeColor('--ui-text-muted', '#5B6B7A') } },
+        renderMode: 'html',
         formatter: (params: unknown) => {
           const list: TooltipParam[] = Array.isArray(params)
             ? params.filter((item): item is TooltipParam => !!item && typeof item === 'object')
@@ -284,11 +299,10 @@ const chartOption = computed(() => {
           const timeLabel = formatTrafficTooltipTime(snapshot.periodStarts[dataIndex], axisLabel)
           const point = list[0]
           const value = Number(point?.value) || 0
-          return `<div class="font-bold mb-1">${timeLabel}</div>
-            <div class="flex justify-between gap-4 text-xs">
-              <span>${deviceSeriesName.value}</span>
-              <span class="font-mono">${value.toFixed(unit.decimals)} ${unit.label}</span>
-            </div>`
+          return [
+            tooltipText('font-bold mb-1', timeLabel),
+            tooltipRow(deviceSeriesName.value, `${value.toFixed(unit.decimals)} ${unit.label}`)
+          ]
         }
       },
       grid: {
@@ -362,6 +376,7 @@ const chartOption = computed(() => {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross', label: { backgroundColor: readThemeColor('--ui-text-muted', '#5B6B7A') } },
+      renderMode: 'html',
       formatter: (params: unknown) => {
         const list: TooltipParam[] = Array.isArray(params)
           ? params.filter((item): item is TooltipParam => !!item && typeof item === 'object')
@@ -377,28 +392,21 @@ const chartOption = computed(() => {
         const otherItems = deviceItems.slice(6)
         const otherSum = otherItems.reduce((sum, item) => sum + (Number(item?.value) || 0), 0)
 
-        let res = `<div class="font-bold mb-1">${timeLabel}</div>`
         const totalVal = Number(totalItem?.value) || 0
-        res += `<div class="flex justify-between gap-4 text-xs font-bold">
-          <span>${totalSeriesName}</span>
-          <span class="font-mono">${totalVal.toFixed(unit.decimals)} ${unit.label}</span>
-        </div>`
-        res += `<div class="mt-1">`
-        topItems.forEach(item => {
-          const val = Number(item?.value) || 0
-          res += `<div class="flex justify-between gap-4 text-xs">
-            <span style="color:${item.color}">● ${item.seriesName}</span>
-            <span class="font-mono">${val.toFixed(unit.decimals)} ${unit.label}</span>
-          </div>`
-        })
-        if (otherItems.length > 0) {
-          res += `<div class="flex justify-between gap-4 text-xs text-[var(--ui-muted)]">
-            <span>${t('proxyTraffic.traffic.others', { count: otherItems.length })}</span>
-            <span class="font-mono">${otherSum.toFixed(unit.decimals)} ${unit.label}</span>
-          </div>`
+        const valueText = (value: number) => `${value.toFixed(unit.decimals)} ${unit.label}`
+        const rows = document.createElement('div')
+        rows.className = 'mt-1'
+        for (const item of topItems) {
+          const row = tooltipRow(`● ${item.seriesName ?? ''}`, valueText(Number(item.value) || 0))
+          if (typeof item.color === 'string' && row.firstElementChild instanceof HTMLElement) {
+            row.firstElementChild.style.color = item.color
+          }
+          rows.append(row)
         }
-        res += `</div>`
-        return res
+        if (otherItems.length > 0) {
+          rows.append(tooltipRow(t('proxyTraffic.traffic.others', { count: otherItems.length }), valueText(otherSum), 'text-[var(--ui-muted)]'))
+        }
+        return [tooltipText('font-bold mb-1', timeLabel), tooltipRow(totalSeriesName, valueText(totalVal), 'font-bold'), rows]
       }
     },
     legend: {

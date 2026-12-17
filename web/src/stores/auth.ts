@@ -62,7 +62,6 @@ export const useAuthStore = defineStore('auth', {
         this.applyToken(token)
         return { ok: true, credential: res.data.credential }
       } catch (e) {
-        console.error(e)
         const data = axios.isAxiosError(e) ? e.response?.data as { code?: unknown } | undefined : undefined
         return { ok: false, code: typeof data?.code === 'string' ? data.code : undefined }
       }
