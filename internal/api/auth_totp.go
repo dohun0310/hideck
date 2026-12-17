@@ -1,6 +1,8 @@
 package api
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"net/http"
 	"strings"
 	"time"
@@ -13,13 +15,20 @@ import (
 
 const totpIssuer = "HiDeck"
 
-// sessionSigningKey binds session tokens to the password and the two-factor
-// secret, so changing either one signs out every other session.
+// Use a new signing domain so no token issued before this migration can
+// become valid again when recovering a legacy two-factor configuration.
 func sessionSigningKey(credentials config.WebConfig) []byte {
-	if credentials.TOTPSecret == "" {
-		return []byte(credentials.Password)
+	return []byte("hideck-session-v2\x00" + credentials.Password + "\x00" + credentials.TOTPSecret + "\x00" + credentials.SessionGeneration)
+}
+
+// The caller holds authChangeMu: a session authenticated by middleware may
+// have been invalidated while the request waited for the mutation lock.
+func (s *Server) requireCurrentSession(c *gin.Context) bool {
+	if s.isAuthenticatedRequest(c, time.Now()) {
+		return true
 	}
-	return []byte(credentials.Password + "\x00" + credentials.TOTPSecret)
+	c.JSON(http.StatusUnauthorized, gin.H{"status": "error", "code": "unauthorized", "message": "Sign in again"})
+	return false
 }
 
 // consumeTOTPCode accepts a code once; later steps only, so a code seen on the
@@ -34,9 +43,13 @@ func (s *Server) consumeTOTPCode(secret, code string, now time.Time) bool {
 	return ok
 }
 
-func (s *Server) setAuthTOTPSecret(secret string) {
+func (s *Server) setAuthTOTPSecret(secret, sessionGeneration string) {
 	s.authMu.Lock()
 	s.auth.TOTPSecret = secret
+	s.auth.SessionGeneration = sessionGeneration
+	if secret == "" {
+		s.totpLastStep = 0
+	}
 	s.totpPendingSecret = ""
 	s.authMu.Unlock()
 }
@@ -48,6 +61,9 @@ func (s *Server) handleGetTwoFactor(c *gin.Context) {
 func (s *Server) handleSetupTwoFactor(c *gin.Context) {
 	s.authChangeMu.Lock()
 	defer s.authChangeMu.Unlock()
+	if !s.requireCurrentSession(c) {
+		return
+	}
 	credentials := s.authSnapshot()
 	if credentials.TOTPSecret != "" {
 		c.JSON(http.StatusConflict, gin.H{"status": "error", "code": "totp_already_enabled", "message": "Two-factor login is already on"})
@@ -78,6 +94,9 @@ func (s *Server) handleEnableTwoFactor(c *gin.Context) {
 	}
 	s.authChangeMu.Lock()
 	defer s.authChangeMu.Unlock()
+	if !s.requireCurrentSession(c) {
+		return
+	}
 	s.authMu.RLock()
 	pending := s.totpPendingSecret
 	s.authMu.RUnlock()
@@ -103,6 +122,9 @@ func (s *Server) handleDisableTwoFactor(c *gin.Context) {
 	}
 	s.authChangeMu.Lock()
 	defer s.authChangeMu.Unlock()
+	if !s.requireCurrentSession(c) {
+		return
+	}
 	credentials := s.authSnapshot()
 	if credentials.TOTPSecret == "" {
 		c.JSON(http.StatusConflict, gin.H{"status": "error", "code": "totp_not_enabled", "message": "Two-factor login is already off"})
@@ -122,12 +144,19 @@ func (s *Server) handleDisableTwoFactor(c *gin.Context) {
 // saveTwoFactorSecret persists the change and returns a fresh token, because
 // the new signing key invalidates the caller's current session.
 func (s *Server) saveTwoFactorSecret(c *gin.Context, secret, message string) {
-	if err := config.UpdateWebTOTPSecretInFile(s.configPath, secret); err != nil {
+	var randomGeneration [32]byte
+	if _, err := rand.Read(randomGeneration[:]); err != nil {
+		logger.Error("Failed to generate session generation", "err", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Could not change two-factor authentication"})
+		return
+	}
+	generation := hex.EncodeToString(randomGeneration[:])
+	if err := config.UpdateWebTOTPSecretInFile(s.configPath, secret, generation); err != nil {
 		logger.Error("Failed to save two-factor setting", "err", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to save config: " + err.Error()})
 		return
 	}
-	s.setAuthTOTPSecret(secret)
+	s.setAuthTOTPSecret(secret, generation)
 	token, exp, err := s.issueSessionToken()
 	if err != nil {
 		logger.Error("Failed to issue new login token", "err", err)

@@ -9,7 +9,7 @@
 <p>
   <a href="https://github.com/yibaiba/hideck/releases/latest"><img src="https://img.shields.io/github/v/release/yibaiba/hideck" alt="Release"></a>
   <a href="https://hub.docker.com/r/yibaiba/hideck"><img src="https://img.shields.io/badge/docker-yibaiba%2Fhideck-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
-  <a href="../go.mod"><img src="https://img.shields.io/badge/Go-1.26.4%2B-00ADD8?logo=go" alt="Go"></a>
+  <a href="../go.mod"><img src="https://img.shields.io/badge/Go-1.26.12%2B-00ADD8?logo=go" alt="Go"></a>
   <a href="../web/package.json"><img src="https://img.shields.io/badge/Vue-3-42b883?logo=vue.js" alt="Vue 3"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/static/v1?label=License&message=PolyForm%20NC%201.0.0&color=blue" alt="License: PolyForm Noncommercial 1.0.0"></a>
 </p>
@@ -59,7 +59,7 @@ Compose는 이 fork를 빌드합니다. 앱 데이터는 `./app:/app` 하나로 
 
 기본 웹 포트는 `7575`입니다. 처음 시작하면 `app/config/config.yaml`이 생성됩니다. 사용자 이름은 `admin`이고 초기 비밀번호는 설정 파일에서 확인할 수 있습니다. 기존 설정 파일은 덮어쓰지 않습니다.
 
-로그인할 때 인증 앱 코드를 함께 요구하려면 **시스템 설정 → 보안 → 2단계 인증**에서 QR 코드를 TOTP 앱으로 스캔하세요. 인증 앱을 잃어버렸다면 설정 파일의 `web.totp_secret`을 지우고 HiDeck을 다시 시작하면 됩니다.
+로그인할 때 인증 앱 코드를 함께 요구하려면 **시스템 설정 → 보안 → 2단계 인증**에서 QR 코드를 TOTP 앱으로 스캔하세요. 인증 앱을 잃어버렸다면 먼저 HiDeck을 중지하세요. 설정 파일에서 `web.totp_secret`을 지우고 `web.session_generation`에 새 무작위 값(예: `openssl rand -hex 32`의 출력)을 넣은 뒤 HiDeck을 다시 시작하세요. 이전 웹 로그인 세션은 모두 무효화됩니다.
 
 ## 스크린샷
 
@@ -125,7 +125,7 @@ OpenWrt에서는 `openwrt_*`만 사용하세요. [packaging/openwrt/README.md](.
 
 ## 빌드
 
-Go `1.26.4+`, Node.js / npm. `make build-*`에는 UPX가 필요합니다.
+Go `1.26.12+`, Node.js / npm. `make build-*`에는 UPX가 필요합니다.
 
 ```bash
 make build-amd64    # 그 외: build-arm64, build-armv7, build-all

@@ -135,8 +135,11 @@ func UpdateWebCredentialsInFile(path string, username, password string) error {
 
 // UpdateWebTOTPSecretInFile stores the two-factor secret; an empty secret
 // turns two-factor login off.
-func UpdateWebTOTPSecretInFile(path string, secret string) error {
+func UpdateWebTOTPSecretInFile(path, secret, sessionGeneration string) error {
 	return updateWebSectionInFile(path, func(web map[string]any) {
+		if sessionGeneration != "" {
+			web["session_generation"] = sessionGeneration
+		}
 		if secret == "" {
 			delete(web, "totp_secret")
 			return

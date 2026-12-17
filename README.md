@@ -9,7 +9,7 @@
 <p>
   <a href="https://github.com/yibaiba/hideck/releases/latest"><img src="https://img.shields.io/github/v/release/yibaiba/hideck" alt="Release"></a>
   <a href="https://hub.docker.com/r/yibaiba/hideck"><img src="https://img.shields.io/badge/docker-yibaiba%2Fhideck-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26.4%2B-00ADD8?logo=go" alt="Go"></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26.12%2B-00ADD8?logo=go" alt="Go"></a>
   <a href="web/package.json"><img src="https://img.shields.io/badge/Vue-3-42b883?logo=vue.js" alt="Vue 3"></a>
   <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=License&message=PolyForm%20NC%201.0.0&color=blue" alt="License: PolyForm Noncommercial 1.0.0"></a>
 </p>
@@ -59,7 +59,7 @@ Compose builds this fork. The only persistent application mount is `./app:/app`.
 
 The default web port is `7575`. On first start, HiDeck writes `app/config/config.yaml`. The username is `admin`; read the initial password from that file. An existing configuration is not overwritten.
 
-To require an authenticator code at sign-in, open **Settings → Security → Two-factor authentication** and scan the QR code with any TOTP app. If you lose the app, delete `web.totp_secret` from the config file and restart HiDeck.
+To require an authenticator code at sign-in, open **Settings → Security → Two-factor authentication** and scan the QR code with any TOTP app. If you lose the app, first stop HiDeck. Remove `web.totp_secret`, set `web.session_generation` to a fresh, random value (for example, the output of `openssl rand -hex 32`), and restart. The new value invalidates previous web sessions.
 
 ## MCP / AI assistants
 
@@ -149,7 +149,7 @@ Do not commit secrets. SIM PIN fields store environment variable *names* only (`
 
 ## Build
 
-Go `1.26.4+`, Node.js / npm. `make build-*` requires UPX.
+Go `1.26.12+`, Node.js / npm. `make build-*` requires UPX.
 
 ```bash
 make build-amd64    # also: build-arm64, build-armv7, build-all

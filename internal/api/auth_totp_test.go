@@ -115,14 +115,18 @@ func TestTwoFactorEnableRequiresCodeAtLoginAndPersists(t *testing.T) {
 
 func TestTwoFactorDisableNeedsPasswordAndCode(t *testing.T) {
 	s, router, configPath := twoFactorTestServer(t)
+	priorToken, _, err := s.issueSessionToken()
+	if err != nil {
+		t.Fatal(err)
+	}
 	secret, err := totp.NewSecret()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := config.UpdateWebTOTPSecretInFile(configPath, secret); err != nil {
+	if err := config.UpdateWebTOTPSecretInFile(configPath, secret, ""); err != nil {
 		t.Fatal(err)
 	}
-	s.setAuthTOTPSecret(secret)
+	s.setAuthTOTPSecret(secret, "")
 	token, _, err := s.issueSessionToken()
 	if err != nil {
 		t.Fatal(err)
@@ -135,16 +139,41 @@ func TestTwoFactorDisableNeedsPasswordAndCode(t *testing.T) {
 	if recorder.Code != http.StatusOK || payload["enabled"] != false {
 		t.Fatalf("disable status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
+	if s.isSessionTokenValid(priorToken, time.Now()) || s.isSessionTokenValid(token, time.Now()) {
+		t.Fatal("a session from before the two-factor change is valid after disabling it")
+	}
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(data), "totp_secret") || !strings.Contains(string(data), "username: admin") {
+	if strings.Contains(string(data), "totp_secret") || !strings.Contains(string(data), "username: admin") ||
+		s.authSnapshot().SessionGeneration == "" || !strings.Contains(string(data), "session_generation: "+s.authSnapshot().SessionGeneration) {
 		t.Fatalf("secret not removed cleanly:\n%s", data)
 	}
 	recorder, _ = postJSON(t, router, "/api/auth/login", "", `{"username":"admin","password":"correct-horse-battery"}`)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("password-only login after disable status=%d", recorder.Code)
+	}
+}
+
+func TestTwoFactorMutationRechecksSession(t *testing.T) {
+	s, _, _ := twoFactorTestServer(t)
+	token, _, err := s.issueSessionToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.totpPendingSecret = "pending"
+	s.setAuthPassword("changed-password")
+	if s.totpPendingSecret != "" {
+		t.Error("password change did not clear pending enrollment")
+	}
+	for _, handler := range []gin.HandlerFunc{s.handleSetupTwoFactor, s.handleEnableTwoFactor, s.handleDisableTwoFactor} {
+		router := gin.New()
+		router.POST("/mutation", handler)
+		recorder, _ := postJSON(t, router, "/mutation", token, `{}`)
+		if recorder.Code != http.StatusUnauthorized {
+			t.Errorf("handler accepted a stale session: status=%d", recorder.Code)
+		}
 	}
 }
 

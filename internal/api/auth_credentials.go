@@ -170,6 +170,7 @@ func (s *Server) setAuthPassword(password string) {
 	s.auth.Password = password
 	s.auth.PasswordSource = config.WebPasswordSourceConfigFile
 	s.passwordChangeRequired = false
+	s.totpPendingSecret = ""
 	s.authMu.Unlock()
 }
 

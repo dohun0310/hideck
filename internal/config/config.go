@@ -195,8 +195,9 @@ type WebConfig struct {
 	Password string `mapstructure:"password"`
 	// TOTPSecret enables two-factor login when set. Remove it from the config
 	// file and restart to recover from a lost authenticator.
-	TOTPSecret     string            `mapstructure:"totp_secret"`
-	PasswordSource WebPasswordSource `mapstructure:"-"`
+	TOTPSecret        string            `mapstructure:"totp_secret"`
+	SessionGeneration string            `mapstructure:"session_generation" json:"-"`
+	PasswordSource    WebPasswordSource `mapstructure:"-"`
 }
 
 type ServerConfig struct {

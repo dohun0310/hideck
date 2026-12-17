@@ -197,7 +197,7 @@ func TestHandleCheckUpdateExposesUpstreamFailure(t *testing.T) {
 func testSessionToken(t *testing.T, password string, exp time.Time) string {
 	t.Helper()
 	expStr := strconv.FormatInt(exp.Unix(), 10)
-	h := hmac.New(sha256.New, []byte(password))
+	h := hmac.New(sha256.New, sessionSigningKey(config.WebConfig{Password: password}))
 	h.Write([]byte(expStr))
 	sig := hex.EncodeToString(h.Sum(nil))
 	return base64.StdEncoding.EncodeToString([]byte(expStr + "." + sig))
