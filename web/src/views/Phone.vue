@@ -2,7 +2,7 @@
 import PhoneMcpConnection from '../components/phone/PhoneMcpConnection.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { DeleteIcon, Grid3x3Icon, LockIcon, MicIcon, MicOffIcon, PauseIcon, PhoneIcon, PhoneOffIcon, PlayIcon, UserPlusIcon, Volume2Icon } from '@lucide/vue'
+import { DeleteIcon, Grid3x3Icon, LockIcon, MicIcon, MicOffIcon, PauseIcon, PhoneIcon, PhoneOffIcon, PlayIcon, UserPlusIcon, Volume2Icon, XIcon } from '@lucide/vue'
 import PageHeader from '../components/PageHeader.vue'
 import { t } from '../i18n'
 import PhoneCallHistory from '../components/PhoneCallHistory.vue'
@@ -480,7 +480,7 @@ async function sendDTMF(digit: string) {
 
     <div v-if="phone.error || phone.eventError" class="phone-error" role="alert">
       <span>{{ phone.error || phone.eventError }}</span>
-      <button type="button" :aria-label="t('phoneScreen.dismissError')" @click="phone.clearError(); phone.eventError = ''">×</button>
+      <button type="button" :aria-label="t('phoneScreen.dismissError')" @click="phone.clearError(); phone.eventError = ''"><XIcon aria-hidden="true" /></button>
     </div>
 
     <div class="phone-grid">

@@ -24,7 +24,8 @@
 .security-notice p { margin: 3px 0 0; color: var(--ui-text-muted); }
 .phone-error { align-items: center; justify-content: space-between; color: var(--ui-danger); }
 .phone-error span { overflow-wrap: anywhere; }
-.phone-error button { flex: 0 0 44px; min-height: 44px; border: 0; background: none; color: inherit; cursor: pointer; font-size: 20px; }
+.phone-error button { display: grid; flex: 0 0 44px; min-height: 44px; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; }
+.phone-error button svg { width: 18px; height: 18px; }
 .media-state, .selected-device-status { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 .media-state { min-height: 36px; display: inline-flex; align-items: center; gap: 7px; }
 .media-state > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

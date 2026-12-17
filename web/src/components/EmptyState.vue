@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { InboxIcon } from '@lucide/vue'
+
 defineProps<{
   compact?: boolean
   title: string
@@ -13,7 +15,7 @@ defineProps<{
   >
     <div class="empty-state-icon mx-auto w-11 h-11 flex items-center justify-center">
       <slot name="icon">
-        <span class="text-xl font-bold">∅</span>
+        <InboxIcon class="empty-state-fallback" aria-hidden="true" />
       </slot>
     </div>
     <div class="mt-4 text-sm font-bold text-[var(--ui-text)]">{{ title }}</div>
@@ -35,6 +37,11 @@ defineProps<{
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
   color: var(--ui-text-muted);
+}
+
+.empty-state-fallback {
+  width: 20px;
+  height: 20px;
 }
 
 .empty-state.is-compact {

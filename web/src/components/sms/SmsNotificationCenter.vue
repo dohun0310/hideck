@@ -2,7 +2,7 @@
 import { t } from '../../i18n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { MailIcon, XIcon } from '@lucide/vue'
+import { ArrowRightIcon, MailIcon, XIcon } from '@lucide/vue'
 import { useSmsNotifications } from '../../composables/useSmsNotifications'
 import { smsNotificationBadge, smsNotificationTarget } from '../../utils/smsNotifications'
 
@@ -31,7 +31,7 @@ const label = computed(() => error.value ? t('messaging.sms.notify.unavailable',
         <RouterLink :to="smsNotificationTarget(notice.latest)" class="sms-notification-content" @click="dismiss">
           <strong class="sms-notification-sender">{{ notice.latest.sender || notice.latest.peer || t('messaging.sms.notify.unknownSender') }}</strong>
           <p>{{ notice.latest.content }}</p>
-          <span class="sms-notification-action">{{ t('messaging.sms.notify.view') }}<span aria-hidden="true"> →</span></span>
+          <span class="sms-notification-action">{{ t('messaging.sms.notify.view') }}<ArrowRightIcon aria-hidden="true" /></span>
         </RouterLink>
       </div>
       <div v-if="error" class="sms-notification-status">
@@ -90,7 +90,8 @@ const label = computed(() => error.value ? t('messaging.sms.notify.unavailable',
 .sms-notification-content { display: block; padding: 0 16px 16px; color: inherit; text-decoration: none; border-radius: var(--ui-radius-md); }
 .sms-notification-sender { display: block; overflow-wrap: anywhere; font-size: 14px; }
 .sms-notification-content p { margin: 6px 0 12px; color: var(--ui-muted); line-height: 1.5; font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sms-notification-action { color: var(--ui-primary); font-weight: 600; font-size: 14px; }
+.sms-notification-action { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-primary); font-weight: 600; font-size: 14px; }
+.sms-notification-action svg { width: 14px; height: 14px; }
 .sms-notification-entry:hover, .sms-notification-close:hover, .sms-notification-content:hover { background: var(--ui-selected); }
 .sms-notification-entry:focus-visible, .sms-notification-content:focus-visible, button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .sms-notification-status { margin-top: 8px; padding: 12px 16px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
