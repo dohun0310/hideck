@@ -32,6 +32,7 @@ func (s *Server) mcpFileTools() []mcpserver.Tool {
 		{Name: "hideck_phone_auto_answer_audio", Destructive: true, Description: "Upload auto-answer audio (WAV, AMR, AMR-WB, MP3) with the same 16 MiB limit and conversion as the web UI. Provide the file content as base64.", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpAutoAnswerAudio},
 		{Name: "hideck_contact_import", Destructive: true, Description: "Import contacts from a vcf or csv file. Provide the filename and base64 file content; the web import rules and 8 MiB limit apply.", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"device_id":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpImportContacts},
 		{Name: "hideck_mbn_file_upload", Description: "Upload a raw MBN file to the existing file library. Provide base64 file content; server paths are not accepted.", Schema: json.RawMessage(`{"type":"object","required":["filename","content_base64"],"properties":{"filename":{"type":"string"},"content_base64":{"type":"string"},"model":{"type":"string"},"firmware":{"type":"string"},"source":{"type":"string"}},"additionalProperties":false}`), Execute: s.mcpUploadMBN},
+		s.mcpAnnouncementTool(),
 	}
 }
 func mcpDecodeFile(raw json.RawMessage) (mcpFileInput, []byte, error) {

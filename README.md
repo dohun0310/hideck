@@ -37,7 +37,7 @@ Manage USB modems, cellular proxy, SMS, WiFi calling / IMS voice, eSIM, and sche
 - **eSIM** — download, enable, disable, rename, delete; activation code or QR / PDF
 - **MBN & SIM policies** — carrier profile library, automatic selection rules, manual trial runs
 - **Automation & notify** — scheduled tasks; Telegram, email, Bark, Feishu, WeCom, WeChat, QQ
-- **MCP** — 125 tools for devices, networking, SMS, contacts, calls, eSIM, MBN, proxies, commands, balance, tasks, and diagnostics
+- **MCP** — 126 tools for devices, networking, SMS, contacts, calls (including browserless announcement calls), eSIM, MBN, proxies, commands, balance, tasks, and diagnostics
 
 Protocol notes: [VoWiFi](docs/vowifi-protocol-alignment.md) · [VoLTE](docs/volte-native.md) · [operators](docs/operator-notes.md) · [hardware](docs/modem-hardware.md) · [module voice troubleshooting](docs/modem-voice-troubleshooting.md)
 
