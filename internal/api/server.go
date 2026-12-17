@@ -151,6 +151,8 @@ type Server struct {
 	authMu                 sync.RWMutex
 	authChangeMu           sync.Mutex
 	passwordChangeRequired bool
+	totpPendingSecret      string
+	totpLastStep           int64
 
 	shutdownCh       chan struct{}
 	backgroundCancel context.CancelFunc
@@ -278,7 +280,7 @@ func (s *Server) issueSessionToken() (string, time.Time, error) {
 	exp := time.Now().Add(30 * 24 * time.Hour) // 有效期 30 天
 	expStr := strconv.FormatInt(exp.Unix(), 10)
 
-	h := hmac.New(sha256.New, []byte(s.authSnapshot().Password))
+	h := hmac.New(sha256.New, sessionSigningKey(s.authSnapshot()))
 	h.Write([]byte(expStr))
 	sig := hex.EncodeToString(h.Sum(nil))
 
@@ -489,10 +491,14 @@ func (s *Server) newRouter() *gin.Engine {
 		api.GET("/settings/notifications/feishu/qr/status", s.handleFeishuQRStatus)
 		api.POST("/settings/notifications/feishu/qr/cancel", s.handleCancelFeishuQR)
 		api.POST("/settings/password", s.handleChangePassword) // 修改登录密码
-		api.GET("/system/info", s.handleSystemInfo)            // 获取系统运行与版本信息
-		api.GET("/system/time", s.handleSystemTime)            // 获取设备时间和时区
-		api.GET("/system/update/check", s.handleCheckUpdate)   // 检查系统更新
-		api.POST("/system/update/apply", s.handleApplyUpdate)  // 应用系统更新
+		api.GET("/settings/two-factor", s.handleGetTwoFactor)
+		api.POST("/settings/two-factor/setup", s.handleSetupTwoFactor)
+		api.POST("/settings/two-factor/enable", s.handleEnableTwoFactor)
+		api.POST("/settings/two-factor/disable", s.handleDisableTwoFactor)
+		api.GET("/system/info", s.handleSystemInfo)           // 获取系统运行与版本信息
+		api.GET("/system/time", s.handleSystemTime)           // 获取设备时间和时区
+		api.GET("/system/update/check", s.handleCheckUpdate)  // 检查系统更新
+		api.POST("/system/update/apply", s.handleApplyUpdate) // 应用系统更新
 
 		api.GET("/devices", s.handleDeviceMgmtList)                                            // 获取设备列表（管理页用）
 		api.POST("/devices", s.handleDeviceMgmtAddDevice)                                      // 添加新设备
@@ -1107,6 +1113,7 @@ func (s *Server) handleLogin(c *gin.Context) {
 	var req struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		TOTPCode string `json:"totp_code"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Invalid parameters"})
@@ -1126,8 +1133,9 @@ func (s *Server) handleLogin(c *gin.Context) {
 		return
 	}
 
-	session, authenticated, err := s.createLoginSession(req.Username, req.Password)
-	if authenticated {
+	session, outcome, err := s.createLoginSession(req.Username, req.Password, req.TOTPCode, time.Now())
+	switch outcome {
+	case loginAuthenticated:
 		release()
 		if err != nil {
 			logger.Error("Failed to generate login token", "err", err)
@@ -1147,7 +1155,24 @@ func (s *Server) handleLogin(c *gin.Context) {
 			"expires_at": session.ExpiresAt.Format(time.RFC3339),
 			"credential": session.Credential,
 		})
-	} else {
+	case loginTOTPRequired:
+		// The password was right; asking for the code is not a failed attempt.
+		release()
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"status":     "error",
+			"code":       "totp_required",
+			"message":    "Enter the code from your authenticator app",
+			"request_id": requestID(c),
+		})
+	case loginTOTPInvalid:
+		logger.Warn("Login failed: invalid two-factor code", "ip", clientIP, "username", req.Username)
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"status":     "error",
+			"code":       "invalid_totp",
+			"message":    "The authenticator code is incorrect or already used",
+			"request_id": requestID(c),
+		})
+	default:
 		logger.Warn("Login failed", "ip", clientIP, "username", req.Username)
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"status":     "error",
@@ -1306,6 +1331,17 @@ func (s *Server) authorizeRotate(c *gin.Context, username string, password strin
 	}
 
 	credentials := s.authSnapshot()
+	if credentials.TOTPSecret != "" {
+		// Password-only access would bypass two-factor login.
+		release()
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"status":     "error",
+			"code":       "totp_enabled",
+			"message":    "Two-factor login is on; authenticate with a session token",
+			"request_id": requestID(c),
+		})
+		return false
+	}
 	if username == credentials.Username && checkPassword(credentials.Password, password) {
 		release()
 		return true
@@ -1340,7 +1376,7 @@ func (s *Server) isSessionTokenValid(token string, now time.Time) bool {
 		return false
 	}
 
-	h := hmac.New(sha256.New, []byte(s.authSnapshot().Password))
+	h := hmac.New(sha256.New, sessionSigningKey(s.authSnapshot()))
 	h.Write([]byte(expStr))
 	expectedSig := hex.EncodeToString(h.Sum(nil))
 

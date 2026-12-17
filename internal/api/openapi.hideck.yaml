@@ -317,7 +317,8 @@ paths:
       description: |
         Two authentication methods are supported:
         1. Bearer token
-        2. `username/password` in the request body or form
+        2. `username/password` in the request body or form (rejected with code
+           `totp_enabled` while two-factor login is on)
       requestBody:
         required: false
         content:
@@ -4692,6 +4693,11 @@ components:
           type: string
         password:
           type: string
+        totp_code:
+          type: string
+          description: |
+            Six-digit authenticator code. Required when two-factor login is on;
+            without it a correct password returns 401 with code `totp_required`.
 
     LoginResponse:
       type: object

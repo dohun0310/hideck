@@ -130,22 +130,39 @@ func (s *Server) authSnapshot() config.WebConfig {
 	return s.auth
 }
 
-func (s *Server) createLoginSession(username string, password string) (authenticatedSession, bool, error) {
+type loginOutcome int
+
+const (
+	loginInvalidCredentials loginOutcome = iota
+	loginTOTPRequired
+	loginTOTPInvalid
+	loginAuthenticated
+)
+
+func (s *Server) createLoginSession(username, password, totpCode string, now time.Time) (authenticatedSession, loginOutcome, error) {
 	s.authChangeMu.Lock()
 	defer s.authChangeMu.Unlock()
 	credentials := s.authSnapshot()
 	if username != credentials.Username || !checkPassword(credentials.Password, password) {
-		return authenticatedSession{}, false, nil
+		return authenticatedSession{}, loginInvalidCredentials, nil
+	}
+	if credentials.TOTPSecret != "" {
+		if strings.TrimSpace(totpCode) == "" {
+			return authenticatedSession{}, loginTOTPRequired, nil
+		}
+		if !s.consumeTOTPCode(credentials.TOTPSecret, totpCode, now) {
+			return authenticatedSession{}, loginTOTPInvalid, nil
+		}
 	}
 	token, expiresAt, err := s.issueSessionToken()
 	if err != nil {
-		return authenticatedSession{}, true, err
+		return authenticatedSession{}, loginAuthenticated, err
 	}
 	return authenticatedSession{
 		Token:      token,
 		ExpiresAt:  expiresAt,
 		Credential: s.passwordStatus(password),
-	}, true, nil
+	}, loginAuthenticated, nil
 }
 
 func (s *Server) setAuthPassword(password string) {

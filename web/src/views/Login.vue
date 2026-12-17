@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { useRoute, useRouter } from 'vue-router'
 import { systemService } from '../services/system'
@@ -9,7 +9,9 @@ import type { PasswordCredentialStatus } from '../types/credentials'
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const form = ref({ username: '', password: '' })
+const form = ref({ username: '', password: '', totpCode: '' })
+const totpRequired = ref(false)
+const totpInput = ref<HTMLInputElement | null>(null)
 const loading = ref(false)
 const passwordChangeOpen = ref(false)
 const changingPassword = ref(false)
@@ -24,11 +26,23 @@ async function handleLogin() {
     return
   }
 
+  if (totpRequired.value && !/^\d{6}$/.test(form.value.totpCode)) {
+    ElMessage.warning(t('login.needTotp'))
+    return
+  }
+
   loading.value = true
-  const result = await auth.login(form.value.username, form.value.password)
+  const result = await auth.login(form.value.username, form.value.password, totpRequired.value ? form.value.totpCode : '')
   loading.value = false
   if (!result.ok) {
-    ElMessage.error(t('login.failed'))
+    if (result.code === 'totp_required') {
+      totpRequired.value = true
+      await nextTick()
+      totpInput.value?.focus()
+      return
+    }
+    form.value.totpCode = ''
+    ElMessage.error(result.code === 'invalid_totp' ? t('login.invalidTotp') : t('login.failed'))
     return
   }
 
@@ -147,6 +161,21 @@ async function redirectAfterLogin() {
           name="password"
           autocomplete="current-password"
           :placeholder="t('login.passwordPlaceholder')"
+        />
+      </div>
+      <div v-if="totpRequired" class="login-field">
+        <label for="login-totp">{{ t('login.totp') }}</label>
+        <input
+          id="login-totp"
+          ref="totpInput"
+          v-model.trim="form.totpCode"
+          type="text"
+          name="totp"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          :placeholder="t('login.totpPlaceholder')"
         />
       </div>
       <button class="login-submit" type="submit" :disabled="loading">

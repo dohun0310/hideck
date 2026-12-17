@@ -79,7 +79,11 @@ export const ko = {
     weakPasswordTitle: '약한 비밀번호를 바꿔 주세요',
     weakPasswordEnv: '현재 로그인 비밀번호가 약하며, 환경 변수 {variable}로 관리되고 있습니다. 콘솔은 환경 변수를 덮어쓰지 않으므로, 배포 환경에서 바꾼 뒤 HiDeck을 다시 시작하세요.',
     weakPasswordAck: '확인',
-    passwordUpdated: '비밀번호를 변경했습니다'
+    passwordUpdated: '비밀번호를 변경했습니다',
+    totp: '인증 코드',
+    totpPlaceholder: '인증 앱의 6자리 코드',
+    needTotp: '인증 앱의 6자리 코드를 입력하세요',
+    invalidTotp: '인증 코드가 틀렸거나 이미 사용한 코드입니다'
   },
   dashboard: {
     title: '연결 현황',

@@ -24,7 +24,7 @@ type AuthState = {
 
 type LoginResult =
   | { ok: true; credential: PasswordCredentialStatus }
-  | { ok: false }
+  | { ok: false; code?: string }
 
 type LoginResponse = {
   token?: string
@@ -52,9 +52,9 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem('token', token)
       api.defaults.headers.common.Authorization = `Bearer ${token}`
     },
-    async login(username: string, password: string): Promise<LoginResult> {
+    async login(username: string, password: string, totpCode = ''): Promise<LoginResult> {
       try {
-        const res = await api.post<LoginResponse>('/auth/login', { username, password })
+        const res = await api.post<LoginResponse>('/auth/login', { username, password, totp_code: totpCode })
         const token = String(res.data?.token || '')
         if (!token || !isCredentialStatus(res.data?.credential)) {
           throw new Error(t('appUi.loginMalformedResponse'))
@@ -63,7 +63,8 @@ export const useAuthStore = defineStore('auth', {
         return { ok: true, credential: res.data.credential }
       } catch (e) {
         console.error(e)
-        return { ok: false }
+        const data = axios.isAxiosError(e) ? e.response?.data as { code?: unknown } | undefined : undefined
+        return { ok: false, code: typeof data?.code === 'string' ? data.code : undefined }
       }
     },
     logout() {
@@ -106,5 +107,6 @@ api.interceptors.response.use(
 function isPasswordValidationError(error: unknown): boolean {
   if (!axios.isAxiosError(error)) return false
   const data = error.response?.data as { code?: unknown } | undefined
-  return error.config?.url === '/settings/password' && data?.code === 'invalid_password'
+  const url = error.config?.url
+  return (url === '/settings/password' || url === '/settings/two-factor/disable') && data?.code === 'invalid_password'
 }

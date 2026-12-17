@@ -15,6 +15,7 @@ import FeishuNotificationTab from '../components/settings/FeishuNotificationTab.
 import AutoAnswerSettings from '../components/settings/AutoAnswerSettings.vue'
 import McpSettings from '../components/settings/McpSettings.vue'
 import WebDAVArchiveSettings from '../components/settings/WebDAVArchiveSettings.vue'
+import TwoFactorSettings from '../components/settings/TwoFactorSettings.vue'
 import { FileTextIcon, PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import { formatDeviceDateTime } from '../utils/deviceTime'
 import { useTheme } from '../composables/useTheme'
@@ -448,6 +449,7 @@ onMounted(() => {
                  </el-button>
              </div>
          </div>
+         <TwoFactorSettings />
       </section>
 
       <!-- System preferences -->

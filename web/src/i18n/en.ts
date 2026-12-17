@@ -81,7 +81,11 @@ export const en: typeof ko = {
     weakPasswordTitle: 'Change the weak password',
     weakPasswordEnv: 'The login password is too weak and is managed by {variable}. HiDeck will not overwrite the environment variable. Change it in the deploy environment and restart.',
     weakPasswordAck: 'OK',
-    passwordUpdated: 'Password updated'
+    passwordUpdated: 'Password updated',
+    totp: 'Authentication code',
+    totpPlaceholder: '6-digit code from your app',
+    needTotp: 'Enter the 6-digit code from your authenticator app',
+    invalidTotp: 'The code is incorrect or was already used'
   },
   dashboard: {
     title: 'Connections',

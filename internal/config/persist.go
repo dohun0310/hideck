@@ -127,6 +127,25 @@ func UpdateNotificationInFile(path string, notifications NotificationConfigs) er
 
 // UpdateWebCredentialsInFile 更新配置文件中的 Web 凭证（用户名和密码）
 func UpdateWebCredentialsInFile(path string, username, password string) error {
+	return updateWebSectionInFile(path, func(web map[string]any) {
+		web["username"] = username
+		web["password"] = password
+	})
+}
+
+// UpdateWebTOTPSecretInFile stores the two-factor secret; an empty secret
+// turns two-factor login off.
+func UpdateWebTOTPSecretInFile(path string, secret string) error {
+	return updateWebSectionInFile(path, func(web map[string]any) {
+		if secret == "" {
+			delete(web, "totp_secret")
+			return
+		}
+		web["totp_secret"] = secret
+	})
+}
+
+func updateWebSectionInFile(path string, update func(web map[string]any)) error {
 	configFileMu.Lock()
 	defer configFileMu.Unlock()
 
@@ -140,11 +159,12 @@ func UpdateWebCredentialsInFile(path string, username, password string) error {
 		return fmt.Errorf("failed to parse config file: %w", err)
 	}
 
-	// 更新 web 节点
-	root["web"] = map[string]any{
-		"username": username,
-		"password": password,
+	web, _ := root["web"].(map[string]any)
+	if web == nil {
+		web = make(map[string]any)
 	}
+	update(web)
+	root["web"] = web
 
 	out, err := yaml.Marshal(root)
 	if err != nil {

@@ -191,8 +191,11 @@ type ProxyInstance struct {
 }
 
 type WebConfig struct {
-	Username       string            `mapstructure:"username"`
-	Password       string            `mapstructure:"password"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	// TOTPSecret enables two-factor login when set. Remove it from the config
+	// file and restart to recover from a lost authenticator.
+	TOTPSecret     string            `mapstructure:"totp_secret"`
 	PasswordSource WebPasswordSource `mapstructure:"-"`
 }
 
