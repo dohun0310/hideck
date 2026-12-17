@@ -12,6 +12,11 @@ function readThemeColor(token: string, fallback: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback
 }
 
+function readFontFamily() {
+  if (typeof document === 'undefined') return 'sans-serif'
+  return getComputedStyle(document.body).fontFamily || 'sans-serif'
+}
+
 type TrafficAnalysisMode = 'global' | 'device'
 type TooltipParam = {
   axisValue?: string | number
@@ -435,6 +440,9 @@ const chartOption = computed(() => {
       }
     ],
     series: [totalSeries, ...stackedSeries],
+    // Canvas text does not inherit CSS fonts; use the console font so Korean
+    // labels render with the same face instead of a system fallback.
+    textStyle: { fontFamily: readFontFamily() },
     backgroundColor: 'transparent'
   }
 })
