@@ -59,6 +59,8 @@ Compose는 이 fork를 빌드합니다. 앱 데이터는 `./app:/app` 하나로 
 
 기본 웹 포트는 `7575`입니다. 처음 시작하면 `app/config/config.yaml`이 생성됩니다. 사용자 이름은 `admin`이고 초기 비밀번호는 설정 파일에서 확인할 수 있습니다. 기존 설정 파일은 덮어쓰지 않습니다.
 
+로그인할 때 인증 앱 코드를 함께 요구하려면 **시스템 설정 → 보안 → 2단계 인증**에서 QR 코드를 TOTP 앱으로 스캔하세요. 인증 앱을 잃어버렸다면 설정 파일의 `web.totp_secret`을 지우고 HiDeck을 다시 시작하면 됩니다.
+
 ## 스크린샷
 
 ![로그인](../docs/images/login.jpg)
@@ -69,9 +71,15 @@ Compose는 이 fork를 빌드합니다. 앱 데이터는 `./app:/app` 하나로 
 | --- | --- |
 | ![장치](../docs/images/devices.jpg) | ![전화](../docs/images/phone.jpg) |
 
-| 명령 | 프록시 |
+| 문자 | 명령 |
 | --- | --- |
-| ![명령](../docs/images/commands.jpg) | ![프록시](../docs/images/console-proxy.jpg) |
+| ![문자](../docs/images/sms.jpg) | ![명령](../docs/images/commands.jpg) |
+
+| 프록시 | 설정 |
+| --- | --- |
+| ![프록시](../docs/images/console-proxy.jpg) | ![설정](../docs/images/settings.jpg) |
+
+스크린샷은 데모 데이터로 촬영했습니다.
 
 ## 바이너리 설치
 
@@ -109,6 +117,7 @@ OpenWrt에서는 `openwrt_*`만 사용하세요. [packaging/openwrt/README.md](.
 | `server.webrtc_udp_address` | `:7580` | WebRTC 오디오 UDP |
 | `server.webrtc_public_host` | 비움 | NAT 뒤 공인 ICE 호스트 |
 | `web.username` / `web.password` | `admin` | 즉시 변경 |
+| `web.totp_secret` | 비어 있음 | 설정 화면에서 지정하며, 지우면 2단계 인증이 꺼짐 |
 | `vowifi.enabled` | `false` | 전역 VoWiFi |
 | `system.openwrt_dynamic_interfaces` | `false` | OpenWrt netifd 매핑 |
 

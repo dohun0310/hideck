@@ -59,6 +59,8 @@ Compose builds this fork. The only persistent application mount is `./app:/app`.
 
 The default web port is `7575`. On first start, HiDeck writes `app/config/config.yaml`. The username is `admin`; read the initial password from that file. An existing configuration is not overwritten.
 
+To require an authenticator code at sign-in, open **Settings → Security → Two-factor authentication** and scan the QR code with any TOTP app. If you lose the app, delete `web.totp_secret` from the config file and restart HiDeck.
+
 ## MCP / AI assistants
 
 HiDeck includes a remote MCP server using Streamable HTTP. It shares the existing HTTP/HTTPS port at `/mcp` and is disabled by default. The Agent connects to your running HiDeck instance; no separate HiDeck MCP server installation is needed on the Agent's machine.
@@ -85,9 +87,15 @@ Use **Check connection** (「检查接入」) in Settings for server readiness a
 | --- | --- |
 | ![Devices](docs/images/devices.jpg) | ![Phone](docs/images/phone.jpg) |
 
-| Commands | Proxy |
+| SMS | Commands |
 | --- | --- |
-| ![Commands](docs/images/commands.jpg) | ![Proxy](docs/images/console-proxy.jpg) |
+| ![SMS](docs/images/sms.jpg) | ![Commands](docs/images/commands.jpg) |
+
+| Proxy | Settings |
+| --- | --- |
+| ![Proxy](docs/images/console-proxy.jpg) | ![Settings](docs/images/settings.jpg) |
+
+Screenshots use demo data.
 
 ## Binary install
 
@@ -132,6 +140,7 @@ On first start HiDeck writes a minimal `config/config.yaml`. For every option, s
 | `server.webrtc_udp_address` | `:7580` | WebRTC audio UDP |
 | `server.webrtc_public_host` | empty | Public ICE host behind NAT |
 | `web.username` / `web.password` | `admin` | Change immediately |
+| `web.totp_secret` | empty | Set from Settings; delete to turn two-factor login off |
 | `vowifi.enabled` | `false` | Global VoWiFi |
 | `mcp.enabled` | `false` | Remote MCP; manage independent tokens in Settings |
 | `system.openwrt_dynamic_interfaces` | `false` | OpenWrt netifd mapping |
