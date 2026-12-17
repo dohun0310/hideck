@@ -152,11 +152,11 @@ onMounted(() => {
       </div>
       <div v-if="devices.length > 0" class="device-filter-controls">
         <el-input v-model="searchQuery" clearable :aria-label="t('dashboard.searchPlaceholder')" :placeholder="t('dashboard.searchPlaceholder')" :prefix-icon="Search" />
-        <select v-model="statusFilter" :aria-label="t('deviceOps.list.statusPlaceholder')">
-          <option value="all">{{ t('dashboard.all') }}</option>
-          <option value="online">{{ t('dashboard.online') }}</option>
-          <option value="offline">{{ t('dashboard.offline') }}</option>
-        </select>
+        <el-select v-model="statusFilter" class="device-status-filter" :aria-label="t('deviceOps.list.statusPlaceholder')">
+          <el-option value="all" :label="t('dashboard.all')" />
+          <el-option value="online" :label="t('dashboard.online')" />
+          <el-option value="offline" :label="t('dashboard.offline')" />
+        </el-select>
       </div>
     </section>
 
@@ -214,7 +214,7 @@ onMounted(() => {
 .device-overview-toolbar h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); font-weight: 650; }
 .fleet-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-variant-numeric: tabular-nums; }
 .device-filter-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: min(100%, 360px); }
-.device-filter-controls select { padding: 4px 8px; border: 1px solid var(--ui-control-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-text); font: inherit; }
+.device-filter-controls .device-status-filter { width: 128px; }
 .device-status-list { margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--ui-border); }
 .device-status-list > li + li { border-top: 1px solid var(--ui-border); }
 .device-fleet-empty { padding: 16px 12px; border-block: 1px solid var(--ui-border); }

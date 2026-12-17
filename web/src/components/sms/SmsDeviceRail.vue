@@ -14,16 +14,15 @@ const emit = defineEmits<{
 
 <template>
   <div class="sms-device-filter">
-    <label for="sms-device">{{ t('messaging.sms.rail.devices') }}</label>
-    <select
+    <label id="sms-device-label" for="sms-device">{{ t('messaging.sms.rail.devices') }}</label>
+    <el-select
       id="sms-device"
-      :value="selectedId"
-      @change="emit('select', ($event.target as HTMLSelectElement).value)"
+      :model-value="selectedId"
+      aria-labelledby="sms-device-label"
+      @update:model-value="(value: string) => emit('select', value)"
     >
-      <option v-for="item in items" :key="item.id" :value="item.id">
-        {{ item.label }} · {{ item.detail }}
-      </option>
-    </select>
+      <el-option v-for="item in items" :key="item.id" :value="item.id" :label="`${item.label} · ${item.detail}`" />
+    </el-select>
   </div>
 </template>
 
@@ -35,16 +34,5 @@ const emit = defineEmits<{
   color: var(--ui-text-muted);
   font-size: var(--ui-font-caption);
 }
-.sms-device-filter select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-size: var(--ui-font-body-sm);
-  text-overflow: ellipsis;
-}
-.sms-device-filter select:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.sms-device-filter .el-select { width: 100%; }
 </style>

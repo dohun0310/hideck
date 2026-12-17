@@ -94,19 +94,19 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
     </div>
 
     <div class="device-rail-filters">
-      <select v-model="modelStatusFilter" :aria-label="t('deviceOps.list.statusPlaceholder')">
-        <option value="all">{{ t('devices.allStatus') }}</option>
-        <option value="online">{{ t('devices.onlineOnly') }}</option>
-        <option value="offline">{{ t('devices.offlineOnly') }}</option>
-      </select>
-      <select v-model="modelSortKey" :aria-label="t('deviceOps.list.sortPlaceholder')">
-        <option value="name">{{ t('devices.sortName') }}</option>
-        <option value="signal">{{ t('devices.sortSignal') }}</option>
-      </select>
-      <select v-model="modelSortDir" :aria-label="t('deviceOps.list.directionPlaceholder')">
-        <option value="asc">{{ t('devices.sortAsc') }}</option>
-        <option value="desc">{{ t('devices.sortDesc') }}</option>
-      </select>
+      <el-select v-model="modelStatusFilter" :aria-label="t('deviceOps.list.statusPlaceholder')">
+        <el-option value="all" :label="t('devices.allStatus')" />
+        <el-option value="online" :label="t('devices.onlineOnly')" />
+        <el-option value="offline" :label="t('devices.offlineOnly')" />
+      </el-select>
+      <el-select v-model="modelSortKey" :aria-label="t('deviceOps.list.sortPlaceholder')">
+        <el-option value="name" :label="t('devices.sortName')" />
+        <el-option value="signal" :label="t('devices.sortSignal')" />
+      </el-select>
+      <el-select v-model="modelSortDir" :aria-label="t('deviceOps.list.directionPlaceholder')">
+        <el-option value="asc" :label="t('devices.sortAsc')" />
+        <el-option value="desc" :label="t('devices.sortDesc')" />
+      </el-select>
     </div>
 
     <div v-if="deviceLimit > 0" class="device-quota" :class="{ 'is-full': deviceCount >= deviceLimit }">
@@ -144,8 +144,8 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
 .device-rail-header h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: 650; }
 .device-rail-header > span, .device-quota { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-variant-numeric: tabular-nums; }
 .device-rail-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 6px 0; }
-.device-rail-filters select { min-width: 0; min-height: 34px; padding: 4px 6px; background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-control-border); border-radius: var(--ui-radius-sm); font: inherit; font-size: var(--ui-font-body-sm); }
-.device-rail-filters select:first-child { grid-column: 1 / -1; }
+.device-rail-filters .el-select { min-width: 0; }
+.device-rail-filters .el-select:first-child { grid-column: 1 / -1; }
 .device-quota { display: flex; justify-content: space-between; gap: 4px 8px; padding: 3px 0 8px; }
 .device-quota.is-full strong { color: var(--ui-warning); }
 .device-list-scroll { max-height: 20rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
@@ -163,7 +163,7 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
   .device-list-scroll { max-height: max(16rem, calc(100dvh - 260px)); }
 }
 @media (max-width: 600px) {
-  .device-rail-filters select { min-height: 44px; }
+  .device-rail-filters .el-select :deep(.el-select__wrapper) { min-height: 44px; }
   .device-rail-filters :first-child { grid-column: 1 / -1; }
   .device-list-scroll { max-height: 15rem; }
 }
