@@ -12,9 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@element-plus/icons-vue": "^2.3.2",
-    "@vicons/fluent": "^0.13.0",
-    "@vicons/ionicons5": "^0.13.0",
+    "@lucide/vue": "^1.93.0",
     "axios": "^1.18.1",
     "echarts": "^6.1.0",
     "element-plus": "^2.11.0",

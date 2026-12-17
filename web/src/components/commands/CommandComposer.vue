@@ -3,20 +3,7 @@ import { t } from '../../i18n'
 import { computed, ref, watch, type Component } from 'vue'
 import type { CommandDefinition } from '../../types/commands'
 import { commandSuggestions, commandTemplate, retargetDeviceCommand } from '../../utils/commandInput'
-import {
-  ArrowSwap24Regular,
-  ArrowSync24Regular,
-  CellularData124Regular,
-  Code24Regular,
-  List24Regular,
-  Mail24Regular,
-  Phone24Regular,
-  QuestionCircle24Regular,
-  Send24Regular,
-  Sim24Regular,
-  Status24Regular,
-  Wallet24Regular
-} from '@vicons/fluent'
+import { ActivityIcon, ArrowLeftRightIcon, CardSimIcon, CircleHelpIcon, CodeIcon, ListIcon, MailIcon, RefreshCwIcon, SendIcon, SignalIcon, SmartphoneIcon, WalletIcon } from '@lucide/vue'
 
 const props = defineProps<{
   definitions: CommandDefinition[]
@@ -33,17 +20,17 @@ const emit = defineEmits<{
 const input = ref('')
 const suggestions = computed(() => commandSuggestions(input.value, props.definitions))
 const quickIcons: Readonly<Record<string, Component>> = Object.freeze({
-  balance: Wallet24Regular,
-  esim: Sim24Regular,
-  help: QuestionCircle24Regular,
-  list: List24Regular,
-  rotate: ArrowSync24Regular,
-  send: Send24Regular,
-  signal: CellularData124Regular,
-  sms: Mail24Regular,
-  status: Status24Regular,
-  switch: ArrowSwap24Regular,
-  vocall: Phone24Regular
+  balance: WalletIcon,
+  esim: CardSimIcon,
+  help: CircleHelpIcon,
+  list: ListIcon,
+  rotate: RefreshCwIcon,
+  send: SendIcon,
+  signal: SignalIcon,
+  sms: MailIcon,
+  status: ActivityIcon,
+  switch: ArrowLeftRightIcon,
+  vocall: SmartphoneIcon
 })
 
 watch(() => props.selectedDevice, (device, previousDevice) => {
@@ -55,7 +42,7 @@ watch(() => props.selectedDevice, (device, previousDevice) => {
 })
 
 function quickIcon(name: string): Component {
-  return quickIcons[name] || Code24Regular
+  return quickIcons[name] || CodeIcon
 }
 
 function choose(definition: CommandDefinition) {
@@ -118,7 +105,7 @@ function submit() {
       />
       <el-tooltip :content="t('commandCenter.composer.execute')" placement="top">
         <el-button class="send-button" type="primary" :loading="busy" :disabled="!input.trim()" @click="submit">
-          <el-icon><Send24Regular /></el-icon>
+          <el-icon><SendIcon /></el-icon>
         </el-button>
       </el-tooltip>
     </div>

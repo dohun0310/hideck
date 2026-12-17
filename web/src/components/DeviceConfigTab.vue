@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { t } from '../i18n'
-import {
-  ArrowSync24Regular,
-  Router24Regular,
-  Delete24Regular,
-  Save24Regular
-} from '@vicons/fluent'
+import { RefreshCwIcon, RouterIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import type { DeviceConfigDTO, DeviceOverviewItem } from '../types/api'
 import { normalizeManagedDeviceBackend } from '../utils/deviceBackend'
 import MBNPanel from './MBNPanel.vue'
@@ -42,7 +37,7 @@ const expandedSettings = ref<string[]>([])
   <section class="config-workspace">
     <header class="config-workspace-header">
       <div class="config-heading-icon" aria-hidden="true">
-        <el-icon><Router24Regular /></el-icon>
+        <el-icon><RouterIcon /></el-icon>
       </div>
       <div>
         <span>DEVICE CONFIGURATION</span>
@@ -120,16 +115,16 @@ const expandedSettings = ref<string[]>([])
       <p class="config-notice">{{ t('deviceOps.config.notice') }}</p>
       <footer class="config-actions">
         <el-button type="danger" plain :loading="deleting" @click="emit('delete')">
-          <el-icon><Delete24Regular /></el-icon>
+          <el-icon><Trash2Icon /></el-icon>
           {{ t('deviceOps.config.delete') }}
         </el-button>
         <div class="config-primary-actions">
           <el-button v-if="isPCSCBackend" type="warning" plain :loading="retryingPin" :disabled="saving" @click="emit('retryPin')">
-            <el-icon><ArrowSync24Regular /></el-icon>
+            <el-icon><RefreshCwIcon /></el-icon>
             {{ t('deviceOps.config.retryPin') }}
           </el-button>
           <el-button type="primary" :loading="saving" :disabled="retryingPin" @click="emit('save')" class="!border-0">
-            <el-icon><Save24Regular /></el-icon>
+            <el-icon><SaveIcon /></el-icon>
             {{ t('deviceOps.config.save') }}
           </el-button>
         </div>

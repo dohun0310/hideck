@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
 import { computed, onUnmounted } from 'vue'
-import { Add24Regular, Delete24Regular, Mail24Regular, Search24Regular } from '@vicons/fluent'
+import { MailIcon, PlusIcon, SearchIcon, Trash2Icon } from '@lucide/vue'
 import { RecycleScroller } from 'vue-virtual-scroller'
 import type { SmsThreadVM } from '../../types/view-model'
 import { formatDeviceTime } from '../../utils/deviceTime'
@@ -82,10 +82,10 @@ onUnmounted(clearLongPress)
         :aria-label="t('messaging.sms.threads.searchAria')"
         @update:model-value="updateSearch"
       >
-        <template #prefix><el-icon><Search24Regular /></el-icon></template>
+        <template #prefix><el-icon><SearchIcon /></el-icon></template>
       </el-input>
       <el-button class="sms-new-message" type="primary" :aria-label="t('messaging.sms.threads.newAria')" @click="emit('newMessage')">
-        <el-icon><Add24Regular /></el-icon>
+        <el-icon><PlusIcon /></el-icon>
         <span>{{ t('messaging.sms.threads.new') }}</span>
       </el-button>
     </header>
@@ -94,7 +94,7 @@ onUnmounted(clearLongPress)
 
     <div v-else-if="items.length === 0" class="sms-thread-empty">
       <EmptyState :title="t('messaging.sms.threads.emptyTitle')" :subtitle="t('messaging.sms.threads.emptySubtitle')">
-        <template #icon><el-icon size="26"><Mail24Regular /></el-icon></template>
+        <template #icon><el-icon size="26"><MailIcon /></el-icon></template>
       </EmptyState>
     </div>
 
@@ -141,7 +141,7 @@ onUnmounted(clearLongPress)
             :title="t('messaging.sms.deleteThread')"
             @pointerdown.stop @click.stop="emit('delete', thread)"
           >
-            <el-icon><Delete24Regular /></el-icon>
+            <el-icon><Trash2Icon /></el-icon>
           </button>
         </article>
       </template>

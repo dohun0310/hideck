@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { t } from '../../i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete20Regular, Save24Regular } from '@vicons/fluent'
+import { SaveIcon, Trash2Icon } from '@lucide/vue'
 import {
   systemService,
   type ArchiveCleanupPreview,
@@ -229,7 +229,7 @@ onMounted(loadSettings)
         <div class="archive-actions sm:col-span-2">
           <el-button size="large" :loading="testing" :disabled="busy || !form.endpoint" @click="testConnection">{{ t('settingsIntegrations.webdavArchive.testConnection') }}</el-button>
           <el-button size="large" type="primary" :loading="saving" :disabled="busy || !contentSelected" @click="saveSettings">
-            <el-icon><Save24Regular /></el-icon>{{ t('settingsIntegrations.webdavArchive.saveSettings') }}
+            <el-icon><SaveIcon /></el-icon>{{ t('settingsIntegrations.webdavArchive.saveSettings') }}
           </el-button>
           <el-button size="large" :loading="running" :disabled="busy || !form.endpoint || hasUnsavedChanges" @click="runArchive">{{ t('settingsIntegrations.webdavArchive.runNow') }}</el-button>
           <p v-if="hasUnsavedChanges" class="w-full text-xs text-[var(--ui-muted)]">{{ t('settingsIntegrations.webdavArchive.saveBeforeRunning') }}</p>
@@ -276,7 +276,7 @@ onMounted(loadSettings)
               :disabled="busy || hasUnsavedChanges"
               @click="confirmCleanup"
             >
-              <el-icon><Delete20Regular /></el-icon>{{ t('settingsIntegrations.webdavArchive.confirmCleanup') }}
+              <el-icon><Trash2Icon /></el-icon>{{ t('settingsIntegrations.webdavArchive.confirmCleanup') }}
             </el-button>
           </div>
         </div>

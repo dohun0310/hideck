@@ -3,11 +3,7 @@ import { t } from '../../i18n'
 import { computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import QrcodeVue from 'qrcode.vue'
-import {
-  Dismiss20Regular,
-  Open20Regular,
-  QrCode24Regular
-} from '@vicons/fluent'
+import { ExternalLinkIcon, QrCodeIcon, XIcon } from '@lucide/vue'
 import type { NotificationQRSession } from '../../services/notification-onboarding'
 import { notificationQRPresentation, shouldShowQRActivateHint } from '../../utils/notificationQrPresentation'
 
@@ -79,11 +75,11 @@ watch(
           :aria-label="t('notificationUi.cancelScan')"
           @click="$emit('cancel')"
         >
-          <el-icon><Dismiss20Regular /></el-icon>
+          <el-icon><XIcon /></el-icon>
           {{ t('notificationUi.cancel') }}
         </el-button>
         <el-button type="primary" :loading="busy" @click="$emit('start')">
-          <el-icon><QrCode24Regular /></el-icon>
+          <el-icon><QrCodeIcon /></el-icon>
           {{ session ? t('notificationUi.scanAgain') : t('notificationUi.scanConnect') }}
         </el-button>
       </div>
@@ -96,14 +92,14 @@ watch(
         <QrcodeVue :value="session.qr_url" :size="184" level="M" render-as="svg" />
       </div>
       <div v-else class="qr-connect__empty">
-        <el-icon size="34"><QrCode24Regular /></el-icon>
+        <el-icon size="34"><QrCodeIcon /></el-icon>
         <span>{{ t('notificationUi.noSession') }}</span>
       </div>
     </div>
 
     <div v-if="openURL" class="qr-connect__open">
       <el-button tag="a" :href="openURL" target="_blank" rel="noopener noreferrer" plain>
-        <el-icon><Open20Regular /></el-icon>
+        <el-icon><ExternalLinkIcon /></el-icon>
         {{ t('notificationUi.newWindow') }}
       </el-button>
     </div>

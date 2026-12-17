@@ -2,7 +2,7 @@
 import { t } from '../../i18n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Dismiss24Regular, Mail24Regular } from '@vicons/fluent'
+import { MailIcon, XIcon } from '@lucide/vue'
 import { useSmsNotifications } from '../../composables/useSmsNotifications'
 import { smsNotificationBadge, smsNotificationTarget } from '../../utils/smsNotifications'
 
@@ -15,7 +15,7 @@ const label = computed(() => error.value ? t('messaging.sms.notify.unavailable',
 
 <template>
   <RouterLink to="/sms" class="sms-notification-entry" :aria-label="label" :title="label">
-    <Mail24Regular aria-hidden="true" />
+    <MailIcon aria-hidden="true" />
     <span v-if="error" class="sms-notification-badge sms-notification-error">!</span>
     <span v-else-if="badge" class="sms-notification-badge">{{ badge }}</span>
   </RouterLink>
@@ -25,7 +25,7 @@ const label = computed(() => error.value ? t('messaging.sms.notify.unavailable',
         <div class="sms-notification-heading">
           <strong>{{ notice.count > 1 ? t('messaging.sms.notify.newMany', { count: notice.count }) : t('messaging.sms.notify.newOne') }}</strong>
           <button type="button" class="sms-notification-close" :aria-label="t('messaging.sms.notify.dismiss')" @click="dismiss">
-            <Dismiss24Regular aria-hidden="true" />
+            <XIcon aria-hidden="true" />
           </button>
         </div>
         <RouterLink :to="smsNotificationTarget(notice.latest)" class="sms-notification-content" @click="dismiss">

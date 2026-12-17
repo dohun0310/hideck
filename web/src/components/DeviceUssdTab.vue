@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { t } from '../i18n'
-import { ArrowDown24Regular, ArrowUp24Regular, Phone24Regular, Send24Regular } from '@vicons/fluent'
+import { ArrowDownIcon, ArrowUpIcon, SendIcon, SmartphoneIcon } from '@lucide/vue'
 import { devicesService } from '../services/devices'
 import { formatDeviceTime } from '../utils/deviceTime'
 import { createDeviceRequestScope } from '../utils/deviceRequestScope'
@@ -166,7 +166,7 @@ function selectHistory(command: string) {
     <header class="ussd-workspace-header">
       <div class="ussd-heading">
         <div class="ussd-heading-icon" aria-hidden="true">
-          <el-icon><Phone24Regular /></el-icon>
+          <el-icon><SmartphoneIcon /></el-icon>
         </div>
         <div>
           <span>CARRIER SESSION</span>
@@ -190,7 +190,7 @@ function selectHistory(command: string) {
         <el-input id="ussd-timeout" v-model.number="ussdTimeoutMs" type="number" inputmode="numeric" placeholder="45000" />
       </div>
       <el-button type="primary" :loading="sending" :disabled="!ussdCmd" @click="sendUSSD" class="!border-0">
-        <el-icon><Send24Regular /></el-icon>
+        <el-icon><SendIcon /></el-icon>
         {{ isMultiRound ? t('deviceOps.ussd.reply') : t('deviceOps.send') }}
       </el-button>
       <el-button v-if="isMultiRound" type="warning" plain @click="cancelSession" :disabled="sending">{{ t('deviceOps.ussd.cancelSession') }}</el-button>
@@ -204,8 +204,8 @@ function selectHistory(command: string) {
         </div>
         <article v-for="(msg, i) in history" :key="i" class="ussd-message" :class="`is-${msg.type}`">
           <div class="ussd-message-icon" aria-hidden="true">
-            <ArrowUp24Regular v-if="msg.type === 'req'" />
-            <ArrowDown24Regular v-else />
+            <ArrowUpIcon v-if="msg.type === 'req'" />
+            <ArrowDownIcon v-else />
           </div>
           <div>
             <strong>{{ msg.type === 'req' ? t('deviceOps.ussd.sent') : msg.type === 'res' ? t('deviceOps.ussd.networkReply') : msg.type === 'err' ? t('deviceOps.ussd.error') : t('deviceOps.ussd.system') }}</strong>

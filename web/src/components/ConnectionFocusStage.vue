@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  Checkmark12Regular,
-  Dismiss12Regular,
-  Open20Regular,
-  Subtract12Regular
-} from '@vicons/fluent'
+import { CheckIcon, ExternalLinkIcon, MinusIcon, XIcon } from '@lucide/vue'
 import type { DashboardDevice } from '../types/api'
 import type { DashboardConnectionStage } from '../utils/dashboardPresentation'
 import {
@@ -93,9 +88,9 @@ function stageStatusLabel(ready: boolean | undefined): string {
           }"
         >
           <span aria-hidden="true">
-            <Checkmark12Regular v-if="stage.ready === true" />
-            <Dismiss12Regular v-else-if="stage.ready === false" />
-            <Subtract12Regular v-else />
+            <CheckIcon v-if="stage.ready === true" />
+            <XIcon v-else-if="stage.ready === false" />
+            <MinusIcon v-else />
           </span>
           <small>{{ stage.key }}: {{ stage.pending ? t('deviceOps.stage.pendingVerify') : stageStatusLabel(stage.ready) }}</small>
         </li>
@@ -141,7 +136,7 @@ function stageStatusLabel(ready: boolean | undefined): string {
       </dl>
       <button type="button" class="focus-open-button" @click="emit('open', device?.id)">
         <span>{{ device ? t('dashboard.openWorkspace') : t('dashboard.goDevices') }}</span>
-        <Open20Regular aria-hidden="true" />
+        <ExternalLinkIcon aria-hidden="true" />
       </button>
     </aside>
   </section>

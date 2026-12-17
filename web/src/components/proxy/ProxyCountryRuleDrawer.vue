@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  Add24Regular,
-  Delete24Regular,
-  Earth24Regular,
-  Info24Regular
-} from '@vicons/fluent'
+import { EarthIcon, InfoIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
 import type {
   UpstreamProxyCountry,
   UpstreamProxyCountryRule
@@ -51,7 +46,7 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
     <div class="proxy-rule-content">
       <section class="proxy-rule-intro" aria-labelledby="proxy-rule-summary-title">
         <header>
-          <span aria-hidden="true"><Earth24Regular /></span>
+          <span aria-hidden="true"><EarthIcon /></span>
           <div>
             <small>ROUTE TARGET</small>
             <h3 id="proxy-rule-summary-title">{{ t('proxyTraffic.countryRule.summaryTitle') }}</h3>
@@ -87,7 +82,7 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
             />
           </el-select>
           <el-button native-type="submit" type="primary" :disabled="!selectedCountryCode">
-            <el-icon aria-hidden="true"><Add24Regular /></el-icon>
+            <el-icon aria-hidden="true"><PlusIcon /></el-icon>
             {{ t('proxyTraffic.countryRule.addRule') }}
           </el-button>
         </div>
@@ -135,7 +130,7 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
                 :title="t('proxyTraffic.countryRule.deleteRule', { code: rule.country_code })"
                 @click="$emit('delete', rule.country_code)"
               >
-                <Delete24Regular aria-hidden="true" />
+                <Trash2Icon aria-hidden="true" />
               </button>
             </span>
           </div>
@@ -143,7 +138,7 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
       </section>
 
       <p class="proxy-rule-notice">
-        <Info24Regular aria-hidden="true" />
+        <InfoIcon aria-hidden="true" />
         <span>{{ t('proxyTraffic.countryRule.notice') }}</span>
       </p>
     </div>

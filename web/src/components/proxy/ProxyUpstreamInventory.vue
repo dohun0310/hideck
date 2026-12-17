@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  Delete24Regular,
-  Edit24Regular,
-  Link24Regular
-} from '@vicons/fluent'
+import { LinkIcon, PencilIcon, Trash2Icon } from '@lucide/vue'
 import { t } from '../../i18n'
 import type { UpstreamProxyPresentation } from '../../utils/proxyPresentation'
 import ProxyInventoryShell from './ProxyInventoryShell.vue'
@@ -102,7 +98,7 @@ defineEmits<{
                 :aria-label="t('proxyTraffic.upstream.viewRules', { count: row.ruleCount, name: row.name })"
                 @click="$emit('rules', row.id)"
               >
-                <Link24Regular aria-hidden="true" />
+                <LinkIcon aria-hidden="true" />
                 <span>{{ row.ruleCount }}</span>
                 <small>{{ t('proxyTraffic.upstream.rulesUnit') }}</small>
               </button>
@@ -116,7 +112,7 @@ defineEmits<{
                   :title="t('proxyTraffic.upstream.edit', { name: row.name })"
                   @click="$emit('edit', row.id)"
                 >
-                  <Edit24Regular aria-hidden="true" />
+                  <PencilIcon aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -125,7 +121,7 @@ defineEmits<{
                   :title="t('proxyTraffic.upstream.delete', { name: row.name })"
                   @click="$emit('delete', row.id)"
                 >
-                  <Delete24Regular aria-hidden="true" />
+                  <Trash2Icon aria-hidden="true" />
                 </button>
               </span>
             </td>

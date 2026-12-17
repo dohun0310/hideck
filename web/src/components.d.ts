@@ -114,6 +114,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RuleEditorDrawer: typeof import('./components/commands/RuleEditorDrawer.vue')['default']
+    SidebarNav: typeof import('./components/SidebarNav.vue')['default']
     SmsComposer: typeof import('./components/sms/SmsComposer.vue')['default']
     SmsConversationHeader: typeof import('./components/sms/SmsConversationHeader.vue')['default']
     SmsDeviceRail: typeof import('./components/sms/SmsDeviceRail.vue')['default']

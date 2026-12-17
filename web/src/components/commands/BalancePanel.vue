@@ -11,16 +11,7 @@ import {
   balanceTransportLabel,
   presentBalanceState
 } from '../../utils/commandPresentation'
-import {
-  ArrowSync24Regular,
-  Chat24Regular,
-  CheckmarkCircle24Regular,
-  Clock24Regular,
-  Database24Regular,
-  Edit24Regular,
-  ErrorCircle24Regular,
-  Phone24Regular,
-} from '@vicons/fluent'
+import { CircleAlertIcon, CircleCheckIcon, ClockIcon, DatabaseIcon, MessageSquareIcon, PencilIcon, RefreshCwIcon, SmartphoneIcon } from '@lucide/vue'
 
 const props = defineProps<{
   devices: DeviceMgmtListItem[]
@@ -79,7 +70,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
         <span>{{ t('commandCenter.balancePanel.subtitle') }}</span>
       </div>
       <el-button text class="manage-rules-button" @click="emit('editRules')">
-        <el-icon><Edit24Regular /></el-icon><span>{{ t('commandCenter.balancePanel.manageRules') }}</span>
+        <el-icon><PencilIcon /></el-icon><span>{{ t('commandCenter.balancePanel.manageRules') }}</span>
       </el-button>
     </header>
 
@@ -94,7 +85,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
           :aria-label="t('commandCenter.balancePanel.deviceAria')"
           @update:model-value="emit('update:selectedDevice', String($event || ''))"
         >
-          <template #prefix><el-icon><Phone24Regular /></el-icon></template>
+          <template #prefix><el-icon><SmartphoneIcon /></el-icon></template>
           <el-option v-for="device in devices" :key="device.id" :label="deviceLabel(device)" :value="device.id" />
         </el-select>
       </div>
@@ -105,7 +96,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
           :disabled="!selectedDevice || querying || manualBalanceOpening"
           @click="emit('editManualBalance')"
         >
-          <el-icon><Edit24Regular /></el-icon>{{ manualQuery ? t('commandCenter.balancePanel.editManual') : t('commandCenter.balancePanel.setManual') }}
+          <el-icon><PencilIcon /></el-icon>{{ manualQuery ? t('commandCenter.balancePanel.editManual') : t('commandCenter.balancePanel.setManual') }}
         </el-button>
       </div>
     </div>
@@ -115,7 +106,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
       <template v-if="latestQuery">
         <strong>{{ balanceResultText(latestQuery) }}</strong>
         <span class="latest-meta">
-          <el-icon><Clock24Regular /></el-icon>
+          <el-icon><ClockIcon /></el-icon>
           {{ formatDeviceDateTime(latestQuery.updated_at) }} · {{ t('commandCenter.balancePanel.source', { transport: balanceTransportLabel(latestQuery) }) }}
         </span>
       </template>
@@ -129,10 +120,10 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
         <div v-else-if="!selectedQueries.length" class="balance-empty">{{ t('commandCenter.balancePanel.noQueries') }}</div>
         <article v-for="query in selectedQueries" :key="query.id" class="balance-item">
           <span class="history-icon" :class="presentBalanceState(query).tone" aria-hidden="true">
-            <el-icon v-if="presentBalanceState(query).tone === 'danger'"><ErrorCircle24Regular /></el-icon>
-            <el-icon v-else-if="['running', 'waiting'].includes(presentBalanceState(query).tone)"><Clock24Regular /></el-icon>
-            <el-icon v-else-if="presentBalanceState(query).tone === 'parsed'"><Chat24Regular /></el-icon>
-            <el-icon v-else><CheckmarkCircle24Regular /></el-icon>
+            <el-icon v-if="presentBalanceState(query).tone === 'danger'"><CircleAlertIcon /></el-icon>
+            <el-icon v-else-if="['running', 'waiting'].includes(presentBalanceState(query).tone)"><ClockIcon /></el-icon>
+            <el-icon v-else-if="presentBalanceState(query).tone === 'parsed'"><MessageSquareIcon /></el-icon>
+            <el-icon v-else><CircleCheckIcon /></el-icon>
           </span>
           <div>
             <b :class="`tone-${presentBalanceState(query).tone}`">{{ presentBalanceState(query).label }}</b>
@@ -153,15 +144,15 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
         <h3>{{ t('commandCenter.balancePanel.rules') }} <span>{{ rulesLoaded ? effectiveRules.length : '—' }}</span></h3>
         <div class="rules-heading-actions">
           <el-button text class="rules-edit-button" :aria-label="t('commandCenter.balancePanel.editBuiltInAria')" @click="emit('editBuiltInRules')">
-            <el-icon><Edit24Regular /></el-icon><span>{{ t('common.edit') }}</span>
+            <el-icon><PencilIcon /></el-icon><span>{{ t('common.edit') }}</span>
           </el-button>
           <el-button text :loading="rulesLoading" :aria-label="t('commandCenter.balancePanel.refreshRulesAria')" @click="emit('refreshRules')">
-            <el-icon v-if="!rulesLoading"><ArrowSync24Regular /></el-icon><span>{{ t('common.refresh') }}</span>
+            <el-icon v-if="!rulesLoading"><RefreshCwIcon /></el-icon><span>{{ t('common.refresh') }}</span>
           </el-button>
         </div>
       </div>
       <div class="rule-source">
-        <el-icon aria-hidden="true"><Database24Regular /></el-icon>
+        <el-icon aria-hidden="true"><DatabaseIcon /></el-icon>
         <div>
           <strong>{{ t('commandCenter.balancePanel.ruleLibrary') }}</strong>
           <span>{{ t('commandCenter.balancePanel.ruleLibraryHint') }}</span>
@@ -186,7 +177,7 @@ function ruleSourceLabel(rule: CarrierQueryRule): string {
           </div>
           <span>{{ ruleRoute(rule) }}</span>
           <el-tooltip :content="`${rule.mcc}/${rule.mnc} · ${rule.id} · ${t('commandCenter.balancePanel.clickToEdit')}`" placement="left">
-            <el-icon :aria-label="t('commandCenter.balancePanel.editRuleAria')"><Edit24Regular /></el-icon>
+            <el-icon :aria-label="t('commandCenter.balancePanel.editRuleAria')"><PencilIcon /></el-icon>
           </el-tooltip>
           </button>
         </div>

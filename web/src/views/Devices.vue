@@ -35,10 +35,7 @@ import { toAppError } from '../services/http'
 import { devicesService } from '../services/devices'
 import { cardsService } from '../services/cards'
 import { createEmptyTrafficAnalysis, trafficService, type TrafficRange } from '../services/traffic'
-import {
-  ArrowSync24Regular,
-  Add24Regular
-} from '@vicons/fluent'
+import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -1381,11 +1378,11 @@ usePollingScheduler(async () => {
       <div class="device-global-actions">
         <RefreshButton :loading="loading" @click="fetchAll" />
         <el-button @click="rescanDevices" :loading="rescanning">
-          <el-icon><ArrowSync24Regular /></el-icon>
+          <el-icon><RefreshCwIcon /></el-icon>
           {{ t('devices.rescan') }}
         </el-button>
         <el-button type="primary" @click="openAddDialog">
-          <el-icon><Add24Regular /></el-icon>
+          <el-icon><PlusIcon /></el-icon>
           {{ t('devices.add') }}
         </el-button>
       </div>

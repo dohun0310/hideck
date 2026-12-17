@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import {
-  ArrowClockwise24Regular,
-  Phone24Regular,
-  Save24Regular
-} from '@vicons/fluent'
+import { RotateCwIcon, SaveIcon, SmartphoneIcon } from '@lucide/vue'
 import ErrorState from '../components/ErrorState.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -137,7 +133,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
     <PageHeader :title="t('ut.title')" :subtitle="t('ut.subtitle')">
       <template #actions>
         <el-button :loading="loading" :disabled="loading" @click="retry">
-          <el-icon v-if="!loading"><ArrowClockwise24Regular /></el-icon>
+          <el-icon v-if="!loading"><RotateCwIcon /></el-icon>
           {{ t('common.refresh') }}
         </el-button>
       </template>
@@ -188,7 +184,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
         :subtitle="emptySubtitle"
       >
         <template #icon>
-          <el-icon><Phone24Regular /></el-icon>
+          <el-icon><SmartphoneIcon /></el-icon>
         </template>
       </EmptyState>
 
@@ -228,7 +224,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
           <footer class="ut-service-footer">
             <small>{{ t('messaging.ut.appliesByNetwork') }}</small>
             <el-button type="primary" :loading="saving === 'cdiv'" :disabled="!canSave" @click="save('cdiv', { communication_diversion: { active: diversionActive, target: diversionTarget } })">
-              <el-icon v-if="saving !== 'cdiv'"><Save24Regular /></el-icon>
+              <el-icon v-if="saving !== 'cdiv'"><SaveIcon /></el-icon>
               {{ t(saving === 'cdiv' ? 'messaging.ut.saving' : 'messaging.ut.saveCdiv') }}
             </el-button>
           </footer>
@@ -260,7 +256,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
           <footer class="ut-service-footer">
             <small>{{ t('messaging.ut.oneAtATime') }}</small>
             <el-button type="primary" :loading="saving === 'oir'" :disabled="!canSave" @click="save('oir', { identity_restriction: { active: restrictionActive, restricted: restrictionOn } })">
-              <el-icon v-if="saving !== 'oir'"><Save24Regular /></el-icon>
+              <el-icon v-if="saving !== 'oir'"><SaveIcon /></el-icon>
               {{ t(saving === 'oir' ? 'messaging.ut.saving' : 'messaging.ut.saveOir') }}
             </el-button>
           </footer>

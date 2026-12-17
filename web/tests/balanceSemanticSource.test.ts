@@ -6,7 +6,7 @@ const balancePanel = await readFile(new URL('../src/components/commands/BalanceP
 const balanceMessage = await readFile(new URL('../src/components/commands/BalanceMessage.vue', import.meta.url), 'utf8')
 
 test('balance parsed and success states keep distinct icon and color semantics', () => {
-  assert.match(balancePanel, /tone === 'parsed'\"><Chat24Regular/)
+  assert.match(balancePanel, /tone === 'parsed'\"><MessageSquareIcon/)
   assert.match(balancePanel, /history-icon\.parsed, \.tone-parsed \{ color: var\(--ui-info\); \}/)
   assert.match(balanceMessage, /\.balance-message \{[^}]*color: var\(--ui-success\);/)
   assert.match(balanceMessage, /\.tone-success \{ color: var\(--ui-success\); \}/)

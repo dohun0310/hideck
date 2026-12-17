@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import type { CarrierQueryRule } from '../../types/commands'
-import {
-  Add24Regular,
-  ArrowReset24Regular,
-  ArrowSync24Regular,
-  Database24Regular,
-  Delete24Regular,
-  Edit24Regular,
-  Save24Regular
-} from '@vicons/fluent'
+import { DatabaseIcon, PencilIcon, PlusIcon, RefreshCwIcon, RotateCcwIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import { carrierReplySenderError } from '../../utils/commandInput'
 import { editableCarrierRule, isCarrierRuleOperationBlocked } from '../../utils/carrierRuleRuntime'
 import { t } from '../../i18n'
@@ -231,7 +223,7 @@ function lines(value: string) {
     @update:model-value="handleOpenChange"
   >
     <section class="source-banner" :aria-label="t('commandCenter.ruleEditor.sourceAria')">
-      <el-icon aria-hidden="true"><Database24Regular /></el-icon>
+      <el-icon aria-hidden="true"><DatabaseIcon /></el-icon>
       <div>
         <strong>{{ t('commandCenter.ruleEditor.liveLibrary') }}</strong>
         <span>{{ t('commandCenter.ruleEditor.liveLibraryHint') }}</span>
@@ -241,7 +233,7 @@ function lines(value: string) {
         <small>{{ t('commandCenter.rules.customCount', { count: loaded ? custom.length : '—' }) }}</small>
       </div>
       <el-button text :loading="loading" :disabled="mutationBusy" @click="emit('refresh')">
-        <el-icon v-if="!loading"><ArrowSync24Regular /></el-icon><span>{{ t('common.refresh') }}</span>
+        <el-icon v-if="!loading"><RefreshCwIcon /></el-icon><span>{{ t('common.refresh') }}</span>
       </el-button>
     </section>
 
@@ -285,7 +277,7 @@ function lines(value: string) {
             <span>{{ t('commandCenter.ruleEditor.customRulesHint') }}</span>
           </div>
           <el-button :disabled="mutationBusy" @click="startNew">
-            <el-icon><Add24Regular /></el-icon>{{ t('commandCenter.ruleEditor.newRule') }}
+            <el-icon><PlusIcon /></el-icon>{{ t('commandCenter.ruleEditor.newRule') }}
           </el-button>
         </div>
 
@@ -303,7 +295,7 @@ function lines(value: string) {
             </button>
             <div class="row-actions">
               <el-button text :aria-label="t('commandCenter.ruleEditor.editAria', { id: rule.id })" :disabled="mutationBusy" @click="assignRule(rule)">
-                <el-icon><Edit24Regular /></el-icon>
+                <el-icon><PencilIcon /></el-icon>
               </el-button>
               <el-button
                 v-if="isOverride(rule.id)"
@@ -315,7 +307,7 @@ function lines(value: string) {
                 :disabled="mutationBusy"
                 @click="requestRestore(rule.id, $event)"
               >
-                <el-icon v-if="deletingId !== rule.id"><ArrowReset24Regular /></el-icon>
+                <el-icon v-if="deletingId !== rule.id"><RotateCcwIcon /></el-icon>
               </el-button>
               <el-button
                 v-else
@@ -326,7 +318,7 @@ function lines(value: string) {
                 :disabled="mutationBusy"
                 @click="emit('delete', rule.id)"
               >
-                <el-icon v-if="deletingId !== rule.id"><Delete24Regular /></el-icon>
+                <el-icon v-if="deletingId !== rule.id"><Trash2Icon /></el-icon>
               </el-button>
             </div>
           </article>
@@ -396,10 +388,10 @@ function lines(value: string) {
               :disabled="mutationBusy"
               @click="emit('delete', form.id)"
             >
-              <el-icon v-if="deletingId !== form.id"><Delete24Regular /></el-icon>{{ t('common.delete') }}
+              <el-icon v-if="deletingId !== form.id"><Trash2Icon /></el-icon>{{ t('common.delete') }}
             </el-button>
             <el-button type="primary" native-type="submit" :loading="saving" :disabled="mutationBusy">
-              <el-icon v-if="!saving"><Save24Regular /></el-icon>{{ t(isExisting ? 'commandCenter.ruleEditor.saveChanges' : isBuiltInOverride ? 'commandCenter.ruleEditor.saveOverride' : 'commandCenter.ruleEditor.createRule') }}
+              <el-icon v-if="!saving"><SaveIcon /></el-icon>{{ t(isExisting ? 'commandCenter.ruleEditor.saveChanges' : isBuiltInOverride ? 'commandCenter.ruleEditor.saveOverride' : 'commandCenter.ruleEditor.createRule') }}
             </el-button>
           </div>
         </el-form>
@@ -428,7 +420,7 @@ function lines(value: string) {
                   :data-builtin-rule-id="rule.id"
                   @click="startEditing(rule)"
                 >
-                  <el-icon><Edit24Regular /></el-icon>{{ t(isOverride(rule.id) ? 'commandCenter.ruleEditor.editOverride' : 'commandCenter.ruleEditor.overrideEdit') }}
+                  <el-icon><PencilIcon /></el-icon>{{ t(isOverride(rule.id) ? 'commandCenter.ruleEditor.editOverride' : 'commandCenter.ruleEditor.overrideEdit') }}
                 </el-button>
                 <el-button
                   v-if="isOverride(rule.id)"

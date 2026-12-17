@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Eye24Regular, EyeOff24Regular } from '@vicons/fluent'
+import { EyeIcon, EyeOffIcon } from '@lucide/vue'
 import type { DeviceOverviewItem } from '../types/api'
 import { useSensitiveVisibility } from '../composables/useSensitiveVisibility'
 import { copyToClipboard } from '../utils/clipboard'
@@ -96,8 +96,8 @@ function copyFact(fact: IdentityFact) {
         :title="showSensitive ? t('devices.hideSensitive') : t('devices.showSensitive')"
         @click="showSensitive = !showSensitive"
       >
-        <Eye24Regular v-if="showSensitive" aria-hidden="true" />
-        <EyeOff24Regular v-else aria-hidden="true" />
+        <EyeIcon v-if="showSensitive" aria-hidden="true" />
+        <EyeOffIcon v-else aria-hidden="true" />
       </button>
     </header>
 

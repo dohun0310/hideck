@@ -16,7 +16,7 @@ import type { DashboardDevice } from '../types/api'
 import { formatDeviceTime } from '../utils/deviceTime'
 import { filterDashboardDevices } from '../utils/dashboardPresentation'
 import { formatPlmnOperatorLabel, getMccMncIndex, type MccMncRow } from '../utils/mcc-mnc'
-import { Search } from '@element-plus/icons-vue'
+import { SearchIcon } from '@lucide/vue'
 import { t, useLocale } from '../i18n'
 
 useLocale()
@@ -151,7 +151,7 @@ onMounted(() => {
         </p>
       </div>
       <div v-if="devices.length > 0" class="device-filter-controls">
-        <el-input v-model="searchQuery" clearable :aria-label="t('dashboard.searchPlaceholder')" :placeholder="t('dashboard.searchPlaceholder')" :prefix-icon="Search" />
+        <el-input v-model="searchQuery" clearable :aria-label="t('dashboard.searchPlaceholder')" :placeholder="t('dashboard.searchPlaceholder')" :prefix-icon="SearchIcon" />
         <el-select v-model="statusFilter" class="device-status-filter" :aria-label="t('deviceOps.list.statusPlaceholder')">
           <el-option value="all" :label="t('dashboard.all')" />
           <el-option value="online" :label="t('dashboard.online')" />

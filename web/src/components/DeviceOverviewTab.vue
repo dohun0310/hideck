@@ -7,7 +7,7 @@ import { phoneModeCampsOnCell } from '../utils/phoneMode'
 import { displaySignalDbm, hasValidSignalDbm } from '../utils/signalPresentation'
 import StatusLight from './StatusLight.vue'
 import OperatorSelectionDialog from './OperatorSelectionDialog.vue'
-import { Settings24Regular } from '@vicons/fluent'
+import { SettingsIcon } from '@lucide/vue'
 import type { StatusLightTone } from './statusLight'
 import DeviceOverviewConnectionStage from './DeviceOverviewConnectionStage.vue'
 import DeviceOverviewIdentityPanel from './DeviceOverviewIdentityPanel.vue'
@@ -154,7 +154,7 @@ const networkPanelMessage = computed(() => {
             <template v-else>{{ cellularStatusText }}</template>
           </span>
           <button type="button" class="network-selection" @click="showOperatorSelection = true">
-            <Settings24Regular aria-hidden="true" />{{ t('deviceOps.overview.networkSelection') }}
+            <SettingsIcon aria-hidden="true" />{{ t('deviceOps.overview.networkSelection') }}
           </button>
         </div>
         <div class="cellular-signal">

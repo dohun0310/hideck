@@ -12,7 +12,7 @@ import {
   canShowDisclaimer,
   type StartupState
 } from './utils/startupGate'
-import { Warning24Regular } from '@vicons/fluent'
+import { TriangleAlertIcon } from '@lucide/vue'
 import { locale, t, useLocale } from './i18n'
 import koLocale from 'element-plus/es/locale/lang/ko'
 import enLocale from 'element-plus/es/locale/lang/en'
@@ -189,7 +189,7 @@ function retryStartup() {
         <div class="license-dialog relative w-full max-w-lg p-7 mx-4 overflow-hidden">
           <div class="relative z-10">
             <div class="license-icon flex items-center justify-center w-12 h-12 mx-auto mb-5">
-              <Warning24Regular class="w-6 h-6" />
+              <TriangleAlertIcon class="w-6 h-6" />
             </div>
             
             <h2 class="mb-5 text-2xl font-extrabold text-center text-[var(--ui-text)] tracking-tight">{{ t('disclaimer.title') }}</h2>

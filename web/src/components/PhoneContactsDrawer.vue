@@ -1,18 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Add24Regular,
-  ArrowClockwise24Regular,
-  ArrowDownload24Regular,
-  ArrowUpload24Regular,
-  CheckboxChecked24Regular,
-  Delete24Regular,
-  Dismiss24Regular,
-  PersonEdit24Regular,
-  Search24Regular,
-  SelectAllOn24Regular
-} from '@vicons/fluent'
+import { DownloadIcon, ListChecksIcon, PlusIcon, RotateCwIcon, SearchIcon, SquareCheckIcon, Trash2Icon, UploadIcon, UserPenIcon, XIcon } from '@lucide/vue'
 import { usePhoneIdentity } from '../composables/usePhoneIdentity'
 import { useContactImport } from '../composables/useContactImport'
 import { phoneContactsService, type PhoneIdentity } from '../services/phone-contacts'
@@ -425,7 +414,7 @@ async function reload() {
       <div class="picker-header">
         <h2>{{ t('calls.drawer.title') }} · {{ peopleCount }}{{ identities.contactsHasMore ? '+' : '' }}</h2>
         <el-button text :aria-label="t('calls.drawer.close')" @click="handleOpenChange(false)">
-          <el-icon><Dismiss24Regular /></el-icon>
+          <el-icon><XIcon /></el-icon>
         </el-button>
       </div>
     </template>
@@ -445,10 +434,10 @@ async function reload() {
         :placeholder="t('calls.drawer.searchPlaceholder')"
         :aria-label="t('calls.drawer.searchAria')"
       >
-        <template #prefix><el-icon><Search24Regular /></el-icon></template>
+        <template #prefix><el-icon><SearchIcon /></el-icon></template>
       </el-input>
       <button type="button" class="picker-add-toggle" :aria-pressed="adding" @click="toggleAdd">
-        <el-icon><Add24Regular /></el-icon>
+        <el-icon><PlusIcon /></el-icon>
         {{ adding ? t('common.cancel') : t('common.add') }}
       </button>
     </div>
@@ -456,35 +445,35 @@ async function reload() {
       <input ref="fileInput" type="file" accept=".vcf,.vcard,.csv,.txt,text/vcard,text/x-vcard,text/csv" hidden multiple @change="onImportFile">
       <template v-if="selecting">
         <button type="button" class="picker-action" :disabled="selectingAll" @click="toggleSelectAll">
-          <el-icon><SelectAllOn24Regular /></el-icon>
+          <el-icon><ListChecksIcon /></el-icon>
           {{ selectingAll ? t('common.loading') : t('calls.history.selectAll') }}
         </button>
         <button type="button" class="picker-action is-danger" :disabled="!selectedCount" @click="deleteSelected">
-          <el-icon><Delete24Regular /></el-icon>
+          <el-icon><Trash2Icon /></el-icon>
           {{ selectedCount ? `${t('common.delete')} ${selectedCount}` : t('common.delete') }}
         </button>
         <button type="button" class="picker-action" @click="cancelSelection">
-          <el-icon><Dismiss24Regular /></el-icon>
+          <el-icon><XIcon /></el-icon>
           {{ t('common.cancel') }}
         </button>
       </template>
       <template v-else>
         <button type="button" class="picker-action" :disabled="importing" :aria-label="t('calls.drawer.importAria')" @click="fileInput?.click()">
-          <el-icon><ArrowUpload24Regular /></el-icon>
+          <el-icon><UploadIcon /></el-icon>
           {{ importing ? t('calls.contacts.importing') : t('calls.drawer.import') }}
         </button>
         <button type="button" class="picker-action" :disabled="exporting" @click="exportContacts">
-          <el-icon><ArrowDownload24Regular /></el-icon>
+          <el-icon><DownloadIcon /></el-icon>
           {{ exporting ? t('calls.drawer.exporting') : t('calls.drawer.export') }}
         </button>
         <button type="button" class="picker-action" :aria-pressed="selecting" @click="selecting = true">
-          <el-icon><CheckboxChecked24Regular /></el-icon>
+          <el-icon><SquareCheckIcon /></el-icon>
           {{ t('calls.drawer.select') }}
         </button>
       </template>
     </div>
     <p class="picker-import-hint">
-      <el-icon><ArrowUpload24Regular /></el-icon>
+      <el-icon><UploadIcon /></el-icon>
       {{ t('calls.drawer.importHint') }}
     </p>
 
@@ -527,7 +516,7 @@ async function reload() {
     <div v-if="identities.contactsError" class="picker-error" role="alert">
       <span>{{ identities.contactsError }}</span>
       <button type="button" class="icon-button" :aria-label="t('calls.drawer.reload')" @click="reload">
-        <el-icon><ArrowClockwise24Regular /></el-icon>
+        <el-icon><RotateCwIcon /></el-icon>
       </button>
     </div>
     <div v-if="identities.contactsLoading && !identities.contacts.length" class="picker-state">{{ t('calls.drawer.loading') }}</div>
@@ -548,13 +537,13 @@ async function reload() {
         </button>
         <template v-if="!selecting">
           <button type="button" class="icon-button" :aria-label="t('calls.drawer.addNumberAria', { name: group.name })" @click.stop="addNumberToGroup(group)">
-            <el-icon><Add24Regular /></el-icon>
+            <el-icon><PlusIcon /></el-icon>
           </button>
           <button type="button" class="icon-button" :aria-label="t('calls.drawer.editAria', { name: group.name })" @click.stop="editGroup(group)">
-            <el-icon><PersonEdit24Regular /></el-icon>
+            <el-icon><UserPenIcon /></el-icon>
           </button>
           <button type="button" class="icon-button is-danger" :aria-label="t('calls.drawer.deleteAria', { name: group.name })" @click.stop="deleteGroup(group)">
-            <el-icon><Delete24Regular /></el-icon>
+            <el-icon><Trash2Icon /></el-icon>
           </button>
         </template>
         <div v-if="expanded === group.key && group.items.length > 1" class="picker-numbers">

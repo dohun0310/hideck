@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { DarkTheme24Regular, WeatherMoon24Regular, WeatherSunny24Regular } from '@vicons/fluent'
+import { MoonIcon, SunIcon, SunMoonIcon } from '@lucide/vue'
 import { t } from '../i18n'
 import { useTheme } from '../composables/useTheme'
 
@@ -12,9 +12,9 @@ const label = computed(() => t(`theme.${preference.value}`))
 <template>
   <el-tooltip :content="label" placement="bottom">
     <el-button circle class="theme-toggle" :aria-label="label" @click="cycleTheme">
-      <el-icon v-if="preference === 'dark'"><WeatherMoon24Regular /></el-icon>
-      <el-icon v-else-if="preference === 'light'"><WeatherSunny24Regular /></el-icon>
-      <el-icon v-else><DarkTheme24Regular /></el-icon>
+      <el-icon v-if="preference === 'dark'"><MoonIcon /></el-icon>
+      <el-icon v-else-if="preference === 'light'"><SunIcon /></el-icon>
+      <el-icon v-else><SunMoonIcon /></el-icon>
     </el-button>
   </el-tooltip>
 </template>

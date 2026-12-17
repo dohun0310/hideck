@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
-import { ArrowDownload24Regular, Delete24Regular, Pause24Regular, Play24Regular } from '@vicons/fluent'
+import { DownloadIcon, PauseIcon, PlayIcon, Trash2Icon } from '@lucide/vue'
 import { useLogsStore } from '../stores/logs'
 import { useEventStream } from '../composables/useEventStream'
 import { t } from '../i18n'
@@ -173,15 +173,15 @@ watch(levelFilter, () => {
           </div>
           <div class="logs-actions">
             <el-button @click="togglePause">
-              <el-icon aria-hidden="true"><component :is="paused ? Play24Regular : Pause24Regular" /></el-icon>
+              <el-icon aria-hidden="true"><component :is="paused ? PlayIcon : PauseIcon" /></el-icon>
               {{ t(paused ? 'messaging.logs.resume' : 'messaging.logs.pause') }}
             </el-button>
             <el-button @click="exportLogs">
-              <el-icon aria-hidden="true"><ArrowDownload24Regular /></el-icon>
+              <el-icon aria-hidden="true"><DownloadIcon /></el-icon>
               {{ t('messaging.logs.export') }}
             </el-button>
             <el-button @click="clearLogs">
-              <el-icon aria-hidden="true"><Delete24Regular /></el-icon>
+              <el-icon aria-hidden="true"><Trash2Icon /></el-icon>
               {{ t('messaging.logs.clear') }}
             </el-button>
           </div>

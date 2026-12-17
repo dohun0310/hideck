@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { t } from '../i18n'
-import { ArrowDownload24Regular, Code24Regular, Send24Regular, Warning24Regular } from '@vicons/fluent'
+import { CodeIcon, DownloadIcon, SendIcon, TriangleAlertIcon } from '@lucide/vue'
 import { AT_TEMPLATES } from '../constants/atTemplates'
 import { devicesService } from '../services/devices'
 import { formatDeviceTime } from '../utils/deviceTime'
@@ -123,7 +123,7 @@ function exportATHistory() {
     <header class="at-workspace-header">
       <div class="at-terminal-status">
         <div class="at-terminal-icon" aria-hidden="true">
-          <el-icon><Code24Regular /></el-icon>
+          <el-icon><CodeIcon /></el-icon>
         </div>
         <div>
           <h2>{{ atPort || t('deviceOps.at.portUnavailable') }}</h2>
@@ -135,7 +135,7 @@ function exportATHistory() {
       </div>
       <div class="at-header-actions">
         <el-button :disabled="atHistory.length === 0" @click="exportATHistory">
-          <el-icon><ArrowDownload24Regular /></el-icon>
+          <el-icon><DownloadIcon /></el-icon>
           {{ t('deviceOps.at.export') }}
         </el-button>
         <el-button :disabled="atHistory.length === 0" @click="clearATHistory">{{ t('deviceOps.at.clear') }}</el-button>
@@ -144,7 +144,7 @@ function exportATHistory() {
 
     <template v-if="!canUseATTerminal">
       <div class="at-unavailable-state">
-        <el-icon size="48" class="text-orange-400 mb-4"><Warning24Regular /></el-icon>
+        <el-icon size="48" class="text-orange-400 mb-4"><TriangleAlertIcon /></el-icon>
         <div class="text-lg font-bold text-orange-700 dark:text-orange-400">{{ unavailableTitle }}</div>
         <div class="text-sm text-orange-600 dark:text-orange-300 mt-2 text-center max-w-md">
           {{ unavailableDescription }}
@@ -201,7 +201,7 @@ function exportATHistory() {
         <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider opacity-0 select-none">{{ t('deviceOps.at.action') }}</div>
         <div class="flex items-center justify-end gap-2">
           <el-button type="primary" :loading="atSending" :disabled="!atCmd" @click="sendAT" class="!border-0">
-            <el-icon><Send24Regular /></el-icon>
+            <el-icon><SendIcon /></el-icon>
             {{ t('deviceOps.send') }}
           </el-button>
         </div>

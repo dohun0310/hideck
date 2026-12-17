@@ -6,14 +6,7 @@ import CommandTimeline from './CommandTimeline.vue'
 import type { DeviceMgmtListItem } from '../../types/api'
 import type { BalanceQuery, CommandDefinition, CommandEvent } from '../../types/commands'
 import { commandTargetDevice } from '../../utils/commandInput'
-import {
-  Delete24Regular,
-  History24Regular,
-  Phone24Regular,
-  ArrowSync24Regular,
-  ErrorCircle24Regular,
-  Wallet24Regular
-} from '@vicons/fluent'
+import { CircleAlertIcon, HistoryIcon, RefreshCwIcon, SmartphoneIcon, Trash2Icon, WalletIcon } from '@lucide/vue'
 import { formatDeviceTime } from '../../utils/deviceTime'
 
 const props = defineProps<{
@@ -85,7 +78,7 @@ const emit = defineEmits<{
           :aria-label="t('commandCenter.chat.targetAria')"
           @update:model-value="emit('update:selectedDevice', String($event || ''))"
         >
-          <template #prefix><el-icon><Phone24Regular /></el-icon></template>
+          <template #prefix><el-icon><SmartphoneIcon /></el-icon></template>
           <el-option v-for="device in devices" :key="device.id" :label="device.name || device.id" :value="device.id" />
         </el-select>
       </label>
@@ -98,28 +91,28 @@ const emit = defineEmits<{
             :aria-label="t('commandCenter.chat.refreshTooltip')"
             @click="emit('refresh')"
           >
-            <el-icon><ArrowSync24Regular /></el-icon><span>{{ t('common.refresh') }}</span>
+            <el-icon><RefreshCwIcon /></el-icon><span>{{ t('common.refresh') }}</span>
           </el-button>
         </el-tooltip>
         <el-tooltip :content="t('commandCenter.chat.balanceTooltip')" placement="bottom">
           <el-button :aria-label="t('commandCenter.chat.balanceTooltip')" @click="emit('openBalance')">
-            <el-icon><Wallet24Regular /></el-icon><span>{{ t('commandCenter.chat.balanceHistory') }}</span>
+            <el-icon><WalletIcon /></el-icon><span>{{ t('commandCenter.chat.balanceHistory') }}</span>
           </el-button>
         </el-tooltip>
         <el-tooltip v-if="hasOlder" :content="t('commandCenter.chat.olderTooltip')" placement="bottom">
           <el-button :loading="loadingOlder" :aria-label="t('commandCenter.chat.olderTooltip')" @click="emit('loadOlder')">
-            <el-icon><History24Regular /></el-icon><span>{{ t('commandCenter.chat.older') }}</span>
+            <el-icon><HistoryIcon /></el-icon><span>{{ t('commandCenter.chat.older') }}</span>
           </el-button>
         </el-tooltip>
         <el-tooltip :content="t('commandCenter.chat.clearTooltip')" placement="bottom">
           <el-button :aria-label="t('commandCenter.chat.clearAria')" @click="emit('clearHistory')">
-            <el-icon><Delete24Regular /></el-icon><span>{{ t('commandCenter.chat.clearHistory') }}</span>
+            <el-icon><Trash2Icon /></el-icon><span>{{ t('commandCenter.chat.clearHistory') }}</span>
           </el-button>
         </el-tooltip>
       </div>
 
       <p v-if="syncWarning" class="sync-warning" role="status">
-        <el-icon aria-hidden="true"><ErrorCircle24Regular /></el-icon>
+        <el-icon aria-hidden="true"><CircleAlertIcon /></el-icon>
         <span>{{ syncWarning }}</span>
       </p>
     </header>

@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  Delete24Regular,
-  Edit24Regular,
-  History24Regular,
-  Play24Regular
-} from '@vicons/fluent'
+import { HistoryIcon, PencilIcon, PlayIcon, Trash2Icon } from '@lucide/vue'
 import type { AutomaticTask } from '../../types/automation'
 import {
   automaticTaskEnvironmentLabel,
@@ -139,11 +134,11 @@ function selectFromKeyboard(event: KeyboardEvent, task: AutomaticTask) {
               :disabled="actionBusy(task.id)"
               :aria-label="t('automation.list.runNowAria', { name: task.name })"
               @click="emit('run', task)"
-            ><el-icon v-if="runningTaskId !== task.id"><Play24Regular /></el-icon></el-button>
+            ><el-icon v-if="runningTaskId !== task.id"><PlayIcon /></el-icon></el-button>
           </el-tooltip>
-          <el-tooltip :content="t('automation.list.history')"><el-button text :disabled="actionBusy(task.id)" :aria-label="t('automation.list.historyAria', { name: task.name })" @click="emit('history', task)"><el-icon><History24Regular /></el-icon></el-button></el-tooltip>
-          <el-tooltip :content="t('common.edit')"><el-button text :disabled="actionBusy(task.id)" :aria-label="t('automation.list.editAria', { name: task.name })" @click="emit('edit', task)"><el-icon><Edit24Regular /></el-icon></el-button></el-tooltip>
-          <el-tooltip :content="t('common.delete')"><el-button text type="danger" :loading="deletingTaskId === task.id" :disabled="actionBusy(task.id)" :aria-label="t('automation.list.deleteAria', { name: task.name })" @click="emit('delete', task)"><el-icon v-if="deletingTaskId !== task.id"><Delete24Regular /></el-icon></el-button></el-tooltip>
+          <el-tooltip :content="t('automation.list.history')"><el-button text :disabled="actionBusy(task.id)" :aria-label="t('automation.list.historyAria', { name: task.name })" @click="emit('history', task)"><el-icon><HistoryIcon /></el-icon></el-button></el-tooltip>
+          <el-tooltip :content="t('common.edit')"><el-button text :disabled="actionBusy(task.id)" :aria-label="t('automation.list.editAria', { name: task.name })" @click="emit('edit', task)"><el-icon><PencilIcon /></el-icon></el-button></el-tooltip>
+          <el-tooltip :content="t('common.delete')"><el-button text type="danger" :loading="deletingTaskId === task.id" :disabled="actionBusy(task.id)" :aria-label="t('automation.list.deleteAria', { name: task.name })" @click="emit('delete', task)"><el-icon v-if="deletingTaskId !== task.id"><Trash2Icon /></el-icon></el-button></el-tooltip>
         </span>
       </article>
     </div>

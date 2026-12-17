@@ -2,20 +2,7 @@
 import PhoneMcpConnection from '../components/phone/PhoneMcpConnection.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Backspace24Regular,
-  Call24Regular,
-  CallDismiss24Regular,
-  CallEnd24Regular,
-  Dialpad24Regular,
-  LockClosed24Regular,
-  Mic24Regular,
-  MicOff24Regular,
-  Pause24Regular,
-  PersonAdd24Regular,
-  Play24Regular,
-  Speaker224Regular
-} from '@vicons/fluent'
+import { DeleteIcon, Grid3x3Icon, LockIcon, MicIcon, MicOffIcon, PauseIcon, PhoneIcon, PhoneOffIcon, PlayIcon, UserPlusIcon, Volume2Icon } from '@lucide/vue'
 import PageHeader from '../components/PageHeader.vue'
 import { t } from '../i18n'
 import PhoneCallHistory from '../components/PhoneCallHistory.vue'
@@ -484,7 +471,7 @@ async function sendDTMF(digit: string) {
     </PageHeader>
 
     <section v-if="!phone.secureContext" class="security-notice" role="alert">
-      <div class="notice-icon"><el-icon><LockClosed24Regular /></el-icon></div>
+      <div class="notice-icon"><el-icon><LockIcon /></el-icon></div>
       <div>
         <strong>{{ t('phoneScreen.microphoneHttpsTitle') }}</strong>
         <p>{{ t('phoneScreen.microphoneHttpsDescription') }}</p>
@@ -536,7 +523,7 @@ async function sendDTMF(digit: string) {
 
           <div v-if="incoming" class="incoming-actions">
             <button type="button" class="incoming-button is-reject" :disabled="!!action" @click="rejectCall(call)">
-              <el-icon><CallDismiss24Regular /></el-icon><span>{{ t('phoneScreen.reject') }}</span>
+              <el-icon><PhoneOffIcon /></el-icon><span>{{ t('phoneScreen.reject') }}</span>
             </button>
             <button
               type="button"
@@ -546,7 +533,7 @@ async function sendDTMF(digit: string) {
               :title="t('phoneScreen.listenOnlyTooltip')"
               @click="answerListenOnly(call)"
             >
-              <el-icon><Speaker224Regular /></el-icon><span>{{ t('phoneScreen.answerListenOnly') }}</span><small>{{ t('phoneScreen.otherPartyCannotHear') }}</small>
+              <el-icon><Volume2Icon /></el-icon><span>{{ t('phoneScreen.answerListenOnly') }}</span><small>{{ t('phoneScreen.otherPartyCannotHear') }}</small>
             </button>
             <button
               type="button"
@@ -555,7 +542,7 @@ async function sendDTMF(digit: string) {
               :title="t('phoneScreen.microphoneTooltip')"
               @click="answerCall(call)"
             >
-              <el-icon><Call24Regular /></el-icon><span>{{ t('phoneScreen.answerWithMicrophone') }}</span>
+              <el-icon><PhoneIcon /></el-icon><span>{{ t('phoneScreen.answerWithMicrophone') }}</span>
             </button>
           </div>
 
@@ -564,10 +551,10 @@ async function sendDTMF(digit: string) {
             <p>{{ t('phoneScreen.takeOverDescription') }}</p>
             <div class="restore-actions">
               <button type="button" class="restore-button" :disabled="!!action || callEnding" @click="takeOver(call, 'listen-only')">
-                <el-icon><Speaker224Regular /></el-icon>{{ t('phoneScreen.takeOverListenOnly') }}
+                <el-icon><Volume2Icon /></el-icon>{{ t('phoneScreen.takeOverListenOnly') }}
               </button>
               <button type="button" class="restore-button" :disabled="!!action || callEnding || !phone.secureContext" @click="takeOver(call, 'two-way')">
-                <el-icon><Mic24Regular /></el-icon>{{ t('phoneScreen.takeOverTwoWay') }}
+                <el-icon><MicIcon /></el-icon>{{ t('phoneScreen.takeOverTwoWay') }}
               </button>
             </div>
           </div>
@@ -582,9 +569,9 @@ async function sendDTMF(digit: string) {
                 @click="phone.toggleMute"
               >
                 <el-icon>
-                  <Speaker224Regular v-if="phone.mediaMode === 'listen-only'" />
-                  <MicOff24Regular v-else-if="phone.muted" />
-                  <Mic24Regular v-else />
+                  <Volume2Icon v-if="phone.mediaMode === 'listen-only'" />
+                  <MicOffIcon v-else-if="phone.muted" />
+                  <MicIcon v-else />
                 </el-icon>
                 <span>{{ phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnlyMode') : phone.muted ? t('phoneScreen.unmute') : t('phoneScreen.mute') }}</span>
               </button>
@@ -596,8 +583,8 @@ async function sendDTMF(digit: string) {
                 @click="toggleHold"
               >
                 <el-icon>
-                  <Play24Regular v-if="call.held" />
-                  <Pause24Regular v-else />
+                  <PlayIcon v-if="call.held" />
+                  <PauseIcon v-else />
                 </el-icon>
                 <span>{{ call.held ? t('phoneScreen.resume') : t('phoneScreen.hold') }}</span>
               </button>
@@ -608,10 +595,10 @@ async function sendDTMF(digit: string) {
                 :aria-pressed="keypadVisible"
                 @click="keypadVisible = !keypadVisible"
               >
-                <el-icon><Dialpad24Regular /></el-icon><span>{{ t('phoneScreen.keypad') }}</span>
+                <el-icon><Grid3x3Icon /></el-icon><span>{{ t('phoneScreen.keypad') }}</span>
               </button>
               <button type="button" class="control-button is-hangup" :disabled="!!action || callEnding" @click="hangup(call)">
-                <el-icon><CallEnd24Regular /></el-icon><span>{{ action === 'hangup' || callEnding ? t('phoneScreen.hangingUp') : t('phoneScreen.hangup') }}</span>
+                <el-icon><PhoneOffIcon /></el-icon><span>{{ action === 'hangup' || callEnding ? t('phoneScreen.hangingUp') : t('phoneScreen.hangup') }}</span>
               </button>
             </div>
 
@@ -622,7 +609,7 @@ async function sendDTMF(digit: string) {
                 :disabled="!!action || callEnding"
                 @click="enableListenOnlyMedia"
               >
-                <el-icon><Speaker224Regular /></el-icon>{{ t('phoneScreen.restoreListenOnlyCountdown') }}
+                <el-icon><Volume2Icon /></el-icon>{{ t('phoneScreen.restoreListenOnlyCountdown') }}
               </button>
               <button
                 type="button"
@@ -630,7 +617,7 @@ async function sendDTMF(digit: string) {
                 :disabled="!!action || callEnding || !phone.secureContext"
                 @click="enableMedia"
               >
-                <el-icon><Mic24Regular /></el-icon>{{ t('phoneScreen.restoreTwoWay') }}
+                <el-icon><MicIcon /></el-icon>{{ t('phoneScreen.restoreTwoWay') }}
               </button>
             </div>
 
@@ -645,7 +632,7 @@ async function sendDTMF(digit: string) {
                 :disabled="!!action || callEnding || !phone.secureContext"
                 @click="enableMedia"
               >
-                <el-icon><Mic24Regular /></el-icon>{{ phone.secureContext ? t('phoneScreen.enableMicrophone') : t('phoneScreen.microphoneAvailableOnHttps') }}
+                <el-icon><MicIcon /></el-icon>{{ phone.secureContext ? t('phoneScreen.enableMicrophone') : t('phoneScreen.microphoneAvailableOnHttps') }}
               </button>
             </div>
 
@@ -666,7 +653,7 @@ async function sendDTMF(digit: string) {
             </div>
           </dl>
           <button type="button" class="contact-save" :disabled="!call.peer" @click="savePeerContact(call.peer)">
-            <el-icon><PersonAdd24Regular /></el-icon>{{ identities.identityFor(call.peer, call.device_id)?.name ? t('phoneScreen.editContact') : t('phoneScreen.addContact') }}
+            <el-icon><UserPlusIcon /></el-icon>{{ identities.identityFor(call.peer, call.device_id)?.name ? t('phoneScreen.editContact') : t('phoneScreen.addContact') }}
           </button>
         </div>
 
@@ -699,7 +686,7 @@ async function sendDTMF(digit: string) {
                 :aria-describedby="calleeError ? 'callee-error' : undefined"
               />
               <button type="button" :aria-label="t('phoneScreen.removeLastDigit')" :disabled="!callee" @click="eraseDigit">
-                <el-icon><Backspace24Regular /></el-icon>
+                <el-icon><DeleteIcon /></el-icon>
               </button>
             </div>
             <small v-if="calleeError" id="callee-error" role="alert">{{ calleeError }}</small>
@@ -717,7 +704,7 @@ async function sendDTMF(digit: string) {
               :title="t('phoneScreen.listenOnlyTooltip')"
               @click="startListenOnlyCall"
             >
-              <el-icon><Speaker224Regular /></el-icon>{{ action === 'listen-only-call' ? t('phoneScreen.calling') : t('phoneScreen.listenOnlyCall') }}
+              <el-icon><Volume2Icon /></el-icon>{{ action === 'listen-only-call' ? t('phoneScreen.calling') : t('phoneScreen.listenOnlyCall') }}
             </button>
             <button
               type="button"
@@ -726,7 +713,7 @@ async function sendDTMF(digit: string) {
               :title="t('phoneScreen.microphoneTooltip')"
               @click="startTwoWayCall"
             >
-              <el-icon><Call24Regular /></el-icon>{{ action === 'two-way-call' ? t('phoneScreen.calling') : t('phoneScreen.twoWayCall') }}
+              <el-icon><PhoneIcon /></el-icon>{{ action === 'two-way-call' ? t('phoneScreen.calling') : t('phoneScreen.twoWayCall') }}
             </button>
           </div>
           <p class="call-mode-help">

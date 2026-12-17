@@ -3,7 +3,7 @@ import { computed, watch } from 'vue'
 import { t } from '../i18n'
 import type { DeviceConfigDTO, DiscoveredDevice } from '../types/api'
 import { isWwanQmiControlPath } from '../utils/deviceBackend'
-import { ArrowSync24Regular, Save24Regular } from '@vicons/fluent'
+import { RefreshCwIcon, SaveIcon } from '@lucide/vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -103,7 +103,7 @@ watch(
     <p class="add-device-hint">{{ t('deviceOps.add.hint') }}</p>
     <div class="add-device-list">
       <div v-if="discovering" class="add-device-empty">
-        <el-icon class="is-loading" size="28"><ArrowSync24Regular /></el-icon>
+        <el-icon class="is-loading" size="28"><RefreshCwIcon /></el-icon>
         <span>{{ t('deviceOps.add.probing') }}</span>
       </div>
       <template v-else>
@@ -202,7 +202,7 @@ watch(
       <div class="add-device-footer">
         <el-button @click="closeDialog" class="ui-button-plain">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="addSaving" @click="emit('save')" class="!border-0">
-          <el-icon><Save24Regular /></el-icon>
+          <el-icon><SaveIcon /></el-icon>
           {{ t('common.save') }}
         </el-button>
       </div>

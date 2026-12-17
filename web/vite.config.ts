@@ -37,8 +37,7 @@ export default defineConfig(({ mode }) => {
             if (!id.includes('node_modules')) return
             if (id.includes('echarts') || id.includes('zrender') || id.includes('vue-echarts')) return 'echarts'
             if (id.includes('element-plus')) return 'element-plus'
-            if (id.includes('@element-plus/icons-vue')) return 'ep-icons'
-            if (id.includes('@vicons')) return 'vicons'
+            if (id.includes('@lucide/vue')) return 'icons'
             if (id.includes('vue-router') || id.includes('pinia') || id.includes('/vue/')) return 'vue-core'
             if (id.includes('dayjs')) return 'dayjs'
             return 'vendor'
@@ -47,9 +46,8 @@ export default defineConfig(({ mode }) => {
       }
     },
     optimizeDeps: {
-      exclude: ['@vicons/fluent', '@vicons/ionicons5'],
       include: [
-        '@element-plus/icons-vue',
+        '@lucide/vue',
         'element-plus',
         'element-plus/es',
         'echarts/core',

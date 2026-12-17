@@ -17,7 +17,7 @@ import SmsMessageTimeline from '../components/sms/SmsMessageTimeline.vue'
 import SmsComposer from '../components/sms/SmsComposer.vue'
 import PhoneContactsDrawer from '../components/PhoneContactsDrawer.vue'
 import type { DeviceMgmtListItem, SMSMessage } from '../types/api'
-import { Delete24Regular, Person24Regular, Send24Regular } from '@vicons/fluent'
+import { SendIcon, Trash2Icon, UserIcon } from '@lucide/vue'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { formatDeviceDate } from '../utils/deviceTime'
 import { createSmsConversationContext, createSmsDeviceChannels } from '../utils/smsPresentation'
@@ -939,7 +939,7 @@ async function confirmDeleteThread(thread: SmsThread) {
       <template #footer>
         <el-button @click="closeActionSheet">{{ t('common.cancel') }}</el-button>
         <el-button type="danger" plain @click="void onActionSheetDelete()">
-          <el-icon><Delete24Regular /></el-icon>
+          <el-icon><Trash2Icon /></el-icon>
           {{ actionSheetTarget?.type === 'thread' ? t('deviceSmsScreens.sms.deleteConversation') : t('deviceSmsScreens.sms.deleteMessage') }}
         </el-button>
       </template>
@@ -957,7 +957,7 @@ async function confirmDeleteThread(thread: SmsThread) {
           <div class="sms-recipient-field">
             <el-input v-model="sendForm.phone" placeholder="+86138..." />
             <el-button class="sms-contact-picker-button" :aria-label="t('deviceSmsScreens.sms.chooseFromContacts')" @click="showContactsPicker = true">
-              <el-icon><Person24Regular /></el-icon>
+              <el-icon><UserIcon /></el-icon>
               {{ t('deviceSmsScreens.sms.contacts') }}
             </el-button>
           </div>
@@ -980,7 +980,7 @@ async function confirmDeleteThread(thread: SmsThread) {
         <div class="flex justify-end gap-3">
           <el-button @click="showSendModal = false">{{ t('common.cancel') }}</el-button>
           <el-button type="primary" :loading="sending" @click="handleSendModal">
-            <el-icon><Send24Regular /></el-icon>
+            <el-icon><SendIcon /></el-icon>
             {{ t('deviceSmsScreens.sms.send') }}
           </el-button>
         </div>

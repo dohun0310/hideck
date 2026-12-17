@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import {
-  ArrowClockwise24Regular,
-  CalendarClock24Regular,
-  DeviceEq24Regular,
-  Dismiss24Regular,
-  Save24Regular,
-  Sim24Regular
-} from '@vicons/fluent'
+import { CalendarClockIcon, CardSimIcon, RotateCwIcon, SaveIcon, SlidersHorizontalIcon, XIcon } from '@lucide/vue'
 import { devicesService } from '../services/devices'
 import type { DeviceMgmtListItem } from '../types/api'
 import type { AutomaticTask, AutomaticTaskInput, AutomaticTaskType } from '../types/automation'
@@ -211,13 +204,13 @@ function focusNameInput() {
   >
     <template #header>
       <header class="editor-header">
-        <span class="editor-icon" aria-hidden="true"><el-icon><CalendarClock24Regular /></el-icon></span>
+        <span class="editor-icon" aria-hidden="true"><el-icon><CalendarClockIcon /></el-icon></span>
         <div>
           <span>TASK EDITOR</span>
           <h2>{{ task ? t('automation.editor.editTitle') : t('automation.editor.createTitle') }}</h2>
         </div>
         <el-button circle text :disabled="saving" :aria-label="t('automation.editor.closeAria')" @click="handleOpenChange(false)">
-          <el-icon><Dismiss24Regular /></el-icon>
+          <el-icon><XIcon /></el-icon>
         </el-button>
       </header>
     </template>
@@ -226,7 +219,7 @@ function focusNameInput() {
       <div v-if="formError" class="form-error" role="alert">{{ formError }}</div>
 
       <section class="form-section">
-        <header><el-icon><DeviceEq24Regular /></el-icon><div><h3>{{ t('automation.editor.sectionTarget') }}</h3><span>{{ t('automation.editor.sectionTargetHint') }}</span></div></header>
+        <header><el-icon><SlidersHorizontalIcon /></el-icon><div><h3>{{ t('automation.editor.sectionTarget') }}</h3><span>{{ t('automation.editor.sectionTargetHint') }}</span></div></header>
         <div class="form-grid form-grid-identity">
           <el-form-item :label="t('automation.editor.name')">
             <el-input ref="nameInput" v-model="form.name" maxlength="80" :disabled="saving" />
@@ -246,7 +239,7 @@ function focusNameInput() {
               </el-select>
               <el-tooltip :content="t('automation.editor.readProfiles')">
                 <el-button :loading="profilesLoading" :disabled="saving || !form.device_id" :aria-label="t('automation.editor.readProfiles')" @click="loadESIMProfiles">
-                  <el-icon v-if="!profilesLoading"><ArrowClockwise24Regular /></el-icon><span>{{ t('automation.editor.read') }}</span>
+                  <el-icon v-if="!profilesLoading"><RotateCwIcon /></el-icon><span>{{ t('automation.editor.read') }}</span>
                 </el-button>
               </el-tooltip>
             </div>
@@ -255,7 +248,7 @@ function focusNameInput() {
       </section>
 
       <section class="form-section">
-        <header><el-icon><Sim24Regular /></el-icon><div><h3>{{ t('automation.editor.sectionContent') }}</h3><span>{{ t('automation.editor.sectionContentHint') }}</span></div></header>
+        <header><el-icon><CardSimIcon /></el-icon><div><h3>{{ t('automation.editor.sectionContent') }}</h3><span>{{ t('automation.editor.sectionContentHint') }}</span></div></header>
         <div v-if="configError" class="config-state config-error" role="alert">
           <span>{{ configError }}</span>
           <el-button text :disabled="configLoading || saving" @click="loadDeviceConfig(form.device_id)">{{ t('automation.editor.reload') }}</el-button>
@@ -287,7 +280,7 @@ function focusNameInput() {
       </section>
 
       <section class="form-section">
-        <header><el-icon><CalendarClock24Regular /></el-icon><div><h3>{{ t('automation.editor.sectionSchedule') }}</h3><span>{{ t('automation.editor.sectionScheduleHint') }}</span></div></header>
+        <header><el-icon><CalendarClockIcon /></el-icon><div><h3>{{ t('automation.editor.sectionSchedule') }}</h3><span>{{ t('automation.editor.sectionScheduleHint') }}</span></div></header>
         <div class="form-grid form-grid-schedule">
           <el-form-item :label="t('automation.editor.startDate')"><el-date-picker v-model="form.start_date" type="date" value-format="YYYY-MM-DD" :disabled="saving" class="w-full" /></el-form-item>
           <el-form-item :label="t('automation.editor.runTime')"><el-time-picker v-model="form.run_time" format="HH:mm" value-format="HH:mm" :disabled="saving" class="w-full" /></el-form-item>
@@ -307,7 +300,7 @@ function focusNameInput() {
         <span>{{ task ? t('automation.editor.footerEdit') : t('automation.editor.footerCreate') }}</span>
         <div>
           <el-button :disabled="saving" @click="handleOpenChange(false)">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" :loading="saving" :disabled="saving || deviceConfigUnavailable" @click="submit"><el-icon v-if="!saving"><Save24Regular /></el-icon>{{ t('automation.editor.save') }}</el-button>
+          <el-button type="primary" :loading="saving" :disabled="saving || deviceConfigUnavailable" @click="submit"><el-icon v-if="!saving"><SaveIcon /></el-icon>{{ t('automation.editor.save') }}</el-button>
         </div>
       </div>
     </template>

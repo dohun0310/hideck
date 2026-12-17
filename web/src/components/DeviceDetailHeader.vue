@@ -4,7 +4,7 @@ import type { DeviceOverviewItem } from '../types/api'
 import StatusLight from './StatusLight.vue'
 import { lifecycleStatusLabel, primaryLifecycleStatus } from '../utils/deviceLifecycle'
 import { useSensitiveVisibility } from '../composables/useSensitiveVisibility'
-import { ArrowSync24Regular, Mail24Regular, Power24Regular } from '@vicons/fluent'
+import { MailIcon, PowerIcon, RefreshCwIcon } from '@lucide/vue'
 import { t } from '../i18n'
 
 const props = defineProps<{
@@ -75,19 +75,19 @@ const identityItems = computed(() => [
 
     <div class="device-workspace-actions" :aria-label="t('deviceOps.header.actionsAria')">
       <el-button @click="emit('openSms')">
-        <el-icon><Mail24Regular /></el-icon>
+        <el-icon><MailIcon /></el-icon>
         {{ t('devices.sms') }}
       </el-button>
       <el-button v-if="device.vowifi_enabled" :loading="reconnecting" @click="emit('reconnectVowifi')">
-        <el-icon><ArrowSync24Regular /></el-icon>
+        <el-icon><RefreshCwIcon /></el-icon>
         {{ t('devices.reconnectVowifi') }}
       </el-button>
       <el-button v-else :loading="rotating" :disabled="!device.network_connected" @click="emit('rotateIp')">
-        <el-icon><ArrowSync24Regular /></el-icon>
+        <el-icon><RefreshCwIcon /></el-icon>
         {{ t('devices.rotateIp') }}
       </el-button>
       <el-button :loading="rebooting" @click="emit('rebootModem')" class="device-reboot-button">
-        <el-icon><Power24Regular /></el-icon>
+        <el-icon><PowerIcon /></el-icon>
         {{ t('devices.reboot') }}
       </el-button>
     </div>

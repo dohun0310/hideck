@@ -13,15 +13,7 @@ import {
   type BalanceStatePresentation,
   type CommandEventPresentation
 } from '../../utils/commandPresentation'
-import {
-  Bot24Regular,
-  Chat24Regular,
-  CheckmarkCircle24Regular,
-  Clock24Regular,
-  Edit24Regular,
-  ErrorCircle24Regular,
-  Send24Regular
-} from '@vicons/fluent'
+import { BotIcon, CircleAlertIcon, CircleCheckIcon, ClockIcon, MessageSquareIcon, PencilIcon, SendIcon } from '@lucide/vue'
 
 const props = defineProps<{
   events: CommandEvent[]
@@ -169,11 +161,11 @@ function audioAttachments(event: CommandEvent) {
   <div class="timeline">
     <div ref="timelineScroll" class="timeline-scroll" aria-live="polite" @scroll.passive="handleTimelineScroll">
       <div v-if="loading && !timelineItems.length" class="empty-line">
-        <span class="empty-icon" aria-hidden="true"><el-icon><Clock24Regular /></el-icon></span>
+        <span class="empty-icon" aria-hidden="true"><el-icon><ClockIcon /></el-icon></span>
         <strong>{{ t('commandCenter.timeline.loading') }}</strong>
       </div>
       <div v-else-if="!timelineItems.length" class="empty-state">
-        <span class="empty-icon" aria-hidden="true"><el-icon><Bot24Regular /></el-icon></span>
+        <span class="empty-icon" aria-hidden="true"><el-icon><BotIcon /></el-icon></span>
         <strong>{{ t('commandCenter.timeline.empty') }}</strong>
         <span>{{ t('commandCenter.timeline.emptyHint') }}</span>
       </div>
@@ -186,13 +178,13 @@ function audioAttachments(event: CommandEvent) {
           :class="`tone-${item.presentation.tone}`"
         >
           <span class="event-marker" aria-hidden="true">
-            <el-icon v-if="item.presentation.tone === 'sent'"><Send24Regular /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'running'"><Clock24Regular /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'waiting'"><Clock24Regular /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'parsed'"><Chat24Regular /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'manual'"><Edit24Regular /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'danger'"><ErrorCircle24Regular /></el-icon>
-            <el-icon v-else><CheckmarkCircle24Regular /></el-icon>
+            <el-icon v-if="item.presentation.tone === 'sent'"><SendIcon /></el-icon>
+            <el-icon v-else-if="item.presentation.tone === 'running'"><ClockIcon /></el-icon>
+            <el-icon v-else-if="item.presentation.tone === 'waiting'"><ClockIcon /></el-icon>
+            <el-icon v-else-if="item.presentation.tone === 'parsed'"><MessageSquareIcon /></el-icon>
+            <el-icon v-else-if="item.presentation.tone === 'manual'"><PencilIcon /></el-icon>
+            <el-icon v-else-if="item.presentation.tone === 'danger'"><CircleAlertIcon /></el-icon>
+            <el-icon v-else><CircleCheckIcon /></el-icon>
           </span>
 
           <div class="event-card">

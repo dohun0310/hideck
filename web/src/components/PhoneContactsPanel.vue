@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Person24Regular } from '@vicons/fluent'
+import { UserIcon } from '@lucide/vue'
 import PhoneContactsDrawer from './PhoneContactsDrawer.vue'
 import { usePhoneIdentity } from '../composables/usePhoneIdentity'
 import { useContactImport } from '../composables/useContactImport'
@@ -46,7 +46,7 @@ onMounted(() => {
       {{ t('calls.contacts.title') }} <span>{{ identities.contactsTotal }}</span>
     </h2>
     <button type="button" class="contacts-open" aria-describedby="phone-contacts-title" @click="drawerOpen = true">
-      <el-icon aria-hidden="true"><Person24Regular /></el-icon>
+      <el-icon aria-hidden="true"><UserIcon /></el-icon>
       {{ dropActive ? t('calls.contacts.dropToImport') : (importing ? t('calls.contacts.importing') : t('calls.contacts.viewAll')) }}
     </button>
     <PhoneContactsDrawer v-model="drawerOpen" :device-id="props.deviceId" kind="dial" @select="emit('dial', $event)" />

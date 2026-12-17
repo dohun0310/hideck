@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
-import { Send24Regular } from '@vicons/fluent'
+import { SendIcon } from '@lucide/vue'
 
 defineProps<{
   modelValue: string
@@ -39,7 +39,7 @@ function updateMessage(value: unknown) {
       @keydown.enter.exact="sendOnEnter"
     />
     <button type="button" class="sms-send" :disabled="sending || !modelValue.trim()" @click="emit('send')">
-      <el-icon><Send24Regular /></el-icon>
+      <el-icon><SendIcon /></el-icon>
       <span>{{ sending ? t('messaging.sms.composer.sending') : t('messaging.sms.composer.send') }}</span>
     </button>
     <div class="sms-composer-meta">

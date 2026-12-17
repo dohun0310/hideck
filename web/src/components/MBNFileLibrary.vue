@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import { ArrowUpload24Regular, Document24Regular } from '@vicons/fluent'
+import { FileIcon, UploadIcon } from '@lucide/vue'
 import { mbnService, type MBNAsset } from '../services/mbn'
 import { t } from '../i18n'
 const props = defineProps<{ assets: MBNAsset[]; blocked: boolean; canImport: boolean }>()
@@ -41,7 +41,7 @@ async function remove(asset: MBNAsset) {
       <el-form-item :label="t('esimPolicy.mbn.file.firmwareLabel')"><el-input v-model="firmware" :placeholder="t('esimPolicy.mbn.file.firmwarePlaceholder')" /></el-form-item>
       <el-form-item :label="t('esimPolicy.mbn.file.sourceLabel')" class="mbn-source-field"><el-input v-model="source" :placeholder="t('esimPolicy.mbn.file.sourcePlaceholder')" /></el-form-item>
       <div class="mbn-upload">
-        <el-icon class="mbn-upload-icon" aria-hidden="true"><ArrowUpload24Regular /></el-icon>
+        <el-icon class="mbn-upload-icon" aria-hidden="true"><UploadIcon /></el-icon>
         <div class="mbn-upload-copy">
           <strong>{{ t('esimPolicy.mbn.file.uploadTitle') }}</strong>
           <p>{{ t('esimPolicy.mbn.file.uploadHint') }}</p>
@@ -52,7 +52,7 @@ async function remove(asset: MBNAsset) {
       </div>
     </el-form>
     <p class="mbn-file-hint">{{ t('esimPolicy.mbn.file.compatHint') }}</p>
-    <div v-if="!assets.length" class="mbn-files-empty"><el-icon aria-hidden="true"><Document24Regular /></el-icon><strong>{{ t('esimPolicy.mbn.file.noFiles') }}</strong><p>{{ t('esimPolicy.mbn.file.noFilesHint') }}</p></div>
+    <div v-if="!assets.length" class="mbn-files-empty"><el-icon aria-hidden="true"><FileIcon /></el-icon><strong>{{ t('esimPolicy.mbn.file.noFiles') }}</strong><p>{{ t('esimPolicy.mbn.file.noFilesHint') }}</p></div>
     <article v-for="asset in assets" :key="asset.id"><strong>{{ asset.name }}</strong><span>{{ asset.size.toLocaleString() }} {{ t('esimPolicy.mbn.file.bytes') }} · {{ asset.model || t('esimPolicy.mbn.file.modelUndeclared') }} · {{ asset.firmware || t('esimPolicy.mbn.file.firmwareUndeclared') }}</span><small>SHA-256: {{ asset.sha256 }}</small><span>{{ t('esimPolicy.mbn.file.sourceLabel') }}: {{ asset.source || t('esimPolicy.mbn.file.notProvided') }}</span><div class="mbn-file-actions"><el-button @click="download(asset)">{{ t('esimPolicy.mbn.file.downloadOriginal') }}</el-button><el-button :disabled="blocked || !canImport" @click="emit('import', asset.id)">{{ t('esimPolicy.mbn.kind.import') }}</el-button><el-button type="danger" plain :disabled="blocked" @click="remove(asset)">{{ t('esimPolicy.mbn.file.deleteTitle') }}</el-button></div></article>
   </div>
 </template>

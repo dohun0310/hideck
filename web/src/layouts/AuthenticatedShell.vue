@@ -3,7 +3,7 @@ import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, 
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { usePhoneStore } from '../stores/phone'
-import { Expand, Fold } from '@element-plus/icons-vue'
+import { CalendarClockIcon, FileTextIcon, GlobeIcon, Grid3x3Icon, LayoutDashboardIcon, LogOutIcon, MailIcon, MessageSquareIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SettingsIcon, SmartphoneIcon } from '@lucide/vue'
 import LoadingScreen from '../components/LoadingScreen.vue'
 import ErrorBoundary from '../components/ErrorBoundary.vue'
 import SwitchDark from '../components/SwitchDark.vue'
@@ -12,18 +12,6 @@ import { nextLocale } from '../utils/locale'
 import PhoneCallBar from '../components/PhoneCallBar.vue'
 import SmsNotificationCenter from '../components/sms/SmsNotificationCenter.vue'
 import { debugCollector } from '../debug/collector'
-import {
-  Mail24Regular,
-  Settings24Regular,
-  SignOut24Regular,
-  Board24Regular,
-  Phone24Regular,
-  Globe24Regular,
-  DocumentText24Regular,
-  Chat24Regular,
-  CalendarClock24Regular,
-  Dialpad24Regular
-} from '@vicons/fluent'
 
 
 const router = useRouter()
@@ -47,15 +35,15 @@ function toggleLocale() {
   setLocale(nextLocale(locale.value))
 }
 const menuItems = computed(() => [
-  { index: '/', label: t('nav.dashboard'), icon: Board24Regular },
-  { index: '/devices', label: t('nav.devices'), icon: Phone24Regular },
-  { index: '/phone', label: t('nav.phone'), icon: Dialpad24Regular },
-  { index: '/proxy', label: t('nav.proxy'), icon: Globe24Regular },
-  { index: '/sms', label: t('nav.sms'), icon: Mail24Regular },
-  { index: '/commands', label: t('nav.commands'), icon: Chat24Regular },
-  { index: '/automatic-tasks', label: t('nav.tasks'), icon: CalendarClock24Regular },
-  { index: '/logs', label: t('nav.logs'), icon: DocumentText24Regular },
-  { index: '/settings', label: t('nav.settings'), icon: Settings24Regular }
+  { index: '/', label: t('nav.dashboard'), icon: LayoutDashboardIcon },
+  { index: '/devices', label: t('nav.devices'), icon: SmartphoneIcon },
+  { index: '/phone', label: t('nav.phone'), icon: Grid3x3Icon },
+  { index: '/proxy', label: t('nav.proxy'), icon: GlobeIcon },
+  { index: '/sms', label: t('nav.sms'), icon: MailIcon },
+  { index: '/commands', label: t('nav.commands'), icon: MessageSquareIcon },
+  { index: '/automatic-tasks', label: t('nav.tasks'), icon: CalendarClockIcon },
+  { index: '/logs', label: t('nav.logs'), icon: FileTextIcon },
+  { index: '/settings', label: t('nav.settings'), icon: SettingsIcon }
 ])
 const mobileMenuItems = computed(() => menuItems.value.filter((item) => ['/', '/phone', '/devices', '/sms', '/commands'].includes(item.index)))
 const activeMenuItem = computed(() => menuItems.value.find((item) => item.index === route.path))
@@ -187,7 +175,7 @@ watch(
         <span class="sidebar-account" :title="t('nav.administrator')">{{ t('nav.admin') }}</span>
         <button type="button" class="icon-control locale-control" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">{{ localeMark }}</button>
         <button type="button" class="icon-control" :aria-label="t('nav.logout')" :title="t('nav.logout')" @click="handleLogout">
-          <SignOut24Regular aria-hidden="true" />
+          <LogOutIcon aria-hidden="true" />
         </button>
       </footer>
     </aside>
@@ -217,7 +205,7 @@ watch(
         <span class="sidebar-account" :title="t('nav.administrator')">{{ t('nav.admin') }}</span>
         <button type="button" class="icon-control locale-control" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">{{ localeMark }}</button>
         <button type="button" class="icon-control" :aria-label="t('nav.logout')" :title="t('nav.logout')" @click="handleLogout">
-          <SignOut24Regular aria-hidden="true" />
+          <LogOutIcon aria-hidden="true" />
         </button>
       </footer>
     </el-drawer>
@@ -236,8 +224,8 @@ watch(
             :aria-haspopup="isMobile ? 'dialog' : undefined"
             @click="handleNavToggle"
           >
-            <Expand v-if="isMobile || collapsed" aria-hidden="true" />
-            <Fold v-else aria-hidden="true" />
+            <PanelLeftOpenIcon v-if="isMobile || collapsed" aria-hidden="true" />
+            <PanelLeftCloseIcon v-else aria-hidden="true" />
           </button>
           <span>{{ activeMenuItem?.label ?? 'HiDeck' }}</span>
         </div>

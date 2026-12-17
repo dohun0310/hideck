@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import {
-  ArrowClockwise24Regular,
-  CheckmarkCircle24Regular,
-  Clock24Regular,
-  Dismiss24Regular,
-  DismissCircle24Regular,
-  History24Regular,
-  Info24Regular
-} from '@vicons/fluent'
+import { CircleCheckIcon, CircleXIcon, ClockIcon, HistoryIcon, InfoIcon, RotateCwIcon, XIcon } from '@lucide/vue'
 import { automationService } from '../services/automation'
 import type { AutomaticTask, AutomaticTaskRun } from '../types/automation'
 import {
@@ -100,19 +92,19 @@ function handleOpenChange(open: boolean) {
   >
     <template #header>
       <header class="runs-header">
-        <span class="runs-icon" aria-hidden="true"><el-icon><History24Regular /></el-icon></span>
+        <span class="runs-icon" aria-hidden="true"><el-icon><HistoryIcon /></el-icon></span>
         <div>
           <span>EXECUTION HISTORY</span>
           <h2>{{ task ? t('automation.runs.titleWithTask', { name: task.name }) : t('automation.runs.title') }}</h2>
         </div>
-        <el-button circle text :aria-label="t('automation.runs.closeAria')" @click="handleOpenChange(false)"><el-icon><Dismiss24Regular /></el-icon></el-button>
+        <el-button circle text :aria-label="t('automation.runs.closeAria')" @click="handleOpenChange(false)"><el-icon><XIcon /></el-icon></el-button>
       </header>
     </template>
 
     <section class="runs-toolbar" :aria-label="t('automation.runs.summaryAria')">
       <div><strong>{{ loaded ? total : '—' }}</strong><span>{{ t('automation.runs.countLabel') }}</span></div>
       <el-button :loading="loading" :disabled="loading || !task" @click="loadRuns(false)">
-        <el-icon v-if="!loading"><ArrowClockwise24Regular /></el-icon>{{ t('common.refresh') }}
+        <el-icon v-if="!loading"><RotateCwIcon /></el-icon>{{ t('common.refresh') }}
       </el-button>
     </section>
 
@@ -128,10 +120,10 @@ function handleOpenChange(open: boolean) {
     <div v-else-if="runs.length" class="run-timeline" aria-live="polite">
       <article v-for="run in runs" :key="run.id" class="run-item" :class="`tone-${automaticTaskStatus(run.status).tone}`">
         <span class="run-marker" aria-hidden="true">
-          <el-icon v-if="run.status === 'success'"><CheckmarkCircle24Regular /></el-icon>
-          <el-icon v-else-if="run.status === 'failed'"><DismissCircle24Regular /></el-icon>
-          <el-icon v-else-if="run.status === 'running'"><Clock24Regular /></el-icon>
-          <el-icon v-else><Info24Regular /></el-icon>
+          <el-icon v-if="run.status === 'success'"><CircleCheckIcon /></el-icon>
+          <el-icon v-else-if="run.status === 'failed'"><CircleXIcon /></el-icon>
+          <el-icon v-else-if="run.status === 'running'"><ClockIcon /></el-icon>
+          <el-icon v-else><InfoIcon /></el-icon>
         </span>
         <div class="run-content">
           <header>

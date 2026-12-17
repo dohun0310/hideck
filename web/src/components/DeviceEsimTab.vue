@@ -29,16 +29,7 @@ import {
   shouldShowEsimNotificationIcon,
   shouldShowEsimRefreshIcon
 } from './deviceEsimNotifications'
-import {
-  Add24Regular,
-  Alert24Regular,
-  ArrowDownload24Regular,
-  ArrowSync24Regular,
-  Eye24Regular,
-  EyeOff24Regular,
-  Image24Regular,
-  QrCode24Regular
-} from '@vicons/fluent'
+import { BellIcon, DownloadIcon, EyeIcon, EyeOffIcon, ImageIcon, PlusIcon, QrCodeIcon, RefreshCwIcon } from '@lucide/vue'
 
 const props = defineProps<{
   deviceId: string
@@ -599,11 +590,11 @@ onBeforeUnmount(() => {
       </div>
       <div class="esim-workspace-actions">
         <el-button :loading="profilesRefreshing" @click="fetchOverview(true)">
-          <el-icon v-if="shouldShowEsimRefreshIcon(profilesRefreshing)"><ArrowSync24Regular /></el-icon>
+          <el-icon v-if="shouldShowEsimRefreshIcon(profilesRefreshing)"><RefreshCwIcon /></el-icon>
           {{ t('esimPolicy.profile.refresh') }}
         </el-button>
         <el-button :loading="notificationsLoading" @click="openNotificationsDialog">
-          <el-icon v-if="shouldShowEsimNotificationIcon(notificationsLoading)"><Alert24Regular /></el-icon>
+          <el-icon v-if="shouldShowEsimNotificationIcon(notificationsLoading)"><BellIcon /></el-icon>
           {{ t('esimPolicy.profile.currentNotifications') }}
         </el-button>
       </div>
@@ -638,8 +629,8 @@ onBeforeUnmount(() => {
           <el-tooltip :content="showSensitive ? t('esimPolicy.profile.hideSensitive') : t('esimPolicy.profile.showSensitive')" placement="top">
             <el-button circle text @click="showSensitive = !showSensitive">
               <el-icon size="18">
-                <Eye24Regular v-if="showSensitive" />
-                <EyeOff24Regular v-else />
+                <EyeIcon v-if="showSensitive" />
+                <EyeOffIcon v-else />
               </el-icon>
             </el-button>
           </el-tooltip>
@@ -842,7 +833,7 @@ onBeforeUnmount(() => {
       <section v-if="chipInfo" class="esim-install-panel">
       <div class="flex items-center gap-2 mb-3">
         <div class="w-7 h-7 rounded-[var(--ui-radius-sm)] bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-          <el-icon size="16"><Add24Regular /></el-icon>
+          <el-icon size="16"><PlusIcon /></el-icon>
         </div>
         <div>
           <span class="esim-panel-eyebrow">INSTALL PROFILE</span>
@@ -883,7 +874,7 @@ onBeforeUnmount(() => {
                 @change="onQrFileChange"
               >
               <el-button :loading="qrReading" @click="openQrFilePicker">
-                <el-icon><Image24Regular /></el-icon>
+                <el-icon><ImageIcon /></el-icon>
                 {{ t('esimPolicy.profile.readImage') }}
               </el-button>
               <span class="esim-activation-hint">{{ qrDropActive ? t('esimPolicy.profile.dropHint') : (activationHint || t('esimPolicy.profile.imageHint')) }}</span>
@@ -895,7 +886,7 @@ onBeforeUnmount(() => {
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('esimPolicy.profile.smdpAddress') }}</div>
             <el-input v-model="downloadForm.smdp" :placeholder="t('esimPolicy.profile.smdpPlaceholder')">
               <template #prefix>
-                <el-icon><QrCode24Regular /></el-icon>
+                <el-icon><QrCodeIcon /></el-icon>
               </template>
             </el-input>
           </div>
@@ -947,7 +938,7 @@ onBeforeUnmount(() => {
 
       <div class="flex justify-end mt-4">
         <el-button type="primary" :loading="downloading" :disabled="downloading" @click="downloadProfile" class="!border-0">
-          <el-icon><ArrowDownload24Regular /></el-icon>
+          <el-icon><DownloadIcon /></el-icon>
           {{ t('esimPolicy.profile.startDownload') }}
         </el-button>
       </div>

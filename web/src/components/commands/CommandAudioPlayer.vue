@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
 import { computed, onUnmounted, ref, watch } from 'vue'
-import {
-  ArrowClockwise24Regular,
-  ErrorCircle24Regular,
-  MusicNote224Regular,
-  Pause24Regular,
-  Play24Regular,
-  Speaker224Regular,
-  SpeakerMute24Regular
-} from '@vicons/fluent'
+import { CircleAlertIcon, MusicIcon, PauseIcon, PlayIcon, RotateCwIcon, Volume2Icon, VolumeXIcon } from '@lucide/vue'
 import { commandService } from '../../services/commands'
 import type { CommandAttachment } from '../../types/commands'
 import { formatPlaybackTime } from '../../utils/audioPlayback'
@@ -142,7 +134,7 @@ function releaseRecording() {
 <template>
   <section class="audio-recording" :aria-label="t('commandCenter.audio.title')">
     <div class="recording-meta">
-      <span class="recording-icon" aria-hidden="true"><el-icon><MusicNote224Regular /></el-icon></span>
+      <span class="recording-icon" aria-hidden="true"><el-icon><MusicIcon /></el-icon></span>
       <div class="recording-copy">
         <strong>{{ t('commandCenter.audio.title') }}</strong>
         <span :title="attachment.recording">{{ attachment.recording }}</span>
@@ -151,11 +143,11 @@ function releaseRecording() {
     </div>
 
     <div v-if="loading" class="audio-state" role="status">
-      <el-icon class="is-loading" aria-hidden="true"><ArrowClockwise24Regular /></el-icon>
+      <el-icon class="is-loading" aria-hidden="true"><RotateCwIcon /></el-icon>
       <span>{{ t('commandCenter.audio.loading') }}</span>
     </div>
     <div v-else-if="error" class="audio-state is-error" role="alert">
-      <el-icon aria-hidden="true"><ErrorCircle24Regular /></el-icon>
+      <el-icon aria-hidden="true"><CircleAlertIcon /></el-icon>
       <span>{{ error }}</span>
       <el-button class="retry-button" @click="loadRecording(attachment.recording)">{{ t('common.retry') }}</el-button>
     </div>
@@ -166,7 +158,7 @@ function releaseRecording() {
         :aria-label="playing ? t('commandCenter.audio.pause') : t('commandCenter.audio.play')"
         @click="togglePlayback"
       >
-        <el-icon><Pause24Regular v-if="playing" /><Play24Regular v-else /></el-icon>
+        <el-icon><PauseIcon v-if="playing" /><PlayIcon v-else /></el-icon>
       </el-button>
       <time>{{ formatPlaybackTime(currentTime) }}</time>
       <el-slider
@@ -188,7 +180,7 @@ function releaseRecording() {
           :aria-label="silent ? t('commandCenter.audio.unmute') : t('commandCenter.audio.mute')"
           @click="toggleMuted"
         >
-          <el-icon><SpeakerMute24Regular v-if="silent" /><Speaker224Regular v-else /></el-icon>
+          <el-icon><VolumeXIcon v-if="silent" /><Volume2Icon v-else /></el-icon>
         </el-button>
         <el-slider
           v-model="volume"

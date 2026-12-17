@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { t } from '../i18n'
-import {
-  ArrowClockwise24Regular,
-  CheckmarkCircle24Regular,
-  HeartPulse24Regular,
-  Stop24Regular,
-  Warning24Regular
-} from '@vicons/fluent'
+import { CircleCheckIcon, HeartPulseIcon, RotateCwIcon, SquareIcon, TriangleAlertIcon } from '@lucide/vue'
 import type {
   WiFiCallingHealthEvent,
   WiFiCallingHealthSegment,
@@ -96,19 +90,19 @@ onBeforeUnmount(() => {
 
 function iconForState(state?: WiFiCallingHealthState) {
   switch (state) {
-    case 'healthy': return CheckmarkCircle24Regular
-    case 'recovering': return ArrowClockwise24Regular
-    case 'unavailable': return Warning24Regular
-    case 'stopped': return Stop24Regular
-    default: return HeartPulse24Regular
+    case 'healthy': return CircleCheckIcon
+    case 'recovering': return RotateCwIcon
+    case 'unavailable': return TriangleAlertIcon
+    case 'stopped': return SquareIcon
+    default: return HeartPulseIcon
   }
 }
 
 function iconForEvent(event: WiFiCallingHealthEvent) {
-  if (event.kind === 'stopped') return Stop24Regular
-  if (event.kind === 'interrupted' || event.kind === 'failed') return Warning24Regular
-  if (event.kind === 'recovered') return ArrowClockwise24Regular
-  return CheckmarkCircle24Regular
+  if (event.kind === 'stopped') return SquareIcon
+  if (event.kind === 'interrupted' || event.kind === 'failed') return TriangleAlertIcon
+  if (event.kind === 'recovered') return RotateCwIcon
+  return CircleCheckIcon
 }
 
 function segmentStyle(segment: WiFiCallingHealthSegment) {

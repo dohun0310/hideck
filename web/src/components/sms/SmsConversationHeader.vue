@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
-import {
-  ArrowDown24Regular,
-  ArrowLeft24Regular,
-  ArrowSync24Regular,
-  Delete24Regular
-} from '@vicons/fluent'
+import { ArrowDownIcon, ArrowLeftIcon, RefreshCwIcon, Trash2Icon } from '@lucide/vue'
 import type { SmsConversationContext } from '../../utils/smsPresentation'
 
 defineProps<{
@@ -27,7 +22,7 @@ const emit = defineEmits<{
   <header class="sms-conversation-header">
     <div class="sms-conversation-identity">
       <button v-if="showBack" type="button" class="sms-header-icon sms-back" :aria-label="t('messaging.sms.header.back')" @click="emit('back')">
-        <el-icon><ArrowLeft24Regular /></el-icon>
+        <el-icon><ArrowLeftIcon /></el-icon>
       </button>
       <div class="sms-conversation-copy">
         <h1 id="sms-conversation-title">{{ peer || t('messaging.sms.selectConversation') }}</h1>
@@ -38,13 +33,13 @@ const emit = defineEmits<{
     <div v-if="peer" class="sms-context-and-actions">
       <nav :aria-label="t('messaging.sms.header.actions')">
         <button type="button" class="sms-header-icon" :disabled="loading" :aria-label="t('messaging.sms.header.refreshAria')" :title="t('common.refresh')" @click="emit('refresh')">
-          <el-icon :class="{ 'is-loading': loading }"><ArrowSync24Regular /></el-icon>
+          <el-icon :class="{ 'is-loading': loading }"><RefreshCwIcon /></el-icon>
         </button>
         <button type="button" class="sms-header-icon" :aria-label="t('messaging.sms.header.latestAria')" :title="t('messaging.sms.header.latest')" @click="emit('latest')">
-          <el-icon><ArrowDown24Regular /></el-icon>
+          <el-icon><ArrowDownIcon /></el-icon>
         </button>
         <button type="button" class="sms-header-icon is-danger" :aria-label="t('messaging.sms.header.deleteAria')" :title="t('messaging.sms.deleteThread')" @click="emit('delete')">
-          <el-icon><Delete24Regular /></el-icon>
+          <el-icon><Trash2Icon /></el-icon>
         </button>
       </nav>
     </div>

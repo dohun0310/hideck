@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { t } from '../i18n'
-import {
-  Cellular4G24Regular,
-  CellularData124Regular,
-  Checkmark12Regular,
-  Dismiss12Regular,
-  Subtract12Regular,
-  Wifi124Regular
-} from '@vicons/fluent'
+import { CheckIcon, MinusIcon, SignalHighIcon, SignalIcon, WifiIcon, XIcon } from '@lucide/vue'
 import type { DeviceOverviewItem } from '../types/api'
 import { createOverviewConnectionPresentation } from '../utils/overviewConnectionPresentation'
 
@@ -37,9 +30,9 @@ function stageLabel(ready: boolean | undefined): string {
       <p class="overview-connection-kind">{{ presentation.eyebrow }}</p>
       <h3>
         <el-icon aria-hidden="true">
-          <Wifi124Regular v-if="presentation.kind === 'wifi'" />
-          <Cellular4G24Regular v-else-if="presentation.kind === 'volte'" />
-          <CellularData124Regular v-else />
+          <WifiIcon v-if="presentation.kind === 'wifi'" />
+          <SignalHighIcon v-else-if="presentation.kind === 'volte'" />
+          <SignalIcon v-else />
         </el-icon>
         {{ presentation.title }}
       </h3>
@@ -56,9 +49,9 @@ function stageLabel(ready: boolean | undefined): string {
           :class="{ 'is-ready': stage.ready === true, 'is-failed': stage.ready === false }"
         >
           <i aria-hidden="true">
-            <Checkmark12Regular v-if="stage.ready === true" />
-            <Dismiss12Regular v-else-if="stage.ready === false" />
-            <Subtract12Regular v-else />
+            <CheckIcon v-if="stage.ready === true" />
+            <XIcon v-else-if="stage.ready === false" />
+            <MinusIcon v-else />
           </i>
           <small>{{ stage.key }}: {{ stage.pending ? t('deviceOps.stage.pendingVerify') : stageLabel(stage.ready) }}</small>
         </li>

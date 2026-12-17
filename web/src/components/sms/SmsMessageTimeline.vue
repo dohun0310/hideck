@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
 import { onUnmounted } from 'vue'
-import { Delete24Regular } from '@vicons/fluent'
+import { Trash2Icon } from '@lucide/vue'
 import type { SMSMessage } from '../../types/api'
 import { formatDeviceDateTime } from '../../utils/deviceTime'
 import EmptyState from '../EmptyState.vue'
@@ -111,7 +111,7 @@ onUnmounted(clearLongPress)
             :title="t('messaging.sms.deleteMessage')"
             @pointerdown.stop @click="emit('delete', message)"
           >
-            <el-icon><Delete24Regular /></el-icon>
+            <el-icon><Trash2Icon /></el-icon>
           </button>
         </div>
       </article>

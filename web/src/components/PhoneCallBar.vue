@@ -2,15 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import {
-  CallEnd24Regular,
-  Dialpad24Regular,
-  Mic24Regular,
-  MicOff24Regular,
-  Pause24Regular,
-  Play24Regular,
-  Speaker224Regular
-} from '@vicons/fluent'
+import { Grid3x3Icon, MicIcon, MicOffIcon, PauseIcon, PhoneOffIcon, PlayIcon, Volume2Icon } from '@lucide/vue'
 import { usePhoneStore } from '../stores/phone'
 import { usePhoneIdentity } from '../composables/usePhoneIdentity'
 import { formatCallDuration, phoneCallStatusLabel, phoneErrorMessage } from '../utils/phone'
@@ -101,9 +93,9 @@ async function sendDigit(digit: string) {
           @click="phone.toggleMute"
         >
           <el-icon>
-            <Speaker224Regular v-if="phone.mediaMode === 'listen-only'" />
-            <MicOff24Regular v-else-if="phone.muted" />
-            <Mic24Regular v-else />
+            <Volume2Icon v-if="phone.mediaMode === 'listen-only'" />
+            <MicOffIcon v-else-if="phone.muted" />
+            <MicIcon v-else />
           </el-icon>
         </button>
         <button
@@ -116,8 +108,8 @@ async function sendDigit(digit: string) {
           @click="toggleHold"
         >
           <el-icon>
-            <Play24Regular v-if="call.held" />
-            <Pause24Regular v-else />
+            <PlayIcon v-if="call.held" />
+            <PauseIcon v-else />
           </el-icon>
         </button>
         <button
@@ -128,7 +120,7 @@ async function sendDigit(digit: string) {
           :aria-pressed="keypadOpen"
           @click="toggleKeypad"
         >
-          <el-icon><Dialpad24Regular /></el-icon>
+          <el-icon><Grid3x3Icon /></el-icon>
         </button>
         <button
           v-if="canControl"
@@ -138,7 +130,7 @@ async function sendDigit(digit: string) {
           :aria-label="ending || callEnding ? t('calls.actions.hangingUp') : t('calls.actions.hangup')"
           @click="hangup"
         >
-          <el-icon><CallEnd24Regular /></el-icon>
+          <el-icon><PhoneOffIcon /></el-icon>
         </button>
       </div>
     </div>

@@ -15,13 +15,7 @@ import FeishuNotificationTab from '../components/settings/FeishuNotificationTab.
 import AutoAnswerSettings from '../components/settings/AutoAnswerSettings.vue'
 import McpSettings from '../components/settings/McpSettings.vue'
 import WebDAVArchiveSettings from '../components/settings/WebDAVArchiveSettings.vue'
-import { 
-  Save24Regular,
-  Alert24Regular,
-  Add20Regular,
-  Delete20Regular,
-  DocumentText24Regular
-} from '@vicons/fluent'
+import { BellIcon, FileTextIcon, PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import { formatDeviceDateTime } from '../utils/deviceTime'
 import { useTheme } from '../composables/useTheme'
 import { THEME_PREFERENCES, type ThemePreference } from '../utils/theme'
@@ -488,7 +482,7 @@ onMounted(() => {
              
              <div class="settings-form-actions">
                  <el-button type="primary" :loading="changingPassword" :disabled="!passwordStatus || passwordManagedByEnvironment" @click="changePassword" size="large" class="w-full !border-0">
-                   <el-icon><Save24Regular /></el-icon>
+                   <el-icon><SaveIcon /></el-icon>
                    {{ t('settingsMain.security.submit') }}
                  </el-button>
              </div>
@@ -519,7 +513,7 @@ onMounted(() => {
             
             <div v-if="updateInfo?.has_update" class="p-4 bg-amber-50 dark:bg-amber-500/10 rounded-[var(--ui-radius-lg)] border border-amber-200 dark:border-amber-500/20">
                <div class="flex items-center gap-2 text-amber-800 dark:text-amber-200 mb-2 font-bold text-[13px]">
-                 <el-icon><Alert24Regular /></el-icon>{{ t('settingsMain.system.newVersion', { version: updateInfo.latest_version }) }}
+                 <el-icon><BellIcon /></el-icon>{{ t('settingsMain.system.newVersion', { version: updateInfo.latest_version }) }}
                </div>
                <div class="text-xs text-amber-700 dark:text-amber-300/80 mb-4 whitespace-pre-wrap max-h-32 overflow-y-auto pr-2 custom-scrollbar">
                  {{ updateInfo.release_note || t('settingsMain.system.noReleaseNote') }}
@@ -558,7 +552,7 @@ onMounted(() => {
                   :disabled="!systemInfo.docs?.swagger_ui"
                   @click="openAPIDocs"
                 >
-                  <el-icon><DocumentText24Regular /></el-icon>
+                  <el-icon><FileTextIcon /></el-icon>
                   {{ t('settingsMain.system.openApiDocs') }}
                 </el-button>
               </div>
@@ -623,7 +617,7 @@ onMounted(() => {
                </div>
             </div>
             <el-button type="primary" :loading="savingNotifications" :disabled="loadingNotifications" @click="saveNotifications" class="!border-0">
-              <el-icon><Save24Regular /></el-icon>
+              <el-icon><SaveIcon /></el-icon>
               {{ t('settingsMain.notify.save') }}
             </el-button>
          </div>
@@ -687,7 +681,7 @@ onMounted(() => {
                     <div class="flex items-center justify-between">
                       <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.targetUrls') }}</label>
                       <el-button size="small" type="primary" plain @click="addBarkUrl" :disabled="!barkSettings.enabled">
-                         <el-icon><Add20Regular /></el-icon>
+                         <el-icon><PlusIcon /></el-icon>
                          <span class="ml-1">{{ t('settingsMain.notify.addUrl') }}</span>
                       </el-button>
                     </div>
@@ -699,7 +693,7 @@ onMounted(() => {
                     <div v-for="(url, index) in barkSettings.urls" :key="index" class="flex items-center gap-2">
                        <el-input v-model="barkSettings.urls[index]" :disabled="!barkSettings.enabled" placeholder="https://api.day.app/YOUR_KEY/" class="flex-1" />
                        <el-button type="danger" plain @click="removeBarkUrl(index)" :disabled="!barkSettings.enabled">
-                          <el-icon><Delete20Regular /></el-icon>
+                          <el-icon><Trash2Icon /></el-icon>
                        </el-button>
                     </div>
                   </div>
@@ -842,7 +836,7 @@ onMounted(() => {
                     <div class="flex items-center justify-between">
                       <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.targetUrls') }}</label>
                       <el-button size="small" type="primary" plain @click="addWebhookUrl" :disabled="!webhookSettings.enabled">
-                         <el-icon><Add20Regular /></el-icon>
+                         <el-icon><PlusIcon /></el-icon>
                          <span class="ml-1">{{ t('settingsMain.notify.addUrl') }}</span>
                       </el-button>
                     </div>
@@ -856,7 +850,7 @@ onMounted(() => {
                             但在这里作为简单的响应式数组依然可用，或者用更复杂的方式包裹。 -->
                        <el-input v-model="webhookSettings.urls[index]" :disabled="!webhookSettings.enabled" placeholder="https://..." class="flex-1" />
                        <el-button type="danger" plain @click="removeWebhookUrl(index)" :disabled="!webhookSettings.enabled">
-                          <el-icon><Delete20Regular /></el-icon>
+                          <el-icon><Trash2Icon /></el-icon>
                        </el-button>
                     </div>
                   </div>
@@ -871,7 +865,7 @@ onMounted(() => {
                     <div class="flex items-center justify-between">
                       <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.headers') }}</label>
                       <el-button size="small" type="primary" plain @click="addWebhookHeader" :disabled="!webhookSettings.enabled">
-                        <el-icon><Add20Regular /></el-icon>
+                        <el-icon><PlusIcon /></el-icon>
                         <span class="ml-1">{{ t('settingsMain.notify.webhook.addHeader') }}</span>
                       </el-button>
                     </div>
@@ -894,7 +888,7 @@ onMounted(() => {
                       </el-select>
                       <el-input v-model="row.value" :disabled="!webhookSettings.enabled" :placeholder="t('settingsMain.notify.webhook.headerValuePlaceholder')" class="flex-1" />
                       <el-button type="danger" plain @click="removeWebhookHeader(index)" :disabled="!webhookSettings.enabled">
-                        <el-icon><Delete20Regular /></el-icon>
+                        <el-icon><Trash2Icon /></el-icon>
                       </el-button>
                     </div>
                     <div class="text-[10px] text-[var(--ui-muted)] mt-1">
@@ -977,7 +971,7 @@ onMounted(() => {
                         :disabled="!weComSettings.enabled || weComSettings.urls.length >= MAX_WECOM_URLS"
                         @click="addWeComUrl"
                       >
-                        <el-icon><Add20Regular /></el-icon>
+                        <el-icon><PlusIcon /></el-icon>
                         <span class="ml-1">{{ t('settingsMain.notify.addUrl') }}</span>
                       </el-button>
                     </div>
@@ -994,7 +988,7 @@ onMounted(() => {
                         class="flex-1"
                       />
                       <el-button type="danger" plain :disabled="!weComSettings.enabled" :aria-label="t('settingsMain.notify.wecom.deleteUrl')" @click="removeWeComUrl(index)">
-                        <el-icon><Delete20Regular /></el-icon>
+                        <el-icon><Trash2Icon /></el-icon>
                       </el-button>
                     </div>
                   </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
+import { LoaderCircleIcon } from '@lucide/vue'
 import type { CardPolicy } from '../types/api'
 import { cardsService } from '../services/cards'
 import { devicesService } from '../services/devices'
@@ -169,7 +169,7 @@ const {
 <template>
   <div class="px-4 py-3 bg-[var(--ui-surface-muted)] rounded-[var(--ui-radius-lg)] space-y-3">
     <div v-if="loading" class="text-xs text-[var(--ui-muted)] flex items-center gap-1">
-      <el-icon class="animate-spin"><Loading /></el-icon> {{ t('esimPolicy.inline.loading') }}
+      <el-icon class="animate-spin"><LoaderCircleIcon /></el-icon> {{ t('esimPolicy.inline.loading') }}
     </div>
     <div v-else-if="loadFailed" class="text-xs text-orange-500 flex items-center gap-2">
       {{ t('esimPolicy.inline.loadFailed') }}
@@ -182,7 +182,7 @@ const {
           <span class="text-sm text-[var(--ui-text)]">{{ t('esimPolicy.shared.airplane') }}<small class="block text-xs text-[var(--ui-muted)] font-normal">{{ wifiCallingLocksRadio ? t('esimPolicy.inline.wifiLocked') : t('esimPolicy.inline.registerWhenOff') }}</small></span>
           <div class="flex items-center gap-2">
             <span v-if="airplaneFailed" class="text-xs text-orange-500">{{ t('esimPolicy.shared.notApplied') }}</span>
-            <el-icon v-if="airplanePending" class="animate-spin text-[var(--ui-muted)]"><Loading /></el-icon>
+            <el-icon v-if="airplanePending" class="animate-spin text-[var(--ui-muted)]"><LoaderCircleIcon /></el-icon>
             <el-switch
               :model-value="radioMode === 'airplane'"
               :disabled="airplanePending || wifiCallingLocksRadio"
@@ -194,7 +194,7 @@ const {
           <span class="text-sm text-[var(--ui-text)]">{{ t('esimPolicy.shared.network') }}<small class="block text-xs text-[var(--ui-muted)] font-normal">{{ t('esimPolicy.inline.dataOnly') }}</small></span>
           <div class="flex items-center gap-2">
             <span v-if="networkFailed" class="text-xs text-orange-500">{{ t('esimPolicy.shared.notApplied') }}</span>
-            <el-icon v-if="networkPending" class="animate-spin text-[var(--ui-muted)]"><Loading /></el-icon>
+            <el-icon v-if="networkPending" class="animate-spin text-[var(--ui-muted)]"><LoaderCircleIcon /></el-icon>
             <el-switch
               v-model="local.network_enabled"
               :disabled="radioMode === 'airplane' || networkPending || wifiCallingLocksRadio"
@@ -245,7 +245,7 @@ const {
         </span>
         <div class="flex items-center gap-2">
           <span v-if="vowifiFailed" class="text-xs text-orange-500">{{ t('esimPolicy.shared.notApplied') }}</span>
-          <el-icon v-if="vowifiPending" class="animate-spin text-[var(--ui-muted)]"><Loading /></el-icon>
+          <el-icon v-if="vowifiPending" class="animate-spin text-[var(--ui-muted)]"><LoaderCircleIcon /></el-icon>
           <el-switch
             v-model="local.vowifi_enabled"
             :disabled="vowifiPending"

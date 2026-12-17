@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  Clock24Regular,
-  Dismiss24Regular,
-  Edit24Regular,
-} from '@vicons/fluent'
+import { ClockIcon, PencilIcon, XIcon } from '@lucide/vue'
 import type { AutomaticTask } from '../../types/automation'
 import {
   automaticTaskEnvironmentLabel,
@@ -27,7 +23,7 @@ const emit = defineEmits<{
       <div>
         <h2>{{ task.name }}</h2>
       </div>
-      <el-button text :aria-label="t('automation.detail.closeAria')" @click="emit('close')"><el-icon><Dismiss24Regular /></el-icon></el-button>
+      <el-button text :aria-label="t('automation.detail.closeAria')" @click="emit('close')"><el-icon><XIcon /></el-icon></el-button>
     </header>
 
     <section class="detail-panel">
@@ -51,8 +47,8 @@ const emit = defineEmits<{
     </section>
 
     <footer>
-      <el-button @click="emit('history', task)"><el-icon><Clock24Regular /></el-icon>{{ t('automation.detail.history') }}</el-button>
-      <el-button type="primary" plain @click="emit('edit', task)"><el-icon><Edit24Regular /></el-icon>{{ t('automation.detail.edit') }}</el-button>
+      <el-button @click="emit('history', task)"><el-icon><ClockIcon /></el-icon>{{ t('automation.detail.history') }}</el-button>
+      <el-button type="primary" plain @click="emit('edit', task)"><el-icon><PencilIcon /></el-icon>{{ t('automation.detail.edit') }}</el-button>
     </footer>
   </aside>
 </template>

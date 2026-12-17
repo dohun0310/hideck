@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import { ArrowSync24Regular, Document24Regular } from '@vicons/fluent'
+import { FileIcon, RefreshCwIcon } from '@lucide/vue'
 import { useMBN } from '../composables/useMBN'
 import { mbnStatusLabel, mbnStageLabel, mbnKindLabel, type MBNProfile } from '../services/mbn'
 import MBNFileLibrary from './MBNFileLibrary.vue'
@@ -35,10 +35,10 @@ function move(index: number, delta: number) {
 
 <template>
   <section class="mbn-panel" :aria-label="t('esimPolicy.mbn.panel.ariaLabel')">
-    <header class="mbn-panel-header"><p>{{ t('esimPolicy.mbn.panel.intro') }}</p><el-button :loading="loading" :disabled="!!active" @click="inspect()"><el-icon><ArrowSync24Regular /></el-icon>{{ snapshot ? t('esimPolicy.mbn.panel.refreshProfiles') : t('esimPolicy.mbn.panel.readProfiles') }}</el-button></header>
+    <header class="mbn-panel-header"><p>{{ t('esimPolicy.mbn.panel.intro') }}</p><el-button :loading="loading" :disabled="!!active" @click="inspect()"><el-icon><RefreshCwIcon /></el-icon>{{ snapshot ? t('esimPolicy.mbn.panel.refreshProfiles') : t('esimPolicy.mbn.panel.readProfiles') }}</el-button></header>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" />
     <el-alert v-if="active" :title="`${mbnStatusLabel(active.status)} · ${mbnStageLabel(active.stage)}`" type="info" :closable="false"><p>{{ t('esimPolicy.mbn.panel.activeHint') }}</p><el-button :disabled="active.cancel_requested" @click="cancel">{{ active.cancel_requested ? t('esimPolicy.mbn.status.cancelling') : t('esimPolicy.mbn.panel.cancelTask') }}</el-button></el-alert>
-    <div v-if="!snapshot" class="mbn-empty"><el-icon aria-hidden="true"><Document24Regular /></el-icon><div><strong>{{ t('esimPolicy.mbn.panel.emptyTitle') }}</strong><p>{{ t('esimPolicy.mbn.panel.emptyHint') }}</p></div></div>
+    <div v-if="!snapshot" class="mbn-empty"><el-icon aria-hidden="true"><FileIcon /></el-icon><div><strong>{{ t('esimPolicy.mbn.panel.emptyTitle') }}</strong><p>{{ t('esimPolicy.mbn.panel.emptyHint') }}</p></div></div>
     <template v-if="snapshot">
       <div class="mbn-summary">
         <div class="mbn-summary-current"><span>{{ t('esimPolicy.mbn.panel.currentProfile') }}</span><strong>{{ current }}</strong></div>

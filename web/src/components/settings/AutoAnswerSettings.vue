@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Add20Regular, ArrowUpload24Regular, Subtract20Regular } from '@vicons/fluent'
+import { MinusIcon, PlusIcon, UploadIcon } from '@lucide/vue'
 import { devicesService } from '../../services/devices'
 import {
   systemService,
@@ -183,7 +183,7 @@ onMounted(load)
         </span>
       </div>
       <el-button :loading="uploading" :disabled="!loaded || busy" @click="fileInput?.click()">
-        <el-icon><ArrowUpload24Regular /></el-icon>
+        <el-icon><UploadIcon /></el-icon>
         {{ uploading ? t('settingsMain.autoAnswer.uploading') : t('settingsMain.autoAnswer.chooseAudio') }}
       </el-button>
       <input
@@ -260,7 +260,7 @@ onMounted(load)
                 :aria-label="t('settingsMain.autoAnswer.decreaseAria', { name: row.name })"
                 @click="adjustDelay(row, -1)"
               >
-                <el-icon><Subtract20Regular /></el-icon>
+                <el-icon><MinusIcon /></el-icon>
               </el-button>
               <div class="auto-answer-delay-value">
                 <el-input-number
@@ -282,7 +282,7 @@ onMounted(load)
                 :aria-label="t('settingsMain.autoAnswer.increaseAria', { name: row.name })"
                 @click="adjustDelay(row, 1)"
               >
-                <el-icon><Add20Regular /></el-icon>
+                <el-icon><PlusIcon /></el-icon>
               </el-button>
             </div>
           </div>

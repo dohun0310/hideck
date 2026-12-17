@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Call24Regular,
-  CallInbound24Regular,
-  CallMissed24Regular,
-  CallOutbound24Regular,
-  Delete24Regular,
-  MoreHorizontal24Regular,
-  PersonAdd24Regular
-} from '@vicons/fluent'
+import { EllipsisIcon, PhoneIcon, PhoneIncomingIcon, PhoneMissedIcon, PhoneOutgoingIcon, Trash2Icon, UserPlusIcon } from '@lucide/vue'
 import type { PhoneRecord } from '../services/phone'
 import { usePhoneStore } from '../stores/phone'
 import { usePhoneIdentity } from '../composables/usePhoneIdentity'
@@ -85,9 +77,9 @@ function withoutRecord<T>(values: Record<number, T>, id: number): Record<number,
 
 function statusIcon(record: PhoneRecord) {
   if (record.status === 'missed' || record.status === 'rejected' || record.status === 'busy' || record.status === 'failed') {
-    return CallMissed24Regular
+    return PhoneMissedIcon
   }
-  return record.direction === 'inbound' ? CallInbound24Regular : CallOutbound24Regular
+  return record.direction === 'inbound' ? PhoneIncomingIcon : PhoneOutgoingIcon
 }
 
 // 回拨：复用拨号流程，直接以该记录的对端号码发起双向呼叫。
@@ -285,7 +277,7 @@ onUnmounted(() => {
             :disabled="!selectedRecords.length"
             @click="deleteRecords(selectedRecords)"
           >
-            <el-icon><Delete24Regular /></el-icon>
+            <el-icon><Trash2Icon /></el-icon>
             {{ t('common.delete') }}
           </el-button>
         </div>
@@ -333,19 +325,19 @@ onUnmounted(() => {
           @command="handleRecordCommand(record, $event)"
         >
           <button type="button" class="record-menu-button" :aria-label="t('calls.history.actionsAria', { peer: record.peer || t('calls.unknownNumber') })">
-            <el-icon><MoreHorizontal24Regular /></el-icon>
+            <el-icon><EllipsisIcon /></el-icon>
           </button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="redial" :disabled="!record.peer || redialing || !!phone.currentCall">
-                <el-icon><Call24Regular /></el-icon>{{ t('calls.history.redial') }}
+                <el-icon><PhoneIcon /></el-icon>{{ t('calls.history.redial') }}
               </el-dropdown-item>
               <el-dropdown-item command="contact" :disabled="!record.peer">
-                <el-icon><PersonAdd24Regular /></el-icon>{{ t('calls.history.addContact') }}
+                <el-icon><UserPlusIcon /></el-icon>{{ t('calls.history.addContact') }}
               </el-dropdown-item>
               <el-dropdown-item command="delete" divided :disabled="activeStatuses.has(record.status) || deleting">
                 <span class="danger-menu-item">
-                  <el-icon><Delete24Regular /></el-icon>
+                  <el-icon><Trash2Icon /></el-icon>
                   {{ activeStatuses.has(record.status) ? t('calls.history.deleteAfterCall') : t('common.delete') }}
                 </span>
               </el-dropdown-item>

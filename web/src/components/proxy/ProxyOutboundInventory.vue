@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import {
-  ArrowSync24Regular,
-  Delete24Regular,
-  Edit24Regular,
-  Play24Regular,
-  Stop24Regular
-} from '@vicons/fluent'
+import { PencilIcon, PlayIcon, RefreshCwIcon, SquareIcon, Trash2Icon } from '@lucide/vue'
 import { t } from '../../i18n'
 import type { OutboundProxyPresentation } from '../../utils/proxyPresentation'
 import ProxyInventoryShell from './ProxyInventoryShell.vue'
@@ -84,28 +78,28 @@ defineEmits<{
                   :aria-label="t('proxyTraffic.outbound.start', { name: row.name })"
                   :title="t('proxyTraffic.outbound.start', { name: row.name })"
                   @click="$emit('start', row.id)"
-                ><Play24Regular aria-hidden="true" /></button>
+                ><PlayIcon aria-hidden="true" /></button>
                 <button
                   v-else
                   type="button"
                   :aria-label="t('proxyTraffic.outbound.stop', { name: row.name })"
                   :title="t('proxyTraffic.outbound.stop', { name: row.name })"
                   @click="$emit('stop', row.id)"
-                ><Stop24Regular aria-hidden="true" /></button>
+                ><SquareIcon aria-hidden="true" /></button>
                 <button
                   type="button"
                   :disabled="!row.enabled"
                   :aria-label="t('proxyTraffic.outbound.restart', { name: row.name })"
                   :title="t('proxyTraffic.outbound.restart', { name: row.name })"
                   @click="$emit('restart', row.id)"
-                ><ArrowSync24Regular aria-hidden="true" /></button>
+                ><RefreshCwIcon aria-hidden="true" /></button>
                 <button
                   type="button"
                   :aria-label="t('proxyTraffic.outbound.edit', { name: row.name })"
                   :title="t('proxyTraffic.outbound.edit', { name: row.name })"
                   @click="$emit('edit', row.id)"
                 >
-                  <Edit24Regular aria-hidden="true" />
+                  <PencilIcon aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -114,7 +108,7 @@ defineEmits<{
                   :title="t('proxyTraffic.outbound.delete', { name: row.name })"
                   @click="$emit('delete', row.id)"
                 >
-                  <Delete24Regular aria-hidden="true" />
+                  <Trash2Icon aria-hidden="true" />
                 </button>
               </span>
             </td>

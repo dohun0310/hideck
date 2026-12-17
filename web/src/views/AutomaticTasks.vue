@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Add24Regular, ArrowClockwise24Regular } from '@vicons/fluent'
+import { PlusIcon, RotateCwIcon } from '@lucide/vue'
 import AutomaticTaskDialog from '../components/AutomaticTaskDialog.vue'
 import AutomaticTaskRunsDialog from '../components/AutomaticTaskRunsDialog.vue'
 import AutomaticTaskDetail from '../components/automation/AutomaticTaskDetail.vue'
@@ -190,10 +190,10 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
       </div>
       <div class="heading-actions">
         <el-button :loading="loading" :disabled="loading" @click="loadTasks()">
-          <el-icon v-if="!loading"><ArrowClockwise24Regular /></el-icon>{{ t('common.refresh') }}
+          <el-icon v-if="!loading"><RotateCwIcon /></el-icon>{{ t('common.refresh') }}
         </el-button>
         <el-button type="primary" @click="openCreate">
-          <el-icon><Add24Regular /></el-icon>{{ t('automation.page.newTask') }}
+          <el-icon><PlusIcon /></el-icon>{{ t('automation.page.newTask') }}
         </el-button>
       </div>
     </header>
