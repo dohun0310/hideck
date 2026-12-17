@@ -42,6 +42,12 @@ const waitingCall = computed(() => phone.calls.find((item) =>
   item.status === 'waiting' && item.call_id !== call.value?.call_id))
 const selected = computed(() => phone.devices.find((device) => device.id === selectedDevice.value))
 const calleeError = computed(() => dialNumberError(callee.value, selected.value?.phone_region))
+// Rendered in a fixed one-line slot so the dial pad never shifts while
+// the number's country and carrier resolve.
+const calleeHint = computed(() => {
+  const subtitle = identities.subtitleFor(callee.value, selectedDevice.value)
+  return subtitle ? `${identities.titleFor(callee.value, selectedDevice.value)} · ${subtitle}` : ''
+})
 const canPlaceCall = computed(() => !!callee.value && !calleeError.value
   && !!selected.value
   && !selectedModeBlocked.value
@@ -689,8 +695,8 @@ async function sendDTMF(digit: string) {
                 <el-icon><DeleteIcon /></el-icon>
               </button>
             </div>
-            <small v-if="calleeError" id="callee-error" role="alert">{{ calleeError }}</small>
-            <small v-else-if="identities.subtitleFor(callee, selectedDevice)" class="callee-hint">{{ identities.titleFor(callee, selectedDevice) }}{{ identities.subtitleFor(callee, selectedDevice) ? ` · ${identities.subtitleFor(callee, selectedDevice)}` : '' }}</small>
+            <small v-if="calleeError" id="callee-error" role="alert" class="callee-status" :title="calleeError">{{ calleeError }}</small>
+            <small v-else class="callee-status callee-hint" :title="calleeHint || undefined">{{ calleeHint }}</small>
           </div>
 
           <PhoneDialPad allow-plus :plus-disabled="!!callee" @digit="appendDigit" />

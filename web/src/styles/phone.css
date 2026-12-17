@@ -61,7 +61,7 @@
 }
 .number-input input::placeholder { color: var(--ui-text-muted); font-size: var(--ui-font-title); }
 .number-input button { display: grid; place-items: center; flex: 0 0 44px; font-size: 20px; }
-.number-field small { color: var(--ui-danger); font-size: var(--ui-font-caption); }
+.number-field .callee-status { display: block; height: 1.5em; overflow: hidden; color: var(--ui-danger); font-size: var(--ui-font-caption); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
 .number-field .callee-hint { color: var(--ui-text-muted); }
 .call-mode-actions { width: min(100%, 320px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .dial-button, .restore-button, .secondary-button, .incoming-button, .control-button {

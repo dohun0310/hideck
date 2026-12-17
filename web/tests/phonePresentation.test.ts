@@ -79,6 +79,8 @@ test('dialer offers the selected SIM calling code without forcing it onto local 
   assert.match(phoneView, /if \(digit === '\+'\) \{[\s\S]*if \(!callee\.value\) callee\.value = '\+'/)
   assert.match(phoneView, /dialNumberError\(callee\.value, selected\.value\?\.phone_region\)/)
   assert.match(phoneView, /id="callee-error" role="alert"/)
+  assert.match(phoneView, /<small v-else class="callee-status callee-hint"/)
+  assert.match(phoneCSS, /\.number-field \.callee-status \{[^}]*height: 1\.5em;[^}]*white-space: nowrap;/)
   assert.match(phoneView, /:aria-invalid="!!calleeError"/)
   assert.doesNotMatch(phoneView, /callee\.value = '\+86'/)
 })
