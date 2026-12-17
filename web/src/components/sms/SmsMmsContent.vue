@@ -10,7 +10,6 @@ const props = defineProps<{ messageId: number; summary: string }>()
 type RenderedPart = MmsPart & { url?: string }
 
 const state = ref<'loading' | 'loaded' | 'error'>('loading')
-const error = ref('')
 const subject = ref('')
 const parts = ref<RenderedPart[]>([])
 const objectUrls: string[] = []
@@ -18,11 +17,9 @@ let disposed = false
 
 async function load() {
   state.value = 'loading'
-  error.value = ''
   const result = await mmsService.get(props.messageId)
   if (disposed) return
   if (!result.ok) {
-    error.value = result.error.message
     state.value = 'error'
     return
   }
@@ -63,11 +60,11 @@ onUnmounted(() => {
       </template>
     </template>
     <template v-else>
-      <span class="sms-mms-text">{{ summary }}</span>
+      <span v-if="summary" class="sms-mms-text">{{ summary }}</span>
       <span v-if="state === 'loading'" class="sms-mms-note">{{ t('messaging.sms.mms.loading') }}</span>
       <span v-else-if="state === 'loaded'" class="sms-mms-note">{{ t('messaging.sms.mms.empty') }}</span>
       <span v-else class="sms-mms-note is-error">
-        {{ t('messaging.sms.mms.failed', { message: error }) }}
+        {{ t('messaging.sms.mms.failed') }}
         <button type="button" class="sms-mms-retry" @click="load">{{ t('messaging.sms.mms.retry') }}</button>
       </span>
     </template>

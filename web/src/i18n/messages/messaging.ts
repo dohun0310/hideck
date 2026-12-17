@@ -98,7 +98,7 @@ export const ko = {
       mms: {
         loading: 'MMS를 불러오는 중…',
         retry: '다시 시도',
-        failed: 'MMS를 불러오지 못했습니다: {message}',
+        failed: 'MMS를 불러오지 못했습니다',
         empty: '표시할 수 있는 MMS 내용이 없습니다',
         imageAlt: 'MMS 이미지 {index}'
       },
@@ -341,7 +341,7 @@ export const en: typeof ko = {
       mms: {
         loading: 'Loading MMS…',
         retry: 'Retry',
-        failed: 'Could not load the MMS: {message}',
+        failed: 'Could not load the MMS',
         empty: 'This MMS has no displayable content',
         imageAlt: 'MMS image {index}'
       },

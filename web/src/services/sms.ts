@@ -5,6 +5,7 @@ import type { ServiceResult } from '../types/domain'
 import type { DeviceMgmtListItem } from '../types/api'
 import type { SMSContactDTO, SMSMessageDTO, SmsThreadVM } from '../types/view-model'
 import { normalizeSmsUnreadCount } from '../utils/smsPresentation'
+import { isMmsNotification, mmsNotificationText } from '../utils/smsMms'
 
 export type SmsThreadQueryParams = {
   peer: string
@@ -50,6 +51,8 @@ function parseTs(s: string) {
 
 export function normalizeThread(contact: SMSContactDTO): SmsThreadVM {
   const iccid = String(contact.iccid || '')
+  const content = String(contact.last_content || '')
+  const preview = isMmsNotification({ type: contact.last_type, content }) ? mmsNotificationText(content) : content
   return {
     key: `${iccid || contact.imsi}|${contact.peer}`,
     imsi: contact.imsi,
@@ -58,12 +61,12 @@ export function normalizeThread(contact: SMSContactDTO): SmsThreadVM {
     deviceId: contact.device_id,
     lastTs: parseTs(contact.last_timestamp),
     lastSmsId: contact.last_sms_id || 0,
-    lastMessage: String(contact.last_content || '').slice(0, 80),
+    lastMessage: preview.slice(0, 80),
     lastDeviceName: contact.device_name,
     localPhone: contact.local_phone || '',
     unreadCount: normalizeSmsUnreadCount(contact.unread_count),
     peerLower: String(contact.peer || '').toLowerCase(),
-    lastMessageLower: String(contact.last_content || '').toLowerCase()
+    lastMessageLower: preview.toLowerCase()
   }
 }
 

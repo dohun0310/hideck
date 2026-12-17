@@ -8,7 +8,11 @@ export function isMmsNotification(message: Readonly<{ type: number; content: str
   return message.type === 1 && message.content.startsWith(MMS_NOTIFICATION_LABEL)
 }
 
-// The content location only matters to the backend; hide it in the bubble.
+// Return the readable snippet, not the notification label, sender or MMSC URL.
 export function mmsNotificationText(content: string): string {
-  return content.replace(CONTENT_LOCATION_LINE, '')
+  if (!content.startsWith(MMS_NOTIFICATION_LABEL)) return content
+  const detail = content.slice(MMS_NOTIFICATION_LABEL.length).replace(CONTENT_LOCATION_LINE, '').trim()
+  const preview = detail.replace(/^[^\r\n]*?—\s*/, '').trim()
+  if (preview === detail || /^https?:\/\/\S+$/i.test(preview)) return ''
+  return preview
 }
