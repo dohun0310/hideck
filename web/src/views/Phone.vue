@@ -4,8 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { DeleteIcon, Grid3x3Icon, LockIcon, MicIcon, MicOffIcon, PauseIcon, PhoneIcon, PhoneOffIcon, PlayIcon, UserPlusIcon, Volume2Icon, XIcon } from '@lucide/vue'
 import PageHeader from '../components/PageHeader.vue'
-import { t, useLocale } from '../i18n'
-import { defaultPhoneCountryCode } from '../utils/locale'
+import { t } from '../i18n'
 import PhoneCallHistory from '../components/PhoneCallHistory.vue'
 import PhoneContactsPanel from '../components/PhoneContactsPanel.vue'
 import PhoneDialPad from '../components/PhoneDialPad.vue'
@@ -20,8 +19,6 @@ import { dialNumberError, formatCallDuration, phoneCallStatusLabel, phoneErrorMe
 import { confirmPhoneModeChange, phoneModeDisabledReason } from '../utils/phoneModeSwitch'
 
 const phone = usePhoneStore()
-const { locale } = useLocale()
-const countryCode = computed(() => defaultPhoneCountryCode(locale.value))
 const identities = usePhoneIdentity()
 const { selectedDevice, rememberDevice } = usePhoneDeviceSelection({
   devices: () => phone.devices,
@@ -327,12 +324,6 @@ function appendDigit(digit: string) {
     return
   }
   if (callee.value.length < (callee.value.startsWith('+') ? 33 : 32)) callee.value += digit
-}
-
-function insertCountryCode() {
-  if (!callee.value || callee.value === '+') {
-    callee.value = `+${countryCode.value}`
-  }
 }
 
 function eraseDigit() {
@@ -676,10 +667,10 @@ async function sendDTMF(digit: string) {
               <label for="callee">{{ t('phoneScreen.phoneNumber') }}</label>
               <button
                 type="button"
-                :disabled="!!callee && callee !== '+'"
-                :aria-label="t('phoneScreen.insertCountryCode', { code: countryCode })"
-                @click="insertCountryCode"
-              >{{ t('phoneScreen.countryCode', { code: countryCode }) }}</button>
+                :disabled="!!callee"
+                :aria-label="t('phoneScreen.insertPlus')"
+                @click="appendDigit('+')"
+              >+</button>
             </div>
             <div class="number-input">
               <input
