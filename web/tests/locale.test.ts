@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   applyDocumentLocale,
   browserLocale,
+  defaultPhoneCountryCode,
   intlLocale,
   isAppLocale,
   nextLocale,
@@ -34,6 +35,11 @@ test('locale toggles between Korean and English', () => {
   assert.equal(nextLocale('en'), 'ko')
   assert.equal(intlLocale('ko'), 'ko-KR')
   assert.equal(intlLocale('en'), 'en-US')
+})
+
+test('the default phone country code follows the interface language', () => {
+  assert.equal(defaultPhoneCountryCode('ko'), '82')
+  assert.equal(defaultPhoneCountryCode('en'), '1')
 })
 
 function walk(left: unknown, right: unknown, path: string) {

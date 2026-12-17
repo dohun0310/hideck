@@ -73,9 +73,11 @@ test('dial pad is an explicit fixed 3 by 4 control with accessible buttons', () 
   assert.match(phoneView, /<PhoneDialPad :disabled="!!action \|\| !phone\.canSendDTMF" @digit="appendDigit"/)
 })
 
-test('dialer offers the selected SIM calling code without forcing it onto local or short numbers', () => {
-  assert.match(phoneView, /selected\?\.phone_country_code/)
-  assert.match(phoneView, /if \(\(!callee\.value \|\| callee\.value === '\+'\) && selected\.value\?\.phone_country_code\)/)
+test('dialer offers the interface language calling code without forcing it onto local or short numbers', () => {
+  assert.match(phoneView, /computed\(\(\) => defaultPhoneCountryCode\(locale\.value\)\)/)
+  assert.match(phoneView, /if \(!callee\.value \|\| callee\.value === '\+'\) \{\s*callee\.value = `\+\$\{countryCode\.value\}`/)
+  assert.match(phoneView, /@click="insertCountryCode"/)
+  assert.doesNotMatch(phoneView, /phone_country_code/)
   assert.match(phoneView, /if \(digit === '\+'\) \{[\s\S]*if \(!callee\.value\) callee\.value = '\+'/)
   assert.match(phoneView, /dialNumberError\(callee\.value, selected\.value\?\.phone_region\)/)
   assert.match(phoneView, /id="callee-error" role="alert"/)

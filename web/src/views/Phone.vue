@@ -4,7 +4,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { DeleteIcon, Grid3x3Icon, LockIcon, MicIcon, MicOffIcon, PauseIcon, PhoneIcon, PhoneOffIcon, PlayIcon, UserPlusIcon, Volume2Icon, XIcon } from '@lucide/vue'
 import PageHeader from '../components/PageHeader.vue'
-import { t } from '../i18n'
+import { t, useLocale } from '../i18n'
+import { defaultPhoneCountryCode } from '../utils/locale'
 import PhoneCallHistory from '../components/PhoneCallHistory.vue'
 import PhoneContactsPanel from '../components/PhoneContactsPanel.vue'
 import PhoneDialPad from '../components/PhoneDialPad.vue'
@@ -19,6 +20,8 @@ import { dialNumberError, formatCallDuration, phoneCallStatusLabel, phoneErrorMe
 import { confirmPhoneModeChange, phoneModeDisabledReason } from '../utils/phoneModeSwitch'
 
 const phone = usePhoneStore()
+const { locale } = useLocale()
+const countryCode = computed(() => defaultPhoneCountryCode(locale.value))
 const identities = usePhoneIdentity()
 const { selectedDevice, rememberDevice } = usePhoneDeviceSelection({
   devices: () => phone.devices,
@@ -326,9 +329,9 @@ function appendDigit(digit: string) {
   if (callee.value.length < (callee.value.startsWith('+') ? 33 : 32)) callee.value += digit
 }
 
-function insertDevicePrefix() {
-  if ((!callee.value || callee.value === '+') && selected.value?.phone_country_code) {
-    callee.value = `+${selected.value.phone_country_code}`
+function insertCountryCode() {
+  if (!callee.value || callee.value === '+') {
+    callee.value = `+${countryCode.value}`
   }
 }
 
@@ -672,12 +675,11 @@ async function sendDTMF(digit: string) {
             <div class="number-field-heading">
               <label for="callee">{{ t('phoneScreen.phoneNumber') }}</label>
               <button
-                v-if="selected?.phone_country_code"
                 type="button"
                 :disabled="!!callee && callee !== '+'"
-                :aria-label="t('phoneScreen.insertSimCountryCode', { code: selected.phone_country_code })"
-                @click="insertDevicePrefix"
-              >{{ t('phoneScreen.simCountryCode', { code: selected.phone_country_code }) }}</button>
+                :aria-label="t('phoneScreen.insertCountryCode', { code: countryCode })"
+                @click="insertCountryCode"
+              >{{ t('phoneScreen.countryCode', { code: countryCode }) }}</button>
             </div>
             <div class="number-input">
               <input

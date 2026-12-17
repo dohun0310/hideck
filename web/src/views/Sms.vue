@@ -22,7 +22,8 @@ import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { formatDeviceDate } from '../utils/deviceTime'
 import { createSmsConversationContext, createSmsDeviceChannels } from '../utils/smsPresentation'
 import { isNearTimelineEnd } from '../utils/timelineFollow'
-import { t } from '../i18n'
+import { t, useLocale } from '../i18n'
+import { defaultPhoneCountryCode } from '../utils/locale'
 import {
   SMS_THREAD_PAGE_SIZE,
   mergeSmsThreadPages,
@@ -179,6 +180,8 @@ const detailScrollbar = ref<HTMLElement | null>(null)
 const followingLatest = ref(true)
 let followLatestTimer = 0
 
+const { locale } = useLocale()
+const phonePlaceholder = computed(() => `+${defaultPhoneCountryCode(locale.value)}…`)
 const sendForm = ref({
   device_id: '',
   phone: '',
@@ -955,7 +958,7 @@ async function confirmDeleteThread(thread: SmsThread) {
         </el-form-item>
         <el-form-item :label="t('deviceSmsScreens.sms.recipientNumber')">
           <div class="sms-recipient-field">
-            <el-input v-model="sendForm.phone" placeholder="+86138..." />
+            <el-input v-model="sendForm.phone" :placeholder="phonePlaceholder" />
             <el-button class="sms-contact-picker-button" :aria-label="t('deviceSmsScreens.sms.chooseFromContacts')" @click="showContactsPicker = true">
               <el-icon><UserIcon /></el-icon>
               {{ t('deviceSmsScreens.sms.contacts') }}

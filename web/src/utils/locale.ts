@@ -78,6 +78,10 @@ export function nextLocale(mode: AppLocale): AppLocale {
   return mode === 'en' ? 'ko' : 'en'
 }
 
+export function defaultPhoneCountryCode(locale: AppLocale): string {
+  return locale === 'ko' ? '82' : '1'
+}
+
 // Intl formatters take a BCP 47 tag; ko-KR keeps 24-hour Korean dates.
 export function intlLocale(mode: AppLocale): string {
   return mode === 'ko' ? 'ko-KR' : 'en-US'
