@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const shell = readFileSync(new URL('../src/layouts/AuthenticatedShell.vue', import.meta.url), 'utf8')
+const sidebarNav = readFileSync(new URL('../src/components/SidebarNav.vue', import.meta.url), 'utf8')
 
 test('authenticated navigation exposes real links and a readable current-page state', () => {
-  for (const collection of ['menuItems', 'mobileMenuItems']) {
-    assert.match(shell, new RegExp(`<RouterLink\\b[^>]*v-for="item in ${collection}"[^>]*:to="item.index"`, 's'))
-  }
+  assert.match(sidebarNav, /<RouterLink\b[^>]*v-for="item in group\.items"[^>]*:to="item.index"/s)
+  assert.match(shell, /<RouterLink\b[^>]*v-for="item in mobileMenuItems"[^>]*:to="item.index"/s)
   assert.match(shell, /<nav\b[^>]*:aria-label/)
-  assert.match(shell, /\.nav-link\[aria-current="page"\]\s*\{[^}]*var\(--ui-selected\)/)
+  assert.match(sidebarNav, /\.nav-link\[aria-current="page"\]\s*\{[^}]*var\(--ui-selected\)/)
 })
 
 test('query-only workspace navigation preserves the mounted page and main scroll', () => {

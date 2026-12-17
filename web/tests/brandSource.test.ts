@@ -25,8 +25,7 @@ test('production Vue surfaces present the HiDeck brand consistently', async () =
   for (const content of visibleSources) {
     assert.doesNotMatch(content, /VoHive|VOHIVE/)
   }
-  assert.match(shell, /class="sidebar-brand" aria-label="HiDeck"/)
-  assert.match(shell, /sidebar-brand-title">HiDeck</)
+  assert.match(shell, /class="sidebar-brand-title">HiDeck</)
   assert.match(login, /t\('login\.title'\)/)
   assert.match(koCatalog, /login:\s*\{[\s\S]*?title:\s*'HiDeck 로그인'/)
   assert.match(app, /t\('disclaimer\.title'\)/)

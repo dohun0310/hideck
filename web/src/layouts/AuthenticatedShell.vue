@@ -3,12 +3,12 @@ import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, 
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { usePhoneStore } from '../stores/phone'
-import { CalendarClockIcon, FileTextIcon, GlobeIcon, Grid3x3Icon, LayoutDashboardIcon, LogOutIcon, MailIcon, MessageSquareIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SettingsIcon, SmartphoneIcon } from '@lucide/vue'
+import { LayoutDashboardIcon, MenuIcon, MessageSquareIcon, PhoneIcon, SmartphoneIcon, TerminalIcon } from '@lucide/vue'
 import LoadingScreen from '../components/LoadingScreen.vue'
 import ErrorBoundary from '../components/ErrorBoundary.vue'
 import SwitchDark from '../components/SwitchDark.vue'
+import SidebarNav from '../components/SidebarNav.vue'
 import { t, useLocale } from '../i18n'
-import { nextLocale } from '../utils/locale'
 import PhoneCallBar from '../components/PhoneCallBar.vue'
 import SmsNotificationCenter from '../components/sms/SmsNotificationCenter.vue'
 import { debugCollector } from '../debug/collector'
@@ -19,7 +19,6 @@ const route = useRoute()
 const auth = useAuthStore()
 const phone = usePhoneStore()
 const mobileQuery = window.matchMedia('(max-width: 820px)')
-const collapsed = ref(localStorage.getItem('sidebar_collapsed') === '1')
 const isMobile = ref(mobileQuery.matches)
 const mainContent = ref<HTMLElement | null>(null)
 const navToggle = ref<HTMLButtonElement | null>(null)
@@ -28,26 +27,32 @@ const drawerOpen = ref(false)
 const debugOpen = ref(false)
 const DebugPanel = defineAsyncComponent(() => import('../components/DebugPanel.vue'))
 
-const { locale, setLocale } = useLocale()
-const localeHint = computed(() => (locale.value === 'en' ? t('locale.switchToKo') : t('locale.switchToEn')))
-const localeMark = computed(() => (locale.value === 'en' ? '한' : 'EN'))
-function toggleLocale() {
-  setLocale(nextLocale(locale.value))
-}
-const menuItems = computed(() => [
-  { index: '/', label: t('nav.dashboard'), icon: LayoutDashboardIcon },
-  { index: '/devices', label: t('nav.devices'), icon: SmartphoneIcon },
-  { index: '/phone', label: t('nav.phone'), icon: Grid3x3Icon },
-  { index: '/proxy', label: t('nav.proxy'), icon: GlobeIcon },
-  { index: '/sms', label: t('nav.sms'), icon: MailIcon },
-  { index: '/commands', label: t('nav.commands'), icon: MessageSquareIcon },
-  { index: '/automatic-tasks', label: t('nav.tasks'), icon: CalendarClockIcon },
-  { index: '/logs', label: t('nav.logs'), icon: FileTextIcon },
-  { index: '/settings', label: t('nav.settings'), icon: SettingsIcon }
+const { locale } = useLocale()
+const navGroups = computed(() => [
+  { key: 'overview', title: t('nav.groupOverview'), items: [
+    { index: '/', label: t('nav.dashboard') },
+    { index: '/devices', label: t('nav.devices') }
+  ] },
+  { key: 'communication', title: t('nav.groupCommunication'), items: [
+    { index: '/sms', label: t('nav.sms') },
+    { index: '/phone', label: t('nav.phone') }
+  ] },
+  { key: 'automation', title: t('nav.groupAutomation'), items: [
+    { index: '/commands', label: t('nav.commands') },
+    { index: '/automatic-tasks', label: t('nav.tasks') }
+  ] },
+  { key: 'system', title: t('nav.groupSystem'), items: [
+    { index: '/proxy', label: t('nav.proxy') },
+    { index: '/logs', label: t('nav.logs') },
+    { index: '/settings', label: t('nav.settings') }
+  ] }
 ])
-const mobileMenuItems = computed(() => menuItems.value.filter((item) => ['/', '/phone', '/devices', '/sms', '/commands'].includes(item.index)))
+const menuItems = computed(() => navGroups.value.flatMap((group) => group.items))
+const mobileIcons = { '/': LayoutDashboardIcon, '/devices': SmartphoneIcon, '/sms': MessageSquareIcon, '/phone': PhoneIcon, '/commands': TerminalIcon }
+const mobileMenuItems = computed(() => menuItems.value
+  .filter((item) => item.index in mobileIcons)
+  .map((item) => ({ ...item, icon: mobileIcons[item.index as keyof typeof mobileIcons] })))
 const activeMenuItem = computed(() => menuItems.value.find((item) => item.index === route.path))
-const navToggleLabel = computed(() => isMobile.value ? t('nav.openNav') : collapsed.value ? t('nav.expandSidebar') : t('nav.collapseSidebar'))
 const skipLinkLabel = computed(() => locale.value === 'en' ? 'Skip to main content' : '본문으로 건너뛰기')
 
 async function handleLogout() {
@@ -69,14 +74,9 @@ function syncIsMobile() {
   if (!isMobile.value) drawerOpen.value = false
 }
 
-function handleNavToggle() {
-  if (isMobile.value) {
-    focusPageAfterDrawer = false
-    drawerOpen.value = true
-    return
-  }
-  collapsed.value = !collapsed.value
-  localStorage.setItem('sidebar_collapsed', collapsed.value ? '1' : '0')
+function openDrawer() {
+  focusPageAfterDrawer = false
+  drawerOpen.value = true
 }
 
 function restoreDrawerFocus() {
@@ -150,33 +150,16 @@ watch(
 </script>
 
 <template>
-  <div v-if="auth.isAuthenticated && route.name !== 'Login'" class="flow-shell" :class="{ 'is-collapsed': collapsed }">
+  <div v-if="auth.isAuthenticated && route.name !== 'Login'" class="flow-shell">
     <a class="skip-link" href="#hideck-main" @click.prevent="focusMain">{{ skipLinkLabel }}</a>
 
     <aside v-if="!isMobile" class="app-sidebar">
-      <div class="sidebar-brand" aria-label="HiDeck">
-        <span class="sidebar-brand-icon" aria-hidden="true">H</span>
+      <div class="sidebar-brand">
         <span class="sidebar-brand-title">HiDeck</span>
       </div>
-      <nav id="hideck-side-nav" class="sidebar-nav" aria-label="HiDeck">
-        <RouterLink
-          v-for="item in menuItems"
-          :key="item.index"
-          :to="item.index"
-          class="nav-link"
-          :aria-label="item.label"
-          :title="collapsed ? item.label : undefined"
-        >
-          <component :is="item.icon" aria-hidden="true" />
-          <span class="nav-label">{{ item.label }}</span>
-        </RouterLink>
-      </nav>
-      <footer class="sidebar-tools">
-        <span class="sidebar-account" :title="t('nav.administrator')">{{ t('nav.admin') }}</span>
-        <button type="button" class="icon-control locale-control" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">{{ localeMark }}</button>
-        <button type="button" class="icon-control" :aria-label="t('nav.logout')" :title="t('nav.logout')" @click="handleLogout">
-          <LogOutIcon aria-hidden="true" />
-        </button>
+      <SidebarNav :groups="navGroups" id-prefix="side-nav" nav-id="hideck-side-nav" />
+      <footer class="sidebar-footer">
+        <button type="button" class="sidebar-logout" @click="handleLogout">{{ t('nav.logout') }}</button>
       </footer>
     </aside>
 
@@ -189,24 +172,9 @@ watch(
       append-to-body
       @closed="restoreDrawerFocus"
     >
-      <nav class="sidebar-nav" aria-label="HiDeck">
-        <RouterLink
-          v-for="item in menuItems"
-          :key="item.index"
-          :to="item.index"
-          class="nav-link"
-          @click="closeCurrentDrawerLink($event, item.index)"
-        >
-          <component :is="item.icon" aria-hidden="true" />
-          <span>{{ item.label }}</span>
-        </RouterLink>
-      </nav>
-      <footer class="sidebar-tools">
-        <span class="sidebar-account" :title="t('nav.administrator')">{{ t('nav.admin') }}</span>
-        <button type="button" class="icon-control locale-control" :aria-label="localeHint" :title="localeHint" @click="toggleLocale">{{ localeMark }}</button>
-        <button type="button" class="icon-control" :aria-label="t('nav.logout')" :title="t('nav.logout')" @click="handleLogout">
-          <LogOutIcon aria-hidden="true" />
-        </button>
+      <SidebarNav :groups="navGroups" id-prefix="drawer-nav" @navigate="closeCurrentDrawerLink" />
+      <footer class="sidebar-footer">
+        <button type="button" class="sidebar-logout" @click="handleLogout">{{ t('nav.logout') }}</button>
       </footer>
     </el-drawer>
 
@@ -214,23 +182,21 @@ watch(
       <header class="app-topbar">
         <div class="topbar-location">
           <button
+            v-if="isMobile"
             ref="navToggle"
             type="button"
             class="icon-control"
-            :aria-label="navToggleLabel"
-            :title="navToggleLabel"
-            :aria-expanded="isMobile ? drawerOpen : !collapsed"
-            :aria-controls="isMobile ? undefined : 'hideck-side-nav'"
-            :aria-haspopup="isMobile ? 'dialog' : undefined"
-            @click="handleNavToggle"
+            :aria-label="t('nav.openNav')"
+            :title="t('nav.openNav')"
+            :aria-expanded="drawerOpen"
+            aria-haspopup="dialog"
+            @click="openDrawer"
           >
-            <PanelLeftOpenIcon v-if="isMobile || collapsed" aria-hidden="true" />
-            <PanelLeftCloseIcon v-else aria-hidden="true" />
+            <MenuIcon aria-hidden="true" />
           </button>
           <span>{{ activeMenuItem?.label ?? 'HiDeck' }}</span>
         </div>
         <div class="topbar-tools">
-          <span class="service-state">{{ t('nav.live') }}</span>
           <SmsNotificationCenter />
           <SwitchDark />
         </div>
@@ -254,7 +220,7 @@ watch(
           v-for="item in mobileMenuItems"
           :key="item.index"
           :to="item.index"
-          class="nav-link"
+          class="bottom-nav-link"
           :aria-label="item.label"
           :title="item.label"
         >
@@ -269,15 +235,11 @@ watch(
 <style scoped>
 .flow-shell {
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   height: 100%;
   height: 100dvh;
   max-height: 100%;
   min-height: 0;
-}
-
-.flow-shell.is-collapsed {
-  grid-template-columns: 60px minmax(0, 1fr);
 }
 
 .skip-link {
@@ -308,91 +270,49 @@ watch(
   flex: 0 0 auto;
   min-height: 52px;
   align-items: center;
-  gap: 9px;
-  padding-inline: 14px;
+  padding-inline: 20px;
   border-bottom: 1px solid var(--ui-border);
-  font-weight: 750;
 }
 
-.sidebar-brand-icon {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  place-items: center;
-  border-radius: 4px;
-  background: var(--ui-primary-solid);
-  color: var(--ui-on-primary);
-  font-size: var(--ui-font-caption);
-}
-
-.sidebar-nav {
-  display: grid;
-  gap: 3px;
-  padding: 10px 8px;
-}
-
-.nav-link, .icon-control {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 9px;
-  border-radius: var(--ui-radius-sm);
-  color: var(--ui-nav-text);
-}
-
-.nav-link {
-  min-height: 38px;
-  padding-inline: 10px;
-  border-inline-start: 3px solid transparent;
-  font-size: var(--ui-font-body-sm);
-  font-weight: 550;
-  text-decoration: none;
-}
-
-.nav-link svg, .icon-control svg { width: 18px; height: 18px; flex: 0 0 18px; }
-.nav-link:hover, .icon-control:hover { background: var(--ui-surface-muted); }
-
-.nav-link[aria-current="page"] {
-  border-inline-start-color: var(--ui-accent);
-  background: var(--ui-selected);
-  color: var(--ui-nav-active);
+.sidebar-brand-title {
+  color: var(--ui-text);
+  font-size: var(--ui-font-body);
   font-weight: 700;
 }
 
-.icon-control {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.sidebar-tools {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+.sidebar-footer {
   margin-top: auto;
-  padding: 8px;
+  padding: 10px;
   border-top: 1px solid var(--ui-border);
 }
 
-.sidebar-account {
-  min-width: 0;
-  flex: 1;
-  padding-inline-start: 6px;
-  overflow: hidden;
+.sidebar-logout {
+  width: 100%;
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-nav-muted);
-  font-size: var(--ui-font-caption);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: var(--ui-font-body-sm);
+  text-align: start;
+  cursor: pointer;
 }
 
-.locale-control { font-size: var(--ui-font-caption); font-weight: 700; }
-.is-collapsed .app-sidebar :is(.sidebar-brand, .nav-link) { justify-content: center; padding-inline: 0; }
-.is-collapsed .app-sidebar .nav-link { border-inline-end: 3px solid transparent; }
-.is-collapsed .app-sidebar :is(.sidebar-brand-title, .nav-label, .sidebar-account) { display: none; }
-.is-collapsed .app-sidebar .sidebar-tools { flex-direction: column; }
+.sidebar-logout:hover { background: var(--ui-surface-muted); color: var(--ui-text); }
+
+.icon-control {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-nav-text);
+  cursor: pointer;
+}
+
+.icon-control svg { width: 18px; height: 18px; }
+.icon-control:hover { background: var(--ui-surface-muted); }
 
 .app-content {
   display: flex;
@@ -419,23 +339,6 @@ watch(
 .topbar-location span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-tools { flex: 0 0 auto; }
 
-.service-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ui-success);
-  font-size: var(--ui-font-caption);
-  font-weight: 650;
-}
-
-.service-state::before {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  content: '';
-}
-
 .app-main {
   min-width: 0;
   min-height: 0;
@@ -457,7 +360,7 @@ watch(
 
 :global(.mobile-drawer .el-drawer__header) {
   margin: 0;
-  padding: 10px 14px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--ui-border);
   color: var(--ui-text);
   font-weight: 700;
@@ -479,23 +382,21 @@ watch(
   background: var(--ui-bg);
 }
 
-.mobile-bottom-nav .nav-link {
+.bottom-nav-link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
   justify-content: center;
-  padding-inline: 0;
-  border-inline: 0;
-  border-bottom: 3px solid transparent;
-  border-top: 3px solid transparent;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-nav-muted);
 }
 
-.mobile-bottom-nav .nav-link[aria-current="page"] { border-bottom-color: var(--ui-accent); }
+.bottom-nav-link svg { width: 20px; height: 20px; }
+.bottom-nav-link[aria-current="page"] { color: var(--ui-nav-active); }
 
 @media (max-width: 820px) {
-  .flow-shell, .flow-shell.is-collapsed { grid-template-columns: minmax(0, 1fr); }
-  .nav-link, .icon-control { min-height: 44px; }
-  .icon-control { width: 44px; }
-}
-
-@media (max-width: 480px) {
-  .service-state { display: none; }
+  .flow-shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar-logout { min-height: 44px; }
+  .icon-control { width: 44px; height: 44px; }
 }
 </style>
