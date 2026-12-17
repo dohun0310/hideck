@@ -139,7 +139,7 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-.chat-shell { min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.chat-shell { min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
 .chat-header {
   display: flex;
   flex-wrap: wrap;

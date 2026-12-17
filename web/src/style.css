@@ -412,6 +412,10 @@ html.dark .el-table td.el-table__cell {
   color: var(--ui-communication);
 }
 
+.el-button > span {
+  gap: 6px;
+}
+
 .el-button:not(.is-plain):not(.is-text):not(.is-link) {
   background-color: var(--el-button-bg-color, var(--ui-surface));
 }
