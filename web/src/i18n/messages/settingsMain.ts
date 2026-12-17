@@ -34,12 +34,6 @@ export const ko = {
     system: {
       title: '시스템 정보',
       subtitle: '실행 환경',
-      version: '버전',
-      checkUpdate: '업데이트 확인',
-      newVersion: '새 버전 발견: {version}',
-      noReleaseNote: '업데이트 설명이 없습니다',
-      viewDockerUpdate: 'Docker 업데이트 방법 보기',
-      viewUpdate: '업데이트 방법 보기',
       buildTime: '빌드 시간',
       configPath: '설정 경로',
       homepage: '프로젝트 홈페이지',
@@ -47,14 +41,7 @@ export const ko = {
       apiDocsHint: '백엔드가 직접 제공하는 OpenAPI 페이지를 엽니다',
       openApiDocs: 'API 문서 열기',
       apiDocsUnavailable: 'API 문서를 지금은 열 수 없습니다',
-      loadSettingsFailed: '시스템 설정을 불러오지 못했습니다',
-      checkUpdateFailed: '업데이트를 확인하지 못했습니다',
-      upToDate: '이미 최신 버전입니다',
-      manualUpdateHint: '현재 설치 방식에 맞게 해당 버전을 다시 배포하세요. 이 프로그램은 실행 중에 자기 파일을 덮어쓰지 않습니다.',
-      versionLine: '현재 버전: {current}, 최신 버전: {latest}',
-      dockerUpdateTitle: 'Docker 업데이트 방법',
-      updateTitle: '업데이트 방법',
-      gotIt: '확인'
+      loadSettingsFailed: '시스템 설정을 불러오지 못했습니다'
     },
     openwrt: {
       title: 'OpenWrt 동적 인터페이스 매핑',
@@ -244,12 +231,6 @@ export const en: typeof ko = {
     system: {
       title: 'System info',
       subtitle: 'Runtime',
-      version: 'Version',
-      checkUpdate: 'Check for updates',
-      newVersion: 'New version available: {version}',
-      noReleaseNote: 'No release notes',
-      viewDockerUpdate: 'View Docker update steps',
-      viewUpdate: 'View update steps',
       buildTime: 'Build time',
       configPath: 'Config path',
       homepage: 'Project homepage',
@@ -257,14 +238,7 @@ export const en: typeof ko = {
       apiDocsHint: 'Open the OpenAPI page served by the backend',
       openApiDocs: 'Open API docs',
       apiDocsUnavailable: 'API docs are not available right now',
-      loadSettingsFailed: 'Could not load system settings',
-      checkUpdateFailed: 'Could not check for updates',
-      upToDate: 'You are on the latest version',
-      manualUpdateHint: 'Redeploy the matching version using your current install method. HiDeck does not overwrite its own files while running.',
-      versionLine: 'Current version: {current}, latest version: {latest}',
-      dockerUpdateTitle: 'Docker update steps',
-      updateTitle: 'Update steps',
-      gotIt: 'Got it'
+      loadSettingsFailed: 'Could not load system settings'
     },
     openwrt: {
       title: 'OpenWrt dynamic interface mapping',

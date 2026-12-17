@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSettingsStore } from '../stores/settings'
@@ -15,7 +15,7 @@ import FeishuNotificationTab from '../components/settings/FeishuNotificationTab.
 import AutoAnswerSettings from '../components/settings/AutoAnswerSettings.vue'
 import McpSettings from '../components/settings/McpSettings.vue'
 import WebDAVArchiveSettings from '../components/settings/WebDAVArchiveSettings.vue'
-import { BellIcon, FileTextIcon, PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
+import { FileTextIcon, PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import { formatDeviceDateTime } from '../utils/deviceTime'
 import { useTheme } from '../composables/useTheme'
 import { THEME_PREFERENCES, type ThemePreference } from '../utils/theme'
@@ -378,46 +378,7 @@ watch(() => emailForm.value.smtp_port, (newPort) => {
 
 
 
-import { systemService, type UpdateInfo } from '../services/system'
-
-const checkingUpdate = ref(false)
-const updateInfo = ref<UpdateInfo | null>(null)
-
-async function doCheckUpdate() {
-  checkingUpdate.value = true
-  try {
-    const res = await systemService.checkUpdate()
-    if (!res.ok) throw new Error(res.error.message || t('settingsMain.system.checkUpdateFailed'))
-    updateInfo.value = res.data
-    if (!res.data.has_update) {
-      ElMessage.info(res.data.release_note || t('settingsMain.system.upToDate'))
-    }
-  } catch (e: any) {
-    ElMessage.error(e.message || t('settingsMain.system.checkUpdateFailed'))
-  } finally {
-    checkingUpdate.value = false
-  }
-}
-
-function showUpdateInstructions() {
-  const info = updateInfo.value
-  if (!info) return
-
-  const instructions = info.is_docker
-    ? 'docker compose pull\ndocker compose up -d'
-    : t('settingsMain.system.manualUpdateHint')
-  const content = h('div', { class: 'space-y-3 text-sm leading-6' }, [
-    h('p', t('settingsMain.system.versionLine', { current: info.current_version, latest: info.latest_version })),
-    h('p', info.release_note),
-    h('pre', {
-      class: 'overflow-x-auto rounded-[var(--ui-radius-lg)] border border-[var(--el-border-color)] bg-[var(--el-fill-color-light)] p-3 text-xs whitespace-pre-wrap'
-    }, instructions)
-  ])
-  ElMessageBox.alert(content, info.is_docker ? t('settingsMain.system.dockerUpdateTitle') : t('settingsMain.system.updateTitle'), {
-    confirmButtonText: t('settingsMain.system.gotIt'),
-    type: 'warning'
-  })
-}
+import { systemService } from '../services/system'
 
 onMounted(() => {
   loadNotifications()
@@ -501,28 +462,6 @@ onMounted(() => {
 
          <div class="system-fields">
             <div class="system-row">
-              <FieldRow :label="t('settingsMain.system.version')" :value="systemInfo.version" monospace>
-                <div class="flex items-center justify-end gap-3">
-                  <el-button size="small" type="primary" class="!border-0" :loading="checkingUpdate" @click.stop="doCheckUpdate">
-                    {{ t('settingsMain.system.checkUpdate') }}
-                  </el-button>
-                  <span>{{ systemInfo.version || 'Unknown' }}</span>
-                </div>
-              </FieldRow>
-            </div>
-            
-            <div v-if="updateInfo?.has_update" class="p-4 bg-amber-50 dark:bg-amber-500/10 rounded-[var(--ui-radius-lg)] border border-amber-200 dark:border-amber-500/20">
-               <div class="flex items-center gap-2 text-amber-800 dark:text-amber-200 mb-2 font-bold text-[13px]">
-                 <el-icon><BellIcon /></el-icon>{{ t('settingsMain.system.newVersion', { version: updateInfo.latest_version }) }}
-               </div>
-               <div class="text-xs text-amber-700 dark:text-amber-300/80 mb-4 whitespace-pre-wrap max-h-32 overflow-y-auto pr-2 custom-scrollbar">
-                 {{ updateInfo.release_note || t('settingsMain.system.noReleaseNote') }}
-               </div>
-               <el-button type="warning" @click="showUpdateInstructions" class="w-full !border-0">
-                 {{ updateInfo.is_docker ? t('settingsMain.system.viewDockerUpdate') : t('settingsMain.system.viewUpdate') }}
-               </el-button>
-            </div>
-            <div class="system-row">
               <FieldRow
                 :label="t('settingsMain.system.buildTime')"
                 :value="formatDeviceDateTime(systemInfo.build_time, { fallback: systemInfo.build_time })"
@@ -533,7 +472,7 @@ onMounted(() => {
               <FieldRow :label="t('settingsMain.system.configPath')" :value="systemInfo.config" monospace copyable />
             </div>
             <div class="system-row">
-              <FieldRow :label="t('settingsMain.system.homepage')" value="https://github.com/yibaiba/hideck" monospace copyable />
+              <FieldRow :label="t('settingsMain.system.homepage')" value="https://github.com/dohun0310/hideck" monospace copyable />
             </div>
             <div class="system-row">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

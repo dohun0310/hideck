@@ -3,18 +3,20 @@ import { callService } from './http'
 import type { DeviceTimeInfo } from '../utils/deviceTime'
 import type { PasswordChangeResponse, PasswordCredentialStatus } from '../types/credentials'
 
+export type TwoFactorSetup = {
+  secret: string
+  provisioning_uri: string
+}
+
+export type TwoFactorChange = {
+  enabled: boolean
+  token: string
+}
+
 export type DocsLinks = {
   swagger_ui: string
   openapi_yaml: string
   openapi_json: string
-}
-
-export type UpdateInfo = {
-  has_update: boolean
-  current_version: string
-  latest_version: string
-  release_note: string
-  is_docker: boolean
 }
 
 export type SystemInfo = {
@@ -425,6 +427,30 @@ export const systemService = {
       return res.data
     })
   },
+  getTwoFactor() {
+    return callService(async () => {
+      const res = await api.get<{ enabled: boolean }>('/settings/two-factor')
+      return res.data
+    })
+  },
+  setupTwoFactor() {
+    return callService(async () => {
+      const res = await api.post<TwoFactorSetup>('/settings/two-factor/setup', {})
+      return res.data
+    })
+  },
+  enableTwoFactor(code: string) {
+    return callService(async () => {
+      const res = await api.post<TwoFactorChange>('/settings/two-factor/enable', { code })
+      return res.data
+    })
+  },
+  disableTwoFactor(password: string, code: string) {
+    return callService(async () => {
+      const res = await api.post<TwoFactorChange>('/settings/two-factor/disable', { password, code })
+      return res.data
+    })
+  },
   getNotifications() {
     return callService(async () => {
       const res = await api.get('/settings/notifications')
@@ -461,18 +487,6 @@ export const systemService = {
   testWeCom(payload: TestWeComPayload) {
     return callService(async () => {
       const res = await api.post<TestWeComResponse>('/settings/notifications/wecom/test', payload)
-      return res.data
-    })
-  },
-  checkUpdate() {
-    return callService(async () => {
-      const res = await api.get<UpdateInfo>('/system/update/check')
-      return res.data
-    })
-  },
-  applyUpdate() {
-    return callService(async () => {
-      const res = await api.post<{ message: string }>('/system/update/apply', {})
       return res.data
     })
   }
