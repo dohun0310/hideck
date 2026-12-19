@@ -9,6 +9,7 @@ import { copyToClipboard } from '../../utils/clipboard'
 
 const loading = ref(true)
 const creating = ref(false)
+const revoking = ref('')
 const deleting = ref('')
 const error = ref('')
 const name = ref('')
@@ -47,9 +48,22 @@ async function create() {
   finally { creating.value = false }
 }
 
-async function remove(key: ApiKey) {
+async function revoke(id: string) {
+  revoking.value = id
+  error.value = ''
   try {
-    await ElMessageBox.confirm(t('settingsIntegrations.apiKeys.deleteConfirm', { name: key.name }), t('settingsIntegrations.apiKeys.deleteTitle'), {
+    await apiKeyService.revoke(id)
+    keys.value = keys.value.map(item => item.id === id ? { ...item, revoked_at: new Date().toISOString() } : item)
+  } catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.apiKeys.revokeFailed')) }
+  finally { revoking.value = '' }
+}
+
+async function remove(key: ApiKey) {
+  const message = key.revoked_at
+    ? t('settingsIntegrations.apiKeys.deleteRevokedConfirm', { name: key.name })
+    : t('settingsIntegrations.apiKeys.deleteActiveConfirm', { name: key.name })
+  try {
+    await ElMessageBox.confirm(message, t('settingsIntegrations.apiKeys.deleteTitle'), {
       confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
   } catch { return }
@@ -87,8 +101,11 @@ onMounted(load)
       </form>
       <ul v-if="keys.length" class="api-keys-list" :aria-label="t('settingsIntegrations.apiKeys.list')">
         <li v-for="key in keys" :key="key.id">
-          <div><strong>{{ key.name }}</strong><code>{{ key.prefix }}…</code><small>{{ formatDeviceDateTime(key.created_at) }}</small></div>
-          <el-button type="danger" plain :loading="deleting === key.id" :disabled="!!deleting" :aria-label="t('settingsIntegrations.apiKeys.deleteNamed', { name: key.name })" @click="remove(key)">{{ t('common.delete') }}</el-button>
+          <div><strong>{{ key.name }}</strong><code>{{ key.prefix }}…</code><small>{{ formatDeviceDateTime(key.created_at) }} · {{ key.revoked_at ? t('settingsIntegrations.apiKeys.revoked') : t('settingsIntegrations.apiKeys.active') }}</small></div>
+          <div class="api-keys-actions">
+            <el-button v-if="!key.revoked_at" plain :loading="revoking === key.id" :disabled="!!revoking || !!deleting" :aria-label="t('settingsIntegrations.apiKeys.revokeNamed', { name: key.name })" @click="revoke(key.id)">{{ t('settingsIntegrations.apiKeys.revoke') }}</el-button>
+            <el-button type="danger" plain :loading="deleting === key.id" :disabled="!!revoking || !!deleting" :aria-label="t('settingsIntegrations.apiKeys.deleteNamed', { name: key.name })" @click="remove(key)">{{ t('common.delete') }}</el-button>
+          </div>
         </li>
       </ul>
       <p v-else class="api-keys-help">{{ t('settingsIntegrations.apiKeys.empty') }}</p>
@@ -117,6 +134,8 @@ onMounted(load)
 .api-keys-list li { justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--ui-border); }
 .api-keys-list li > div { display: grid; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
 .api-keys-list small { color: var(--ui-text-muted); }
+.api-keys-list .api-keys-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
+.api-keys-actions :deep(.el-button + .el-button) { margin-left: 0; }
 code { font-family: var(--font-mono, monospace); }
 @media (max-width: 640px) { .api-keys-row { flex-wrap: wrap; } .api-keys-row > .el-input { flex-basis: 100%; } .api-keys :deep(.el-button) { min-height: 44px; } }
 </style>
