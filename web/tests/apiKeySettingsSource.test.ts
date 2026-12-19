@@ -9,12 +9,14 @@ const [settings, component, service] = await Promise.all([
   source('../src/services/apiKeys.ts')
 ])
 
-test('system settings issue and revoke REST API keys', () => {
+test('the security section issues and deletes REST API keys', () => {
+  const security = settings.slice(settings.indexOf('id="password-settings"'), settings.indexOf('id="system-settings"'))
+  assert.match(security, /<TwoFactorSettings \/>[\s\S]*<ApiKeySettings \/>/)
   const system = settings.slice(settings.indexOf('id="system-settings"'), settings.indexOf('id="mcp-settings"'))
-  assert.match(system, /<ApiKeySettings \/>/)
+  assert.doesNotMatch(system, /ApiKeySettings/)
   assert.match(service, /api\.get<\{ keys: ApiKey\[\] \}>\('\/api-keys'\)/)
   assert.match(service, /api\.post<\{ key: ApiKey; secret: string \}>\('\/api-keys', \{ name \}\)/)
-  assert.match(service, /api\.delete\(`\/api-keys\/\$\{encodeURIComponent\(id\)\}`\)/)
+  assert.match(service, /async remove\(id: string\) \{ await api\.delete\(`\/api-keys\/\$\{encodeURIComponent\(id\)\}`\) \}/)
 })
 
 test('the plaintext key is shown once and cleared as soon as the dialog starts closing', () => {
@@ -22,10 +24,12 @@ test('the plaintext key is shown once and cleared as soon as the dialog starts c
   // @closed waits for the leave transition, which can stall; clear on @close instead.
   assert.match(component, /@close="secret = ''"/)
   assert.doesNotMatch(component, /@closed=/)
-  assert.match(component, /X-API-Key/)
-  assert.doesNotMatch(component, /localStorage|sessionStorage/)
+  assert.match(component, /Authorization: Bearer/)
+  assert.doesNotMatch(component, /X-API-Key|localStorage|sessionStorage/)
 })
 
-test('revoking asks for confirmation first', () => {
-  assert.match(component, /ElMessageBox\.confirm\([\s\S]*?\)\s*[\s\S]*?apiKeyService\.revoke\(/)
+test('deleting asks for confirmation and removes the key from the list', () => {
+  assert.match(component, /ElMessageBox\.confirm\([\s\S]*?apiKeyService\.remove\(key\.id\)/)
+  assert.match(component, /keys\.value = keys\.value\.filter\(item => item\.id !== key\.id\)/)
+  assert.doesNotMatch(component, /revoked_at/)
 })

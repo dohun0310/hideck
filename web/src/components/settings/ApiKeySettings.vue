@@ -9,7 +9,7 @@ import { copyToClipboard } from '../../utils/clipboard'
 
 const loading = ref(true)
 const creating = ref(false)
-const revoking = ref('')
+const deleting = ref('')
 const error = ref('')
 const name = ref('')
 const nameInput = ref<InputInstance>()
@@ -47,19 +47,19 @@ async function create() {
   finally { creating.value = false }
 }
 
-async function revoke(key: ApiKey) {
+async function remove(key: ApiKey) {
   try {
-    await ElMessageBox.confirm(t('settingsIntegrations.apiKeys.revokeConfirm', { name: key.name }), t('settingsIntegrations.apiKeys.revokeTitle'), {
-      confirmButtonText: t('settingsIntegrations.apiKeys.revoke'), cancelButtonText: t('common.cancel'), type: 'warning'
+    await ElMessageBox.confirm(t('settingsIntegrations.apiKeys.deleteConfirm', { name: key.name }), t('settingsIntegrations.apiKeys.deleteTitle'), {
+      confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
   } catch { return }
-  revoking.value = key.id
+  deleting.value = key.id
   error.value = ''
   try {
-    await apiKeyService.revoke(key.id)
-    keys.value = keys.value.map(item => item.id === key.id ? { ...item, revoked_at: new Date().toISOString() } : item)
-  } catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.apiKeys.revokeFailed')) }
-  finally { revoking.value = '' }
+    await apiKeyService.remove(key.id)
+    keys.value = keys.value.filter(item => item.id !== key.id)
+  } catch (cause) { error.value = errorMessage(cause, t('settingsIntegrations.apiKeys.deleteFailed')) }
+  finally { deleting.value = '' }
 }
 
 async function copy(value: string) {
@@ -71,11 +71,9 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="api-keys" :aria-busy="loading">
-    <div class="api-keys-heading">
-      <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('settingsIntegrations.apiKeys.title') }}</div>
-      <div class="text-xs text-[var(--ui-muted)]">{{ t('settingsIntegrations.apiKeys.description') }}</div>
-    </div>
+  <section class="api-keys" aria-labelledby="api-keys-title" :aria-busy="loading">
+    <h3 id="api-keys-title">{{ t('settingsIntegrations.apiKeys.title') }}</h3>
+    <p class="api-keys-hint">{{ t('settingsIntegrations.apiKeys.description') }}</p>
     <p v-if="error" class="api-keys-error" role="alert">{{ error }} <el-button v-if="!loading" text @click="load">{{ t('settingsIntegrations.apiKeys.reload') }}</el-button></p>
     <p v-if="loading" role="status" class="api-keys-help">{{ t('settingsIntegrations.apiKeys.loading') }}</p>
     <template v-else>
@@ -89,8 +87,8 @@ onMounted(load)
       </form>
       <ul v-if="keys.length" class="api-keys-list" :aria-label="t('settingsIntegrations.apiKeys.list')">
         <li v-for="key in keys" :key="key.id">
-          <div><strong>{{ key.name }}</strong><code>{{ key.prefix }}…</code><small>{{ formatDeviceDateTime(key.created_at) }} · {{ key.revoked_at ? t('settingsIntegrations.apiKeys.revoked') : t('settingsIntegrations.apiKeys.active') }}</small></div>
-          <el-button v-if="!key.revoked_at" type="danger" plain :loading="revoking === key.id" :disabled="!!revoking" :aria-label="t('settingsIntegrations.apiKeys.revokeNamed', { name: key.name })" @click="revoke(key)">{{ t('settingsIntegrations.apiKeys.revoke') }}</el-button>
+          <div><strong>{{ key.name }}</strong><code>{{ key.prefix }}…</code><small>{{ formatDeviceDateTime(key.created_at) }}</small></div>
+          <el-button type="danger" plain :loading="deleting === key.id" :disabled="!!deleting" :aria-label="t('settingsIntegrations.apiKeys.deleteNamed', { name: key.name })" @click="remove(key)">{{ t('common.delete') }}</el-button>
         </li>
       </ul>
       <p v-else class="api-keys-help">{{ t('settingsIntegrations.apiKeys.empty') }}</p>
@@ -98,19 +96,20 @@ onMounted(load)
     <el-dialog v-model="showSecret" :title="t('settingsIntegrations.apiKeys.saveTitle')" width="min(560px, 92vw)" append-to-body :close-on-click-modal="false" @close="secret = ''">
       <p class="api-keys-help">{{ t('settingsIntegrations.apiKeys.secretHelp') }}</p>
       <el-input :model-value="secret" readonly :aria-label="t('settingsIntegrations.apiKeys.newKey')" />
-      <p class="api-keys-help">{{ t('settingsIntegrations.apiKeys.usage') }} <code>X-API-Key: …</code></p>
+      <p class="api-keys-help">{{ t('settingsIntegrations.apiKeys.usage') }} <code>Authorization: Bearer …</code></p>
       <template #footer>
         <el-button @click="copy(secret)">{{ t('settingsIntegrations.apiKeys.copy') }}</el-button>
         <el-button type="primary" @click="showSecret = false">{{ t('settingsIntegrations.apiKeys.savedClose') }}</el-button>
       </template>
     </el-dialog>
-  </div>
+  </section>
 </template>
 
 <style scoped>
-.api-keys { min-width: 0; }
-.api-keys-heading { margin-bottom: 12px; }
-.api-keys-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.api-keys { min-width: 0; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--ui-border); }
+.api-keys h3 { margin: 0 0 10px; color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 650; }
+.api-keys-hint { margin: 0 0 12px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); line-height: 1.5; }
+.api-keys-label { display: block; margin-bottom: 6px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-weight: 600; }
 .api-keys-row, .api-keys-list li { display: flex; align-items: center; gap: 12px; }
 .api-keys-help { margin: 12px 0 0; color: var(--ui-text-muted); font-size: 13px; line-height: 1.6; }
 .api-keys-error { margin-top: 8px; color: var(--el-color-danger); font-size: 13px; }

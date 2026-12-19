@@ -451,6 +451,7 @@ onMounted(() => {
              </div>
          </div>
          <TwoFactorSettings />
+         <ApiKeySettings />
       </section>
 
       <!-- System preferences -->
@@ -538,9 +539,6 @@ onMounted(() => {
             </div>
             <div class="system-row">
               <AutoAnswerSettings />
-            </div>
-            <div class="system-row">
-              <ApiKeySettings />
             </div>
          </div>
       </section>
