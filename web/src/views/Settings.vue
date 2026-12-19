@@ -27,6 +27,7 @@ import AutoAnswerSettings from '../components/settings/AutoAnswerSettings.vue'
 import McpSettings from '../components/settings/McpSettings.vue'
 import RestApiSettings from '../components/settings/RestApiSettings.vue'
 import WebDAVArchiveSettings from '../components/settings/WebDAVArchiveSettings.vue'
+import TelegramCallSettings from '../components/settings/TelegramCallSettings.vue'
 import TwoFactorSettings from '../components/settings/TwoFactorSettings.vue'
 import { PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import { formatDeviceDateTime } from '../utils/deviceTime'
@@ -68,6 +69,7 @@ const sections = [
   { id: 'api-settings', title: 'settingsIntegrations.restApi.title' },
   { id: 'mcp-settings', title: 'settingsIntegrations.mcp.title' },
   { id: 'archive-settings', title: 'settingsIntegrations.webdavArchive.title' },
+  { id: 'telegram-call-settings', title: 'telegramCall.title' },
   { id: 'notification-settings', title: 'settingsMain.notify.title' },
 ] as const
 
@@ -544,6 +546,10 @@ onMounted(() => {
 
       <section id="archive-settings" class="settings-section" aria-labelledby="webdav-archive-title" tabindex="-1">
         <WebDAVArchiveSettings />
+      </section>
+
+      <section id="telegram-call-settings" class="settings-section" aria-labelledby="telegram-call-title" tabindex="-1">
+        <TelegramCallSettings />
       </section>
 
       <section id="notification-settings" class="settings-section notify-card" aria-labelledby="settings-notifications-title" tabindex="-1">

@@ -114,6 +114,7 @@ type Server struct {
 	phoneSettingsMu         sync.Mutex
 	systemConfigMu          sync.RWMutex
 	archiveConfigMu         sync.Mutex
+	telegramCallMu          sync.Mutex
 	weixinQRMu              sync.Mutex
 	wecomQRMu               sync.Mutex
 	qqQRMu                  sync.Mutex
@@ -144,6 +145,8 @@ type Server struct {
 	backendSwitch           deviceBackendSwitcher
 	updateChecker           systemUpdateChecker
 	archive                 archiveManager
+	telegramCall            telegramCallForwarder
+	simulatedCalls          simulatedCallGateway
 
 	httpSrvMu sync.Mutex
 	httpSrv   *http.Server
@@ -460,6 +463,7 @@ func (s *Server) newRouter() *gin.Engine {
 		api.GET("/health", s.handleHealth)                          // 健康检查（外部监控用）
 		api.GET("/traffic/analysis", s.handleTrafficAnalysis)       // 流量分析统计
 		s.registerPhoneRoutes(api)
+		s.registerTelegramCallRoutes(api)
 		s.registerUtRoutes(api)
 		s.registerMBNRoutes(api)
 		s.registerMMSRoutes(api)
@@ -641,6 +645,11 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 	if s.backgroundCancel != nil {
 		s.backgroundCancel()
+	}
+	// The forwarder hangs its call up through the phone service, so it has
+	// to stop first.
+	if closer, ok := s.telegramCall.(interface{ Close() }); ok {
+		closer.Close()
 	}
 	var phoneErr error
 	if s.phone != nil {

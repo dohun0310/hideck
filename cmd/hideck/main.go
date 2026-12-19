@@ -31,6 +31,8 @@ import (
 	"github.com/yibaiba/hideck/internal/phone"
 	proxyserver "github.com/yibaiba/hideck/internal/proxy/server"
 	"github.com/yibaiba/hideck/internal/proxy/traffic"
+	"github.com/yibaiba/hideck/internal/simcall"
+	"github.com/yibaiba/hideck/internal/tgcall"
 	"github.com/yibaiba/hideck/internal/upstreamproxy"
 	"github.com/yibaiba/hideck/internal/volte"
 	"github.com/yibaiba/hideck/internal/webdavarchive"
@@ -254,8 +256,13 @@ func main() {
 		Modem:      pool.ModemVoiceController(),
 		IsModem:    pool.IsModemVoice,
 	}
+	// 模拟来电网关包在真实语音网关外面：以 sim- 开头的通话由它自己处理，
+	// 其余原样交给真实网关。没有基带模块时也能演练来电流程；默认关闭，
+	// 在 Telegram 通话设置里打开“模拟通话”后才可使用。
+	simulatedCalls := simcall.New(phoneGateway)
+	simulatedCalls.SetEnabled(cfg.TelegramCall.SimulationEnabled)
 	phoneService, err := phone.NewService(phone.ServiceOptions{
-		Gateway: phoneGateway, Store: db.NewVoiceCallStore(db.DB), Transcoder: audioTranscoder,
+		Gateway: simulatedCalls, Store: db.NewVoiceCallStore(db.DB), Transcoder: audioTranscoder,
 		PromptDecoder: audioTranscoder,
 		Notifier:      callResultNotifier, RecordingDir: voiceRecordingDirectory,
 		WebRTCUDPAddress: cfg.Server.WebRTCUDPAddress, WebRTCPublicHost: cfg.Server.WebRTCPublicHost,
@@ -290,6 +297,23 @@ func main() {
 	apiServer.SetVoiceRecordingDirectory(voiceRecordingDirectory)
 	apiServer.SetMMSService(mms.NewService("data/mms"))
 	apiServer.SetPhoneService(phoneService)
+	apiServer.SetSimulatedCalls(simulatedCalls)
+	telegramCall, err := tgcall.NewService(tgcall.ServiceOptions{
+		Phone: phoneService, DeviceLabel: pool.WorkerName,
+		// 与网页拨号相同的拨前准备；模拟设备不在设备池里，无需准备。
+		PrepareDial: func(ctx context.Context, deviceID string) error {
+			if deviceID == simcall.DefaultDeviceID {
+				return nil
+			}
+			return pool.PrepareCellularCall(ctx, deviceID)
+		},
+		Config: api.TelegramCallRuntimeConfig(cfg.TelegramCall),
+	})
+	if err != nil {
+		logger.Error("failed to initialize Telegram call forwarding", "err", err)
+	} else {
+		apiServer.SetTelegramCall(telegramCall)
+	}
 	apiServer.SetRealtimeTraffic(realtimeTraffic)
 
 	syncProxyConfigs := func(reason, deviceID string) {
@@ -341,6 +365,7 @@ func main() {
 		if err := apiServer.Shutdown(shutdownCtx); err != nil {
 			logger.Error("error shutting down API server", "err", err)
 		}
+		simulatedCalls.Close()
 
 		if notifyMgr != nil {
 			notifyMgr.Close()

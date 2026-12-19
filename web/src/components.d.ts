@@ -243,6 +243,7 @@ declare module 'vue' {
     TabsContent: typeof import('./components/ui/tabs/TabsContent.vue')['default']
     TabsList: typeof import('./components/ui/tabs/TabsList.vue')['default']
     TabsTrigger: typeof import('./components/ui/tabs/TabsTrigger.vue')['default']
+    TelegramCallSettings: typeof import('./components/settings/TelegramCallSettings.vue')['default']
     TelegramNotificationTab: typeof import('./components/settings/TelegramNotificationTab.vue')['default']
     Textarea: typeof import('./components/ui/textarea/Textarea.vue')['default']
     TimePicker: typeof import('./components/ui/time-picker/TimePicker.vue')['default']
