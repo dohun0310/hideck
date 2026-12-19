@@ -11,7 +11,6 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
-    ApiKeySettings: typeof import('./components/settings/ApiKeySettings.vue')['default']
     AutoAnswerSettings: typeof import('./components/settings/AutoAnswerSettings.vue')['default']
     AutomaticTaskDetail: typeof import('./components/automation/AutomaticTaskDetail.vue')['default']
     AutomaticTaskDialog: typeof import('./components/AutomaticTaskDialog.vue')['default']
@@ -112,6 +111,7 @@ declare module 'vue' {
     ProxyUpstreamInventory: typeof import('./components/proxy/ProxyUpstreamInventory.vue')['default']
     QQNotificationTab: typeof import('./components/settings/QQNotificationTab.vue')['default']
     RefreshButton: typeof import('./components/RefreshButton.vue')['default']
+    RestApiSettings: typeof import('./components/settings/RestApiSettings.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RuleEditorDrawer: typeof import('./components/commands/RuleEditorDrawer.vue')['default']

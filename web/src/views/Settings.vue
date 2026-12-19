@@ -14,10 +14,10 @@ import WeixinNotificationTab from '../components/settings/WeixinNotificationTab.
 import FeishuNotificationTab from '../components/settings/FeishuNotificationTab.vue'
 import AutoAnswerSettings from '../components/settings/AutoAnswerSettings.vue'
 import McpSettings from '../components/settings/McpSettings.vue'
-import ApiKeySettings from '../components/settings/ApiKeySettings.vue'
+import RestApiSettings from '../components/settings/RestApiSettings.vue'
 import WebDAVArchiveSettings from '../components/settings/WebDAVArchiveSettings.vue'
 import TwoFactorSettings from '../components/settings/TwoFactorSettings.vue'
-import { FileTextIcon, PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
+import { PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import { formatDeviceDateTime } from '../utils/deviceTime'
 import { useTheme } from '../composables/useTheme'
 import { THEME_PREFERENCES, type ThemePreference } from '../utils/theme'
@@ -54,6 +54,7 @@ const passwordManagedByEnvironment = computed(() => passwordStatus.value?.manage
 const sections = [
   { id: 'password-settings', title: 'settingsMain.security.title' },
   { id: 'system-settings', title: 'settingsMain.system.title' },
+  { id: 'api-settings', title: 'settingsIntegrations.restApi.title' },
   { id: 'mcp-settings', title: 'settingsIntegrations.mcp.title' },
   { id: 'archive-settings', title: 'settingsIntegrations.webdavArchive.title' },
   { id: 'notification-settings', title: 'settingsMain.notify.title' },
@@ -184,15 +185,6 @@ async function loadNotifications() {
   } catch {
     ElMessage.error(t('settingsMain.notify.loadFailed'))
   }
-}
-
-function openAPIDocs() {
-  const docsURL = String(systemInfo.value.docs?.swagger_ui || '').trim()
-  if (!docsURL) {
-    ElMessage.warning(t('settingsMain.system.apiDocsUnavailable'))
-    return
-  }
-  window.open(docsURL, '_blank', 'noopener,noreferrer')
 }
 
 async function saveNotifications() {
@@ -451,7 +443,6 @@ onMounted(() => {
              </div>
          </div>
          <TwoFactorSettings />
-         <ApiKeySettings />
       </section>
 
       <!-- System preferences -->
@@ -477,28 +468,6 @@ onMounted(() => {
             </div>
             <div class="system-row">
               <FieldRow :label="t('settingsMain.system.homepage')" value="https://github.com/dohun0310/hideck" monospace copyable />
-            </div>
-            <div class="system-row">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-3">
-                    <div>
-                      <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('settingsMain.system.apiDocs') }}</div>
-                      <div class="text-xs text-[var(--ui-muted)]">{{ t('settingsMain.system.apiDocsHint') }}</div>
-                    </div>
-                  </div>
-
-                </div>
-                <el-button
-                  type="primary"
-                  class="self-start sm:self-center shrink-0 !border-0"
-                  :disabled="!systemInfo.docs?.swagger_ui"
-                  @click="openAPIDocs"
-                >
-                  <el-icon><FileTextIcon /></el-icon>
-                  {{ t('settingsMain.system.openApiDocs') }}
-                </el-button>
-              </div>
             </div>
             <div class="settings-row system-row">
               <div class="min-w-0">
@@ -541,6 +510,10 @@ onMounted(() => {
               <AutoAnswerSettings />
             </div>
          </div>
+      </section>
+
+      <section id="api-settings" class="settings-section" aria-labelledby="api-settings-title" tabindex="-1">
+        <RestApiSettings :docs-url="systemInfo.docs?.swagger_ui || ''" />
       </section>
 
       <section id="mcp-settings" class="settings-section" aria-labelledby="mcp-settings-title" tabindex="-1">

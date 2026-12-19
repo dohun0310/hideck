@@ -60,10 +60,6 @@ export const ko = {
       buildTime: '빌드 시간',
       configPath: '설정 경로',
       homepage: '프로젝트 홈페이지',
-      apiDocs: 'API 문서',
-      apiDocsHint: '백엔드가 직접 제공하는 OpenAPI 페이지를 엽니다',
-      openApiDocs: 'API 문서 열기',
-      apiDocsUnavailable: 'API 문서를 지금은 열 수 없습니다',
       loadSettingsFailed: '시스템 설정을 불러오지 못했습니다'
     },
     openwrt: {
@@ -280,10 +276,6 @@ export const en: typeof ko = {
       buildTime: 'Build time',
       configPath: 'Config path',
       homepage: 'Project homepage',
-      apiDocs: 'API docs',
-      apiDocsHint: 'Open the OpenAPI page served by the backend',
-      openApiDocs: 'Open API docs',
-      apiDocsUnavailable: 'API docs are not available right now',
       loadSettingsFailed: 'Could not load system settings'
     },
     openwrt: {
