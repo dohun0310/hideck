@@ -111,7 +111,8 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 	}
 	for _, route := range []struct{ method, path string }{
 		{http.MethodGet, "/api/api-keys"}, {http.MethodPost, "/api/api-keys"},
-		{http.MethodDelete, "/api/api-keys/" + payload.Key.ID}, {http.MethodPost, "/api/settings/password"},
+		{http.MethodDelete, "/api/api-keys/" + payload.Key.ID}, {http.MethodDelete, "/api/api-keys/" + payload.Key.ID + "/record"},
+		{http.MethodPost, "/api/settings/password"},
 		{http.MethodPost, "/api/settings/two-factor/setup"}, {http.MethodPut, "/api/settings/disclaimer"},
 		{http.MethodPost, "/api/mcp/tokens"}, {http.MethodPut, "/api/settings/mcp"},
 		{http.MethodPost, "/api/system/uninstall"},
@@ -120,15 +121,40 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 		request(route.method, route.path, payload.Secret, `{}`, http.StatusUnauthorized)
 	}
 
+	// Revoking keeps the record, like MCP tokens, but the key stops working at once.
 	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID, session, "", http.StatusNoContent)
+	request(http.MethodGet, "/api/system/time", payload.Secret, "", http.StatusUnauthorized)
+	var revoked struct {
+		Keys []db.RESTAPIKey `json:"keys"`
+	}
+	if err := json.Unmarshal(request(http.MethodGet, "/api/api-keys", session, "", http.StatusOK).Body.Bytes(), &revoked); err != nil ||
+		len(revoked.Keys) != 1 || revoked.Keys[0].ID != payload.Key.ID || revoked.Keys[0].RevokedAt == nil {
+		t.Fatal("revoked key is not listed as revoked")
+	}
+	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID, session, "", http.StatusNotFound)
+
+	// Deleting removes the record of a revoked key.
+	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID+"/record", payload.Secret, "", http.StatusUnauthorized)
+	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID+"/record", session, "", http.StatusNoContent)
 	var remaining int64
 	if err := database.Model(&db.RESTAPIKey{}).Where("id = ?", payload.Key.ID).Count(&remaining).Error; err != nil || remaining != 0 {
-		t.Fatal("revoked key record was not deleted")
+		t.Fatal("deleted key record still exists")
 	}
-	if strings.Contains(request(http.MethodGet, "/api/api-keys", session, "", http.StatusOK).Body.String(), payload.Key.ID) {
+	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID+"/record", session, "", http.StatusNotFound)
+
+	// Deleting also works on an active key and stops it immediately.
+	var active struct {
+		Key    db.RESTAPIKey `json:"key"`
+		Secret string        `json:"secret"`
+	}
+	if err := json.Unmarshal(request(http.MethodPost, "/api/api-keys", session, `{"name":"second"}`, http.StatusCreated).Body.Bytes(), &active); err != nil {
+		t.Fatal(err)
+	}
+	request(http.MethodGet, "/api/system/time", active.Secret, "", http.StatusOK)
+	request(http.MethodDelete, "/api/api-keys/"+active.Key.ID+"/record", session, "", http.StatusNoContent)
+	request(http.MethodGet, "/api/system/time", active.Secret, "", http.StatusUnauthorized)
+	if strings.Contains(request(http.MethodGet, "/api/api-keys", session, "", http.StatusOK).Body.String(), active.Key.ID) {
 		t.Fatal("deleted key is still listed")
 	}
-	request(http.MethodGet, "/api/system/time", payload.Secret, "", http.StatusUnauthorized)
 	request(http.MethodGet, "/api/system/time", session, "", http.StatusOK)
-	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID, session, "", http.StatusNotFound)
 }

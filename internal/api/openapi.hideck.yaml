@@ -47,7 +47,7 @@ paths:
       security: [{ BearerAuth: [] }]
       responses:
         '200':
-          description: Active keys; no secret or digest is returned
+          description: Active and revoked keys; no secret or digest is returned
           content:
             application/json:
               schema:
@@ -90,8 +90,25 @@ paths:
   /api-keys/{id}:
     delete:
       tags: [settings]
-      summary: Delete a REST API key
-      description: Deletes the key record. Future requests with the key are rejected immediately; operations already accepted are not rolled back.
+      summary: Revoke a REST API key
+      description: Keeps the key record marked as revoked. Future requests with the key are rejected immediately; operations already accepted are not rolled back.
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: 'Revoked' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/ErrorMessage' }
+        '500': { $ref: '#/components/responses/ErrorMessage' }
+        '503': { $ref: '#/components/responses/ErrorMessage' }
+  /api-keys/{id}/record:
+    delete:
+      tags: [settings]
+      summary: Delete a REST API key record
+      description: Permanently removes an active or revoked key. An active key is rejected immediately; operations already accepted are not rolled back.
       security: [{ BearerAuth: [] }]
       parameters:
         - in: path
@@ -4055,12 +4072,13 @@ components:
   schemas:
     RestApiKeyMetadata:
       type: object
-      required: [id, name, prefix, created_at]
+      required: [id, name, prefix, created_at, revoked_at]
       properties:
         id: { type: string }
         name: { type: string }
         prefix: { type: string }
         created_at: { type: string, format: date-time }
+        revoked_at: { type: string, format: date-time, nullable: true }
     ArchiveRunSummary:
       type: object
       required: [uploaded, skipped, bytes]

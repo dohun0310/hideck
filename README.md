@@ -173,9 +173,9 @@ Dev proxy: `VITE_API_PROXY_TARGET=http://127.0.0.1:7575` in `web/.env.local`. AP
 
 1. Sign in to the HiDeck web console and open **Settings → Security → REST API keys**. Enter a name, select **Issue key**, and save the key from the dialog. It is shown only once.
 2. Send `Authorization: Bearer <key>` over HTTPS on REST requests such as `GET /api/system/time`. Keep the key in your client's secret store; never put it in a URL, repository, chat, or request log.
-3. Select **Delete** next to a key to remove it. Deletion takes effect for new requests immediately; it does not undo actions already accepted.
+3. Select **Revoke** to stop a key while keeping it in the list, or **Delete** to remove an active or revoked key permanently. Both take effect for new requests immediately; neither undoes actions already accepted.
 
-REST keys grant broad operational access, including device and network management, eSIM, calls, SMS, proxy and system settings. They are not accepted for web sign-in, MCP, credential management, disclaimer acceptance, software update installation, or uninstall. Key issuance and deletion require a web session. The database stores only a digest and visible key metadata. Existing session authentication and two-factor login are unchanged.
+REST keys grant broad operational access, including device and network management, eSIM, calls, SMS, proxy and system settings. They are not accepted for web sign-in, MCP, credential management, disclaimer acceptance, software update installation, or uninstall. Key issuance, revocation and deletion require a web session. The database stores only a digest and visible key metadata. Existing session authentication and two-factor login are unchanged.
 
 ## License
 

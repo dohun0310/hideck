@@ -51,7 +51,8 @@ func (s *Server) registerRESTAPIKeys(web *gin.RouterGroup) {
 	keys := web.Group("/api-keys", s.requireRESTAPIKeyStore)
 	keys.GET("", s.handleRESTAPIKeysList)
 	keys.POST("", s.handleRESTAPIKeyCreate)
-	keys.DELETE("/:id", s.handleRESTAPIKeyDelete)
+	keys.DELETE("/:id", s.handleRESTAPIKeyRevoke)
+	keys.DELETE("/:id/record", s.handleRESTAPIKeyDelete)
 }
 
 func (s *Server) requireRESTAPIKeyStore(c *gin.Context) {
@@ -94,13 +95,20 @@ func (s *Server) handleRESTAPIKeyCreate(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"key": key, "secret": secret})
 }
 
+func (s *Server) handleRESTAPIKeyRevoke(c *gin.Context) {
+	respondRESTAPIKeyChange(c, s.restAPIKeys.Revoke(c.Request.Context(), c.Param("id")), "active REST API key not found", "could not revoke the REST API key")
+}
+
 func (s *Server) handleRESTAPIKeyDelete(c *gin.Context) {
-	err := s.restAPIKeys.Delete(c.Request.Context(), c.Param("id"))
+	respondRESTAPIKeyChange(c, s.restAPIKeys.Delete(c.Request.Context(), c.Param("id")), "REST API key not found", "could not delete the REST API key")
+}
+
+func respondRESTAPIKeyChange(c *gin.Context, err error, notFound, failed string) {
 	switch {
 	case errors.Is(err, db.ErrRESTAPIKeyNotFound):
-		c.JSON(http.StatusNotFound, gin.H{"error": "REST API key not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": notFound})
 	case err != nil:
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not delete the REST API key"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": failed})
 	default:
 		c.Status(http.StatusNoContent)
 	}
