@@ -14,6 +14,7 @@ import WeixinNotificationTab from '../components/settings/WeixinNotificationTab.
 import FeishuNotificationTab from '../components/settings/FeishuNotificationTab.vue'
 import AutoAnswerSettings from '../components/settings/AutoAnswerSettings.vue'
 import McpSettings from '../components/settings/McpSettings.vue'
+import ApiKeySettings from '../components/settings/ApiKeySettings.vue'
 import WebDAVArchiveSettings from '../components/settings/WebDAVArchiveSettings.vue'
 import TwoFactorSettings from '../components/settings/TwoFactorSettings.vue'
 import { FileTextIcon, PlusIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
@@ -537,6 +538,9 @@ onMounted(() => {
             </div>
             <div class="system-row">
               <AutoAnswerSettings />
+            </div>
+            <div class="system-row">
+              <ApiKeySettings />
             </div>
          </div>
       </section>

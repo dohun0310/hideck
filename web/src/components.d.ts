@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ApiKeySettings: typeof import('./components/settings/ApiKeySettings.vue')['default']
     AutoAnswerSettings: typeof import('./components/settings/AutoAnswerSettings.vue')['default']
     AutomaticTaskDetail: typeof import('./components/automation/AutomaticTaskDetail.vue')['default']
     AutomaticTaskDialog: typeof import('./components/AutomaticTaskDialog.vue')['default']
