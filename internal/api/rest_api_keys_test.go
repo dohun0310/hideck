@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,13 +12,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
+	"github.com/yibaiba/hideck/internal/config"
 	"github.com/yibaiba/hideck/internal/db"
 	"github.com/yibaiba/hideck/internal/mcpserver"
 	"gorm.io/gorm"
 )
 
 func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
-	s, _, _ := twoFactorTestServer(t)
+	s, _, configPath := twoFactorTestServer(t)
 	database, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "credentials.db")), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
@@ -35,6 +37,7 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.fullCfg = &config.Config{}
 	router := s.newRouter()
 	request := func(method, path, bearer, body string, want int) *httptest.ResponseRecorder {
 		t.Helper()
@@ -71,11 +74,27 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 	if strings.Contains(listed.Body.String(), payload.Secret) || strings.Contains(listed.Body.String(), stored.Digest) {
 		t.Fatal("key list disclosed secret material")
 	}
+	// Like MCP, REST API keys are off until enabled, while web sessions keep working.
+	if s.restAPIEnabled() {
+		t.Fatal("REST API keys must default off")
+	}
+	request(http.MethodGet, "/api/system/time", payload.Secret, "", http.StatusUnauthorized)
+	request(http.MethodGet, "/api/system/time", session, "", http.StatusOK)
+	if !strings.Contains(request(http.MethodGet, "/api/settings/rest-api", session, "", http.StatusOK).Body.String(), `"enabled":false`) {
+		t.Fatal("settings do not report the disabled state")
+	}
+	request(http.MethodPut, "/api/settings/rest-api", session, `{}`, http.StatusBadRequest)
+	request(http.MethodPut, "/api/settings/rest-api", session, `{"enabled":true}`, http.StatusOK)
+	if data, err := os.ReadFile(configPath); err != nil || !strings.Contains(string(data), "rest_api:") || !strings.Contains(string(data), "enabled: true") || !strings.Contains(string(data), "username: admin") {
+		t.Fatalf("toggle not persisted without other changes: %s %v", data, err)
+	}
+
 	// A new store (as after restarting the server) reads the same persisted keys.
 	s.restAPIKeys = db.NewRESTAPIKeyStore(database)
 	request(http.MethodGet, "/api/system/time", payload.Secret, "", http.StatusOK)
 	request(http.MethodGet, "/api/settings/system", payload.Secret, "", http.StatusOK)
-	request(http.MethodPut, "/api/settings/system", payload.Secret, `{}`, http.StatusServiceUnavailable)
+	request(http.MethodGet, "/api/settings/rest-api", payload.Secret, "", http.StatusUnauthorized)
+	request(http.MethodPut, "/api/settings/rest-api", payload.Secret, `{"enabled":false}`, http.StatusUnauthorized)
 	request(http.MethodGet, "/api/system/time", session, "", http.StatusOK)
 	request(http.MethodGet, "/api/system/time", mcpSecret, "", http.StatusUnauthorized)
 	request(http.MethodGet, "/api/system/time", "hideck_api_not-a-real-key", "", http.StatusUnauthorized)
@@ -157,4 +176,17 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 		t.Fatal("deleted key is still listed")
 	}
 	request(http.MethodGet, "/api/system/time", session, "", http.StatusOK)
+
+	// Turning the API off stops every key at once without touching web sessions.
+	var third struct {
+		Secret string `json:"secret"`
+	}
+	if err := json.Unmarshal(request(http.MethodPost, "/api/api-keys", session, `{"name":"third"}`, http.StatusCreated).Body.Bytes(), &third); err != nil {
+		t.Fatal(err)
+	}
+	request(http.MethodGet, "/api/system/time", third.Secret, "", http.StatusOK)
+	request(http.MethodPut, "/api/settings/rest-api", session, `{"enabled":false}`, http.StatusOK)
+	request(http.MethodGet, "/api/system/time", third.Secret, "", http.StatusUnauthorized)
+	request(http.MethodGet, "/api/system/time", session, "", http.StatusOK)
+	request(http.MethodGet, "/api/api-keys", session, "", http.StatusOK)
 }

@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
+	"github.com/yibaiba/hideck/internal/config"
 	"github.com/yibaiba/hideck/internal/db"
 )
 
@@ -38,7 +39,43 @@ func (s *Server) restKeyAuthentication(c *gin.Context) (present, valid bool) {
 	if !db.IsRESTAPIKey(secret) {
 		return false, false
 	}
-	return true, s.restAPIKeys != nil && s.restAPIKeys.Authenticate(c.Request.Context(), secret)
+	return true, s.restAPIEnabled() && s.restAPIKeys != nil && s.restAPIKeys.Authenticate(c.Request.Context(), secret)
+}
+
+func (s *Server) restAPIEnabled() bool {
+	s.restAPIMu.RLock()
+	defer s.restAPIMu.RUnlock()
+	return s.fullCfg != nil && s.fullCfg.RESTAPI.Enabled
+}
+
+func (s *Server) handleRESTAPISettingsGet(c *gin.Context) {
+	c.JSON(http.StatusOK, config.RESTAPIConfig{Enabled: s.restAPIEnabled()})
+}
+
+func (s *Server) handleRESTAPISettingsPut(c *gin.Context) {
+	var req struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Enabled == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "enabled is a required boolean"})
+		return
+	}
+	s.restAPIMu.Lock()
+	defer s.restAPIMu.Unlock()
+	if s.fullCfg == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "configuration not initialized"})
+		return
+	}
+	next := config.RESTAPIConfig{Enabled: *req.Enabled}
+	if err := config.UpdateRESTAPIInFile(s.configPath, next); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not save REST API settings"})
+		return
+	}
+	// Notification settings copy the complete config under this existing lock.
+	s.notificationConfigMu.Lock()
+	s.fullCfg.RESTAPI = next
+	s.notificationConfigMu.Unlock()
+	c.JSON(http.StatusOK, next)
 }
 
 func abortUnauthorized(c *gin.Context) {
@@ -48,6 +85,8 @@ func abortUnauthorized(c *gin.Context) {
 }
 
 func (s *Server) registerRESTAPIKeys(web *gin.RouterGroup) {
+	web.GET("/settings/rest-api", s.handleRESTAPISettingsGet)
+	web.PUT("/settings/rest-api", s.handleRESTAPISettingsPut)
 	keys := web.Group("/api-keys", s.requireRESTAPIKeyStore)
 	keys.GET("", s.handleRESTAPIKeysList)
 	keys.POST("", s.handleRESTAPIKeyCreate)

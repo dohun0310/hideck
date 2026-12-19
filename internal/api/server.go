@@ -92,6 +92,7 @@ const updateCheckTimeout = 10 * time.Second
 // Server 是 API 服务器的核心结构
 type Server struct {
 	mcpMu                   sync.RWMutex
+	restAPIMu               sync.RWMutex
 	mcpOnce                 sync.Once
 	mcpHandler              *mcpserver.Handler
 	mcpError                error
