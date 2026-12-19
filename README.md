@@ -171,11 +171,11 @@ Dev proxy: `VITE_API_PROXY_TARGET=http://127.0.0.1:7575` in `web/.env.local`. AP
 
 ### REST API keys
 
-1. Sign in to the HiDeck web console, then open `/api/docs`. Use **POST /api-keys** with `{"name":"Home automation"}` and save `secret` from the response. It is shown only once.
-2. Send `X-API-Key: <secret>` over HTTPS on REST requests such as `GET /api/system/time`. Keep the key in your client's secret store; never put it in a URL, repository, chat, or request log.
-3. To revoke it, use the logged-in console's API docs: find its ID with **GET /api-keys** and call **DELETE /api-keys/{id}**. Revocation prevents new requests; it does not undo actions already accepted.
+1. Sign in to the HiDeck web console and open **Settings → Security → REST API keys**. Enter a name, select **Issue key**, and save the key from the dialog. It is shown only once.
+2. Send `Authorization: Bearer <key>` over HTTPS on REST requests such as `GET /api/system/time`. Keep the key in your client's secret store; never put it in a URL, repository, chat, or request log.
+3. Select **Delete** next to a key to remove it. Deletion takes effect for new requests immediately; it does not undo actions already accepted.
 
-REST keys grant broad operational access, including device and network management, eSIM, calls, SMS, proxy and system settings. They are not accepted for web sign-in, MCP, credential management, disclaimer acceptance, software update installation, or uninstall. Key issuance and revocation require a web session. The database stores only a digest and visible key metadata. Existing session authentication and two-factor login are unchanged.
+REST keys grant broad operational access, including device and network management, eSIM, calls, SMS, proxy and system settings. They are not accepted for web sign-in, MCP, credential management, disclaimer acceptance, software update installation, or uninstall. Key issuance and deletion require a web session. The database stores only a digest and visible key metadata. Existing session authentication and two-factor login are unchanged.
 
 ## License
 

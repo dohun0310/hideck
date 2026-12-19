@@ -18,20 +18,23 @@ const (
 	restAPIKeyBytes  = 32
 )
 
-var ErrRESTAPIKeyNotFound = errors.New("active REST API key not found")
+var ErrRESTAPIKeyNotFound = errors.New("REST API key not found")
 
 type RESTAPIKey struct {
-	ID        string     `json:"id" gorm:"primaryKey"`
-	Name      string     `json:"name"`
-	Prefix    string     `json:"prefix"`
-	Digest    string     `json:"-" gorm:"uniqueIndex;not null"`
-	CreatedAt time.Time  `json:"created_at"`
-	RevokedAt *time.Time `json:"revoked_at"`
+	ID        string    `json:"id" gorm:"primaryKey"`
+	Name      string    `json:"name"`
+	Prefix    string    `json:"prefix"`
+	Digest    string    `json:"-" gorm:"uniqueIndex;not null"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 func (RESTAPIKey) TableName() string { return "rest_api_keys" }
 
 type RESTAPIKeyStore struct{ database *gorm.DB }
+
+// IsRESTAPIKey reports whether a bearer credential has the REST API key shape,
+// so callers can tell it apart from a web session token.
+func IsRESTAPIKey(secret string) bool { return strings.HasPrefix(secret, restAPIKeyPrefix) }
 
 func NewRESTAPIKeyStore(database *gorm.DB) *RESTAPIKeyStore {
 	return &RESTAPIKeyStore{database: database}
@@ -60,15 +63,16 @@ func (s *RESTAPIKeyStore) List(ctx context.Context) ([]RESTAPIKey, error) {
 }
 
 func (s *RESTAPIKeyStore) Authenticate(ctx context.Context, secret string) bool {
-	if !strings.HasPrefix(secret, restAPIKeyPrefix) || len(secret) != len(restAPIKeyPrefix)+base64.RawURLEncoding.EncodedLen(restAPIKeyBytes) {
+	if !IsRESTAPIKey(secret) || len(secret) != len(restAPIKeyPrefix)+base64.RawURLEncoding.EncodedLen(restAPIKeyBytes) {
 		return false
 	}
 	var key RESTAPIKey
-	return s.database.WithContext(ctx).Select("id").Where("digest = ? AND revoked_at IS NULL", restAPIKeyDigest(secret)).Take(&key).Error == nil
+	return s.database.WithContext(ctx).Select("id").Where("digest = ?", restAPIKeyDigest(secret)).Take(&key).Error == nil
 }
 
-func (s *RESTAPIKeyStore) Revoke(ctx context.Context, id string) error {
-	result := s.database.WithContext(ctx).Model(&RESTAPIKey{}).Where("id = ? AND revoked_at IS NULL", id).Update("revoked_at", time.Now().UTC())
+// Delete removes the key record, so the secret stops working immediately.
+func (s *RESTAPIKeyStore) Delete(ctx context.Context, id string) error {
+	result := s.database.WithContext(ctx).Where("id = ?", id).Delete(&RESTAPIKey{})
 	if result.Error != nil {
 		return result.Error
 	}
@@ -76,6 +80,16 @@ func (s *RESTAPIKeyStore) Revoke(ctx context.Context, id string) error {
 		return ErrRESTAPIKeyNotFound
 	}
 	return nil
+}
+
+// PurgeRevokedRESTAPIKeys deletes rows revoked by earlier versions, which marked
+// keys revoked instead of deleting them. Authentication no longer checks that
+// column, so the rows must not survive the upgrade. Safe to run on every start.
+func PurgeRevokedRESTAPIKeys(database *gorm.DB) error {
+	if !database.Migrator().HasColumn(&RESTAPIKey{}, "revoked_at") {
+		return nil
+	}
+	return database.Exec("DELETE FROM rest_api_keys WHERE revoked_at IS NOT NULL").Error
 }
 
 func restAPIKeyDigest(secret string) string {

@@ -194,6 +194,9 @@ func Init(dbPath string) error {
 	); err != nil {
 		return err
 	}
+	if err := PurgeRevokedRESTAPIKeys(DB); err != nil {
+		return err
+	}
 	if err := MigratePhoneContactIDs(DB); err != nil {
 		return err
 	}

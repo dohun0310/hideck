@@ -36,15 +36,12 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := s.newRouter()
-	request := func(method, path, token, key, body string, want int) *httptest.ResponseRecorder {
+	request := func(method, path, bearer, body string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
-		if token != "" {
-			r.Header.Set("Authorization", "Bearer "+token)
-		}
-		if key != "" {
-			r.Header.Set("X-API-Key", key)
+		if bearer != "" {
+			r.Header.Set("Authorization", "Bearer "+bearer)
 		}
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, r)
@@ -54,8 +51,8 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 		return w
 	}
 
-	request(http.MethodPost, "/api/api-keys", "", "", `{"name":"automation"}`, http.StatusUnauthorized)
-	created := request(http.MethodPost, "/api/api-keys", session, "", `{"name":"  automation  "}`, http.StatusCreated)
+	request(http.MethodPost, "/api/api-keys", "", `{"name":"automation"}`, http.StatusUnauthorized)
+	created := request(http.MethodPost, "/api/api-keys", session, `{"name":"  automation  "}`, http.StatusCreated)
 	var payload struct {
 		Key    db.RESTAPIKey `json:"key"`
 		Secret string        `json:"secret"`
@@ -70,48 +67,46 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 	if err := database.First(&stored, "id = ?", payload.Key.ID).Error; err != nil || len(stored.Digest) != 64 || stored.Digest == payload.Secret {
 		t.Fatal("stored key is not a digest")
 	}
-	listed := request(http.MethodGet, "/api/api-keys", session, "", "", http.StatusOK)
+	listed := request(http.MethodGet, "/api/api-keys", session, "", http.StatusOK)
 	if strings.Contains(listed.Body.String(), payload.Secret) || strings.Contains(listed.Body.String(), stored.Digest) {
 		t.Fatal("key list disclosed secret material")
 	}
 	// A new store (as after restarting the server) reads the same persisted keys.
 	s.restAPIKeys = db.NewRESTAPIKeyStore(database)
-	request(http.MethodGet, "/api/system/time", "", payload.Secret, "", http.StatusOK)
-	request(http.MethodGet, "/api/settings/system", "", payload.Secret, "", http.StatusOK)
-	request(http.MethodPut, "/api/settings/system", "", payload.Secret, `{}`, http.StatusServiceUnavailable)
-	request(http.MethodGet, "/api/system/time", session, "", "", http.StatusOK)
-	request(http.MethodGet, "/api/system/time", payload.Secret, "", "", http.StatusUnauthorized)
-	request(http.MethodGet, "/api/system/time", "", mcpSecret, "", http.StatusUnauthorized)
-	request(http.MethodGet, "/api/system/time", "", session, "", http.StatusUnauthorized)
+	request(http.MethodGet, "/api/system/time", payload.Secret, "", http.StatusOK)
+	request(http.MethodGet, "/api/settings/system", payload.Secret, "", http.StatusOK)
+	request(http.MethodPut, "/api/settings/system", payload.Secret, `{}`, http.StatusServiceUnavailable)
+	request(http.MethodGet, "/api/system/time", session, "", http.StatusOK)
+	request(http.MethodGet, "/api/system/time", mcpSecret, "", http.StatusUnauthorized)
+	request(http.MethodGet, "/api/system/time", "hideck_api_not-a-real-key", "", http.StatusUnauthorized)
+
+	raw := gin.New()
+	raw.GET("/api/system/time", s.restAuthMiddleware(), s.handleSystemTime)
+	serve := func(r *http.Request) int {
+		w := httptest.NewRecorder()
+		raw.ServeHTTP(w, r)
+		return w.Code
+	}
+	legacy := httptest.NewRequest(http.MethodGet, "/api/system/time", nil)
+	legacy.Header.Set("X-API-Key", payload.Secret)
+	if serve(legacy) != http.StatusUnauthorized {
+		t.Fatal("the removed X-API-Key header is still accepted")
+	}
 	query := httptest.NewRequest(http.MethodGet, "/api/system/time", nil)
 	params := query.URL.Query()
 	params.Set("key", payload.Secret)
 	query.URL.RawQuery = params.Encode()
-	withoutAccessLog := gin.New()
-	withoutAccessLog.GET("/api/system/time", s.restAuthMiddleware(), s.handleSystemTime)
-	writer := httptest.NewRecorder()
-	withoutAccessLog.ServeHTTP(writer, query)
-	if writer.Code != http.StatusUnauthorized {
+	if serve(query) != http.StatusUnauthorized {
 		t.Fatal("key in query string was accepted")
 	}
-	duplicate := httptest.NewRequest(http.MethodGet, "/api/system/time", nil)
-	duplicate.Header.Add(restAPIKeyHeader, payload.Secret)
-	duplicate.Header.Add(restAPIKeyHeader, payload.Secret)
-	writer = httptest.NewRecorder()
-	withoutAccessLog.ServeHTTP(writer, duplicate)
-	if writer.Code != http.StatusUnauthorized {
-		t.Fatal("duplicate key headers were accepted")
-	}
-	withoutAccessLog.POST("/api/rotateip", func(c *gin.Context) {
+	raw.POST("/api/rotateip", func(c *gin.Context) {
 		if s.authorizeRotate(c, "", "", time.Now()) {
 			c.Status(http.StatusNoContent)
 		}
 	})
 	rotate := httptest.NewRequest(http.MethodPost, "/api/rotateip", nil)
-	rotate.Header.Set(restAPIKeyHeader, payload.Secret)
-	writer = httptest.NewRecorder()
-	withoutAccessLog.ServeHTTP(writer, rotate)
-	if writer.Code != http.StatusNoContent {
+	rotate.Header.Set("Authorization", "Bearer "+payload.Secret)
+	if serve(rotate) != http.StatusNoContent {
 		t.Fatal("REST key was rejected by IP rotation authorization")
 	}
 	for _, route := range []struct{ method, path string }{
@@ -122,10 +117,18 @@ func TestRESTAPIKeyLifecycleAndSessionBoundary(t *testing.T) {
 		{http.MethodPost, "/api/system/uninstall"},
 		{http.MethodPost, "/api/system/update/apply"},
 	} {
-		request(route.method, route.path, "", payload.Secret, `{}`, http.StatusUnauthorized)
+		request(route.method, route.path, payload.Secret, `{}`, http.StatusUnauthorized)
 	}
-	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID, session, "", "", http.StatusNoContent)
-	request(http.MethodGet, "/api/system/time", "", payload.Secret, "", http.StatusUnauthorized)
-	request(http.MethodGet, "/api/system/time", session, "", "", http.StatusOK)
-	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID, session, "", "", http.StatusNotFound)
+
+	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID, session, "", http.StatusNoContent)
+	var remaining int64
+	if err := database.Model(&db.RESTAPIKey{}).Where("id = ?", payload.Key.ID).Count(&remaining).Error; err != nil || remaining != 0 {
+		t.Fatal("revoked key record was not deleted")
+	}
+	if strings.Contains(request(http.MethodGet, "/api/api-keys", session, "", http.StatusOK).Body.String(), payload.Key.ID) {
+		t.Fatal("deleted key is still listed")
+	}
+	request(http.MethodGet, "/api/system/time", payload.Secret, "", http.StatusUnauthorized)
+	request(http.MethodGet, "/api/system/time", session, "", http.StatusOK)
+	request(http.MethodDelete, "/api/api-keys/"+payload.Key.ID, session, "", http.StatusNotFound)
 }
