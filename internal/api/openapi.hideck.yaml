@@ -6,13 +6,15 @@ info:
     HiDeck main service control-plane API.
     - Server prefix: `/api`
     - Login: `POST /auth/login`
-    - Protected endpoints use `Authorization: Bearer <token>`
+    - Operational REST endpoints accept `X-API-Key` or `Authorization: Bearer <session-token>`.
+    - API key and MCP management, web credentials, disclaimer acceptance, applying updates and uninstalling require a web session.
     - Docs page: `GET /docs`
 servers:
   - url: /api
     description: HiDeck main API prefix
 security:
   - BearerAuth: []
+  - RestApiKey: []
 tags:
   - name: auth
     description: Login, sessions and IP rotation
@@ -39,10 +41,75 @@ tags:
   - name: phone
     description: VoWiFi browser live calls, media, events and recordings
 paths:
+  /api-keys:
+    get:
+      tags: [settings]
+      summary: List REST API key metadata
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Keys, including revoked keys; no secret or digest is returned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys: { type: array, items: { $ref: '#/components/schemas/RestApiKeyMetadata' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ErrorMessage' }
+        '503': { $ref: '#/components/responses/ErrorMessage' }
+    post:
+      tags: [settings]
+      summary: Create a REST API key
+      description: Returns the plaintext secret once. This key grants operational REST access, including device administration and communication.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80, example: 'Home automation' }
+      responses:
+        '201':
+          description: Key created; store the secret securely before closing the response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, secret]
+                properties:
+                  key: { $ref: '#/components/schemas/RestApiKeyMetadata' }
+                  secret: { type: string, description: 'Use this value in the X-API-Key request header' }
+        '400': { $ref: '#/components/responses/ErrorMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ErrorMessage' }
+        '503': { $ref: '#/components/responses/ErrorMessage' }
+  /api-keys/{id}:
+    delete:
+      tags: [settings]
+      summary: Revoke a REST API key
+      description: Future requests are rejected immediately; operations already accepted are not rolled back.
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: 'Revoked' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/ErrorMessage' }
+        '500': { $ref: '#/components/responses/ErrorMessage' }
+        '503': { $ref: '#/components/responses/ErrorMessage' }
   /mcp/diagnostics:
     get:
       tags: [settings]
       summary: Check MCP service readiness and this process's token call records
+      security: [{ BearerAuth: [] }]
       description: |
         Accepts only web login sessions; MCP tokens cannot access it. Verifies token storage, tool registration, the on/off switch, disclaimer and valid token state.
         ready means the service is ready; it does not mean the network or TLS of the machine running the agent is connected.
@@ -315,9 +382,10 @@ paths:
       tags: [auth]
       summary: Rotate the public IP
       description: |
-        Two authentication methods are supported:
-        1. Bearer token
-        2. `username/password` in the request body or form (rejected with code
+        Three authentication methods are supported:
+        1. REST API key in `X-API-Key`
+        2. Bearer session token
+        3. `username/password` in the request body or form (rejected with code
            `totp_enabled` while two-factor login is on)
       requestBody:
         required: false
@@ -1112,6 +1180,7 @@ paths:
     put:
       tags: [settings]
       summary: Accept the current disclaimer
+      security: [{ BearerAuth: [] }]
       description: Persists the current disclaimer version and the server-side acceptance time to the HiDeck database.
       requestBody:
         required: true
@@ -1420,6 +1489,7 @@ paths:
     get:
       tags: [settings]
       summary: Get login password management status
+      security: [{ BearerAuth: [] }]
       responses:
         '200':
           description: Password source and whether it must be changed
@@ -1432,6 +1502,7 @@ paths:
     post:
       tags: [settings]
       summary: Change the login password
+      security: [{ BearerAuth: [] }]
       requestBody:
         required: true
         content:
@@ -3851,6 +3922,10 @@ paths:
 
 components:
   securitySchemes:
+    RestApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
     BearerAuth:
       type: http
       scheme: bearer
@@ -3983,6 +4058,15 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
+    RestApiKeyMetadata:
+      type: object
+      required: [id, name, prefix, created_at, revoked_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        prefix: { type: string }
+        created_at: { type: string, format: date-time }
+        revoked_at: { type: string, format: date-time, nullable: true }
     ArchiveRunSummary:
       type: object
       required: [uploaded, skipped, bytes]

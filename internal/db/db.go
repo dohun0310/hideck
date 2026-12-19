@@ -157,6 +157,7 @@ func Init(dbPath string) error {
 	// 自动迁移
 	if err := DB.AutoMigrate(
 		&mcpserver.Token{},
+		&RESTAPIKey{},
 		&mbn.Asset{}, &mbn.Policy{}, &mbn.Operation{},
 		&Device{},
 		&CardPolicy{},

@@ -96,6 +96,7 @@ type Server struct {
 	mcpHandler              *mcpserver.Handler
 	mcpError                error
 	mcpTokens               *mcpserver.Tokens
+	restAPIKeys             *db.RESTAPIKeyStore
 	mcpConnections          *mcpserver.Connections
 	cfg                     config.ServerConfig // HTTP 服务器配置
 	fullCfg                 *config.Config      // 完整配置引用
@@ -212,6 +213,9 @@ func New(cfg *config.Config, pool *device.Pool, fs http.FileSystem, proxyMgr *se
 		shutdownCh:    make(chan struct{}),
 	}
 	s.initializeMCP()
+	if db.DB != nil {
+		s.restAPIKeys = db.NewRESTAPIKeyStore(db.DB)
+	}
 	s.backendSwitch = newDeviceBackendSwitchService(pool, configPath)
 	s.initializeCommandCenter()
 	s.initializeAutomaticTasks()
@@ -426,12 +430,23 @@ func (s *Server) newRouter() *gin.Engine {
 	api.OPTIONS("/logs/stream", s.handleLogStreamOptions)
 	s.registerWebsheetRoutes(api)
 
-	// 以下接口需要鉴权
-	api.Use(s.authMiddleware())
+	// Keep credential management and web consent separate from the machine API.
+	web := api.Group("", s.authMiddleware())
+	s.registerMCPManagement(web)
+	s.registerRESTAPIKeys(web)
+	web.GET("/settings/password", s.handleGetPasswordStatus)
+	web.POST("/settings/password", s.handleChangePassword)
+	web.GET("/settings/two-factor", s.handleGetTwoFactor)
+	web.POST("/settings/two-factor/setup", s.handleSetupTwoFactor)
+	web.POST("/settings/two-factor/enable", s.handleEnableTwoFactor)
+	web.POST("/settings/two-factor/disable", s.handleDisableTwoFactor)
+	web.PUT("/settings/disclaimer", s.handleAcceptDisclaimer)
+	web.POST("/system/uninstall", s.handleUninstall)
+	web.POST("/system/update/apply", s.handleApplyUpdate)
+
+	api.Use(s.restAuthMiddleware())
 	api.Use(s.mbnMutationMiddleware())
-	s.registerMCPManagement(api)
 	{
-		api.POST("/system/uninstall", s.handleUninstall) // 必须登录后才能调用，见 handleUninstall 内的鉴权检查
 		api.GET("/openapi.yaml", s.handleOpenAPIYAML)
 		api.GET("/openapi.json", s.handleOpenAPIJSON)
 
@@ -472,8 +487,6 @@ func (s *Server) newRouter() *gin.Engine {
 		api.PUT("/settings/phone/auto-answer/devices/:device_id", s.handleUpdateAutoAnswerDevice)
 		api.POST("/settings/phone/auto-answer/audio", s.handleUploadAutoAnswerAudio)
 		api.GET("/settings/disclaimer", s.handleGetDisclaimerStatus)
-		api.PUT("/settings/disclaimer", s.handleAcceptDisclaimer)
-		api.GET("/settings/password", s.handleGetPasswordStatus)
 		api.POST("/settings/notifications/webhook/test", s.handleTestWebhookNotification)
 		api.POST("/settings/notifications/bark/test", s.handleTestBarkNotification)
 		api.POST("/settings/notifications/email/test", s.handleTestEmailNotification)
@@ -490,15 +503,9 @@ func (s *Server) newRouter() *gin.Engine {
 		api.POST("/settings/notifications/feishu/qr/start", s.handleStartFeishuQR)
 		api.GET("/settings/notifications/feishu/qr/status", s.handleFeishuQRStatus)
 		api.POST("/settings/notifications/feishu/qr/cancel", s.handleCancelFeishuQR)
-		api.POST("/settings/password", s.handleChangePassword) // 修改登录密码
-		api.GET("/settings/two-factor", s.handleGetTwoFactor)
-		api.POST("/settings/two-factor/setup", s.handleSetupTwoFactor)
-		api.POST("/settings/two-factor/enable", s.handleEnableTwoFactor)
-		api.POST("/settings/two-factor/disable", s.handleDisableTwoFactor)
-		api.GET("/system/info", s.handleSystemInfo)           // 获取系统运行与版本信息
-		api.GET("/system/time", s.handleSystemTime)           // 获取设备时间和时区
-		api.GET("/system/update/check", s.handleCheckUpdate)  // 检查系统更新
-		api.POST("/system/update/apply", s.handleApplyUpdate) // 应用系统更新
+		api.GET("/system/info", s.handleSystemInfo)          // 获取系统运行与版本信息
+		api.GET("/system/time", s.handleSystemTime)          // 获取设备时间和时区
+		api.GET("/system/update/check", s.handleCheckUpdate) // 检查系统更新
 
 		api.GET("/devices", s.handleDeviceMgmtList)                                            // 获取设备列表（管理页用）
 		api.POST("/devices", s.handleDeviceMgmtAddDevice)                                      // 添加新设备
@@ -1287,6 +1294,12 @@ func (s *Server) handleChangePassword(c *gin.Context) {
 }
 
 func (s *Server) authorizeRotate(c *gin.Context, username string, password string, now time.Time) bool {
+	if present, valid := s.restKeyAuthentication(c); present {
+		if !valid {
+			abortUnauthorized(c)
+		}
+		return valid
+	}
 	token := strings.TrimSpace(c.GetHeader("Authorization"))
 	if token != "" {
 		token = strings.TrimPrefix(token, "Bearer ")
