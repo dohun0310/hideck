@@ -628,12 +628,13 @@ func (m *Manager) handleCmdSwitch(cmdCtx CommandContext, args []string) string {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		if err := worker.EsimMgr.SwitchProfile(ctx, targetProfile.iccid, targetProfile.aidHex); err != nil {
-			cmdCtx.Reply(fmt.Sprintf("❌ eSIM switch failed [%s]\nProfile: %s\nICCID: %s\nError: %v",
+		target := device.ProfileTarget{ICCID: targetProfile.iccid, AID: targetProfile.aidHex}
+		if err := m.pool.SwitchWorkerProfileAndWait(ctx, worker, target); err != nil {
+			cmdCtx.Reply(fmt.Sprintf("❌ eSIM switch or recovery not confirmed [%s]\nProfile: %s\nICCID: %s\nError: %v",
 				deviceID, profileName, targetProfile.iccid, err))
 		} else {
 
-			cmdCtx.Reply(fmt.Sprintf("✅ eSIM switched [%s]\nNew profile: %s\nICCID: %s\n",
+			cmdCtx.Reply(fmt.Sprintf("✅ eSIM switched [%s] (VoWiFi registration is confirmed separately)\nNew profile: %s\nICCID: %s\n",
 				deviceID, profileName, targetProfile.iccid))
 		}
 	}()

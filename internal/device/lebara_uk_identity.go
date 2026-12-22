@@ -54,6 +54,7 @@ type lebaraUKIdentityRecoverState struct {
 	Manual    bool
 	UpdatedAt time.Time
 	owner     workerLifecycleOwner
+	confirmed policyOwner // Set by the recovery goroutine after the final profile operation.
 	ctx       context.Context
 	cancel    context.CancelFunc
 }
@@ -426,23 +427,7 @@ func (p *Pool) recoverLebaraUKIdentityOnceForRun(w *Worker, run *lebaraUKIdentit
 		status:  LebaraUKIdentityWaiting,
 		message: "Waiting for UK IMSI to stabilize",
 	})
-	if err := p.waitLebaraUKHomeIdentity(ctx, w, plan.TargetICCID); err != nil {
-		return err
-	}
-	if err := w.RefreshIdentityLive(ctx, "lebara_uk_identity_recover"); err != nil {
-		logger.Warn("Lebara failed to refresh identity cache after cleanup", "device", w.ID, "err", err)
-	}
-	class, err := ClassifyWorkerLebaraUK(w)
-	if err != nil {
-		return err
-	}
-	if !class.LiveHome23487 {
-		if class.LiveFlipped {
-			return NewLebaraUKFlippedIMSIError(class.LiveIMSI)
-		}
-		return fmt.Errorf("Lebara identity has not returned to 23487 yet")
-	}
-	return nil
+	return p.confirmRecoveredLebara(ctx, w, run)
 }
 
 func (p *Pool) lebaraUKSwitchThroughParking(ctx context.Context, w *Worker, plan lebaraUKRecoverPlan) error {
@@ -464,43 +449,79 @@ func (p *Pool) lebaraUKSwitchThroughParking(ctx context.Context, w *Worker, plan
 	return nil
 }
 
-func (p *Pool) finishLebaraUKIdentityRecoverSuccessForRun(w *Worker, run *lebaraUKIdentityRecoverState) {
-	if p == nil || w == nil {
-		return
+// Profile operations above intentionally change the SIM generation. Pin the
+// final one before waiting for the home identity to stabilize.
+func (p *Pool) confirmRecoveredLebara(ctx context.Context, w *Worker, run *lebaraUKIdentityRecoverState) error {
+	if !p.lebaraUKIdentityRecoverRunCurrent(run) {
+		return context.Canceled
 	}
-	if run != nil && !p.lebaraUKIdentityRecoverRunCurrent(run) {
+	t := p.policyTransitionFor(w.ID)
+	t.Lock()
+	before := capturePolicyOwner(w, t)
+	t.Unlock()
+	if err := p.waitLebaraUKHomeIdentity(ctx, w, run.ICCID); err != nil {
+		return err
+	}
+	id, err := readSwitchIdentity(ctx, w)
+	if err != nil {
+		return err
+	}
+	if normalizeSIMIdentityForCompare(id.iccid) != normalizeSIMIdentityForCompare(run.ICCID) {
+		return ErrLebaraUKIdentityICCIDMismatch
+	}
+	if !IsLebaraUKHomeIMSI(id.imsi) {
+		if IsLebaraUKFlippedIMSI(id.imsi) {
+			return NewLebaraUKFlippedIMSIError(id.imsi)
+		}
+		return fmt.Errorf("Lebara identity has not returned to 23487 yet")
+	}
+	t.Lock()
+	defer t.Unlock()
+	if !p.lebaraUKIdentityRecoverRunCurrent(run) || p.IsESIMSwitching(w.ID) || t.switchEpoch != before.switchEpoch {
+		return errPolicyOwnerChanged
+	}
+	w.cacheMu.Lock()
+	defer w.cacheMu.Unlock()
+	cur := &w.state.Identity
+	if cur.Generation != before.identityGeneration || (cur.ICCID != "" && normalizeSIMIdentityForCompare(cur.ICCID) != normalizeSIMIdentityForCompare(id.iccid)) ||
+		(cur.IMSI != before.imsi && cur.IMSI != id.imsi) {
+		return errPolicyOwnerChanged
+	}
+	run.confirmed = w.publishConfirmedIdentityLocked(id, t.switchEpoch, "lebara_uk_identity_recover")
+	return nil
+}
+
+func (p *Pool) finishLebaraUKIdentityRecoverSuccessForRun(w *Worker, run *lebaraUKIdentityRecoverState) {
+	if w == nil || !p.lebaraUKIdentityRecoverRunCurrent(run) || run.confirmed.worker != w {
 		return
 	}
 	if !p.clearLebaraUKIdentityRecoverRun(w.ID, run) {
 		return
 	}
+	const reason = "lebara_uk_identity_recovered"
+	defer p.broadcastVoWiFiStateChange(w.ID)
+	if p.policyResolver != nil {
+		res := p.applyPolicyOwned(policyApplyRequest{owner: run.confirmed, reason: reason})
+		if res.pending != nil {
+			res = res.pending.wait()
+		}
+		if policyLeftUnapplied(res) {
+			logger.Warn("card policy not applied after Lebara identity recovery", "device", w.ID, "reason", res.Reason, "err", res.Err)
+		}
+		return
+	}
+	var start voWiFiReadyStart
 	if !p.runLebaraUKIdentityOwnerEffect(run, false, func() {
-		p.enforceLebaraUKRadioOff(w, "lebara_uk_identity_recovered")
-	}) {
+		p.enforceLebaraUKRadioOff(w, reason)
+		cfg := p.workerConfig(w)
+		if cfg.VoWiFiEnabled && !UsesModemPhoneControl(cfg.PhoneMode) {
+			p.clearDesiredVoWiFiRecoverState(w.ID)
+			start = p.captureVoWiFiReadyStart(w)
+		}
+	}) || start.owner.worker == nil {
 		return
 	}
-	p.broadcastVoWiFiStateChange(w.ID)
-	if !w.Config.VoWiFiEnabled || UsesModemPhoneControl(w.Config.PhoneMode) {
-		return
-	}
-	if err := p.waitLebaraUKSwitchIdle(w.ID); err != nil {
-		logger.Warn("timed out waiting for SIM switch after Lebara identity recovery, not starting VoWiFi yet", "device", w.ID, "err", err)
-		return
-	}
-	if run != nil && !p.workerLifecycleOwnerCurrent(run.owner) {
-		return
-	}
-	class, err := ClassifyWorkerLebaraUK(w)
-	if err != nil || class.BlocksVoWiFi() {
-		return
-	}
-	if !p.runLebaraUKIdentityOwnerEffect(run, false, func() {
-		p.clearDesiredVoWiFiRecoverState(w.ID)
-	}) {
-		return
-	}
-	start := p.captureVoWiFiReadyStart(w)
-	if err := p.enableVoWiFiWhenReady(start, 5*time.Second, "lebara_uk_identity_recovered"); err != nil {
+	if err := p.enableVoWiFiWhenReady(start, 5*time.Second, reason); err != nil {
 		logger.Warn("starting VoWiFi after Lebara identity recovery failed", "device", w.ID, "err", err)
 	}
 }
@@ -896,7 +917,11 @@ func (p *Pool) runLebaraUKIdentityOwnerEffect(
 	if !p.workerLifecycleOwnerCurrent(run.owner) {
 		return false
 	}
-	if requireActiveRun && !p.lebaraUKIdentityRecoverRunCurrent(run) {
+	if !requireActiveRun && (run.confirmed.worker != run.owner.worker || p.validatePolicyOwner(run.confirmed, transition) != nil) {
+		return false
+	}
+	if requireActiveRun && (!p.lebaraUKIdentityRecoverRunCurrent(run) ||
+		normalizeSIMIdentityForCompare(run.ICCID) != normalizeSIMIdentityForCompare(run.owner.worker.CurrentICCID())) {
 		return false
 	}
 	effect()
