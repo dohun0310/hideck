@@ -104,7 +104,15 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+function resumePhone(event: Event) {
+  if (document.visibilityState !== 'visible') return
+  if (event.type === 'pageshow' && !(event as PageTransitionEvent).persisted) return
+  void phone.syncActiveCalls()
+}
+
 onMounted(() => {
+  document.addEventListener('visibilitychange', resumePhone)
+  window.addEventListener('pageshow', resumePhone)
   syncIsMobile()
   mobileQuery.addEventListener('change', syncIsMobile)
 
@@ -117,6 +125,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   mobileQuery.removeEventListener('change', syncIsMobile)
+  document.removeEventListener('visibilitychange', resumePhone)
+  window.removeEventListener('pageshow', resumePhone)
   window.removeEventListener('keydown', onKeydown)
   phone.dispose()
 })
