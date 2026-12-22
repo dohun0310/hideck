@@ -1,4 +1,5 @@
 import { api } from '../stores/auth'
+import type { RelayAudio } from './phone-audio'
 import { readPhoneEvents } from './phone-events'
 import { t } from '../i18n'
 
@@ -92,8 +93,8 @@ export const phoneService = {
     return (await api.get<{ devices: PhoneDevice[] }>('/phone/devices', { signal })).data.devices
   },
 
-  async createMedia(sdp: string) {
-    return (await api.post<{ media_id: string; lease: string; sdp: string }>('/phone/media', { sdp })).data
+  async createMedia(sdp: string, audio?: RelayAudio) {
+    return (await api.post<{ media_id: string; lease: string; sdp: string }>('/phone/media', { sdp, audio })).data
   },
 
   async releaseMedia(mediaId: string, lease: string) {

@@ -2,6 +2,7 @@
 import PhoneMcpConnection from '../components/phone/PhoneMcpConnection.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { DeleteIcon, Grid3x3Icon, LockIcon, MicIcon, MicOffIcon, PauseIcon, PhoneIcon, PhoneOffIcon, PlayIcon, UserPlusIcon, Volume2Icon, XIcon } from '@lucide/vue'
+import PhoneAudioSettings from '../components/phone/PhoneAudioSettings.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { Button } from '../components/ui/button'
 import { message } from '../components/ui/message'
@@ -467,6 +468,7 @@ async function sendDTMF(digit: string) {
   <div class="app-page phone-page">
     <PageHeader :title="t('phone.title')" :subtitle="t('phone.subtitle')">
       <template #actions>
+        <PhoneAudioSettings />
         <PhoneMcpConnection />
         <span class="media-state" :class="`is-${phone.mediaState}`" role="status">
           <span aria-hidden="true" />{{ phone.mediaReady

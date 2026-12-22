@@ -163,6 +163,7 @@ declare module 'vue' {
     PaginationNext: typeof import('./components/ui/pagination/PaginationNext.vue')['default']
     PaginationPrevious: typeof import('./components/ui/pagination/PaginationPrevious.vue')['default']
     PasswordInput: typeof import('./components/ui/input-group/PasswordInput.vue')['default']
+    PhoneAudioSettings: typeof import('./components/phone/PhoneAudioSettings.vue')['default']
     PhoneCallBar: typeof import('./components/PhoneCallBar.vue')['default']
     PhoneCallHistory: typeof import('./components/PhoneCallHistory.vue')['default']
     PhoneContactsDrawer: typeof import('./components/PhoneContactsDrawer.vue')['default']

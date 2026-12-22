@@ -19,6 +19,23 @@ export const ko = {
       "modemVoice": "모뎀 직접 통화",
       "cellular": "셀룰러 데이터"
     },
+    "audio": {
+      "title": "통화 음질",
+      "wideband": "고음질 음성 사용",
+      "opus": "브라우저와 HiDeck 사이에 Opus(16kHz)를 씁니다. 실제 음질은 모뎀과 통신망에 따라 달라지며, 8kHz 오디오 장치에서는 좋아지지 않습니다.",
+      "pcmu": "기존 방식인 PCMU(8kHz)를 씁니다.",
+      "echoCancellation": "에코 제거",
+      "noiseSuppression": "잡음 제거",
+      "autoGainControl": "마이크 음량 자동 조절",
+      "micGainDB": "마이크 음량 (상대방에게 들리는 소리)",
+      "speakerGainDB": "스피커 음량 (나에게 들리는 소리)",
+      "hint": "이 브라우저에 저장되며, 다음에 오디오를 연결할 때부터 적용됩니다. 마이크 처리는 브라우저 지원에 따라 달라지고, 음량을 너무 높이면 소리가 깨질 수 있습니다.",
+      "invalid": "음질 설정을 읽을 수 없습니다. 기본값으로 되돌린 뒤 저장하세요.",
+      "noOpus": "이 브라우저가 Opus를 제공하지 않습니다. 통화 음질에서 고음질 음성을 끄세요.",
+      "saveError": "음질 설정을 저장할 수 없습니다. 브라우저의 저장소 권한을 확인하세요.",
+      "saved": "저장했습니다. 다음에 오디오를 연결할 때부터 적용됩니다.",
+      "reset": "기본값으로 되돌리기"
+    },
     "media": {
       "insecureContext": "마이크를 사용하려면 브라우저에서 신뢰하는 HTTPS로 접속하세요.",
       "noMicTrack": "브라우저가 사용할 수 있는 마이크 오디오 트랙을 제공하지 않았습니다.",
@@ -289,6 +306,23 @@ export const en: typeof ko = {
     "mode": {
       "modemVoice": "Direct modem call",
       "cellular": "Cellular data"
+    },
+    "audio": {
+      "title": "Call audio",
+      "wideband": "Prefer wideband speech",
+      "opus": "Opus supports 16 kHz speech. Quality depends on the modem and network. An 8 kHz audio device remains narrowband.",
+      "pcmu": "Use the original PCMU (8 kHz) browser audio path.",
+      "echoCancellation": "Echo cancellation",
+      "noiseSuppression": "Noise suppression",
+      "autoGainControl": "Automatic microphone gain",
+      "micGainDB": "Microphone gain (what they hear)",
+      "speakerGainDB": "Speaker gain (what you hear)",
+      "hint": "Saved in this browser for the next audio connection. Microphone processing depends on browser support. High gain can cause distortion.",
+      "invalid": "Cannot read audio settings. Restore defaults and save.",
+      "noOpus": "This browser did not offer Opus. Turn off wideband in Call audio.",
+      "saveError": "Cannot save audio settings. Check browser storage permissions.",
+      "saved": "Saved for the next audio connection",
+      "reset": "Restore defaults"
     },
     "media": {
       "insecureContext": "Use a trusted HTTPS connection to enable the microphone.",
