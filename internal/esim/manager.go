@@ -330,7 +330,7 @@ func (m *Manager) holdSwitchLease(operation SwitchOperation, targetICCID string)
 	}
 	release, err := m.acquireSwitchLease(operation, targetICCID)
 	if err != nil {
-		return nil, fmt.Errorf("eSIM switch device ownership is no longer valid: %w", err)
+		return nil, fmt.Errorf("cannot start the eSIM operation: %w", err)
 	}
 	if release == nil {
 		return nil, errors.New("eSIM switch device ownership lease returned no release function")
@@ -2681,7 +2681,7 @@ func (m *Manager) SwitchProfileWithResult(ctx context.Context, targetICCID strin
 	var switchToken uint64
 	var switchFailureErr error
 	defer func() {
-		if !switchSucceeded {
+		if switchStarted && !switchSucceeded {
 			m.emitSwitchPhase(operation, switchToken, SwitchPhaseFailed)
 		}
 		m.logWriteOperationHold("switch_profile", writeStarted)
@@ -2861,7 +2861,7 @@ func (m *Manager) DisableProfile(ctx context.Context, targetICCID string, aidHex
 	var switchToken uint64
 	var switchFailureErr error
 	defer func() {
-		if !disableSucceeded {
+		if disableStarted && !disableSucceeded {
 			m.emitSwitchPhase(operation, switchToken, SwitchPhaseFailed)
 		}
 		m.logWriteOperationHold("disable_profile", writeStarted)

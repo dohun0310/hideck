@@ -2200,6 +2200,40 @@ func esimDeleteHTTPStatus(err error) int {
 	}
 }
 
+func (s *Server) profileChangeManager(c businessContext, id string) *esim.Manager {
+	if s.pool.IsESIMSwitching(id) {
+		respondEsimSwitching(c)
+		return nil
+	}
+	worker := s.pool.GetWorker(id)
+	if worker == nil || worker.EsimMgr == nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
+		return nil
+	}
+	return worker.EsimMgr
+}
+
+// Another caller can start a switch between the API check and the device lease.
+func respondProfileChangeConflict(c businessContext, reason string, err error) bool {
+	switch {
+	case errors.Is(err, device.ErrESIMSwitching):
+		respondEsimSwitching(c)
+	case isEsimBusyError(err):
+		respondEsimBusy(c, reason, err)
+	default:
+		return false
+	}
+	return true
+}
+
+// A profile change must not be replayed by clients that retry ESIM_BUSY.
+func respondEsimSwitching(c businessContext) {
+	c.JSON(http.StatusConflict, gin.H{
+		"code":  "ESIM_SWITCHING",
+		"error": "device is switching SIM; wait for the switch to finish and try again",
+	})
+}
+
 func respondEsimBusy(c businessContext, reason string, err error) {
 	respondEsimRetryableConflict(c, esimRetryableConflict{
 		Reason: reason,
@@ -2405,10 +2439,8 @@ func (s *Server) useEsimSwitchProfile(c businessContext) {
 	}
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
 	defer releaseMutation()
-
-	worker := s.pool.GetWorker(id)
-	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
+	manager := s.profileChangeManager(c, id)
+	if manager == nil {
 		return
 	}
 
@@ -2416,10 +2448,9 @@ func (s *Server) useEsimSwitchProfile(c businessContext) {
 	ctx, cancel := context.WithTimeout(context.Background(), esimProfileActionTimeout)
 	defer cancel()
 
-	result, err := worker.EsimMgr.SwitchProfileWithResult(ctx, req.ICCID, req.AIDHex)
+	result, err := manager.SwitchProfileWithResult(ctx, req.ICCID, req.AIDHex)
 	if err != nil {
-		if isEsimBusyError(err) {
-			respondEsimBusy(c, "switch_profile", err)
+		if respondProfileChangeConflict(c, "switch_profile", err) {
 			return
 		}
 		if esim.ClassifySwitchProfileError(err) == esim.SwitchProfileErrorCATBusy {
@@ -2480,23 +2511,20 @@ func (s *Server) useEsimDisableProfile(c businessContext) {
 	id := deviceIDParam(c)
 	releaseMutation := s.pool.AcquireManagedDeviceMutation(id)
 	defer releaseMutation()
-
-	worker := s.pool.GetWorker(id)
-	if worker == nil || worker.EsimMgr == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Device or eSIM manager not found"})
+	manager := s.profileChangeManager(c, id)
+	if manager == nil {
 		return
 	}
 
 	ctx, cancel := context.WithTimeout(businessRequestContext(c), esimProfileActionTimeout)
 	defer cancel()
-	err := esimDisableExec(worker.EsimMgr.DisableProfile, esimDisableOperation{
+	err := esimDisableExec(manager.DisableProfile, esimDisableOperation{
 		Context: ctx,
 		ICCID:   req.ICCID,
 		AIDHex:  req.AIDHex,
 	})
 	if err != nil {
-		if isEsimBusyError(err) {
-			respondEsimBusy(c, "disable_profile", err)
+		if respondProfileChangeConflict(c, "disable_profile", err) {
 			return
 		}
 		if esim.ClassifyDisableProfileError(err) == esim.DisableProfileErrorCATBusy {
