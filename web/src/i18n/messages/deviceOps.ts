@@ -156,6 +156,7 @@ export const ko = {
       "copied": "{label}을(를) 복사했습니다.",
       "copyAria": "{label} 복사",
       "e911": "E911 주소",
+      "redPocketSetup": "Red Pocket에 문의해 Wi-Fi Calling을 켜고 E911 주소 등록하기 ↗",
       "setAddress": "주소 설정"
     },
     "traffic": {
@@ -396,6 +397,7 @@ export const en: typeof ko = {
       "copied": "Copied {label}.",
       "copyAria": "Copy {label}",
       "e911": "E911 address",
+      "redPocketSetup": "Contact Red Pocket to enable Wi-Fi Calling and register an E911 address ↗",
       "setAddress": "Set address"
     },
     "traffic": {
