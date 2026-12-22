@@ -185,6 +185,9 @@ type Worker struct {
 	uimIndicationsReady atomic.Bool  // worker 完成启动注册后才处理 UIM 事件触发的重扫/重载
 	// switchEvents receives UIM indications for the active eSIM switch; nil outside switch convergence.
 	switchEvents atomic.Pointer[switchEventSource]
+	// Protected by the device transition lock. Identity can be ready while
+	// policy and phone recovery for this exact SIM are still outstanding.
+	pendingSwitchRecovery *policyOwner
 }
 
 type workerLifecycleOwner struct {
@@ -2998,19 +3001,40 @@ func (p *Pool) PersistRuntimeState(worker *Worker) {
 }
 
 func (p *Pool) PersistIdentityState(worker *Worker) {
-	if worker == nil {
+	if target := p.persistIdentityBinding(worker); target != nil {
+		target.record(worker.getPhoneNumberWithContext(p.Context()))
+	}
+}
+
+type modemPhoneTarget struct {
+	deviceID, imsi, iccid string
+}
+
+func (target modemPhoneTarget) record(phone string) {
+	if phone = strings.TrimSpace(phone); phone == "" {
 		return
+	}
+	if err := db.RecordModemPhoneNumber(target.imsi, target.iccid, phone); err != nil {
+		logger.Warn(fmt.Sprintf("[%s] update modem own number failed", target.deviceID), "err", err)
+	}
+}
+
+// Keep the device-to-SIM binding ordered with identity publication. Reading
+// the modem number is separate so it never needs a device transition lock.
+func (p *Pool) persistIdentityBinding(worker *Worker) *modemPhoneTarget {
+	if worker == nil {
+		return nil
 	}
 	if worker.generation != 0 && !p.workerLifecycleOwnerCurrent(workerLifecycleOwner{worker: worker, generation: worker.generation}) {
 		logger.Debug("ignoring SIM identity persistence for retired worker", "device", worker.ID)
-		return
+		return nil
 	}
 
 	status := worker.ProjectDeviceStatus()
 	iccid := strings.TrimSpace(status.ICCID)
 	imsi := strings.TrimSpace(status.IMSI)
 	if iccid == "" {
-		return
+		return nil
 	}
 	imei := strings.TrimSpace(status.IMEI)
 	operator := strings.TrimSpace(status.Operator)
@@ -3023,12 +3047,12 @@ func (p *Pool) PersistIdentityState(worker *Worker) {
 		if err := p.WithCardPolicyCommit(iccid, func() error { return db.UpsertSIMCard(iccid, imsi, "", operator, nil) }); err != nil {
 			logger.Warn(fmt.Sprintf("[%s] update SIM info failed", worker.ID), "err", err)
 		}
-		return
+		return nil
 	}
 
 	if imei == "" {
 		logger.Warn(fmt.Sprintf("[%s] cannot sync device SIM identity: IMEI is empty", worker.ID))
-		return
+		return nil
 	}
 
 	if err := p.WithCardPolicyCommit(iccid, func() error { return db.UpsertSIMCard(iccid, imsi, "", operator, &imei) }); err != nil {
@@ -3036,11 +3060,6 @@ func (p *Pool) PersistIdentityState(worker *Worker) {
 	}
 	if err := db.UpdateDeviceCurrentSIM(imei, &iccid); err != nil {
 		logger.Warn(fmt.Sprintf("[%s] update device SIM association failed", worker.ID), "err", err)
-	}
-	if phone := strings.TrimSpace(worker.getPhoneNumberWithContext(context.Background())); phone != "" {
-		if err := db.RecordModemPhoneNumber(imsi, iccid, phone); err != nil {
-			logger.Warn(fmt.Sprintf("[%s] update modem own number failed", worker.ID), "err", err)
-		}
 	}
 
 	logger.Info(fmt.Sprintf("[%s] device SIM identity synced to database", worker.ID),
@@ -3050,4 +3069,5 @@ func (p *Pool) PersistIdentityState(worker *Worker) {
 			}
 			return "none"
 		}())
+	return &modemPhoneTarget{deviceID: worker.ID, imsi: imsi, iccid: iccid}
 }
