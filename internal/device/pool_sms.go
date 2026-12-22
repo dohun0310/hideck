@@ -544,7 +544,7 @@ func (w *Worker) processSMSWithIdentity(identity SMSIdentity, message inboundSMS
 		logger.Info(fmt.Sprintf("[%s] binary/MMS notification SMS replaced with readable summary", w.ID), "sender", message.Sender)
 		message.Content = summarized
 	}
-	message.Timestamp = correctSMSCTimestamp(w.ID, identity.IMSI, message.Timestamp, time.Now())
+	message.Timestamp = identity.correctSMSCTimestamp(w.ID, message.Timestamp, time.Now())
 
 	if err := w.persistReceivedSMS(identity, message); err != nil {
 		return fmt.Errorf("save SMS to database failed: %w", err)
