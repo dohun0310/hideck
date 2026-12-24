@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { Button } from '../ui/button'
+import { InputGroup, InputGroupInput } from '../ui/input-group'
+import { message } from '../ui/message'
+import { MessageBox } from '../ui/message-box'
+import { NumberField } from '../ui/number-field'
+import { Switch } from '../ui/switch'
 import { MinusIcon, PlusIcon, UploadIcon } from '@lucide/vue'
 import { devicesService } from '../../services/devices'
 import {
@@ -63,12 +68,12 @@ async function load() {
   loading.value = false
   if (!phoneResult.ok) {
     loadError.value = phoneResult.error.message || t('settingsMain.autoAnswer.loadFailed')
-    ElMessage.error(loadError.value)
+    message.error(loadError.value)
     return
   }
   if (!devicesResult.ok) {
     loadError.value = devicesResult.error.message || t('settingsMain.autoAnswer.devicesLoadFailed')
-    ElMessage.error(loadError.value)
+    message.error(loadError.value)
     return
   }
   settings.value = phoneResult.data.auto_answer
@@ -114,10 +119,10 @@ async function saveAll() {
   if (failures.length) {
     const first = failures[0]
     const prefix = failures.length > 1 ? t('settingsMain.autoAnswer.batchFailedPrefix', { count: failures.length }) : ''
-    ElMessage.error(`${prefix}${first.name}: ${first.message}`)
+    message.error(`${prefix}${first.name}: ${first.message}`)
     return
   }
-  ElMessage.success(t('settingsMain.autoAnswer.saved', { count: results.length }))
+  message.success(t('settingsMain.autoAnswer.saved', { count: results.length }))
 }
 
 async function toggleDevice(row: DeviceRow, value: string | number | boolean) {
@@ -125,11 +130,11 @@ async function toggleDevice(row: DeviceRow, value: string | number | boolean) {
   if (!enabled) return
   if (!settings.value.audio_ready) {
     row.enabled = false
-    ElMessage.warning(t('settingsMain.autoAnswer.uploadFirst'))
+    message.warning(t('settingsMain.autoAnswer.uploadFirst'))
     return
   }
   try {
-    await ElMessageBox.confirm(
+    await MessageBox.confirm(
       t('settingsMain.autoAnswer.confirmMessage', { name: row.name, seconds: row.delay_seconds }),
       t('settingsMain.autoAnswer.confirmTitle'),
       { type: 'warning', confirmButtonText: t('settingsMain.autoAnswer.continue'), cancelButtonText: t('common.cancel') }
@@ -149,7 +154,7 @@ async function upload(event: Event) {
   uploading.value = false
   input.value = ''
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsMain.autoAnswer.uploadFailed'))
+    message.error(result.error.message || t('settingsMain.autoAnswer.uploadFailed'))
     return
   }
   settings.value = {
@@ -157,7 +162,7 @@ async function upload(event: Event) {
     audio_ready: result.data.audio_ready,
     audio_name: result.data.audio_name
   }
-  ElMessage.success(t('settingsMain.autoAnswer.audioUpdated'))
+  message.success(t('settingsMain.autoAnswer.audioUpdated'))
 }
 
 onMounted(load)
@@ -182,10 +187,10 @@ onMounted(load)
           {{ settings.audio_ready ? t('settingsMain.autoAnswer.audioReady', { name: settings.audio_name }) : t('settingsMain.autoAnswer.audioMissing') }}
         </span>
       </div>
-      <el-button :loading="uploading" :disabled="!loaded || busy" @click="fileInput?.click()">
-        <el-icon><UploadIcon /></el-icon>
+      <Button variant="outline" class="auto-answer-upload" :loading="uploading" :disabled="!loaded || busy" @click="fileInput?.click()">
+        <UploadIcon v-if="!uploading" class="size-4" aria-hidden="true" />
         {{ uploading ? t('settingsMain.autoAnswer.uploading') : t('settingsMain.autoAnswer.chooseAudio') }}
-      </el-button>
+      </Button>
       <input
         ref="fileInput"
         class="auto-answer-file"
@@ -199,7 +204,7 @@ onMounted(load)
     <div v-if="loading" class="auto-answer-state" role="status">{{ t('settingsMain.autoAnswer.loadingDevices') }}</div>
     <div v-else-if="loadError" class="auto-answer-state is-error" role="alert">
       <span>{{ loadError }}</span>
-      <el-button :disabled="busy" @click="load">{{ t('settingsMain.autoAnswer.reload') }}</el-button>
+      <Button variant="outline" :disabled="busy" @click="load">{{ t('settingsMain.autoAnswer.reload') }}</Button>
     </div>
     <section v-else-if="loaded && rows.length" class="auto-answer-device-panel" aria-labelledby="auto-answer-device-title">
       <div class="auto-answer-device-toolbar">
@@ -211,16 +216,17 @@ onMounted(load)
           </span>
         </div>
         <div class="auto-answer-device-actions">
-          <el-input
-            v-if="rows.length >= DEVICE_SEARCH_THRESHOLD"
-            v-model="searchQuery"
-            clearable
-            :aria-label="t('settingsMain.autoAnswer.searchAria')"
-            :placeholder="t('settingsMain.autoAnswer.searchPlaceholder')"
-          />
-          <el-button type="primary" :loading="savingDevices.size > 0" :disabled="busy || !dirtyRows.length" @click="saveAll">
+          <InputGroup v-if="rows.length >= DEVICE_SEARCH_THRESHOLD" class="auto-answer-search">
+            <InputGroupInput
+              v-model="searchQuery"
+              clearable
+              :aria-label="t('settingsMain.autoAnswer.searchAria')"
+              :placeholder="t('settingsMain.autoAnswer.searchPlaceholder')"
+            />
+          </InputGroup>
+          <Button :loading="savingDevices.size > 0" :disabled="busy || !dirtyRows.length" @click="saveAll">
             {{ t('settingsMain.autoAnswer.saveChanges') }}
-          </el-button>
+          </Button>
         </div>
       </div>
 
@@ -243,30 +249,31 @@ onMounted(load)
           </div>
           <div class="auto-answer-device-toggle">
             <span class="auto-answer-field-label">{{ t('settingsMain.autoAnswer.columnAutoAnswer') }}</span>
-            <el-switch
-              v-model="row.enabled"
+            <Switch
+              :model-value="row.enabled"
               :disabled="busy"
               :aria-label="t('settingsMain.autoAnswer.switchAria', { name: row.name })"
-              @change="toggleDevice(row, $event)"
+              @update:model-value="(value: boolean) => { row.enabled = value; toggleDevice(row, value) }"
             />
           </div>
           <div class="auto-answer-delay-field">
             <span class="auto-answer-field-label">{{ t('settingsMain.autoAnswer.columnDelay') }}</span>
             <div class="auto-answer-delay-stepper" role="group" :aria-label="t('settingsMain.autoAnswer.delayGroupAria', { name: row.name })">
-              <el-button
-                text
+              <Button
+                variant="ghost"
                 class="auto-answer-stepper-button"
                 :disabled="busy || row.delay_seconds <= 1"
                 :aria-label="t('settingsMain.autoAnswer.decreaseAria', { name: row.name })"
                 @click="adjustDelay(row, -1)"
               >
-                <el-icon><MinusIcon /></el-icon>
-              </el-button>
+                <MinusIcon />
+              </Button>
               <div class="auto-answer-delay-value">
-                <el-input-number
+                <NumberField
                   :id="`auto-answer-delay-${row.device_id}`"
                   v-model="row.delay_seconds"
-                  class="font-mono"
+                  class="auto-answer-delay-input font-mono"
+                  input-class="px-0"
                   :min="1"
                   :step="1"
                   :disabled="busy"
@@ -275,15 +282,15 @@ onMounted(load)
                 />
                 <span class="auto-answer-delay-unit">{{ t('settingsMain.autoAnswer.seconds') }}</span>
               </div>
-              <el-button
-                text
+              <Button
+                variant="ghost"
                 class="auto-answer-stepper-button"
                 :disabled="busy"
                 :aria-label="t('settingsMain.autoAnswer.increaseAria', { name: row.name })"
                 @click="adjustDelay(row, 1)"
               >
-                <el-icon><PlusIcon /></el-icon>
-              </el-button>
+                <PlusIcon />
+              </Button>
             </div>
           </div>
         </div>
@@ -310,7 +317,7 @@ onMounted(load)
 .auto-answer-device-summary { min-width: 0; }
 .auto-answer-device-summary span { display: block; margin-top: 3px; color: var(--ui-text-muted); font-size: 12px; }
 .auto-answer-device-actions { display: flex; align-items: center; gap: 8px; }
-.auto-answer-device-actions .el-input { width: 200px; }
+.auto-answer-device-actions .auto-answer-search { width: 200px; }
 .auto-answer-list-header { display: grid; grid-template-columns: minmax(140px, 1fr) 104px 176px; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: 12px; font-weight: 600; }
 .auto-answer-list-header span:nth-child(2) { text-align: center; }
 .auto-answer-device-list { max-height: min(440px, 55vh); overflow: auto; scrollbar-gutter: stable; }
@@ -326,21 +333,22 @@ onMounted(load)
 .auto-answer-delay-stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; width: 176px; min-height: 44px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); }
 .auto-answer-delay-stepper:focus-within { border-color: var(--ui-primary); box-shadow: var(--ui-focus); }
 .auto-answer-delay-value { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; }
-.auto-answer-delay-value .el-input-number, .auto-answer-delay-value :deep(.el-input) { width: 5ch; min-width: 0; min-height: 42px; flex: 0 1 5ch; border-radius: 0 !important; box-shadow: none !important; }
-.auto-answer-delay-value :deep(.el-input__wrapper), .auto-answer-delay-value :deep(.el-input__wrapper.is-focus) { min-height: 42px; padding: 0; border-radius: 0 !important; background: transparent; box-shadow: none !important; }
-.auto-answer-delay-stepper :deep(.el-input__inner) { min-width: 0; color: var(--ui-text); font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; }
+.auto-answer-delay-value .auto-answer-delay-input { width: 5ch; min-width: 0; min-height: 42px; flex: 0 1 5ch; border-radius: 0 !important; box-shadow: none !important; }
+.auto-answer-delay-value :deep([data-slot=number-field-content]) { height: 42px; border: 0; border-radius: 0 !important; background: transparent; box-shadow: none !important; }
+.auto-answer-delay-stepper :deep([data-slot=number-field-input]) { min-width: 0; color: var(--ui-text); font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; }
 .auto-answer-delay-unit { color: var(--ui-text-muted); font-size: 12px; white-space: nowrap; }
-.auto-answer-stepper-button.el-button { width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; color: var(--ui-text-muted); }
+.auto-answer-stepper-button { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; color: var(--ui-text-muted); }
 .auto-answer-stepper-button:first-child { border-right: 1px solid var(--ui-border); }
 .auto-answer-stepper-button:last-child { border-left: 1px solid var(--ui-border); }
-.auto-answer-stepper-button:not(.is-disabled):hover, .auto-answer-stepper-button:not(.is-disabled):focus-visible { color: var(--ui-primary); background: var(--ui-surface-muted); }
+.auto-answer-stepper-button:not(:disabled):hover, .auto-answer-stepper-button:not(:disabled):focus-visible { color: var(--ui-primary); background: var(--ui-surface-muted); }
 .auto-answer-state, .auto-answer-empty, .auto-answer-list-empty { padding: 20px; border: 1px dashed var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-text-muted); text-align: center; }
 .auto-answer-state.is-error { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--ui-danger); }
 .auto-answer-list-empty { border: 0; border-radius: 0; }
 .auto-answer-file { display: none; }
-:deep(.el-button), :deep(.el-input-number) { min-height: 44px; }
-.auto-answer-device-actions :deep(.el-input__wrapper), .auto-answer-delay-field :deep(.el-input__wrapper) { min-height: 36px; }
-.auto-answer-device-toggle :deep(.el-switch) { min-width: 44px; min-height: 44px; }
+:deep([data-slot=button]), :deep([data-slot=number-field]) { min-height: 44px; }
+.auto-answer-device-actions :deep([data-slot=input-group]) { min-height: 36px; }
+.auto-answer-device-toggle :deep([data-slot=switch]) { position: relative; }
+.auto-answer-device-toggle :deep([data-slot=switch])::after { content: ''; position: absolute; inset: -14px -6px; }
 @container (max-width: 620px) {
   .auto-answer-list-header { display: none; }
   .auto-answer-device-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; min-height: 0; padding-block: 12px; }
@@ -354,9 +362,9 @@ onMounted(load)
 }
 @media (max-width: 720px) {
   .auto-answer-audio { align-items: stretch; flex-direction: column; }
-  .auto-answer-audio .el-button { width: 100%; }
+  .auto-answer-audio .auto-answer-upload { width: 100%; }
   .auto-answer-device-toolbar, .auto-answer-device-actions { align-items: stretch; flex-direction: column; }
-  .auto-answer-device-actions .el-input, .auto-answer-device-actions .el-button { width: 100%; }
+  .auto-answer-device-actions .auto-answer-search, .auto-answer-device-actions > [data-slot=button] { width: 100%; }
   .auto-answer-device-list { max-height: none; overflow: visible; }
   .auto-answer-state.is-error { align-items: stretch; flex-direction: column; }
 }

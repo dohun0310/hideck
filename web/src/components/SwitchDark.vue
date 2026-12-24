@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { MoonIcon, SunIcon, SunMoonIcon } from '@lucide/vue'
 import { t } from '../i18n'
 import { useTheme } from '../composables/useTheme'
+import { Button } from './ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
 const { preference, cycleTheme } = useTheme()
 
@@ -10,13 +12,16 @@ const label = computed(() => t(`theme.${preference.value}`))
 </script>
 
 <template>
-  <el-tooltip :content="label" placement="bottom">
-    <el-button circle class="theme-toggle" :aria-label="label" @click="cycleTheme">
-      <el-icon v-if="preference === 'dark'"><MoonIcon /></el-icon>
-      <el-icon v-else-if="preference === 'light'"><SunIcon /></el-icon>
-      <el-icon v-else><SunMoonIcon /></el-icon>
-    </el-button>
-  </el-tooltip>
+  <Tooltip>
+    <TooltipTrigger as-child>
+      <Button variant="outline" size="icon" class="theme-toggle rounded-full" :aria-label="label" @click="cycleTheme">
+        <MoonIcon v-if="preference === 'dark'" class="size-4" aria-hidden="true" />
+        <SunIcon v-else-if="preference === 'light'" class="size-4" aria-hidden="true" />
+        <SunMoonIcon v-else class="size-4" aria-hidden="true" />
+      </Button>
+    </TooltipTrigger>
+    <TooltipContent side="bottom">{{ label }}</TooltipContent>
+  </Tooltip>
 </template>
 
 <style scoped>

@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { Button } from '../components/ui/button'
+import { ComboboxSelect } from '../components/ui/combobox'
+import { Input } from '../components/ui/input'
+import { PasswordInput } from '../components/ui/input-group'
+import { message } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
+import { NumberField } from '../components/ui/number-field'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { Switch } from '../components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
+import { Textarea } from '../components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '../components/ui/toggle-group'
 import { useSettingsStore } from '../stores/settings'
 import { useAuthStore } from '../stores/auth'
 import { useDevicesStore } from '../stores/devices'
@@ -30,7 +41,7 @@ const authStore = useAuthStore()
 const { preference: themePreference, setPreference: setThemePreference } = useTheme()
 const themeOptions = computed(() => THEME_PREFERENCES.map((value) => ({ label: t(`theme.${value}`), value })))
 const { locale, setLocale } = useLocale()
-const { systemInfo, loadingNotifications, savingNotifications, testingWebhook, testingBark, testingEmail, testingWeCom, changingPassword, passwordForm, telegramForm, feishuForm, qqForm, weixinForm, weComBotForm, webhookSettings, barkSettings, emailForm, pushplusForm, weComSettings } = storeToRefs(settingsStore)
+const { systemInfo, loadingNotifications, savingNotifications, testingWebhook, testingBark, testingEmail, testingWeCom, changingPassword, passwordForm, webhookSettings, barkSettings, emailForm, pushplusForm, weComSettings } = storeToRefs(settingsStore)
 const activeNotifyTab = ref('telegram')
 const notifyChannelLabels = computed<Record<string, string>>(() => ({
   telegram: 'Telegram Bot', feishu: t('settingsMain.notify.channels.feishu'), weixin: t('settingsMain.notify.channels.weixin'), 'wecom-bot': t('settingsMain.notify.channels.wecomBot'), qq: 'QQ Bot',
@@ -102,22 +113,22 @@ const hasValidWeComConfig = computed(() => {
 
 async function changePassword() {
   if (passwordManagedByEnvironment.value) {
-    ElMessage.warning(t('settingsMain.security.envManagedWarning', { variable: passwordStatus.value?.environment_variable || 'PROXY_WEB_PASSWORD' }))
+    message.warning(t('settingsMain.security.envManagedWarning', { variable: passwordStatus.value?.environment_variable || 'PROXY_WEB_PASSWORD' }))
     return
   }
   if (passwordForm.value.new_password !== passwordForm.value.confirm_password) {
-    ElMessage.error(t('settingsMain.security.mismatch'))
+    message.error(t('settingsMain.security.mismatch'))
     return
   }
   
   const result = await settingsStore.changePasswordFromForm()
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsMain.security.updateFailed'))
+    message.error(result.error.message || t('settingsMain.security.updateFailed'))
     return
   }
   authStore.applyToken(result.data.token)
   passwordStatus.value = result.data.credential
-  ElMessage.success(t('settingsMain.security.updated'))
+  message.success(t('settingsMain.security.updated'))
   settingsStore.resetPasswordForm()
 }
 
@@ -127,7 +138,7 @@ async function loadPasswordStatus() {
   loadingPasswordStatus.value = false
   if (!result.ok) {
     passwordStatus.value = null
-    ElMessage.error(result.error.message || t('settingsMain.security.statusLoadFailed'))
+    message.error(result.error.message || t('settingsMain.security.statusLoadFailed'))
     return
   }
   passwordStatus.value = result.data
@@ -145,7 +156,7 @@ async function loadSystemSettings() {
   const result = await systemService.getSystemSettings()
   loadingSystemSettings.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsMain.system.loadSettingsFailed'))
+    message.error(result.error.message || t('settingsMain.system.loadSettingsFailed'))
     return
   }
   openWRTDynamicInterfaces.value = !!result.data.openwrt_dynamic_interfaces
@@ -156,7 +167,7 @@ async function updateOpenWRTDynamicInterfaces(value: string | number | boolean) 
   const previous = !enabled
   if (enabled) {
     try {
-      await ElMessageBox.confirm(
+      await MessageBox.confirm(
         t('settingsMain.openwrt.confirmMessage'),
         t('settingsMain.openwrt.confirmTitle'),
         { confirmButtonText: t('settingsMain.openwrt.enable'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -171,10 +182,10 @@ async function updateOpenWRTDynamicInterfaces(value: string | number | boolean) 
   savingSystemSettings.value = false
   if (!result.ok) {
     openWRTDynamicInterfaces.value = previous
-    ElMessage.error(result.error.message || t('settingsMain.openwrt.updateFailed'))
+    message.error(result.error.message || t('settingsMain.openwrt.updateFailed'))
     return
   }
-  ElMessage.success(enabled ? t('settingsMain.openwrt.enabled') : t('settingsMain.openwrt.disabled'))
+  message.success(enabled ? t('settingsMain.openwrt.enabled') : t('settingsMain.openwrt.disabled'))
 }
 
 async function loadNotifications() {
@@ -183,7 +194,7 @@ async function loadNotifications() {
     if (!result.ok) throw new Error(result.error.message || t('settingsMain.notify.loadFailed'))
     syncWebhookHeaderRowsFromSettings()
   } catch {
-    ElMessage.error(t('settingsMain.notify.loadFailed'))
+    message.error(t('settingsMain.notify.loadFailed'))
   }
 }
 
@@ -194,12 +205,12 @@ async function saveNotifications() {
     const applied = result.data.applied
     const warning = result.data.warning
     if (applied === false && warning) {
-      ElMessage.warning(warning)
+      message.warning(warning)
     } else {
-      ElMessage.success(t('settingsMain.notify.saved'))
+      message.success(t('settingsMain.notify.saved'))
     }
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : t('settingsMain.notify.saveFailed'))
+    message.error(e instanceof Error ? e.message : t('settingsMain.notify.saveFailed'))
   }
 }
 
@@ -211,16 +222,16 @@ async function testWebhookNotification() {
     }
     const data = result.data
     if (data.ok) {
-      ElMessage.success(data.message || t('settingsMain.notify.testSent'))
+      message.success(data.message || t('settingsMain.notify.testSent'))
       return
     }
     if (Array.isArray(data.failed_urls) && data.failed_urls.length > 0) {
-      ElMessage.error(`${data.message}\n${t('settingsMain.notify.failedUrls', { urls: data.failed_urls.join(', ') })}`)
+      message.error(`${data.message}\n${t('settingsMain.notify.failedUrls', { urls: data.failed_urls.join(', ') })}`)
       return
     }
-    ElMessage.error(data.message || t('settingsMain.notify.webhook.testFailed'))
+    message.error(data.message || t('settingsMain.notify.webhook.testFailed'))
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : t('settingsMain.notify.webhook.testFailed'))
+    message.error(e instanceof Error ? e.message : t('settingsMain.notify.webhook.testFailed'))
   }
 }
 
@@ -249,7 +260,9 @@ const COMMON_WEBHOOK_HEADERS = [
   'Accept',
   'User-Agent'
 ]
-// 每行带稳定 id，避免用数组下标作 v-for key 时，删除中间行后 el-select 复用实例残留选项
+const COMMON_WEBHOOK_HEADER_OPTIONS = COMMON_WEBHOOK_HEADERS.map(name => ({ label: name, value: name }))
+const notifyDeviceOptions = computed(() => devicesStore.list.map(device => ({ label: device.name || device.id, value: device.id })))
+// 每行带稳定 id，避免用数组下标作 v-for key 时，删除中间行后下拉框复用实例残留选项
 let webhookHeaderUid = 0
 const webhookHeaderRows = ref<{ id: number; key: string; value: string }[]>([])
 
@@ -294,16 +307,16 @@ async function testBarkNotification() {
     }
     const data = result.data
     if (data.ok) {
-      ElMessage.success(data.message || t('settingsMain.notify.testSent'))
+      message.success(data.message || t('settingsMain.notify.testSent'))
       return
     }
     if (Array.isArray(data.failed_urls) && data.failed_urls.length > 0) {
-      ElMessage.error(`${data.message}\n${t('settingsMain.notify.failedUrls', { urls: data.failed_urls.join(', ') })}`)
+      message.error(`${data.message}\n${t('settingsMain.notify.failedUrls', { urls: data.failed_urls.join(', ') })}`)
       return
     }
-    ElMessage.error(data.message || t('settingsMain.notify.bark.testFailed'))
+    message.error(data.message || t('settingsMain.notify.bark.testFailed'))
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : t('settingsMain.notify.bark.testFailed'))
+    message.error(e instanceof Error ? e.message : t('settingsMain.notify.bark.testFailed'))
   }
 }
 
@@ -315,12 +328,12 @@ async function testEmailNotification() {
     }
     const data = result.data
     if (data.ok) {
-      ElMessage.success(data.message || t('settingsMain.notify.email.testSent'))
+      message.success(data.message || t('settingsMain.notify.email.testSent'))
       return
     }
-    ElMessage.error(data.message || t('settingsMain.notify.email.testFailed'))
+    message.error(data.message || t('settingsMain.notify.email.testFailed'))
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : t('settingsMain.notify.email.testFailed'))
+    message.error(e instanceof Error ? e.message : t('settingsMain.notify.email.testFailed'))
   }
 }
 
@@ -332,13 +345,13 @@ async function testWeComNotification() {
     }
     const data = result.data
     if (data.ok) {
-      ElMessage.success(data.message || t('settingsMain.notify.wecom.testSent'))
+      message.success(data.message || t('settingsMain.notify.wecom.testSent'))
       return
     }
     const failure = data.failed_count ? t('settingsMain.notify.wecom.failedTargets', { count: data.failed_count }) : ''
-    ElMessage.error(`${data.message || t('settingsMain.notify.wecom.testFailed')}${failure}`)
+    message.error(`${data.message || t('settingsMain.notify.wecom.testFailed')}${failure}`)
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : t('settingsMain.notify.wecom.testFailed'))
+    message.error(e instanceof Error ? e.message : t('settingsMain.notify.wecom.testFailed'))
   }
 }
 
@@ -424,22 +437,22 @@ onMounted(() => {
              </div>
              <div class="settings-row">
                 <label for="settings-current-password">{{ t('settingsMain.security.currentPassword') }}</label>
-                <el-input id="settings-current-password" v-model="passwordForm.old_password" autocomplete="current-password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password placeholder="••••••••" size="large" />
+                <PasswordInput id="settings-current-password" v-model="passwordForm.old_password" autocomplete="current-password" :disabled="!passwordStatus || passwordManagedByEnvironment" placeholder="••••••••" class="h-10" />
              </div>
              <div class="settings-row">
                 <label for="settings-new-password">{{ t('settingsMain.security.newPassword') }}</label>
-                <el-input id="settings-new-password" v-model="passwordForm.new_password" autocomplete="new-password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password :placeholder="t('settingsMain.security.newPasswordPlaceholder')" size="large" />
+                <PasswordInput id="settings-new-password" v-model="passwordForm.new_password" autocomplete="new-password" :disabled="!passwordStatus || passwordManagedByEnvironment" :placeholder="t('settingsMain.security.newPasswordPlaceholder')" class="h-10" />
              </div>
              <div class="settings-row">
                 <label for="settings-confirm-password">{{ t('settingsMain.security.confirmPassword') }}</label>
-                <el-input id="settings-confirm-password" v-model="passwordForm.confirm_password" autocomplete="new-password" :disabled="!passwordStatus || passwordManagedByEnvironment" type="password" show-password :placeholder="t('settingsMain.security.confirmPasswordPlaceholder')" size="large" />
+                <PasswordInput id="settings-confirm-password" v-model="passwordForm.confirm_password" autocomplete="new-password" :disabled="!passwordStatus || passwordManagedByEnvironment" :placeholder="t('settingsMain.security.confirmPasswordPlaceholder')" class="h-10" />
              </div>
              
              <div class="settings-form-actions">
-                 <el-button type="primary" :loading="changingPassword" :disabled="!passwordStatus || passwordManagedByEnvironment" @click="changePassword" size="large" class="w-full !border-0">
-                   <el-icon><SaveIcon /></el-icon>
+                 <Button :loading="changingPassword" :disabled="!passwordStatus || passwordManagedByEnvironment" size="lg" class="w-full" @click="changePassword">
+                   <SaveIcon v-if="!changingPassword" class="size-4" aria-hidden="true" />
                    {{ t('settingsMain.security.submit') }}
-                 </el-button>
+                 </Button>
              </div>
          </div>
          <TwoFactorSettings />
@@ -474,36 +487,45 @@ onMounted(() => {
                 <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('theme.label') }}</div>
                 <div class="text-xs text-[var(--ui-muted)]">{{ t('theme.hint') }}</div>
               </div>
-              <el-segmented
+              <ToggleGroup
                 :model-value="themePreference"
-                :options="themeOptions"
-                @change="(value: string | number | boolean) => setThemePreference(value as ThemePreference)"
-              />
+                type="single"
+                variant="outline"
+                required
+                :aria-label="t('theme.label')"
+                @update:model-value="(value: unknown) => setThemePreference(value as ThemePreference)"
+              >
+                <ToggleGroupItem v-for="option in themeOptions" :key="option.value" :value="option.value">{{ option.label }}</ToggleGroupItem>
+              </ToggleGroup>
             </div>
             <div class="settings-row system-row">
               <div class="min-w-0">
                 <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('locale.label') }}</div>
                 <div class="text-xs text-[var(--ui-muted)]">{{ t('locale.hint') }}</div>
               </div>
-              <el-segmented
+              <ToggleGroup
                 :model-value="locale"
-                :options="[
-                  { label: t('locale.ko'), value: 'ko' },
-                  { label: t('locale.en'), value: 'en' }
-                ]"
-                @change="(value: string | number | boolean) => setLocale(String(value) as AppLocale)"
-              />
+                type="single"
+                variant="outline"
+                required
+                :aria-label="t('locale.label')"
+                @update:model-value="(value: unknown) => setLocale(String(value) as AppLocale)"
+              >
+                <ToggleGroupItem value="ko">{{ t('locale.ko') }}</ToggleGroupItem>
+                <ToggleGroupItem value="en">{{ t('locale.en') }}</ToggleGroupItem>
+              </ToggleGroup>
             </div>
             <div class="settings-row system-row">
               <div class="min-w-0">
                 <div class="text-sm font-bold text-[var(--ui-text)]">{{ t('settingsMain.openwrt.title') }}</div>
                 <div class="text-xs text-[var(--ui-muted)]">netifd</div>
               </div>
-              <el-switch
-                v-model="openWRTDynamicInterfaces"
+              <Switch
+                :model-value="openWRTDynamicInterfaces"
                 :loading="loadingSystemSettings || savingSystemSettings"
                 :disabled="loadingSystemSettings || savingSystemSettings"
-                @change="updateOpenWRTDynamicInterfaces"
+                :aria-label="t('settingsMain.openwrt.title')"
+                @update:model-value="(value: boolean) => { openWRTDynamicInterfaces = value; updateOpenWRTDynamicInterfaces(value) }"
               />
             </div>
             <div class="system-row">
@@ -532,63 +554,73 @@ onMounted(() => {
                   <p class="text-xs text-[var(--ui-muted)]">{{ t('settingsMain.notify.subtitle') }}</p>
                </div>
             </div>
-            <el-button type="primary" :loading="savingNotifications" :disabled="loadingNotifications" @click="saveNotifications" class="!border-0">
-              <el-icon><SaveIcon /></el-icon>
+            <Button :loading="savingNotifications" :disabled="loadingNotifications" @click="saveNotifications">
+              <SaveIcon v-if="!savingNotifications" class="size-4" aria-hidden="true" />
               {{ t('settingsMain.notify.save') }}
-            </el-button>
+            </Button>
          </div>
 
          <div v-if="loadingNotifications" class="p-6 text-sm text-[var(--ui-muted)]">{{ t('settingsMain.notify.loading') }}</div>
 
          <div v-else class="w-full overflow-hidden">
-            <el-tabs v-model="activeNotifyTab" class="settings-notify-tabs">
-              <!-- Telegram -->
-              <el-tab-pane label="Telegram Bot" name="telegram" class="pt-2">
-                <TelegramNotificationTab />
-              </el-tab-pane>
-
-              <el-tab-pane :label="t('settingsMain.notify.channels.feishu')" name="feishu" class="pt-2">
-                <FeishuNotificationTab />
-              </el-tab-pane>
-
-              <el-tab-pane :label="t('settingsMain.notify.channels.weixin')" name="weixin" class="pt-2">
-                <template #label>
+            <Tabs v-model="activeNotifyTab" :unmount-on-hide="false" class="settings-notify-tabs">
+              <TabsList variant="line" class="settings-notify-tablist max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-[orientation=horizontal]/tabs:h-auto">
+                <TabsTrigger value="telegram" class="settings-notify-tab">Telegram Bot</TabsTrigger>
+                <TabsTrigger value="feishu" class="settings-notify-tab">{{ t('settingsMain.notify.channels.feishu') }}</TabsTrigger>
+                <TabsTrigger value="weixin" class="settings-notify-tab">
                   <span class="inline-flex items-center gap-2" :aria-label="t('settingsMain.notify.weixinAria')">
                     <span>{{ t('settingsMain.notify.channels.weixin') }}</span>
                     <span class="rounded-[var(--ui-radius-sm)] border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold leading-none text-amber-700 dark:text-amber-300">
                       {{ t('settingsMain.notify.sessionBadge') }}
                     </span>
                   </span>
-                </template>
+                </TabsTrigger>
+                <TabsTrigger value="wecom-bot" class="settings-notify-tab">{{ t('settingsMain.notify.channels.wecomBot') }}</TabsTrigger>
+                <TabsTrigger value="qq" class="settings-notify-tab">QQ Bot</TabsTrigger>
+                <TabsTrigger value="bark" class="settings-notify-tab">Bark</TabsTrigger>
+                <TabsTrigger value="email" class="settings-notify-tab">Email</TabsTrigger>
+                <TabsTrigger value="pushplus" class="settings-notify-tab">Pushplus</TabsTrigger>
+                <TabsTrigger value="webhook" class="settings-notify-tab">Webhook</TabsTrigger>
+                <TabsTrigger value="wecom" class="settings-notify-tab">{{ t('settingsMain.notify.channels.wecom') }}</TabsTrigger>
+              </TabsList>
+              <!-- Telegram -->
+              <TabsContent value="telegram" class="pt-2">
+                <TelegramNotificationTab />
+              </TabsContent>
+
+              <TabsContent value="feishu" class="pt-2">
+                <FeishuNotificationTab />
+              </TabsContent>
+
+              <TabsContent value="weixin" class="pt-2">
                 <WeixinNotificationTab />
-              </el-tab-pane>
+              </TabsContent>
 
-              <el-tab-pane :label="t('settingsMain.notify.channels.wecomBot')" name="wecom-bot" class="pt-2">
+              <TabsContent value="wecom-bot" class="pt-2">
                 <WeComBotNotificationTab />
-              </el-tab-pane>
+              </TabsContent>
 
-              <el-tab-pane label="QQ Bot" name="qq" class="pt-2">
+              <TabsContent value="qq" class="pt-2">
                 <QQNotificationTab />
-              </el-tab-pane>
+              </TabsContent>
 
                             <!-- Bark -->
-              <el-tab-pane label="Bark" name="bark" class="pt-2">
+              <TabsContent value="bark" class="pt-2">
                 <div class="flex items-center justify-between mb-4">
                   <div class="flex items-center gap-2">
                     <div class="font-bold text-[var(--ui-text)]">{{ t('settingsMain.notify.bark.enable') }}</div>
                   </div>
                   <div class="flex items-center gap-2">
-                    <el-button
-                      size="small"
-                      type="primary"
-                      plain
+                    <Button
+                      variant="outline"
+                      size="sm"
                       :loading="testingBark"
                       :disabled="!barkSettings.enabled || !hasValidBarkURLs"
                       @click="testBarkNotification"
                     >
                       {{ t('settingsMain.notify.test') }}
-                    </el-button>
-                    <el-switch v-model="barkSettings.enabled" />
+                    </Button>
+                    <Switch v-model="barkSettings.enabled" :aria-label="t('settingsMain.notify.bark.enable')" />
                   </div>
                 </div>
 
@@ -596,10 +628,10 @@ onMounted(() => {
                   <div class="space-y-2">
                     <div class="flex items-center justify-between">
                       <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.targetUrls') }}</label>
-                      <el-button size="small" type="primary" plain @click="addBarkUrl" :disabled="!barkSettings.enabled">
-                         <el-icon><PlusIcon /></el-icon>
-                         <span class="ml-1">{{ t('settingsMain.notify.addUrl') }}</span>
-                      </el-button>
+                      <Button variant="outline" size="sm" :disabled="!barkSettings.enabled" @click="addBarkUrl">
+                         <PlusIcon class="size-4" aria-hidden="true" />
+                         {{ t('settingsMain.notify.addUrl') }}
+                      </Button>
                     </div>
                     
                     <div v-if="barkSettings.urls && barkSettings.urls.length === 0" class="text-xs text-[var(--ui-muted)] py-2 border border-dashed border-[var(--ui-border)] rounded-[var(--ui-radius-lg)] text-center bg-[var(--ui-surface-muted)]">
@@ -607,143 +639,151 @@ onMounted(() => {
                     </div>
 
                     <div v-for="(url, index) in barkSettings.urls" :key="index" class="flex items-center gap-2">
-                       <el-input v-model="barkSettings.urls[index]" :disabled="!barkSettings.enabled" placeholder="https://api.day.app/YOUR_KEY/" class="flex-1" />
-                       <el-button type="danger" plain @click="removeBarkUrl(index)" :disabled="!barkSettings.enabled">
-                          <el-icon><Trash2Icon /></el-icon>
-                       </el-button>
+                       <Input v-model="barkSettings.urls[index]" :disabled="!barkSettings.enabled" placeholder="https://api.day.app/YOUR_KEY/" class="min-w-0 flex-1" />
+                       <Button variant="outline" size="icon" class="text-destructive" :disabled="!barkSettings.enabled" @click="removeBarkUrl(index)">
+                          <Trash2Icon class="size-4" aria-hidden="true" />
+                       </Button>
                     </div>
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.bark.group') }}</label>
-                    <el-input v-model="barkSettings.group" :disabled="!barkSettings.enabled" :placeholder="t('settingsMain.notify.bark.groupPlaceholder')" />
+                    <label for="settings-bark-group" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.bark.group') }}</label>
+                    <Input id="settings-bark-group" v-model="barkSettings.group" :disabled="!barkSettings.enabled" :placeholder="t('settingsMain.notify.bark.groupPlaceholder')" />
                     <div class="text-[10px] text-[var(--ui-muted)] mt-1">{{ t('settingsMain.notify.bark.groupHint') }}</div>
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.bark.level') }}</label>
-                    <el-select v-model="barkSettings.level" :disabled="!barkSettings.enabled" :placeholder="t('settingsMain.notify.bark.levelPlaceholder')" class="w-full">
-                      <el-option :label="t('settingsMain.notify.bark.levelTimeSensitive')" value="timeSensitive" />
-                      <el-option :label="t('settingsMain.notify.bark.levelActive')" value="active" />
-                      <el-option :label="t('settingsMain.notify.bark.levelPassive')" value="passive" />
-                    </el-select>
+                    <label for="settings-bark-level" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.bark.level') }}</label>
+                    <Select v-model="barkSettings.level" :disabled="!barkSettings.enabled">
+                      <SelectTrigger id="settings-bark-level" class="w-full">
+                        <SelectValue :placeholder="t('settingsMain.notify.bark.levelPlaceholder')" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="timeSensitive">{{ t('settingsMain.notify.bark.levelTimeSensitive') }}</SelectItem>
+                        <SelectItem value="active">{{ t('settingsMain.notify.bark.levelActive') }}</SelectItem>
+                        <SelectItem value="passive">{{ t('settingsMain.notify.bark.levelPassive') }}</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <div class="text-[10px] text-[var(--ui-muted)] mt-1">{{ t('settingsMain.notify.bark.levelHint') }}</div>
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.bark.icon') }}</label>
-                    <el-input v-model="barkSettings.icon" :disabled="!barkSettings.enabled" :placeholder="t('settingsMain.notify.bark.iconPlaceholder')" />
+                    <label for="settings-bark-icon" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.bark.icon') }}</label>
+                    <Input id="settings-bark-icon" v-model="barkSettings.icon" :disabled="!barkSettings.enabled" :placeholder="t('settingsMain.notify.bark.iconPlaceholder')" />
                   </div>
                 </div>
-              </el-tab-pane>
+              </TabsContent>
 
               <!-- Email -->
-              <el-tab-pane label="Email" name="email" class="pt-2">
+              <TabsContent value="email" class="pt-2">
                 <div class="flex items-center justify-between mb-4">
                   <div class="flex items-center gap-2">
                     <div class="font-bold text-[var(--ui-text)]">{{ t('settingsMain.notify.email.enable') }}</div>
                   </div>
                   <div class="flex items-center gap-2">
-                    <el-button
-                      size="small"
-                      type="primary"
-                      plain
+                    <Button
+                      variant="outline"
+                      size="sm"
                       :loading="testingEmail"
                       :disabled="!emailForm.enabled || !hasValidEmailConfig"
                       @click="testEmailNotification"
                     >
                       {{ t('settingsMain.notify.test') }}
-                    </el-button>
-                    <el-switch v-model="emailForm.enabled" />
+                    </Button>
+                    <Switch v-model="emailForm.enabled" :aria-label="t('settingsMain.notify.email.enable')" />
                   </div>
                 </div>
 
                 <div class="space-y-4">
                   <div class="grid grid-cols-1 sm:grid-cols-10 gap-4">
                     <div class="space-y-1 sm:col-span-5">
-                      <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.smtpHost') }}</label>
-                      <el-input v-model="emailForm.smtp_host" :disabled="!emailForm.enabled" placeholder="smtp.example.com" />
+                      <label for="settings-email-smtp-host" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.smtpHost') }}</label>
+                      <Input id="settings-email-smtp-host" v-model="emailForm.smtp_host" :disabled="!emailForm.enabled" placeholder="smtp.example.com" />
                     </div>
                     <div class="space-y-1 sm:col-span-3">
-                      <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.smtpPort') }}</label>
-                      <el-input v-model="emailForm.smtp_port" :disabled="!emailForm.enabled" type="number" inputmode="numeric" placeholder="465 / 587" />
+                      <label for="settings-email-smtp-port" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.smtpPort') }}</label>
+                      <Input id="settings-email-smtp-port" v-model="emailForm.smtp_port" :disabled="!emailForm.enabled" type="number" inputmode="numeric" placeholder="465 / 587" />
                     </div>
                     <div class="space-y-1 sm:col-span-2">
-                      <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider block">{{ t('settingsMain.notify.email.useSsl') }} </label>
-                      <div class="h-10 flex items-center">
-                        <el-switch v-model="emailForm.use_ssl" :disabled="!emailForm.enabled" />
+                      <label for="settings-email-use-ssl" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider block">{{ t('settingsMain.notify.email.useSsl') }} </label>
+                      <div class="h-9 flex items-center">
+                        <Switch id="settings-email-use-ssl" v-model="emailForm.use_ssl" :disabled="!emailForm.enabled" />
                       </div>
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-1">
-                      <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.username') }}</label>
-                      <el-input v-model="emailForm.username" :disabled="!emailForm.enabled" :placeholder="t('settingsMain.notify.email.usernamePlaceholder')" />
+                      <label for="settings-email-username" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.username') }}</label>
+                      <Input id="settings-email-username" v-model="emailForm.username" :disabled="!emailForm.enabled" :placeholder="t('settingsMain.notify.email.usernamePlaceholder')" />
                     </div>
                     <div class="space-y-1">
-                      <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.password') }}</label>
-                      <el-input v-model="emailForm.password" :disabled="!emailForm.enabled" type="password" show-password :placeholder="t('settingsMain.notify.email.passwordPlaceholder')" />
+                      <label for="settings-email-password" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.password') }}</label>
+                      <PasswordInput id="settings-email-password" v-model="emailForm.password" :disabled="!emailForm.enabled" :placeholder="t('settingsMain.notify.email.passwordPlaceholder')" />
                     </div>
                   </div>
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.from') }}</label>
-                    <el-input v-model="emailForm.from_address" :disabled="!emailForm.enabled" :placeholder="t('settingsMain.notify.email.fromPlaceholder')" />
+                    <label for="settings-email-from" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.from') }}</label>
+                    <Input id="settings-email-from" v-model="emailForm.from_address" :disabled="!emailForm.enabled" :placeholder="t('settingsMain.notify.email.fromPlaceholder')" />
                   </div>
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.to') }}</label>
-                    <el-input v-model="emailForm.to_addresses" :disabled="!emailForm.enabled" :placeholder="t('settingsMain.notify.email.toPlaceholder')" />
+                    <label for="settings-email-to" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.email.to') }}</label>
+                    <Input id="settings-email-to" v-model="emailForm.to_addresses" :disabled="!emailForm.enabled" :placeholder="t('settingsMain.notify.email.toPlaceholder')" />
                   </div>
                 </div>
-              </el-tab-pane>
+              </TabsContent>
 
               <!-- Pushplus -->
-              <el-tab-pane label="Pushplus" name="pushplus" class="pt-2">
+              <TabsContent value="pushplus" class="pt-2">
                 <div class="flex items-center justify-between mb-4">
                   <div class="flex items-center gap-2">
                     <div class="font-bold text-[var(--ui-text)]">{{ t('settingsMain.notify.pushplus.enable') }}</div>
                   </div>
-                  <el-switch v-model="pushplusForm.enabled" />
+                  <Switch v-model="pushplusForm.enabled" :aria-label="t('settingsMain.notify.pushplus.enable')" />
                 </div>
 
                 <div class="space-y-4">
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">Token</label>
-                    <el-input v-model="pushplusForm.token" :disabled="!pushplusForm.enabled" :placeholder="t('settingsMain.notify.pushplus.tokenPlaceholder')" />
+                    <label for="settings-pushplus-token" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">Token</label>
+                    <Input id="settings-pushplus-token" v-model="pushplusForm.token" :disabled="!pushplusForm.enabled" :placeholder="t('settingsMain.notify.pushplus.tokenPlaceholder')" />
                   </div>
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.pushplus.topic') }}</label>
-                    <el-input v-model="pushplusForm.topic" :disabled="!pushplusForm.enabled" :placeholder="t('settingsMain.notify.pushplus.topicPlaceholder')" />
+                    <label for="settings-pushplus-topic" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.pushplus.topic') }}</label>
+                    <Input id="settings-pushplus-topic" v-model="pushplusForm.topic" :disabled="!pushplusForm.enabled" :placeholder="t('settingsMain.notify.pushplus.topicPlaceholder')" />
                   </div>
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.pushplus.channel') }}</label>
-                    <el-select v-model="pushplusForm.channel" :disabled="!pushplusForm.enabled" :placeholder="t('settingsMain.notify.pushplus.channelPlaceholder')" class="w-full">
-                      <el-option :label="t('settingsMain.notify.pushplus.channelWechat')" value="wechat" />
-                      <el-option label="Webhook (webhook)" value="webhook" />
-                      <el-option :label="t('settingsMain.notify.pushplus.channelCp')" value="cp" />
-                      <el-option :label="t('settingsMain.notify.pushplus.channelMail')" value="mail" />
-                    </el-select>
+                    <label for="settings-pushplus-channel" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.pushplus.channel') }}</label>
+                    <Select v-model="pushplusForm.channel" :disabled="!pushplusForm.enabled">
+                      <SelectTrigger id="settings-pushplus-channel" class="w-full">
+                        <SelectValue :placeholder="t('settingsMain.notify.pushplus.channelPlaceholder')" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="wechat">{{ t('settingsMain.notify.pushplus.channelWechat') }}</SelectItem>
+                        <SelectItem value="webhook">Webhook (webhook)</SelectItem>
+                        <SelectItem value="cp">{{ t('settingsMain.notify.pushplus.channelCp') }}</SelectItem>
+                        <SelectItem value="mail">{{ t('settingsMain.notify.pushplus.channelMail') }}</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
-              </el-tab-pane>
+              </TabsContent>
 
               <!-- Webhook -->
-              <el-tab-pane label="Webhook" name="webhook" class="pt-2">
+              <TabsContent value="webhook" class="pt-2">
                 <div class="flex items-center justify-between mb-4">
                   <div class="flex items-center gap-2">
                     <div class="font-bold text-[var(--ui-text)]">{{ t('settingsMain.notify.webhook.enable') }}</div>
                   </div>
                   <div class="flex items-center gap-2">
-                    <el-button
-                      size="small"
-                      type="primary"
-                      plain
+                    <Button
+                      variant="outline"
+                      size="sm"
                       :loading="testingWebhook"
                       :disabled="!webhookSettings.enabled || !hasValidWebhookURLs"
                       @click="testWebhookNotification"
                     >
                       {{ t('settingsMain.notify.test') }}
-                    </el-button>
-                    <el-switch v-model="webhookSettings.enabled" />
+                    </Button>
+                    <Switch v-model="webhookSettings.enabled" :aria-label="t('settingsMain.notify.webhook.enable')" />
                   </div>
                 </div>
 
@@ -751,10 +791,10 @@ onMounted(() => {
                   <div class="space-y-2">
                     <div class="flex items-center justify-between">
                       <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.targetUrls') }}</label>
-                      <el-button size="small" type="primary" plain @click="addWebhookUrl" :disabled="!webhookSettings.enabled">
-                         <el-icon><PlusIcon /></el-icon>
-                         <span class="ml-1">{{ t('settingsMain.notify.addUrl') }}</span>
-                      </el-button>
+                      <Button variant="outline" size="sm" :disabled="!webhookSettings.enabled" @click="addWebhookUrl">
+                         <PlusIcon class="size-4" aria-hidden="true" />
+                         {{ t('settingsMain.notify.addUrl') }}
+                      </Button>
                     </div>
                     
                     <div v-if="webhookSettings.urls && webhookSettings.urls.length === 0" class="text-xs text-[var(--ui-muted)] py-2 border border-dashed border-[var(--ui-border)] rounded-[var(--ui-radius-lg)] text-center bg-[var(--ui-surface-muted)]">
@@ -762,28 +802,26 @@ onMounted(() => {
                     </div>
 
                     <div v-for="(url, index) in webhookSettings.urls" :key="index" class="flex items-center gap-2">
-                       <!-- 注意：el-input v-model="webhookSettings.urls[index]" 处理基本类型数组在 Vue3 中可能会有失去焦点问题。
-                            但在这里作为简单的响应式数组依然可用，或者用更复杂的方式包裹。 -->
-                       <el-input v-model="webhookSettings.urls[index]" :disabled="!webhookSettings.enabled" placeholder="https://..." class="flex-1" />
-                       <el-button type="danger" plain @click="removeWebhookUrl(index)" :disabled="!webhookSettings.enabled">
-                          <el-icon><Trash2Icon /></el-icon>
-                       </el-button>
+                       <Input v-model="webhookSettings.urls[index]" :disabled="!webhookSettings.enabled" placeholder="https://..." class="min-w-0 flex-1" />
+                       <Button variant="outline" size="icon" class="text-destructive" :disabled="!webhookSettings.enabled" @click="removeWebhookUrl(index)">
+                          <Trash2Icon class="size-4" aria-hidden="true" />
+                       </Button>
                     </div>
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.secret') }}</label>
-                    <el-input v-model="webhookSettings.secret" :disabled="!webhookSettings.enabled" :placeholder="t('settingsMain.notify.webhook.secretPlaceholder')" />
+                    <label for="settings-webhook-secret" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.secret') }}</label>
+                    <Input id="settings-webhook-secret" v-model="webhookSettings.secret" :disabled="!webhookSettings.enabled" :placeholder="t('settingsMain.notify.webhook.secretPlaceholder')" />
                     <div class="text-[10px] text-[var(--ui-muted)] mt-1">{{ t('settingsMain.notify.webhook.secretHint') }}</div>
                   </div>
 
                   <div class="space-y-2">
                     <div class="flex items-center justify-between">
                       <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.headers') }}</label>
-                      <el-button size="small" type="primary" plain @click="addWebhookHeader" :disabled="!webhookSettings.enabled">
-                        <el-icon><PlusIcon /></el-icon>
-                        <span class="ml-1">{{ t('settingsMain.notify.webhook.addHeader') }}</span>
-                      </el-button>
+                      <Button variant="outline" size="sm" :disabled="!webhookSettings.enabled" @click="addWebhookHeader">
+                        <PlusIcon class="size-4" aria-hidden="true" />
+                        {{ t('settingsMain.notify.webhook.addHeader') }}
+                      </Button>
                     </div>
 
                     <div v-if="webhookHeaderRows.length === 0" class="text-xs text-[var(--ui-muted)] py-2 border border-dashed border-[var(--ui-border)] rounded-[var(--ui-radius-lg)] text-center bg-[var(--ui-surface-muted)]">
@@ -791,21 +829,18 @@ onMounted(() => {
                     </div>
 
                     <div v-for="(row, index) in webhookHeaderRows" :key="row.id" class="flex items-center gap-2">
-                      <el-select
+                      <ComboboxSelect
                         v-model="row.key"
+                        :options="COMMON_WEBHOOK_HEADER_OPTIONS"
                         :disabled="!webhookSettings.enabled"
-                        filterable
                         allow-create
-                        default-first-option
                         :placeholder="t('settingsMain.notify.webhook.headerNamePlaceholder')"
-                        class="flex-1"
-                      >
-                        <el-option v-for="name in COMMON_WEBHOOK_HEADERS" :key="name" :label="name" :value="name" />
-                      </el-select>
-                      <el-input v-model="row.value" :disabled="!webhookSettings.enabled" :placeholder="t('settingsMain.notify.webhook.headerValuePlaceholder')" class="flex-1" />
-                      <el-button type="danger" plain @click="removeWebhookHeader(index)" :disabled="!webhookSettings.enabled">
-                        <el-icon><Trash2Icon /></el-icon>
-                      </el-button>
+                        class="min-w-0 flex-1"
+                      />
+                      <Input v-model="row.value" :disabled="!webhookSettings.enabled" :placeholder="t('settingsMain.notify.webhook.headerValuePlaceholder')" class="min-w-0 flex-1" />
+                      <Button variant="outline" size="icon" class="text-destructive" :disabled="!webhookSettings.enabled" @click="removeWebhookHeader(index)">
+                        <Trash2Icon class="size-4" aria-hidden="true" />
+                      </Button>
                     </div>
                     <div class="text-[10px] text-[var(--ui-muted)] mt-1">
                       {{ t('settingsMain.notify.webhook.reservedHeaders') }}
@@ -813,13 +848,14 @@ onMounted(() => {
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.textTemplate') }}</label>
-                    <el-input
+                    <label for="settings-webhook-text-template" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.textTemplate') }}</label>
+                    <Textarea
+                      id="settings-webhook-text-template"
                       v-model="webhookSettings.text_template"
                       :disabled="!webhookSettings.enabled"
-                      type="textarea"
                       :rows="2"
                       placeholder="{{device_label}} {{text}}"
+                      class="min-h-0 field-sizing-fixed resize-y"
                     />
                     <div class="text-[10px] text-[var(--ui-muted)] mt-1">
                       {{ t('settingsMain.notify.webhook.textTemplateHintPrefix') }}<code v-pre>{{text}}</code>, <code v-pre>{{event}}</code>, <code v-pre>{{timestamp}}</code>, <code v-pre>{{device_id}}</code>, <code v-pre>{{device_name}}</code>, <code v-pre>{{device_label}}</code>, <code v-pre>{{local_number}}</code>{{ t('settingsMain.notify.webhook.textTemplateHintSuffix') }}
@@ -827,15 +863,14 @@ onMounted(() => {
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.payloadTemplate') }}</label>
-                    <el-input
+                    <label for="settings-webhook-payload-template" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.payloadTemplate') }}</label>
+                    <Textarea
+                      id="settings-webhook-payload-template"
                       v-model="webhookSettings.payload_template"
                       :disabled="!webhookSettings.enabled"
-                      type="textarea"
                       :rows="7"
-                      resize="vertical"
                       :placeholder="t('settingsMain.notify.webhook.payloadPlaceholder')"
-                      class="font-mono"
+                      class="min-h-0 field-sizing-fixed resize-y font-mono"
                     />
                     <div class="text-xs leading-relaxed text-[var(--ui-muted)] mt-1">
                       {{ t('settingsMain.notify.webhook.payloadHintPrefix') }}
@@ -846,33 +881,32 @@ onMounted(() => {
                   
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-1">
-                      <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.timeout') }}</label>
-                      <el-input-number v-model="webhookSettings.timeout_ms" :min="1000" :max="60000" :disabled="!webhookSettings.enabled" class="w-full !w-full" controls-position="right" />
+                      <label for="settings-webhook-timeout" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.timeout') }}</label>
+                      <NumberField id="settings-webhook-timeout" v-model="webhookSettings.timeout_ms" :min="1000" :max="60000" :disabled="!webhookSettings.enabled" class="w-full" />
                     </div>
                     <div class="space-y-1">
-                      <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.retryMax') }}</label>
-                      <el-input-number v-model="webhookSettings.retry_max" :min="0" :max="10" :disabled="!webhookSettings.enabled" class="w-full !w-full" controls-position="right" />
+                      <label for="settings-webhook-retry-max" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.retryMax') }}</label>
+                      <NumberField id="settings-webhook-retry-max" v-model="webhookSettings.retry_max" :min="0" :max="10" :disabled="!webhookSettings.enabled" class="w-full" />
                     </div>
                   </div>
                 </div>
-              </el-tab-pane>
+              </TabsContent>
 
               <!-- 企业微信消息推送 -->
-              <el-tab-pane :label="t('settingsMain.notify.channels.wecom')" name="wecom" class="pt-2">
+              <TabsContent value="wecom" class="pt-2">
                 <div class="flex items-center justify-between gap-3 mb-4">
                   <div class="font-bold text-[var(--ui-text)]">{{ t('settingsMain.notify.wecom.enable') }}</div>
                   <div class="flex items-center gap-2">
-                    <el-button
-                      size="small"
-                      type="primary"
-                      plain
+                    <Button
+                      variant="outline"
+                      size="sm"
                       :loading="testingWeCom"
                       :disabled="!weComSettings.enabled || !hasValidWeComConfig"
                       @click="testWeComNotification"
                     >
                       {{ t('settingsMain.notify.test') }}
-                    </el-button>
-                    <el-switch v-model="weComSettings.enabled" />
+                    </Button>
+                    <Switch v-model="weComSettings.enabled" :aria-label="t('settingsMain.notify.wecom.enable')" />
                   </div>
                 </div>
 
@@ -880,63 +914,59 @@ onMounted(() => {
                   <div class="space-y-2">
                     <div class="flex items-center justify-between gap-3">
                       <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">Webhook URLs</label>
-                      <el-button
-                        size="small"
-                        type="primary"
-                        plain
+                      <Button
+                        variant="outline"
+                        size="sm"
                         :disabled="!weComSettings.enabled || weComSettings.urls.length >= MAX_WECOM_URLS"
                         @click="addWeComUrl"
                       >
-                        <el-icon><PlusIcon /></el-icon>
-                        <span class="ml-1">{{ t('settingsMain.notify.addUrl') }}</span>
-                      </el-button>
+                        <PlusIcon class="size-4" aria-hidden="true" />
+                        {{ t('settingsMain.notify.addUrl') }}
+                      </Button>
                     </div>
                     <div v-if="weComSettings.urls.length === 0" class="text-xs text-[var(--ui-muted)] py-2 border border-dashed border-[var(--ui-border)] rounded-[var(--ui-radius-lg)] text-center bg-[var(--ui-surface-muted)]">
                       {{ t('settingsMain.notify.wecom.emptyUrls') }}
                     </div>
                     <div v-for="(_, index) in weComSettings.urls" :key="index" class="flex items-center gap-2">
-                      <el-input
+                      <PasswordInput
                         v-model="weComSettings.urls[index]"
                         :disabled="!weComSettings.enabled"
-                        type="password"
-                        show-password
                         placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..."
-                        class="flex-1"
+                        class="min-w-0 flex-1"
                       />
-                      <el-button type="danger" plain :disabled="!weComSettings.enabled" :aria-label="t('settingsMain.notify.wecom.deleteUrl')" @click="removeWeComUrl(index)">
-                        <el-icon><Trash2Icon /></el-icon>
-                      </el-button>
+                      <Button variant="outline" size="icon" class="text-destructive" :disabled="!weComSettings.enabled" :aria-label="t('settingsMain.notify.wecom.deleteUrl')" @click="removeWeComUrl(index)">
+                        <Trash2Icon class="size-4" aria-hidden="true" />
+                      </Button>
                     </div>
                   </div>
 
                   <div class="space-y-1">
-                    <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.payloadTemplate') }}</label>
-                    <el-input
+                    <label for="settings-wecom-payload-template" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.webhook.payloadTemplate') }}</label>
+                    <Textarea
+                      id="settings-wecom-payload-template"
                       v-model="weComSettings.payload_template"
                       :disabled="!weComSettings.enabled"
-                      type="textarea"
                       :rows="12"
-                      class="wecom-template-input"
+                      class="wecom-template-input min-h-0 field-sizing-fixed resize-y font-mono text-xs md:text-xs"
                     />
                     <div class="text-[10px] text-[var(--ui-muted)] mt-1">
                       {{ t('settingsMain.notify.wecom.payloadHintPrefix') }} <code v-pre>{{event}}</code>, <code v-pre>{{title}}</code>, <code v-pre>{{message}}</code>, <code v-pre>{{timestamp}}</code>, <code v-pre>{{content}}</code>, <code v-pre>{{number}}</code>, <code v-pre>{{local_number}}</code>, <code v-pre>{{device_id}}</code>, <code v-pre>{{device_name}}</code>, <code v-pre>{{device_label}}</code>, <code v-pre>{{time}}</code>.
                     </div>
                   </div>
                 </div>
-              </el-tab-pane>
-            </el-tabs>
+              </TabsContent>
+            </Tabs>
             <div class="mt-4 space-y-2">
-              <label class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.deviceFilterLabel', { channel: notifyChannelLabels[activeNotifyTab] || activeNotifyTab }) }}</label>
-              <el-select
+              <label for="settings-notify-device-filter" class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('settingsMain.notify.deviceFilterLabel', { channel: notifyChannelLabels[activeNotifyTab] || activeNotifyTab }) }}</label>
+              <ComboboxSelect
+                id="settings-notify-device-filter"
                 v-model="notifyDeviceFilter"
+                :options="notifyDeviceOptions"
                 multiple
                 clearable
-                filterable
                 class="w-full"
                 :placeholder="t('settingsMain.notify.allDevices')"
-              >
-                <el-option v-for="device in devicesStore.list" :key="device.id" :label="device.name || device.id" :value="device.id" />
-              </el-select>
+              />
               <div class="text-[10px] text-[var(--ui-muted)]">{{ t('settingsMain.notify.deviceFilterHint') }}</div>
             </div>
          </div>
@@ -981,15 +1011,13 @@ onMounted(() => {
 .settings-notify-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .password-fields { display: grid; gap: 10px; max-width: 660px; }
 .settings-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 20px; }
-.settings-row > :deep(.el-segmented), .settings-row > :deep(.el-switch) { justify-self: end; }
+.settings-row > [data-slot="toggle-group"], .settings-row > [data-slot="switch"] { justify-self: end; }
 .settings-form-actions { display: flex; justify-content: flex-end; padding-block-start: 4px; }
 .system-row { padding-block: 10px; border-bottom: 1px solid var(--ui-border-muted); }
 .system-row:last-child { border: 0; }
 .system-row :deep(.field-row) { min-width: 0; }
-.settings-page :deep(.el-form-item__label), .settings-page label { color: var(--ui-text-muted); letter-spacing: 0; }
-.notify-card :deep(.el-input-number) { width: 100%; }
-:deep(.wecom-template-input textarea) { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
-:deep(.settings-notify-tabs .el-tabs__item) { min-height: 44px; }
+.settings-page label { color: var(--ui-text-muted); letter-spacing: 0; }
+.settings-notify-tab { min-height: 44px; }
 
 @media (max-width: 760px) {
   .settings-workspace-shell { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -997,6 +1025,6 @@ onMounted(() => {
 }
 @media (max-width: 540px) {
   .settings-row { grid-template-columns: minmax(0, 1fr); }
-  .settings-row > :deep(.el-segmented), .settings-row > :deep(.el-switch) { justify-self: start; }
+  .settings-row > [data-slot="toggle-group"], .settings-row > [data-slot="switch"] { justify-self: start; }
 }
 </style>

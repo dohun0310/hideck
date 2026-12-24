@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Input } from '../ui/input'
+import { PasswordInput } from '../ui/input-group'
+import { Switch } from '../ui/switch'
 import { t } from '../../i18n'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -51,7 +54,7 @@ useNotificationBindingPoll({
     <section class="min-w-0" aria-labelledby="feishu-manual-title">
       <div class="mb-5 flex items-center justify-between gap-4">
         <h4 id="feishu-manual-title" class="text-base font-semibold text-[var(--ui-text)]">{{ t('notificationUi.feishuTitle') }}</h4>
-        <el-switch v-model="feishuForm.enabled" :aria-label="t('notificationUi.feishuEnable')" />
+        <Switch v-model="feishuForm.enabled" :aria-label="t('notificationUi.feishuEnable')" />
       </div>
       <div class="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3 text-sm text-[var(--ui-text)]" aria-live="polite">
         <span class="min-w-0 break-all">
@@ -62,17 +65,17 @@ useNotificationBindingPoll({
       <div class="space-y-4">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">App ID</label>
-            <el-input v-model="feishuForm.app_id" placeholder="cli_xxxx" />
+            <label for="feishu-app-id" class="text-xs font-semibold text-[var(--ui-muted)]">App ID</label>
+            <Input id="feishu-app-id" v-model="feishuForm.app_id" placeholder="cli_xxxx" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">App Secret</label>
-            <el-input v-model="feishuForm.app_secret" type="password" show-password placeholder="••••••••" />
+            <label for="feishu-app-secret" class="text-xs font-semibold text-[var(--ui-muted)]">App Secret</label>
+            <PasswordInput id="feishu-app-secret" v-model="feishuForm.app_secret" placeholder="••••••••" />
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--ui-muted)]">Chat IDs</label>
-          <el-input v-model="feishuForm.chat_ids" :placeholder="t('notificationUi.commaGroups')" />
+          <label for="feishu-chat-ids" class="text-xs font-semibold text-[var(--ui-muted)]">Chat IDs</label>
+          <Input id="feishu-chat-ids" v-model="feishuForm.chat_ids" :placeholder="t('notificationUi.commaGroups')" />
           <div class="text-xs text-[var(--ui-muted)]">{{ t('notificationUi.feishuChatHelp') }}</div>
         </div>
       </div>

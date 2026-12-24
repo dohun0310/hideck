@@ -21,7 +21,7 @@ test('API docs and keys share one menu next to the MCP integration', () => {
 })
 
 test('the menu has an on/off switch like the MCP integration', () => {
-  assert.match(component, /<el-switch :model-value="enabled" :loading="saving" :disabled="loading \|\| saving"[^>]*@change="toggle" \/>/)
+  assert.match(component, /<Switch :model-value="enabled" :loading="saving" :disabled="loading \|\| saving"[^>]*@update:model-value="toggle" \/>/)
   assert.match(service, /async settings\(\) \{ return \(await api\.get<RestApiSettings>\('\/settings\/rest-api'\)\)\.data \}/)
   assert.match(service, /async configure\(enabled: boolean\) \{ return \(await api\.put<RestApiSettings>\('\/settings\/rest-api', \{ enabled \}\)\)\.data \}/)
 })
@@ -36,15 +36,15 @@ test('keys can be issued, revoked and deleted', () => {
   assert.match(service, /api\.post<\{ key: ApiKey; secret: string \}>\('\/api-keys', \{ name \}\)/)
   assert.match(service, /async revoke\(id: string\) \{ await api\.delete\(`\/api-keys\/\$\{encodeURIComponent\(id\)\}`\) \}/)
   assert.match(service, /async remove\(id: string\) \{ await api\.delete\(`\/api-keys\/\$\{encodeURIComponent\(id\)\}\/record`\) \}/)
-  assert.match(component, /<el-button v-if="!key\.revoked_at"[^>]*@click="revoke\(key\.id\)"/)
+  assert.match(component, /<Button v-if="!key\.revoked_at"[^>]*@click="revoke\(key\.id\)"/)
   assert.match(component, /key\.revoked_at\s*\? t\('settingsIntegrations\.restApi\.deleteRevokedConfirm'[\s\S]*?: t\('settingsIntegrations\.restApi\.deleteActiveConfirm'/)
   assert.match(component, /keys\.value = keys\.value\.filter\(item => item\.id !== key\.id\)/)
 })
 
 test('the plaintext key is shown once and cleared as soon as the dialog starts closing', () => {
   assert.match(component, /secret\.value = created\.secret/)
-  // @closed waits for the leave transition, which can stall; clear on @close instead.
-  assert.match(component, /@close="secret = ''"/)
+  // @closed waits for the leave transition, which can stall; clear when the open state turns false instead.
+  assert.match(component, /@update:open="open => \{ if \(!open\) secret = '' \}"/)
   assert.doesNotMatch(component, /@closed=/)
   assert.match(component, /Authorization: Bearer/)
   assert.doesNotMatch(component, /X-API-Key|localStorage|sessionStorage/)

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Input } from '../ui/input'
+import { Switch } from '../ui/switch'
 import { t } from '../../i18n'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -70,7 +72,7 @@ function start() {
             {{ t('notificationUi.weixinDetails') }}
           </p>
         </div>
-        <el-switch v-model="weixinForm.enabled" :aria-label="t('notificationUi.weixinEnable')" />
+        <Switch v-model="weixinForm.enabled" :aria-label="t('notificationUi.weixinEnable')" />
       </div>
       <div class="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3 text-sm text-[var(--ui-text)]" aria-live="polite">
         <span class="min-w-0 break-all">
@@ -80,17 +82,17 @@ function start() {
       </div>
       <div class="space-y-4">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.ilinkUrl') }}</label>
-          <el-input v-model="weixinForm.base_url" placeholder="https://ilinkai.weixin.qq.com" />
+          <label for="weixin-base-url" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.ilinkUrl') }}</label>
+          <Input id="weixin-base-url" v-model="weixinForm.base_url" placeholder="https://ilinkai.weixin.qq.com" />
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedUsers') }}</label>
-            <el-input v-model="weixinForm.allowed_user_ids" :placeholder="t('notificationUi.commaSeparated')" />
+            <label for="weixin-users" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedUsers') }}</label>
+            <Input id="weixin-users" v-model="weixinForm.allowed_user_ids" :placeholder="t('notificationUi.commaSeparated')" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedGroups') }}</label>
-            <el-input v-model="weixinForm.allowed_group_ids" :placeholder="t('notificationUi.commaSeparated')" />
+            <label for="weixin-groups" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedGroups') }}</label>
+            <Input id="weixin-groups" v-model="weixinForm.allowed_group_ids" :placeholder="t('notificationUi.commaSeparated')" />
           </div>
         </div>
       </div>

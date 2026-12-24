@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '../ui/button'
 import { ref } from 'vue'
 import { t } from '../../i18n'
 import { mcpService, type McpDiagnostics } from '../../services/mcp'
@@ -22,7 +23,7 @@ async function check() {
 
 <template>
   <div class="mcp-diagnostics" :aria-label="t('settingsIntegrations.mcpDiagnostics.title')" :aria-busy="checking">
-    <el-button :loading="checking" :disabled="checking" @click="check">{{ t('settingsIntegrations.mcpDiagnostics.check') }}</el-button>
+    <Button variant="outline" :loading="checking" :disabled="checking" @click="check">{{ t('settingsIntegrations.mcpDiagnostics.check') }}</Button>
     <p v-if="error" class="diagnostic-error" role="alert">{{ error }}</p>
     <div v-if="diagnostics" class="diagnostic-result" role="status">
       <p>{{ diagnostics.message }}</p>
@@ -52,9 +53,9 @@ async function check() {
 .diagnostic-result { margin-top: 12px; overflow-wrap: anywhere; font-size: 13px; line-height: 1.6; }
 .diagnostic-result p + p { margin-top: 8px; }
 .diagnostic-detail { color: var(--ui-text-muted); }
-.diagnostic-error { margin-top: 12px; color: var(--el-color-danger); }
+.diagnostic-error { margin-top: 12px; color: var(--destructive); }
 .diagnostic-tokens { display: grid; gap: 12px; margin: 12px 0; list-style: none; }
 .diagnostic-tokens li { display: grid; gap: 4px; }
 .diagnostic-tokens span { color: var(--ui-text-muted); }
-@media (max-width: 640px) { .mcp-diagnostics :deep(.el-button) { min-height: 44px; } }
+@media (max-width: 640px) { .mcp-diagnostics > button { min-height: 44px; } }
 </style>

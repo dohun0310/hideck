@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Input } from '../ui/input'
+import { PasswordInput } from '../ui/input-group'
+import { Switch } from '../ui/switch'
 import { t } from '../../i18n'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -52,7 +55,7 @@ useNotificationBindingPoll({
     <section class="min-w-0" aria-labelledby="wecom-bot-manual-title">
       <div class="mb-5 flex items-center justify-between gap-4">
         <h4 id="wecom-bot-manual-title" class="text-base font-semibold text-[var(--ui-text)]">{{ t('notificationUi.wecomTitle') }}</h4>
-        <el-switch v-model="weComBotForm.enabled" :aria-label="t('notificationUi.wecomEnable')" />
+        <Switch v-model="weComBotForm.enabled" :aria-label="t('notificationUi.wecomEnable')" />
       </div>
       <div class="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3 text-sm text-[var(--ui-text)]" aria-live="polite">
         <span class="min-w-0 break-all">
@@ -63,26 +66,26 @@ useNotificationBindingPoll({
       <div class="space-y-4">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">Bot ID</label>
-            <el-input v-model="weComBotForm.bot_id" :placeholder="t('notificationUi.wecomBotId')" />
+            <label for="wecom-bot-id" class="text-xs font-semibold text-[var(--ui-muted)]">Bot ID</label>
+            <Input id="wecom-bot-id" v-model="weComBotForm.bot_id" :placeholder="t('notificationUi.wecomBotId')" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">Secret</label>
-            <el-input v-model="weComBotForm.secret" type="password" show-password placeholder="********" />
+            <label for="wecom-bot-secret" class="text-xs font-semibold text-[var(--ui-muted)]">Secret</label>
+            <PasswordInput id="wecom-bot-secret" v-model="weComBotForm.secret" placeholder="********" />
           </div>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.websocket') }}</label>
-          <el-input v-model="weComBotForm.websocket_url" placeholder="wss://openws.work.weixin.qq.com" />
+          <label for="wecom-bot-websocket" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.websocket') }}</label>
+          <Input id="wecom-bot-websocket" v-model="weComBotForm.websocket_url" placeholder="wss://openws.work.weixin.qq.com" />
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedUsers') }}</label>
-            <el-input v-model="weComBotForm.allowed_user_ids" :placeholder="t('notificationUi.wecomFirstUser')" />
+            <label for="wecom-bot-users" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedUsers') }}</label>
+            <Input id="wecom-bot-users" v-model="weComBotForm.allowed_user_ids" :placeholder="t('notificationUi.wecomFirstUser')" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedGroups') }}</label>
-            <el-input v-model="weComBotForm.allowed_group_ids" :placeholder="t('notificationUi.commaSeparated')" />
+            <label for="wecom-bot-groups" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.allowedGroups') }}</label>
+            <Input id="wecom-bot-groups" v-model="weComBotForm.allowed_group_ids" :placeholder="t('notificationUi.commaSeparated')" />
           </div>
         </div>
       </div>

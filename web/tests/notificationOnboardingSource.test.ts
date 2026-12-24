@@ -18,11 +18,11 @@ const polling = source('../src/composables/useNotificationQR.ts')
 const bindingPolling = source('../src/composables/useNotificationBindingPoll.ts')
 
 test('settings separates personal Weixin, WeCom Bot, WeCom Webhook, and QQ', () => {
-  assert.match(settings, /:label="t\('settingsMain\.notify\.channels\.weixin'\)"/)
+  assert.match(settings, /<TabsTrigger value="weixin"[^>]*>[\s\S]*?t\('settingsMain\.notify\.channels\.weixin'\)[\s\S]*?<\/TabsTrigger>/)
   assert.match(settings, /:aria-label="t\('settingsMain\.notify\.weixinAria'\)"/)
-  assert.match(settings, /:label="t\('settingsMain\.notify\.channels\.wecomBot'\)"/)
-  assert.match(settings, /:label="t\('settingsMain\.notify\.channels\.wecom'\)"/)
-  assert.match(settings, /label="QQ Bot"/)
+  assert.match(settings, /<TabsTrigger value="wecom-bot"[^>]*>\{\{ t\('settingsMain\.notify\.channels\.wecomBot'\) \}\}<\/TabsTrigger>/)
+  assert.match(settings, /<TabsTrigger value="wecom"[^>]*>\{\{ t\('settingsMain\.notify\.channels\.wecom'\) \}\}<\/TabsTrigger>/)
+  assert.match(settings, /<TabsTrigger value="qq"[^>]*>QQ Bot<\/TabsTrigger>/)
 })
 
 test('Telegram uses token onboarding with an explicit private-chat binding state', () => {
@@ -64,7 +64,7 @@ test('WeCom QR reminds the user to message the bot after scan', () => {
   assert.match(feishuPanel, /RefreshButton/)
   assert.match(qrPanel, /showActivateHint/)
   assert.match(qrPanel, /role="status"/)
-  assert.match(qrPanel, /ElMessage\.warning/)
+  assert.match(qrPanel, /message\.warning/)
   assert.match(qrPanel, /shouldShowQRActivateHint\(props\.session, props\.connected\)/)
 })
 

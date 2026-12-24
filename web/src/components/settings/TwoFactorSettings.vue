@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { Button } from '../ui/button'
+import { Input } from '../ui/input'
+import { PasswordInput } from '../ui/input-group'
+import { message } from '../ui/message'
 import QrcodeVue from 'qrcode.vue'
 import { ShieldCheckIcon } from '@lucide/vue'
 import { systemService, type TwoFactorChange, type TwoFactorSetup } from '../../services/system'
@@ -19,7 +22,7 @@ const validCode = () => /^\d{6}$/.test(code.value)
 async function load() {
   const result = await systemService.getTwoFactor()
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsMain.twoFactor.loadFailed'))
+    message.error(result.error.message || t('settingsMain.twoFactor.loadFailed'))
     return
   }
   enabled.value = result.data.enabled
@@ -30,7 +33,7 @@ async function startSetup() {
   const result = await systemService.setupTwoFactor()
   busy.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsMain.twoFactor.setupFailed'))
+    message.error(result.error.message || t('settingsMain.twoFactor.setupFailed'))
     return
   }
   setup.value = result.data
@@ -42,25 +45,25 @@ function cancelSetup() {
   code.value = ''
 }
 
-function applyChange(change: TwoFactorChange, message: string) {
+function applyChange(change: TwoFactorChange, successMessage: string) {
   auth.applyToken(change.token)
   enabled.value = change.enabled
   setup.value = null
   code.value = ''
   password.value = ''
-  ElMessage.success(message)
+  message.success(successMessage)
 }
 
 async function enable() {
   if (!validCode()) {
-    ElMessage.warning(t('settingsMain.twoFactor.needCode'))
+    message.warning(t('settingsMain.twoFactor.needCode'))
     return
   }
   busy.value = true
   const result = await systemService.enableTwoFactor(code.value)
   busy.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsMain.twoFactor.invalidCode'))
+    message.error(result.error.message || t('settingsMain.twoFactor.invalidCode'))
     return
   }
   applyChange(result.data, t('settingsMain.twoFactor.enabledMessage'))
@@ -68,14 +71,14 @@ async function enable() {
 
 async function disable() {
   if (!password.value || !validCode()) {
-    ElMessage.warning(t('settingsMain.twoFactor.needPasswordAndCode'))
+    message.warning(t('settingsMain.twoFactor.needPasswordAndCode'))
     return
   }
   busy.value = true
   const result = await systemService.disableTwoFactor(password.value, code.value)
   busy.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsMain.twoFactor.disableFailed'))
+    message.error(result.error.message || t('settingsMain.twoFactor.disableFailed'))
     return
   }
   applyChange(result.data, t('settingsMain.twoFactor.disabledMessage'))
@@ -96,7 +99,7 @@ onMounted(load)
     <p class="two-factor-hint">{{ t('settingsMain.twoFactor.hint') }}</p>
 
     <template v-if="enabled === false && !setup">
-      <el-button :loading="busy" @click="startSetup">{{ t('settingsMain.twoFactor.setUp') }}</el-button>
+      <Button variant="outline" :loading="busy" @click="startSetup">{{ t('settingsMain.twoFactor.setUp') }}</Button>
     </template>
 
     <form v-else-if="enabled === false && setup" class="two-factor-setup" @submit.prevent="enable">
@@ -113,26 +116,26 @@ onMounted(load)
       </div>
       <div class="two-factor-field">
         <label for="two-factor-code">{{ t('settingsMain.twoFactor.code') }}</label>
-        <el-input id="two-factor-code" v-model.trim="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :placeholder="t('settingsMain.twoFactor.codePlaceholder')" />
+        <Input id="two-factor-code" v-model.trim="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :placeholder="t('settingsMain.twoFactor.codePlaceholder')" />
       </div>
       <div class="two-factor-actions">
-        <el-button @click="cancelSetup">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" native-type="submit" :loading="busy">{{ t('settingsMain.twoFactor.confirm') }}</el-button>
+        <Button variant="outline" @click="cancelSetup">{{ t('common.cancel') }}</Button>
+        <Button type="submit" :loading="busy">{{ t('settingsMain.twoFactor.confirm') }}</Button>
       </div>
     </form>
 
     <form v-else-if="enabled" class="two-factor-setup" @submit.prevent="disable">
       <div class="two-factor-field">
         <label for="two-factor-password">{{ t('settingsMain.security.currentPassword') }}</label>
-        <el-input id="two-factor-password" v-model="password" type="password" show-password autocomplete="current-password" />
+        <PasswordInput id="two-factor-password" v-model="password" autocomplete="current-password" />
       </div>
       <div class="two-factor-field">
         <label for="two-factor-disable-code">{{ t('settingsMain.twoFactor.code') }}</label>
-        <el-input id="two-factor-disable-code" v-model.trim="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :placeholder="t('settingsMain.twoFactor.codePlaceholder')" />
+        <Input id="two-factor-disable-code" v-model.trim="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :placeholder="t('settingsMain.twoFactor.codePlaceholder')" />
       </div>
       <p class="two-factor-hint">{{ t('settingsMain.twoFactor.recovery') }}</p>
       <div class="two-factor-actions">
-        <el-button type="danger" plain native-type="submit" :loading="busy">{{ t('settingsMain.twoFactor.turnOff') }}</el-button>
+        <Button type="submit" variant="outline" class="text-destructive" :loading="busy">{{ t('settingsMain.twoFactor.turnOff') }}</Button>
       </div>
     </form>
   </section>
@@ -203,5 +206,4 @@ onMounted(load)
 .two-factor-field label, .two-factor-label { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-weight: 600; }
 
 .two-factor-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.two-factor-actions .el-button { margin: 0; }
 </style>

@@ -19,7 +19,7 @@ test('WebDAV settings use production APIs and preserve stored credentials', () =
 test('archive cleanup requires preview and explicit confirmation', () => {
   assert.match(component, /previewArchiveCleanup\(\)/)
   assert.match(component, /cleanupPreview/)
-  assert.match(component, /ElMessageBox\.confirm/)
+  assert.match(component, /MessageBox\.confirm/)
   assert.match(service, /cleanupArchive\(previewToken: string\)/)
   assert.match(service, /preview_token: previewToken/)
   assert.match(component, /:disabled="busy \|\| hasUnsavedChanges"/)

@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { nextLocale } from '../utils/locale'
 import { t, useLocale } from '../i18n'
+import { Button } from './ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
 const { locale, setLocale } = useLocale()
 const label = computed(() => (locale.value === 'en' ? '한' : 'EN'))
@@ -13,16 +15,20 @@ function onToggle() {
 </script>
 
 <template>
-  <el-tooltip :content="hint" placement="bottom">
-    <el-button
-      circle
-      class="locale-toggle"
-      :aria-label="hint"
-      @click="onToggle"
-    >
-      <span class="locale-toggle-label">{{ label }}</span>
-    </el-button>
-  </el-tooltip>
+  <Tooltip>
+    <TooltipTrigger as-child>
+      <Button
+        variant="outline"
+        size="icon"
+        class="locale-toggle rounded-full"
+        :aria-label="hint"
+        @click="onToggle"
+      >
+        <span class="locale-toggle-label">{{ label }}</span>
+      </Button>
+    </TooltipTrigger>
+    <TooltipContent side="bottom">{{ hint }}</TooltipContent>
+  </Tooltip>
 </template>
 
 <style scoped>

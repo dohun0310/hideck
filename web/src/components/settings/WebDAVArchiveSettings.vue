@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { t } from '../../i18n'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { Button } from '../ui/button'
+import { Checkbox } from '../ui/checkbox'
+import { Input } from '../ui/input'
+import { PasswordInput } from '../ui/input-group'
+import { Label } from '../ui/label'
+import { message } from '../ui/message'
+import { MessageBox } from '../ui/message-box'
+import { NumberField } from '../ui/number-field'
+import { Switch } from '../ui/switch'
 import { SaveIcon, Trash2Icon } from '@lucide/vue'
 import {
   systemService,
@@ -74,7 +82,7 @@ async function loadSettings() {
   const result = await systemService.getArchiveSettings()
   loading.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsIntegrations.webdavArchive.loadFailed'))
+    message.error(result.error.message || t('settingsIntegrations.webdavArchive.loadFailed'))
     return
   }
   applySettings(result.data)
@@ -82,19 +90,19 @@ async function loadSettings() {
 
 async function saveSettings() {
   if (!contentSelected.value) {
-    ElMessage.warning(t('settingsIntegrations.webdavArchive.selectContent'))
+    message.warning(t('settingsIntegrations.webdavArchive.selectContent'))
     return
   }
   saving.value = true
   const result = await systemService.saveArchiveSettings({ ...form })
   saving.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsIntegrations.webdavArchive.saveFailed'))
+    message.error(result.error.message || t('settingsIntegrations.webdavArchive.saveFailed'))
     return
   }
   applySettings(result.data)
   cleanupPreview.value = null
-  ElMessage.success(t('settingsIntegrations.webdavArchive.saved'))
+  message.success(t('settingsIntegrations.webdavArchive.saved'))
 }
 
 async function testConnection() {
@@ -102,10 +110,10 @@ async function testConnection() {
   const result = await systemService.testArchiveSettings({ ...form })
   testing.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsIntegrations.webdavArchive.connectionFailed'))
+    message.error(result.error.message || t('settingsIntegrations.webdavArchive.connectionFailed'))
     return
   }
-  ElMessage.success(t('settingsIntegrations.webdavArchive.connectionSucceeded'))
+  message.success(t('settingsIntegrations.webdavArchive.connectionSucceeded'))
 }
 
 async function runArchive() {
@@ -113,10 +121,10 @@ async function runArchive() {
   const result = await systemService.runArchive()
   running.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsIntegrations.webdavArchive.archiveFailed'))
+    message.error(result.error.message || t('settingsIntegrations.webdavArchive.archiveFailed'))
     return
   }
-  ElMessage.success(t('settingsIntegrations.webdavArchive.archiveCompleted', { uploaded: result.data.uploaded, skipped: result.data.skipped }))
+  message.success(t('settingsIntegrations.webdavArchive.archiveCompleted', { uploaded: result.data.uploaded, skipped: result.data.skipped }))
   await loadSettings()
 }
 
@@ -125,7 +133,7 @@ async function previewCleanup() {
   const result = await systemService.previewArchiveCleanup()
   previewing.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('settingsIntegrations.webdavArchive.previewFailed'))
+    message.error(result.error.message || t('settingsIntegrations.webdavArchive.previewFailed'))
     return
   }
   cleanupPreview.value = result.data
@@ -135,7 +143,7 @@ async function confirmCleanup() {
   const preview = cleanupPreview.value
   if (!preview) return
   try {
-    await ElMessageBox.confirm(
+    await MessageBox.confirm(
       t('settingsIntegrations.webdavArchive.cleanupConfirmMessage', { sms: preview.sms_count, calls: preview.call_count, recordings: preview.recording_count }),
       t('settingsIntegrations.webdavArchive.cleanupConfirmTitle'),
       { confirmButtonText: t('settingsIntegrations.webdavArchive.confirmCleanup'), cancelButtonText: t('common.cancel'), type: 'warning' },
@@ -148,11 +156,11 @@ async function confirmCleanup() {
   cleaning.value = false
   if (!result.ok) {
     cleanupPreview.value = null
-    ElMessage.error(result.error.message || t('settingsIntegrations.webdavArchive.cleanupFailed'))
+    message.error(result.error.message || t('settingsIntegrations.webdavArchive.cleanupFailed'))
     return
   }
   cleanupPreview.value = null
-  ElMessage.success(t('settingsIntegrations.webdavArchive.cleanupCompleted'))
+  message.success(t('settingsIntegrations.webdavArchive.cleanupCompleted'))
 }
 
 function formatBytes(bytes: number) {
@@ -178,7 +186,10 @@ onMounted(loadSettings)
           <p class="text-xs text-[var(--ui-muted)]">{{ t('settingsIntegrations.webdavArchive.description') }}</p>
         </div>
       </div>
-      <el-switch v-model="form.enabled" :disabled="loading || busy" :active-text="t('settingsIntegrations.webdavArchive.scheduled')" />
+      <div class="flex shrink-0 items-center gap-2">
+        <Switch id="archive-enabled" v-model="form.enabled" :disabled="loading || busy" />
+        <Label for="archive-enabled" class="font-normal">{{ t('settingsIntegrations.webdavArchive.scheduled') }}</Label>
+      </div>
     </div>
 
     <div v-if="loading" class="mt-6 text-sm text-[var(--ui-muted)]">{{ t('settingsIntegrations.webdavArchive.loading') }}</div>
@@ -186,52 +197,64 @@ onMounted(loadSettings)
       <div class="grid min-w-0 gap-4 sm:grid-cols-2">
         <label class="archive-field sm:col-span-2">
           <span>{{ t('settingsIntegrations.webdavArchive.endpoint') }}</span>
-          <el-input v-model="form.endpoint" size="large" placeholder="https://dav.example.com/remote.php/dav/files/user" />
+          <Input v-model="form.endpoint" class="h-10" placeholder="https://dav.example.com/remote.php/dav/files/user" />
         </label>
         <label class="archive-field">
           <span>{{ t('settingsIntegrations.webdavArchive.username') }}</span>
-          <el-input v-model="form.username" size="large" autocomplete="username" />
+          <Input v-model="form.username" class="h-10" autocomplete="username" />
         </label>
         <div class="archive-field">
           <label for="archive-webdav-password">{{ t('settingsIntegrations.webdavArchive.password') }}</label>
-          <el-input
+          <PasswordInput
             id="archive-webdav-password"
             v-model="form.password"
-            size="large"
-            type="password"
-            show-password
+            class="h-10"
             autocomplete="new-password"
             :disabled="form.clear_password"
             :placeholder="passwordSet ? t('settingsIntegrations.webdavArchive.keepPassword') : t('settingsIntegrations.webdavArchive.passwordPlaceholder')"
           />
-          <el-checkbox v-if="passwordSet" v-model="form.clear_password">{{ t('settingsIntegrations.webdavArchive.clearPassword') }}</el-checkbox>
+          <div v-if="passwordSet" class="archive-check">
+            <Checkbox id="archive-clear-password" v-model="form.clear_password" />
+            <Label for="archive-clear-password">{{ t('settingsIntegrations.webdavArchive.clearPassword') }}</Label>
+          </div>
         </div>
         <label class="archive-field sm:col-span-2">
           <span>{{ t('settingsIntegrations.webdavArchive.remoteDirectory') }}</span>
-          <el-input v-model="form.base_path" size="large" placeholder="hideck" />
+          <Input v-model="form.base_path" class="h-10" placeholder="hideck" />
         </label>
-        <label class="archive-field">
-          <span>{{ t('settingsIntegrations.webdavArchive.interval') }}</span>
-          <el-input-number v-model="form.interval_hours" :min="1" :max="720" controls-position="right" class="!w-full" size="large" />
-        </label>
-        <label class="archive-field">
-          <span>{{ t('settingsIntegrations.webdavArchive.retention') }}</span>
-          <el-input-number v-model="form.retention_days" :min="1" :max="3650" controls-position="right" class="!w-full" size="large" />
-        </label>
+        <div class="archive-field">
+          <label for="archive-interval-hours">{{ t('settingsIntegrations.webdavArchive.interval') }}</label>
+          <NumberField id="archive-interval-hours" v-model="form.interval_hours" :min="1" :max="720" size="lg" />
+        </div>
+        <div class="archive-field">
+          <label for="archive-retention-days">{{ t('settingsIntegrations.webdavArchive.retention') }}</label>
+          <NumberField id="archive-retention-days" v-model="form.retention_days" :min="1" :max="3650" size="lg" />
+        </div>
 
         <fieldset class="archive-options sm:col-span-2">
           <legend>{{ t('settingsIntegrations.webdavArchive.content') }}</legend>
-          <el-checkbox v-model="form.include_sms">{{ t('settingsIntegrations.webdavArchive.sms') }}</el-checkbox>
-          <el-checkbox v-model="form.include_calls">{{ t('settingsIntegrations.webdavArchive.callHistory') }}</el-checkbox>
-          <el-checkbox v-model="form.include_recordings">{{ t('settingsIntegrations.webdavArchive.callRecordings') }}</el-checkbox>
+          <div class="flex flex-wrap gap-x-8 gap-y-3">
+            <div class="archive-check">
+              <Checkbox id="archive-include-sms" v-model="form.include_sms" />
+              <Label for="archive-include-sms">{{ t('settingsIntegrations.webdavArchive.sms') }}</Label>
+            </div>
+            <div class="archive-check">
+              <Checkbox id="archive-include-calls" v-model="form.include_calls" />
+              <Label for="archive-include-calls">{{ t('settingsIntegrations.webdavArchive.callHistory') }}</Label>
+            </div>
+            <div class="archive-check">
+              <Checkbox id="archive-include-recordings" v-model="form.include_recordings" />
+              <Label for="archive-include-recordings">{{ t('settingsIntegrations.webdavArchive.callRecordings') }}</Label>
+            </div>
+          </div>
         </fieldset>
 
         <div class="archive-actions sm:col-span-2">
-          <el-button size="large" :loading="testing" :disabled="busy || !form.endpoint" @click="testConnection">{{ t('settingsIntegrations.webdavArchive.testConnection') }}</el-button>
-          <el-button size="large" type="primary" :loading="saving" :disabled="busy || !contentSelected" @click="saveSettings">
-            <el-icon><SaveIcon /></el-icon>{{ t('settingsIntegrations.webdavArchive.saveSettings') }}
-          </el-button>
-          <el-button size="large" :loading="running" :disabled="busy || !form.endpoint || hasUnsavedChanges" @click="runArchive">{{ t('settingsIntegrations.webdavArchive.runNow') }}</el-button>
+          <Button variant="outline" size="lg" :loading="testing" :disabled="busy || !form.endpoint" @click="testConnection">{{ t('settingsIntegrations.webdavArchive.testConnection') }}</Button>
+          <Button size="lg" :loading="saving" :disabled="busy || !contentSelected" @click="saveSettings">
+            <SaveIcon v-if="!saving" class="size-4" aria-hidden="true" />{{ t('settingsIntegrations.webdavArchive.saveSettings') }}
+          </Button>
+          <Button variant="outline" size="lg" :loading="running" :disabled="busy || !form.endpoint || hasUnsavedChanges" @click="runArchive">{{ t('settingsIntegrations.webdavArchive.runNow') }}</Button>
           <p v-if="hasUnsavedChanges" class="w-full text-xs text-[var(--ui-muted)]">{{ t('settingsIntegrations.webdavArchive.saveBeforeRunning') }}</p>
         </div>
       </div>
@@ -256,10 +279,10 @@ onMounted(loadSettings)
             </div>
             <label class="flex shrink-0 items-center gap-2 text-xs text-[var(--ui-muted)]">
               <span>{{ t('settingsIntegrations.webdavArchive.autoCleanup') }}</span>
-              <el-switch v-model="form.auto_cleanup" :disabled="busy" :aria-label="t('settingsIntegrations.webdavArchive.autoCleanupAria')" />
+              <Switch v-model="form.auto_cleanup" :disabled="busy" :aria-label="t('settingsIntegrations.webdavArchive.autoCleanupAria')" />
             </label>
           </div>
-          <el-button class="mt-4 !min-h-11 w-full" :loading="previewing" :disabled="busy || hasUnsavedChanges" @click="previewCleanup">{{ t('settingsIntegrations.webdavArchive.previewCleanup') }}</el-button>
+          <Button variant="outline" class="mt-4 min-h-11 w-full" :loading="previewing" :disabled="busy || hasUnsavedChanges" @click="previewCleanup">{{ t('settingsIntegrations.webdavArchive.previewCleanup') }}</Button>
 
           <div v-if="cleanupPreview" class="cleanup-preview" aria-live="polite">
             <dl>
@@ -268,16 +291,15 @@ onMounted(loadSettings)
               <div><dt>{{ t('settingsIntegrations.webdavArchive.recordings') }}</dt><dd>{{ cleanupPreview.recording_count }}</dd></div>
               <div><dt>{{ t('settingsIntegrations.webdavArchive.recordingSize') }}</dt><dd>{{ formatBytes(cleanupPreview.recording_bytes) }}</dd></div>
             </dl>
-            <el-button
-              type="danger"
-              plain
-              class="mt-4 !min-h-11 w-full"
+            <Button
+              variant="outline"
+              class="mt-4 min-h-11 w-full text-destructive"
               :loading="cleaning"
               :disabled="busy || hasUnsavedChanges"
               @click="confirmCleanup"
             >
-              <el-icon><Trash2Icon /></el-icon>{{ t('settingsIntegrations.webdavArchive.confirmCleanup') }}
-            </el-button>
+              <Trash2Icon v-if="!cleaning" class="size-4" aria-hidden="true" />{{ t('settingsIntegrations.webdavArchive.confirmCleanup') }}
+            </Button>
           </div>
         </div>
       </aside>
@@ -290,19 +312,21 @@ onMounted(loadSettings)
 .archive-title { font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); color: var(--ui-text); }
 .archive-field { display: grid; min-width: 0; gap: 8px; color: var(--ui-text-muted); font-size: 12px; font-weight: 700; }
 .archive-options { min-width: 0; padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); }
+.archive-check { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.archive-check :deep([data-slot=label]) { color: var(--ui-text); font-size: 14px; font-weight: 400; }
 .archive-options legend { padding: 0 6px; color: var(--ui-text-muted); font-size: 12px; font-weight: 700; }
 .archive-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.archive-actions :deep(.el-button) { min-height: 44px; margin-left: 0; }
+.archive-actions > [data-slot=button] { min-height: 44px; }
 .archive-side { display: grid; align-content: start; gap: 16px; min-width: 0; }
 .archive-status, .archive-cleanup { padding: 12px 0; border-top: 1px solid var(--ui-border); font-size: 13px; }
-.archive-status-error { border-color: color-mix(in srgb, var(--el-color-danger) 42%, var(--ui-border)); }
+.archive-status-error { border-color: color-mix(in srgb, var(--destructive) 42%, var(--ui-border)); }
 .cleanup-preview { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
 .cleanup-preview dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.cleanup-preview dl div { padding: 10px; border-radius: var(--ui-radius-md); background: var(--el-bg-color); }
+.cleanup-preview dl div { padding: 10px; border-radius: var(--ui-radius-md); background: var(--ui-surface); }
 .cleanup-preview dt { color: var(--ui-muted); font-size: 11px; }
 .cleanup-preview dd { margin-top: 4px; color: var(--ui-text); font-weight: 700; }
 @media (max-width: 640px) {
   .archive-actions { display: grid; grid-template-columns: 1fr; }
-  .archive-actions :deep(.el-button) { width: 100%; }
+  .archive-actions > [data-slot=button] { width: 100%; }
 }
 </style>

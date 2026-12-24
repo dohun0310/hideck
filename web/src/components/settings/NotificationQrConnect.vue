@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
 import { computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { Button } from '../ui/button'
+import { message } from '../ui/message'
 import QrcodeVue from 'qrcode.vue'
 import { ExternalLinkIcon, QrCodeIcon, XIcon } from '@lucide/vue'
 import type { NotificationQRSession } from '../../services/notification-onboarding'
@@ -43,7 +44,7 @@ watch(
   (session, previous) => {
     if (!activateHintText.value) return
     if (!sessionNeedsActivateToast(session) || sessionNeedsActivateToast(previous ?? null)) return
-    ElMessage.warning({
+    message.warning({
       message: activateHintText.value,
       duration: 8000,
       showClose: true
@@ -68,20 +69,20 @@ watch(
         </div>
       </div>
       <div class="qr-connect__actions">
-        <el-button
+        <Button
           v-if="session && (session.status === 'wait' || session.status === 'scaned')"
-          plain
+          variant="outline"
           :disabled="busy"
           :aria-label="t('notificationUi.cancelScan')"
           @click="$emit('cancel')"
         >
-          <el-icon><XIcon /></el-icon>
+          <XIcon class="size-4" aria-hidden="true" />
           {{ t('notificationUi.cancel') }}
-        </el-button>
-        <el-button type="primary" :loading="busy" @click="$emit('start')">
-          <el-icon><QrCodeIcon /></el-icon>
+        </Button>
+        <Button :loading="busy" @click="$emit('start')">
+          <QrCodeIcon v-if="!busy" class="size-4" aria-hidden="true" />
           {{ session ? t('notificationUi.scanAgain') : t('notificationUi.scanConnect') }}
-        </el-button>
+        </Button>
       </div>
     </div>
 
@@ -92,16 +93,16 @@ watch(
         <QrcodeVue :value="session.qr_url" :size="184" level="M" render-as="svg" />
       </div>
       <div v-else class="qr-connect__empty">
-        <el-icon size="34"><QrCodeIcon /></el-icon>
+        <QrCodeIcon class="size-[34px]" aria-hidden="true" />
         <span>{{ t('notificationUi.noSession') }}</span>
       </div>
     </div>
 
     <div v-if="openURL" class="qr-connect__open">
-      <el-button tag="a" :href="openURL" target="_blank" rel="noopener noreferrer" plain>
-        <el-icon><ExternalLinkIcon /></el-icon>
+      <Button as="a" variant="outline" :href="openURL" target="_blank" rel="noopener noreferrer">
+        <ExternalLinkIcon class="size-4" aria-hidden="true" />
         {{ t('notificationUi.newWindow') }}
-      </el-button>
+      </Button>
     </div>
 
     <p v-if="error" class="qr-connect__error" role="alert">{{ error }}</p>
@@ -233,7 +234,7 @@ watch(
     justify-content: stretch;
   }
 
-  .qr-connect__actions :deep(.el-button) {
+  .qr-connect__actions > [data-slot=button] {
     min-height: 44px;
     flex: 1 1 0;
   }

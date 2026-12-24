@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Input } from '../ui/input'
+import { PasswordInput } from '../ui/input-group'
+import { Switch } from '../ui/switch'
 import { t } from '../../i18n'
 import { storeToRefs } from 'pinia'
 import { useNotificationQR } from '../../composables/useNotificationQR'
@@ -28,27 +31,27 @@ const qr = useNotificationQR('qq', {
     <section class="min-w-0" aria-labelledby="qq-manual-title">
       <div class="mb-5 flex items-center justify-between gap-4">
         <h4 id="qq-manual-title" class="text-base font-semibold text-[var(--ui-text)]">{{ t('notificationUi.qqTitle') }}</h4>
-        <el-switch v-model="qqForm.enabled" :aria-label="t('notificationUi.qqEnable')" />
+        <Switch v-model="qqForm.enabled" :aria-label="t('notificationUi.qqEnable')" />
       </div>
       <div class="space-y-4">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">App ID</label>
-            <el-input v-model="qqForm.app_id" placeholder="QQ Bot App ID" />
+            <label for="qq-app-id" class="text-xs font-semibold text-[var(--ui-muted)]">App ID</label>
+            <Input id="qq-app-id" v-model="qqForm.app_id" placeholder="QQ Bot App ID" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">App Secret</label>
-            <el-input v-model="qqForm.app_secret" type="password" show-password placeholder="********" />
+            <label for="qq-app-secret" class="text-xs font-semibold text-[var(--ui-muted)]">App Secret</label>
+            <PasswordInput id="qq-app-secret" v-model="qqForm.app_secret" placeholder="********" />
           </div>
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.qqGroupId') }}</label>
-            <el-input v-model="qqForm.group_ids" :placeholder="t('notificationUi.commaSeparated')" />
+            <label for="qq-group-ids" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.qqGroupId') }}</label>
+            <Input id="qq-group-ids" v-model="qqForm.group_ids" :placeholder="t('notificationUi.commaSeparated')" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.qqDirectId') }}</label>
-            <el-input v-model="qqForm.direct_ids" :placeholder="t('notificationUi.qqAutoLink')" />
+            <label for="qq-direct-ids" class="text-xs font-semibold text-[var(--ui-muted)]">{{ t('notificationUi.qqDirectId') }}</label>
+            <Input id="qq-direct-ids" v-model="qqForm.direct_ids" :placeholder="t('notificationUi.qqAutoLink')" />
           </div>
         </div>
       </div>

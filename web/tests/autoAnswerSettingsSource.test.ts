@@ -36,8 +36,8 @@ test('automatic answer changes use one explicit save action with partial failure
 test('automatic answer loading and controls remain explicit and touch safe', () => {
   assert.match(source, /v-else-if="loadError"/)
   assert.match(source, /role="alert"/)
-  assert.match(source, /t\('settingsMain\.autoAnswer\.reload'\)[\s\S]*?<\/el-button>/)
-  assert.match(source, /:deep\(\.el-button\), :deep\(\.el-input-number\) \{ min-height: 44px; \}/)
+  assert.match(source, /t\('settingsMain\.autoAnswer\.reload'\)[\s\S]*?<\/Button>/)
+  assert.match(source, /:deep\(\[data-slot=button\]\), :deep\(\[data-slot=number-field\]\) \{ min-height: 44px; \}/)
   assert.match(source, /class="auto-answer-delay-stepper"/)
   assert.match(source, /class="auto-answer-delay-value"/)
   assert.match(source, /grid-template-columns: 44px minmax\(0, 1fr\) 44px/)
