@@ -5,6 +5,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { systemService } from '../services/system'
 import { t } from '../i18n'
 import type { PasswordCredentialStatus } from '../types/credentials'
+import { Button } from '../components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog'
+import { PasswordInput } from '../components/ui/input-group'
+import { message } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -20,14 +25,13 @@ const newPasswordInput = ref<{ focus: () => void } | null>(null)
 const passwordChangeForm = ref({ old_password: '', new_password: '', confirm_password: '' })
 
 async function handleLogin() {
-  const { ElMessage } = await import('element-plus')
   if (!form.value.username || !form.value.password) {
-    ElMessage.warning(t('login.needCredentials'))
+    message.warning(t('login.needCredentials'))
     return
   }
 
   if (totpRequired.value && !/^\d{6}$/.test(form.value.totpCode)) {
-    ElMessage.warning(t('login.needTotp'))
+    message.warning(t('login.needTotp'))
     return
   }
 
@@ -42,7 +46,7 @@ async function handleLogin() {
       return
     }
     form.value.totpCode = ''
-    ElMessage.error(result.code === 'invalid_totp' ? t('login.invalidTotp') : t('login.failed'))
+    message.error(result.code === 'invalid_totp' ? t('login.invalidTotp') : t('login.failed'))
     return
   }
 
@@ -54,10 +58,9 @@ async function handleLogin() {
 
 async function startPasswordRemediation(status: PasswordCredentialStatus): Promise<boolean> {
   if (!status.change_required) return false
-  const { ElMessageBox } = await import('element-plus')
   if (status.management === 'environment') {
     const variable = status.environment_variable || 'PROXY_WEB_PASSWORD'
-    await ElMessageBox.alert(
+    await MessageBox.alert(
       t('login.weakPasswordEnv', { variable }),
       t('login.weakPasswordTitle'),
       { confirmButtonText: t('login.weakPasswordAck'), showClose: false, closeOnClickModal: false, closeOnPressEscape: false, type: 'warning' }
@@ -100,13 +103,12 @@ function validatePasswordChange(): string {
   return ''
 }
 
-async function completeLogin(message: string) {
-  const { ElMessage } = await import('element-plus')
+async function completeLogin(successMessage: string) {
   passwordChangeOpen.value = false
   passwordChangeForm.value = { old_password: '', new_password: '', confirm_password: '' }
   passwordChangeError.value = ''
   form.value.password = ''
-  ElMessage.success(message)
+  message.success(successMessage)
   await redirectAfterLogin()
 }
 
@@ -183,47 +185,43 @@ async function redirectAfterLogin() {
       </button>
     </form>
 
-    <el-dialog
-      v-model="passwordChangeOpen"
-      :title="t('login.changePassword')"
-      width="min(440px, calc(100vw - 32px))"
-      :show-close="false"
-      :close-on-click-modal="false"
-      :close-on-press-escape="false"
-      @opened="newPasswordInput?.focus()"
-    >
+    <Dialog v-model:open="passwordChangeOpen">
+      <DialogContent
+        class="sm:max-w-[440px]"
+        :show-close-button="false"
+        :close-on-click-outside="false"
+        :close-on-escape="false"
+        @opened="newPasswordInput?.focus()"
+      >
+        <DialogHeader>
+          <DialogTitle>{{ t('login.changePassword') }}</DialogTitle>
+        </DialogHeader>
       <form class="password-change-form" @submit.prevent="submitPasswordChange">
         <p class="password-change-notice">{{ t('appUi.loginWeakNotice') }}</p>
 
         <div class="space-y-1">
           <label for="login-current-password">{{ t('appUi.loginCurrentPassword') }}</label>
-          <el-input
+          <PasswordInput
             id="login-current-password"
             v-model="passwordChangeForm.old_password"
-            type="password"
-            show-password
             autocomplete="current-password"
           />
         </div>
         <div class="space-y-1">
           <label for="login-new-password">{{ t('appUi.loginNewPassword') }}</label>
-          <el-input
+          <PasswordInput
             id="login-new-password"
             ref="newPasswordInput"
             v-model="passwordChangeForm.new_password"
-            type="password"
-            show-password
             autocomplete="new-password"
             :placeholder="t('appUi.loginPasswordLength')"
           />
         </div>
         <div class="space-y-1">
           <label for="login-confirm-password">{{ t('appUi.loginConfirmPassword') }}</label>
-          <el-input
+          <PasswordInput
             id="login-confirm-password"
             v-model="passwordChangeForm.confirm_password"
-            type="password"
-            show-password
             autocomplete="new-password"
           />
         </div>
@@ -232,15 +230,16 @@ async function redirectAfterLogin() {
           {{ passwordChangeError }}
         </p>
         <div class="password-change-actions">
-          <el-button native-type="button" :disabled="changingPassword" @click="completeLogin(t('login.welcome'))">
+          <Button variant="outline" class="h-11" :disabled="changingPassword" @click="completeLogin(t('login.welcome'))">
             {{ t('appUi.loginLater') }}
-          </el-button>
-          <el-button type="primary" native-type="submit" :loading="changingPassword">
+          </Button>
+          <Button type="submit" class="h-11" :loading="changingPassword">
             {{ t('appUi.loginUpdateAndContinue') }}
-          </el-button>
+          </Button>
         </div>
       </form>
-    </el-dialog>
+      </DialogContent>
+    </Dialog>
   </main>
 </template>
 
@@ -290,5 +289,4 @@ label { color: var(--ui-text); font-size: var(--ui-font-body-sm); font-weight: 6
 .password-change-notice { color: var(--ui-text-muted); }
 .password-change-error { color: var(--ui-danger); }
 .password-change-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.password-change-actions :deep(.el-button) { min-height: 44px; margin: 0; }
 </style>

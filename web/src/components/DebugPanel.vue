@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { Button } from './ui/button'
+import { message } from './ui/message'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet'
+import { Switch } from './ui/switch'
 import { debugCollector } from '../debug/collector'
 import { t } from '../i18n'
 import { copyToClipboard } from '../utils/clipboard'
@@ -56,20 +59,25 @@ function downloadSnapshot() {
     a.click()
     a.remove()
     URL.revokeObjectURL(url)
-    ElMessage.success(t('messaging.debug.downloaded'))
+    message.success(t('messaging.debug.downloaded'))
   } catch {
-    ElMessage.error(t('messaging.debug.exportFailed'))
+    message.error(t('messaging.debug.exportFailed'))
   }
 }
 
 function clearAll() {
   debugCollector.clearAll()
-  ElMessage.success(t('messaging.debug.cleared'))
+  message.success(t('messaging.debug.cleared'))
 }
 </script>
 
 <template>
-  <el-drawer v-model="open" direction="rtl" size="520px" :title="t('messaging.debug.title')">
+  <Sheet v-model:open="open">
+    <SheetContent side="right" class="w-[520px] gap-0 sm:max-w-none">
+    <SheetHeader>
+      <SheetTitle>{{ t('messaging.debug.title') }}</SheetTitle>
+    </SheetHeader>
+    <div class="flex-1 overflow-y-auto px-4 pb-4">
     <div class="flex items-center justify-between gap-2 mb-4">
       <div class="text-xs text-[var(--ui-muted)] font-mono truncate">
         {{ currentHref }}
@@ -77,11 +85,11 @@ function clearAll() {
       <div class="flex items-center gap-2">
         <div class="flex items-center gap-2 px-2">
           <div class="text-xs text-[var(--ui-muted)]">{{ t('messaging.debug.autoOpen') }}</div>
-          <el-switch v-model="autoOpen" :aria-label="t('messaging.debug.autoOpen')" />
+          <Switch v-model="autoOpen" :aria-label="t('messaging.debug.autoOpen')" />
         </div>
-        <el-button @click="clearAll" class="!border-0 !bg-white/70 dark:!bg-white/5">{{ t('messaging.debug.clear') }}</el-button>
-        <el-button @click="downloadSnapshot" class="!border-0 !bg-white/70 dark:!bg-white/5">{{ t('messaging.debug.export') }}</el-button>
-        <el-button type="primary" @click="copySnapshot" class="!border-0">{{ t('messaging.debug.copy') }}</el-button>
+        <Button variant="secondary" @click="clearAll">{{ t('messaging.debug.clear') }}</Button>
+        <Button variant="secondary" @click="downloadSnapshot">{{ t('messaging.debug.export') }}</Button>
+        <Button @click="copySnapshot">{{ t('messaging.debug.copy') }}</Button>
       </div>
     </div>
 
@@ -140,5 +148,7 @@ function clearAll() {
         </div>
       </div>
     </div>
-  </el-drawer>
+    </div>
+    </SheetContent>
+  </Sheet>
 </template>

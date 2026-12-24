@@ -8,6 +8,8 @@ import LoadingScreen from '../components/LoadingScreen.vue'
 import ErrorBoundary from '../components/ErrorBoundary.vue'
 import SwitchDark from '../components/SwitchDark.vue'
 import SidebarNav from '../components/SidebarNav.vue'
+import { MessageBox } from '../components/ui/message-box'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../components/ui/sheet'
 import { t, useLocale } from '../i18n'
 import PhoneCallBar from '../components/PhoneCallBar.vue'
 import SmsNotificationCenter from '../components/sms/SmsNotificationCenter.vue'
@@ -56,8 +58,7 @@ const activeMenuItem = computed(() => menuItems.value.find((item) => item.index 
 const skipLinkLabel = computed(() => locale.value === 'en' ? 'Skip to main content' : '본문으로 건너뛰기')
 
 async function handleLogout() {
-  const { ElMessageBox } = await import('element-plus')
-  const confirmed = await ElMessageBox.confirm(t('nav.logoutConfirm'), t('nav.logoutTitle'), {
+  const confirmed = await MessageBox.confirm(t('nav.logoutConfirm'), t('nav.logoutTitle'), {
     confirmButtonText: t('nav.logoutAction'),
     cancelButtonText: t('common.cancel'),
     type: 'warning'
@@ -163,20 +164,24 @@ watch(
       </footer>
     </aside>
 
-    <el-drawer
-      v-model="drawerOpen"
-      :title="t('nav.mobileNav')"
-      direction="ltr"
-      size="min(280px, calc(100vw - 32px))"
-      class="mobile-drawer"
-      append-to-body
-      @closed="restoreDrawerFocus"
-    >
-      <SidebarNav :groups="navGroups" id-prefix="drawer-nav" @navigate="closeCurrentDrawerLink" />
-      <footer class="sidebar-footer">
-        <button type="button" class="sidebar-logout" @click="handleLogout">{{ t('nav.logout') }}</button>
-      </footer>
-    </el-drawer>
+    <Sheet v-model:open="drawerOpen">
+      <SheetContent
+        side="left"
+        class="mobile-drawer w-[min(280px,calc(100vw-32px))] gap-0 sm:max-w-none"
+        @close-auto-focus.prevent
+        @closed="restoreDrawerFocus"
+      >
+        <SheetHeader class="mobile-drawer-header">
+          <SheetTitle>{{ t('nav.mobileNav') }}</SheetTitle>
+        </SheetHeader>
+        <div class="mobile-drawer-body">
+          <SidebarNav :groups="navGroups" id-prefix="drawer-nav" @navigate="closeCurrentDrawerLink" />
+          <footer class="sidebar-footer">
+            <button type="button" class="sidebar-logout" @click="handleLogout">{{ t('nav.logout') }}</button>
+          </footer>
+        </div>
+      </SheetContent>
+    </Sheet>
 
     <div class="app-content">
       <header class="app-topbar">
@@ -350,7 +355,7 @@ watch(
 .app-main:focus-visible { outline-offset: -2px; }
 .main-inner { max-width: 1680px; min-width: 0; margin-inline: auto; }
 
-:global(.el-drawer.mobile-drawer) {
+:global(.mobile-drawer) {
   border: 0;
   border-inline-end: 1px solid var(--ui-border);
   border-radius: 0;
@@ -358,7 +363,7 @@ watch(
   box-shadow: none;
 }
 
-:global(.mobile-drawer .el-drawer__header) {
+:global(.mobile-drawer .mobile-drawer-header) {
   margin: 0;
   padding: 10px 20px;
   border-bottom: 1px solid var(--ui-border);
@@ -366,9 +371,12 @@ watch(
   font-weight: 700;
 }
 
-:global(.mobile-drawer .el-drawer__body) {
+:global(.mobile-drawer .mobile-drawer-body) {
   display: flex;
+  flex: 1;
+  min-height: 0;
   flex-direction: column;
+  overflow-y: auto;
   padding: 0;
 }
 

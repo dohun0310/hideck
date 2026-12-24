@@ -16,7 +16,7 @@ test('login surfaces config and environment password remediation', () => {
   assert.match(login, /systemService\.changePassword\(passwordChangeForm\.value\)/)
   assert.match(login, /auth\.applyToken\(result\.data\.token\)/)
   assert.match(login, /old_password: form\.value\.password/)
-  assert.match(login, /v-model="passwordChangeOpen"/)
+  assert.match(login, /v-model:open="passwordChangeOpen"/)
   assert.match(login, /autocomplete="current-password"/)
   assert.match(login, /autocomplete="new-password"/)
   assert.doesNotMatch(login, /\/settings\?focus=password/)

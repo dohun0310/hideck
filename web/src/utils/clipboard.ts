@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { ElMessage } from 'element-plus'
+import { message } from '../components/ui/message'
 
 export async function copyToClipboard(text: unknown, successMessage: string = t('appUi.copied')): Promise<boolean> {
   const val = String(text ?? '').trim()
@@ -8,8 +8,8 @@ export async function copyToClipboard(text: unknown, successMessage: string = t(
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(val)
-      ElMessage.closeAll()
-      ElMessage.success(successMessage)
+      message.closeAll()
+      message.success(successMessage)
       return true
     }
   } catch {
@@ -34,16 +34,16 @@ export async function copyToClipboard(text: unknown, successMessage: string = t(
     const ok = document.execCommand('copy')
     document.body.removeChild(ta)
     if (ok) {
-      ElMessage.closeAll()
-      ElMessage.success(successMessage)
+      message.closeAll()
+      message.success(successMessage)
       return true
     }
   } catch {
     // Ignore and fallback to manual prompt.
   }
 
-  ElMessage.closeAll()
-  ElMessage.warning(t('appUi.copyBrowserLimit'))
+  message.closeAll()
+  message.warning(t('appUi.copyBrowserLimit'))
   try {
     window.prompt(t('appUi.copyPrompt'), val)
   } catch {

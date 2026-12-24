@@ -4,7 +4,12 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import LoadingScreen from './components/LoadingScreen.vue'
 import ErrorState from './components/ErrorState.vue'
-import { ElMessage } from 'element-plus'
+import { Button } from './components/ui/button'
+import { Input } from './components/ui/input'
+import { message } from './components/ui/message'
+import { MessageBoxHost } from './components/ui/message-box'
+import { Toaster } from './components/ui/sonner'
+import { TooltipProvider } from './components/ui/tooltip'
 import { systemService } from './services/system'
 import { configureDeviceTime, resetDeviceTime } from './utils/deviceTime'
 import {
@@ -13,9 +18,7 @@ import {
   type StartupState
 } from './utils/startupGate'
 import { TriangleAlertIcon } from '@lucide/vue'
-import { locale, t, useLocale } from './i18n'
-import koLocale from 'element-plus/es/locale/lang/ko'
-import enLocale from 'element-plus/es/locale/lang/en'
+import { t, useLocale } from './i18n'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -23,7 +26,6 @@ const disclaimerAccepted = ref(false)
 const confirmText = ref('')
 useLocale()
 const expectedConfirmText = computed(() => t('disclaimer.phrase'))
-const elLocale = computed(() => (locale.value === 'en' ? enLocale : koLocale))
 const acceptingDisclaimer = ref(false)
 const disclaimerActionError = ref('')
 const canAccept = computed(() => confirmText.value === expectedConfirmText.value && !acceptingDisclaimer.value)
@@ -94,7 +96,7 @@ async function acceptDisclaimer() {
   acceptingDisclaimer.value = false
   if (!result.ok) {
     disclaimerActionError.value = localizeServiceError(result.error)
-    ElMessage.error(localizeServiceError(result.error))
+    message.error(localizeServiceError(result.error))
     return
   }
   confirmText.value = ''
@@ -119,7 +121,7 @@ watch(() => auth.isAuthenticated, (isAuthenticated) => {
 }, { immediate: true })
 
 function rejectDisclaimer() {
-  ElMessage.warning(t('disclaimer.uninstalling'))
+  message.warning(t('disclaimer.uninstalling'))
   const token = localStorage.getItem('token') || ''
   fetch('/api/system/uninstall', {
     method: 'POST',
@@ -162,7 +164,7 @@ function retryStartup() {
 </script>
 
 <template>
-  <el-config-provider :locale="elLocale">
+  <TooltipProvider>
   <div class="app-root h-screen w-screen overflow-hidden font-sans transition-colors duration-300">
     <Suspense v-if="canRenderShell">
       <template #default>
@@ -219,10 +221,11 @@ function retryStartup() {
               </p>
               
               <div class="mb-5">
-                <el-input
+                <Input
                   v-model="confirmText"
-                  class="license-input w-full px-4 py-3 text-center text-sm font-semibold outline-hidden transition-all"
+                  class="license-input h-11 text-center text-sm font-semibold"
                   :placeholder="t('disclaimer.placeholder', { phrase: expectedConfirmText })"
+                  :aria-label="t('disclaimer.typeHint', { phrase: expectedConfirmText })"
                   @paste.prevent
                   autocomplete="off"
                 />
@@ -233,22 +236,21 @@ function retryStartup() {
               </p>
 
               <div class="flex gap-4">
-                <el-button class="license-reject flex-1 px-4 py-3 text-sm font-bold transition-colors" @click="rejectDisclaimer">
+                <Button variant="outline" class="license-reject h-auto flex-1 px-4 py-3 text-sm font-bold transition-colors" @click="rejectDisclaimer">
                   {{ t('disclaimer.reject') }}
-                </el-button>
-                <el-button
-                  type="primary"
-                  @click="acceptDisclaimer" 
+                </Button>
+                <Button
+                  @click="acceptDisclaimer"
                   :disabled="!canAccept"
                   :class="[
-                    'flex-[1.5] px-4 py-3 text-sm font-bold tracking-wide transition-all duration-300 rounded-[var(--ui-radius-pill)]',
-                    canAccept 
+                    'h-auto flex-[1.5] px-4 py-3 text-sm font-bold tracking-wide transition-all duration-300 rounded-[var(--ui-radius-pill)]',
+                    canAccept
                       ? 'license-accept cursor-pointer'
                       : 'license-accept license-accept-disabled cursor-not-allowed'
                   ]"
                 >
                   {{ acceptingDisclaimer ? t('common.loading') : t('disclaimer.accept') }}
-                </el-button>
+                </Button>
               </div>
             </div>
           </div>
@@ -256,7 +258,9 @@ function retryStartup() {
       </div>
     </Transition>
   </div>
-  </el-config-provider>
+  <Toaster position="top-center" />
+  <MessageBoxHost />
+  </TooltipProvider>
 </template>
 
 <style>
@@ -311,23 +315,9 @@ function retryStartup() {
 }
 
 .license-input {
-  padding: 0;
-}
-
-.license-input .el-input__wrapper {
-  min-height: 44px;
-  border-radius: var(--ui-radius-md);
+  border-color: var(--ui-border);
   background: var(--ui-surface-subtle);
-  box-shadow: 0 0 0 1px var(--ui-border) inset;
-}
-
-.license-input .el-input__wrapper.is-focus {
-  box-shadow: var(--ui-focus);
-}
-
-.license-input .el-input__inner {
   color: var(--ui-text);
-  text-align: center;
 }
 
 .license-reject,

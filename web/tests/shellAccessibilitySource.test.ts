@@ -19,7 +19,7 @@ test('query-only workspace navigation preserves the mounted page and main scroll
 })
 
 test('the mobile navigation is named and closing it has a keyboard focus destination', () => {
-  assert.match(shell, /<el-drawer\b[^>]*:title="t\('nav.mobileNav'\)"/s)
+  assert.match(shell, /<SheetTitle>\{\{ t\('nav.mobileNav'\) \}\}<\/SheetTitle>/)
   assert.match(shell, /@closed="restoreDrawerFocus"/)
   assert.match(shell, /function restoreDrawerFocus\([^)]*\) \{[\s\S]*?\.focus\(/)
   assert.match(shell, /<main\b[^>]*tabindex="-1"/)

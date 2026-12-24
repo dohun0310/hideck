@@ -15,7 +15,7 @@ test('the sign-in page leads with the credential heading and retains native form
     assert.match(login, new RegExp(`<label for="login-${field}"`))
     assert.match(login, new RegExp(`<input\\b[^>]*id="login-${field}"[^>]*autocomplete="${autocomplete}"`))
   }
-  assert.match(login, /v-model="passwordChangeOpen"/)
+  assert.match(login, /v-model:open="passwordChangeOpen"/)
   assert.doesNotMatch(login, /(?:linear|radial)-gradient\(/)
 })
 
