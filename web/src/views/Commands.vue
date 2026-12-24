@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import CommandChat from '../components/commands/CommandChat.vue'
+import { Button } from '../components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
+import { Field, FieldGroup, FieldLabel } from '../components/ui/field'
+import { Input } from '../components/ui/input'
+import { message } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
+import { NumberField } from '../components/ui/number-field'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import BalanceDrawer from '../components/commands/BalanceDrawer.vue'
 import RuleEditorDrawer from '../components/commands/RuleEditorDrawer.vue'
 import ManualBalanceDialog from '../components/commands/ManualBalanceDialog.vue'
@@ -68,7 +75,7 @@ const manualBalanceRequestScope = createDeviceRequestScope('')
 const runtimeStatus = useCommandRuntimeStatus({
   fetchDevices: () => devicesService.listManaged(),
   fetchBalances: () => commandService.balances({ limit: 50 }),
-  onForegroundError: (message) => ElMessage.error(message)
+  onForegroundError: (errorMessage) => message.error(errorMessage)
 })
 const devices = runtimeStatus.devices
 const balances = runtimeStatus.balances
@@ -142,7 +149,7 @@ onUnmounted(() => {
 async function loadCatalog() {
   const result = await commandService.catalog()
   if (result.ok) definitions.value = result.data
-  else ElMessage.error(result.error.message || t('commandCenter.view.catalogLoadFailed'))
+  else message.error(result.error.message || t('commandCenter.view.catalogLoadFailed'))
 }
 
 async function loadEvents() {
@@ -151,7 +158,7 @@ async function loadEvents() {
   if (!result.ok) {
     const detail = t('commandCenter.view.historyDetail', { error: result.error.message || t('commandCenter.view.loadFailed') })
     historyError.value = streamStarted.value ? detail : t('commandCenter.view.streamPaused', { detail })
-    ElMessage.error(result.error.message || t('commandCenter.view.historyLoadFailed'))
+    message.error(result.error.message || t('commandCenter.view.historyLoadFailed'))
     return false
   }
   const liveEvents = events.value.filter((event) => event.id > latestBeforeRequest)
@@ -176,7 +183,7 @@ async function loadOlder() {
   const result = await commandService.events({ beforeId: firstID, limit: COMMAND_EVENT_PAGE_SIZE })
   loadingOlder.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('commandCenter.view.olderLoadFailed'))
+    message.error(result.error.message || t('commandCenter.view.olderLoadFailed'))
     return
   }
   const merged = mergeCommandEvents(events.value, result.data)
@@ -196,7 +203,7 @@ async function loadRules() {
   rulesLoading.value = false
   if (!result.ok) {
     rulesError.value = result.error.message || t('commandCenter.view.rulesLoadFailed')
-    ElMessage.error(rulesError.value)
+    message.error(rulesError.value)
     return false
   }
   rulesLoaded.value = true
@@ -211,7 +218,7 @@ async function execute(input: string) {
   const result = await commandService.execute(input)
   executing.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('commandCenter.view.executeFailed'))
+    message.error(result.error.message || t('commandCenter.view.executeFailed'))
     return
   }
   const latest = events.value.at(-1)?.id || 0
@@ -260,7 +267,7 @@ async function loadManualBalance(showError = false, deviceID = selectedDevice.va
   if (!manualBalanceRequestScope.isCurrent(request, selectedDevice.value)) return false
   if (!result.ok) {
     manualBalanceError.value = result.error.message || t('commandCenter.view.manualBalanceLoadFailed')
-    if (showError) ElMessage.error(manualBalanceError.value)
+    if (showError) message.error(manualBalanceError.value)
     return false
   }
   manualBalance.value = result.data
@@ -269,17 +276,17 @@ async function loadManualBalance(showError = false, deviceID = selectedDevice.va
 }
 
 async function clearHistory() {
-  const confirmed = await ElMessageBox.confirm(t('commandCenter.view.clearHistoryMessage'), t('commandCenter.view.clearHistoryTitle'), {
+  const confirmed = await MessageBox.confirm(t('commandCenter.view.clearHistoryMessage'), t('commandCenter.view.clearHistoryTitle'), {
     confirmButtonText: t('commandCenter.view.clear'), cancelButtonText: t('common.cancel'), type: 'warning'
   }).then(() => true).catch(() => false)
   if (!confirmed) return
   const result = await commandService.clearHistory()
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('commandCenter.view.clearFailed'))
+    message.error(result.error.message || t('commandCenter.view.clearFailed'))
     return
   }
   events.value = events.value.filter((event) => event.execution?.state === 'running')
-  ElMessage.success(t('commandCenter.view.historyCleared', { count: result.data }))
+  message.success(t('commandCenter.view.historyCleared', { count: result.data }))
 }
 
 async function startBalance() {
@@ -288,12 +295,12 @@ async function startBalance() {
   const result = await commandService.startBalance(selectedDevice.value)
   querying.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('commandCenter.view.balanceQueryFailed'))
+    message.error(result.error.message || t('commandCenter.view.balanceQueryFailed'))
     return
   }
   balances.value = [result.data, ...balances.value.filter((item) => item.id !== result.data.id)]
   balanceOpen.value = false
-  ElMessage.success(t(result.data.state === 'completed' ? 'commandCenter.view.balanceReturned' : 'commandCenter.view.balanceSent'))
+  message.success(t(result.data.state === 'completed' ? 'commandCenter.view.balanceReturned' : 'commandCenter.view.balanceSent'))
 }
 
 async function saveManualBalance(input: ManualBalanceInput) {
@@ -303,7 +310,7 @@ async function saveManualBalance(input: ManualBalanceInput) {
   const result = await commandService.setManualBalance(operationDeviceID, input)
   manualBalanceSaving.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('commandCenter.view.manualBalanceSaveFailed'))
+    message.error(result.error.message || t('commandCenter.view.manualBalanceSaveFailed'))
     return
   }
   balances.value = [result.data, ...balances.value.filter((item) => item.id !== result.data.id)]
@@ -316,13 +323,13 @@ async function saveManualBalance(input: ManualBalanceInput) {
     manualBalanceDialogExisting.value = result.data
     manualBalanceOpen.value = false
   }
-  ElMessage.success(t('commandCenter.view.manualBalanceSaved'))
+  message.success(t('commandCenter.view.manualBalanceSaved'))
 }
 
 async function clearManualBalance() {
   const operationDeviceID = manualBalanceDeviceID.value
   if (!operationDeviceID || manualBalanceClearing.value) return
-  const confirmed = await ElMessageBox.confirm(t('commandCenter.view.clearManualBalanceMessage', { device: operationDeviceID }), t('commandCenter.view.clearManualBalanceTitle'), {
+  const confirmed = await MessageBox.confirm(t('commandCenter.view.clearManualBalanceMessage', { device: operationDeviceID }), t('commandCenter.view.clearManualBalanceTitle'), {
     confirmButtonText: t('commandCenter.view.clear'), cancelButtonText: t('common.cancel'), type: 'warning'
   }).then(() => true).catch(() => false)
   if (!confirmed || manualBalanceDeviceID.value !== operationDeviceID) return
@@ -330,7 +337,7 @@ async function clearManualBalance() {
   const result = await commandService.clearManualBalance(operationDeviceID)
   manualBalanceClearing.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('commandCenter.view.manualBalanceClearFailed'))
+    message.error(result.error.message || t('commandCenter.view.manualBalanceClearFailed'))
     return
   }
   balances.value = balances.value.filter((item) => (
@@ -345,7 +352,7 @@ async function clearManualBalance() {
     manualBalanceDialogExisting.value = null
     manualBalanceOpen.value = false
   }
-  ElMessage.success(t('commandCenter.view.manualBalanceCleared'))
+  message.success(t('commandCenter.view.manualBalanceCleared'))
 }
 
 async function openManualBalance() {
@@ -375,10 +382,10 @@ async function confirmDangerous() {
   try {
     command = buildDangerousCommand({ name: definition.name, ...dangerForm })
   } catch (error) {
-    ElMessage.warning(error instanceof Error ? error.message : t('commandCenter.view.invalidQuickAction'))
+    message.warning(error instanceof Error ? error.message : t('commandCenter.view.invalidQuickAction'))
     return
   }
-  const confirmed = await ElMessageBox.confirm(command, t('commandCenter.view.confirmDangerTitle', { title: dangerousTitle.value }), {
+  const confirmed = await MessageBox.confirm(command, t('commandCenter.view.confirmDangerTitle', { title: dangerousTitle.value }), {
     confirmButtonText: t('commandCenter.view.execute'), cancelButtonText: t('common.cancel'), type: 'warning'
   }).then(() => true).catch(() => false)
   if (!confirmed) return
@@ -394,17 +401,17 @@ async function saveRule(rule: CarrierQueryRule, updating: boolean) {
     : await commandService.createRule(rule)
   if (!result.ok) {
     savingRule.value = false
-    ElMessage.error(result.error.message || t('commandCenter.view.ruleSaveFailed'))
+    message.error(result.error.message || t('commandCenter.view.ruleSaveFailed'))
     return
   }
   savingRule.value = false
   const refreshed = await loadRules()
-  if (refreshed) ElMessage.success(t(updating ? 'commandCenter.view.ruleUpdated' : 'commandCenter.view.ruleCreated'))
+  if (refreshed) message.success(t(updating ? 'commandCenter.view.ruleUpdated' : 'commandCenter.view.ruleCreated'))
 }
 
 async function deleteRule(id: string) {
   if (ruleOperationBlocked.value) return
-  const confirmed = await ElMessageBox.confirm(t('commandCenter.view.deleteRuleMessage', { id }), t('commandCenter.view.deleteRuleTitle'), {
+  const confirmed = await MessageBox.confirm(t('commandCenter.view.deleteRuleMessage', { id }), t('commandCenter.view.deleteRuleTitle'), {
     confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning'
   }).then(() => true).catch(() => false)
   if (!confirmed) return
@@ -421,12 +428,12 @@ async function removeRule(id: string, successKey: 'commandCenter.view.ruleDelete
   const result = await commandService.deleteRule(id)
   if (!result.ok) {
     deletingRuleID.value = ''
-    ElMessage.error(result.error.message || t('commandCenter.view.ruleDeleteFailed'))
+    message.error(result.error.message || t('commandCenter.view.ruleDeleteFailed'))
     return
   }
   deletingRuleID.value = ''
   const refreshed = await loadRules()
-  if (refreshed) ElMessage.success(t(successKey))
+  if (refreshed) message.success(t(successKey))
 }
 
 function openRuleEditor(rule: CarrierQueryRule | null = null, initialTab: 'custom' | 'builtin' = 'custom') {
@@ -494,32 +501,49 @@ function updateRulesOpen(open: boolean) {
       />
     </div>
 
-    <el-dialog
-      :model-value="!!dangerousDefinition"
-      :title="dangerousTitle"
-      width="min(460px, 92vw)"
-      append-to-body
-      @update:model-value="(open) => { if (!open) dangerousDefinition = null }"
+    <Dialog
+      :open="!!dangerousDefinition"
+      @update:open="(open) => { if (!open) dangerousDefinition = null }"
     >
-      <el-form label-position="top" @submit.prevent="confirmDangerous">
-        <el-form-item :label="t('commandCenter.view.device')" required>
-          <el-select v-model="dangerForm.device" class="w-full">
-            <el-option v-for="device in devices" :key="device.id" :label="device.name || device.id" :value="device.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="dangerousDefinition?.name === 'switch'" :label="t('commandCenter.view.profileOrIccid')" required>
-          <el-input v-model="dangerForm.target" />
-        </el-form-item>
-        <template v-if="dangerousDefinition?.name === 'vocall'">
-          <el-form-item :label="t('commandCenter.view.phoneNumber')" required><el-input v-model="dangerForm.phone" /></el-form-item>
-          <el-form-item :label="t('commandCenter.view.callSeconds')"><el-input-number v-model="dangerForm.duration" :min="1" :max="300" /></el-form-item>
-        </template>
-      </el-form>
-      <template #footer>
-        <el-button @click="dangerousDefinition = null">{{ t('common.cancel') }}</el-button>
-        <el-button type="warning" @click="confirmDangerous">{{ t('commandCenter.view.reviewAndExecute') }}</el-button>
-      </template>
-    </el-dialog>
+      <DialogContent class="sm:max-w-[460px]">
+        <DialogHeader>
+          <DialogTitle>{{ dangerousTitle }}</DialogTitle>
+        </DialogHeader>
+        <form @submit.prevent="confirmDangerous">
+          <FieldGroup class="gap-4">
+            <Field>
+              <FieldLabel for="danger-device" required>{{ t('commandCenter.view.device') }}</FieldLabel>
+              <Select v-model="dangerForm.device">
+                <SelectTrigger id="danger-device" class="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="device in devices" :key="device.id" :value="device.id">{{ device.name || device.id }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field v-if="dangerousDefinition?.name === 'switch'">
+              <FieldLabel for="danger-target" required>{{ t('commandCenter.view.profileOrIccid') }}</FieldLabel>
+              <Input id="danger-target" v-model="dangerForm.target" />
+            </Field>
+            <template v-if="dangerousDefinition?.name === 'vocall'">
+              <Field>
+                <FieldLabel for="danger-phone" required>{{ t('commandCenter.view.phoneNumber') }}</FieldLabel>
+                <Input id="danger-phone" v-model="dangerForm.phone" />
+              </Field>
+              <Field>
+                <FieldLabel for="danger-duration">{{ t('commandCenter.view.callSeconds') }}</FieldLabel>
+                <NumberField id="danger-duration" v-model="dangerForm.duration" class="w-40" :min="1" :max="300" />
+              </Field>
+            </template>
+          </FieldGroup>
+        </form>
+        <DialogFooter>
+          <Button variant="outline" @click="dangerousDefinition = null">{{ t('common.cancel') }}</Button>
+          <Button class="danger-execute" @click="confirmDangerous">{{ t('commandCenter.view.reviewAndExecute') }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <RuleEditorDrawer
       :model-value="rulesOpen"
@@ -561,6 +585,8 @@ function updateRulesOpen(open: boolean) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 360px);
 }
+.danger-execute { background: var(--ui-warning); color: #fff; }
+.danger-execute:hover { background: color-mix(in srgb, var(--ui-warning) 88%, #000); }
 @media (max-width: 1023px) {
   .commands-layout { height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); overflow: visible; }
   .commands-layout :deep(.chat-shell) { height: max(34rem, 76dvh); }

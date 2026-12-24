@@ -13,6 +13,7 @@ import {
   type BalanceStatePresentation,
   type CommandEventPresentation
 } from '../../utils/commandPresentation'
+import { Button } from '../ui/button'
 import { BotIcon, CircleAlertIcon, CircleCheckIcon, ClockIcon, MessageSquareIcon, PencilIcon, SendIcon } from '@lucide/vue'
 
 const props = defineProps<{
@@ -161,11 +162,11 @@ function audioAttachments(event: CommandEvent) {
   <div class="timeline">
     <div ref="timelineScroll" class="timeline-scroll" aria-live="polite" @scroll.passive="handleTimelineScroll">
       <div v-if="loading && !timelineItems.length" class="empty-line">
-        <span class="empty-icon" aria-hidden="true"><el-icon><ClockIcon /></el-icon></span>
+        <span class="empty-icon" aria-hidden="true"><ClockIcon class="size-[22px]" /></span>
         <strong>{{ t('commandCenter.timeline.loading') }}</strong>
       </div>
       <div v-else-if="!timelineItems.length" class="empty-state">
-        <span class="empty-icon" aria-hidden="true"><el-icon><BotIcon /></el-icon></span>
+        <span class="empty-icon" aria-hidden="true"><BotIcon class="size-[22px]" /></span>
         <strong>{{ t('commandCenter.timeline.empty') }}</strong>
         <span>{{ t('commandCenter.timeline.emptyHint') }}</span>
       </div>
@@ -178,13 +179,13 @@ function audioAttachments(event: CommandEvent) {
           :class="`tone-${item.presentation.tone}`"
         >
           <span class="event-marker" aria-hidden="true">
-            <el-icon v-if="item.presentation.tone === 'sent'"><SendIcon /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'running'"><ClockIcon /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'waiting'"><ClockIcon /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'parsed'"><MessageSquareIcon /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'manual'"><PencilIcon /></el-icon>
-            <el-icon v-else-if="item.presentation.tone === 'danger'"><CircleAlertIcon /></el-icon>
-            <el-icon v-else><CircleCheckIcon /></el-icon>
+            <SendIcon v-if="item.presentation.tone === 'sent'" class="size-4" />
+            <ClockIcon v-else-if="item.presentation.tone === 'running'" class="size-4" />
+            <ClockIcon v-else-if="item.presentation.tone === 'waiting'" class="size-4" />
+            <MessageSquareIcon v-else-if="item.presentation.tone === 'parsed'" class="size-4" />
+            <PencilIcon v-else-if="item.presentation.tone === 'manual'" class="size-4" />
+            <CircleAlertIcon v-else-if="item.presentation.tone === 'danger'" class="size-4" />
+            <CircleCheckIcon v-else class="size-4" />
           </span>
 
           <div class="event-card">
@@ -213,15 +214,13 @@ function audioAttachments(event: CommandEvent) {
         </article>
       </div>
     </div>
-    <el-button
+    <Button
       v-if="pendingRecordCount"
-      class="new-records"
-      type="primary"
-      round
+      class="new-records rounded-full"
       @click="scrollToLatest(preferredScrollBehavior())"
     >
       {{ t('commandCenter.timeline.newRecords', { count: pendingRecordCount }) }}
-    </el-button>
+    </Button>
   </div>
 </template>
 
@@ -238,7 +237,6 @@ function audioAttachments(event: CommandEvent) {
 .timeline-track { display: grid; }
 .timeline-event { position: relative; min-width: 0; padding-inline-start: 25px; border-bottom: 1px solid var(--ui-border-muted); color: var(--ui-success); }
 .event-marker { position: absolute; top: 12px; inset-inline-start: 1px; display: grid; place-items: center; }
-.event-marker .el-icon { font-size: 16px; }
 .event-card { min-width: 0; padding: 9px 0; }
 .event-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .event-card header strong { color: currentColor; font-size: 13px; font-weight: 700; }
@@ -279,7 +277,6 @@ function audioAttachments(event: CommandEvent) {
   place-items: center;
   color: var(--ui-primary);
 }
-.empty-icon .el-icon { font-size: 22px; }
 .empty-state strong, .empty-line strong { color: var(--ui-text); font-size: 13px; }
 .empty-state > span:last-child { font-size: var(--ui-font-caption); }
 .new-records {

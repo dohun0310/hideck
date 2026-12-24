@@ -3,6 +3,8 @@ import { t } from '../../i18n'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { CircleAlertIcon, MusicIcon, PauseIcon, PlayIcon, RotateCwIcon, Volume2Icon, VolumeXIcon } from '@lucide/vue'
 import { commandService } from '../../services/commands'
+import { Button } from '../ui/button'
+import { Slider } from '../ui/slider'
 import type { CommandAttachment } from '../../types/commands'
 import { formatPlaybackTime } from '../../utils/audioPlayback'
 
@@ -134,7 +136,7 @@ function releaseRecording() {
 <template>
   <section class="audio-recording" :aria-label="t('commandCenter.audio.title')">
     <div class="recording-meta">
-      <span class="recording-icon" aria-hidden="true"><el-icon><MusicIcon /></el-icon></span>
+      <span class="recording-icon" aria-hidden="true"><MusicIcon class="size-[15px]" /></span>
       <div class="recording-copy">
         <strong>{{ t('commandCenter.audio.title') }}</strong>
         <span :title="attachment.recording">{{ attachment.recording }}</span>
@@ -143,54 +145,54 @@ function releaseRecording() {
     </div>
 
     <div v-if="loading" class="audio-state" role="status">
-      <el-icon class="is-loading" aria-hidden="true"><RotateCwIcon /></el-icon>
+      <RotateCwIcon class="state-icon is-loading" aria-hidden="true" />
       <span>{{ t('commandCenter.audio.loading') }}</span>
     </div>
     <div v-else-if="error" class="audio-state is-error" role="alert">
-      <el-icon aria-hidden="true"><CircleAlertIcon /></el-icon>
+      <CircleAlertIcon class="state-icon" aria-hidden="true" />
       <span>{{ error }}</span>
-      <el-button class="retry-button" @click="loadRecording(attachment.recording)">{{ t('common.retry') }}</el-button>
+      <Button variant="outline" size="sm" class="retry-button" @click="loadRecording(attachment.recording)">{{ t('common.retry') }}</Button>
     </div>
     <div v-else-if="source" class="audio-controls">
-      <el-button
-        circle
-        class="audio-action is-primary"
+      <Button
+        variant="outline"
+        size="icon"
+        class="audio-action is-primary rounded-full"
         :aria-label="playing ? t('commandCenter.audio.pause') : t('commandCenter.audio.play')"
         @click="togglePlayback"
       >
-        <el-icon><PauseIcon v-if="playing" /><PlayIcon v-else /></el-icon>
-      </el-button>
+        <PauseIcon v-if="playing" class="size-4" /><PlayIcon v-else class="size-4" />
+      </Button>
       <time>{{ formatPlaybackTime(currentTime) }}</time>
-      <el-slider
-        v-model="currentTime"
+      <Slider
+        :model-value="currentTime"
         class="playback-range"
         :min="0"
         :max="duration || 0"
         :step="0.1"
         :disabled="!duration"
-        :show-tooltip="false"
         :aria-label="t('commandCenter.audio.progress')"
-        @input="seekPlayback"
+        @update:model-value="seekPlayback($event ?? 0)"
       />
       <time>{{ formatPlaybackTime(duration) }}</time>
       <div class="volume-controls">
-        <el-button
-          circle
-          class="audio-action"
+        <Button
+          variant="outline"
+          size="icon"
+          class="audio-action rounded-full"
           :aria-label="silent ? t('commandCenter.audio.unmute') : t('commandCenter.audio.mute')"
           @click="toggleMuted"
         >
-          <el-icon><VolumeXIcon v-if="silent" /><Volume2Icon v-else /></el-icon>
-        </el-button>
-        <el-slider
-          v-model="volume"
+          <VolumeXIcon v-if="silent" class="size-4" /><Volume2Icon v-else class="size-4" />
+        </Button>
+        <Slider
+          :model-value="volume"
           class="volume-range"
           :min="0"
           :max="1"
           :step="0.05"
-          :show-tooltip="false"
           :aria-label="t('commandCenter.audio.volume')"
-          @input="updateVolume"
+          @update:model-value="updateVolume($event ?? 0)"
         />
       </div>
       <audio
@@ -230,7 +232,6 @@ function releaseRecording() {
   display: grid;
   place-items: center;
 }
-.recording-icon .el-icon { font-size: 15px; }
 .recording-copy { min-width: 0; flex: 1; display: flex; align-items: baseline; gap: 8px; }
 .recording-copy strong { flex: 0 0 auto; color: var(--ui-text); font-size: var(--ui-font-body-sm); font-weight: 600; }
 .recording-copy span {
@@ -249,14 +250,13 @@ function releaseRecording() {
   align-items: center;
   gap: 8px;
 }
-.audio-action.el-button, .retry-button.el-button {
-  margin-left: 0;
+.audio-action, .retry-button {
   border: 1px solid var(--ui-border);
   background: transparent;
   color: var(--ui-text-muted);
   cursor: pointer;
 }
-.audio-action.el-button {
+.audio-action {
   width: 36px;
   height: 36px;
   padding: 0;
@@ -280,16 +280,13 @@ function releaseRecording() {
   height: 36px;
   margin: 0;
 }
-.playback-range.is-disabled { cursor: wait; opacity: .5; }
-.playback-range :deep(.el-slider__runway), .volume-range :deep(.el-slider__runway) { height: 4px; background: var(--ui-border); }
-.playback-range :deep(.el-slider__bar), .volume-range :deep(.el-slider__bar) { height: 4px; background: var(--ui-primary); }
-.playback-range :deep(.el-slider__button), .volume-range :deep(.el-slider__button) { width: 12px; height: 12px; border: 2px solid var(--ui-surface-strong); background: var(--ui-primary); box-shadow: 0 0 0 1px var(--ui-border); }
+.playback-range[data-disabled] { cursor: wait; opacity: .5; }
 .volume-controls { min-width: 0; display: grid; grid-template-columns: 36px minmax(48px, 1fr); align-items: center; gap: 7px; }
 .native-audio { display: none; }
 .audio-state { min-height: 36px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); display: flex; align-items: center; gap: 7px; }
-.audio-state .el-icon { flex: 0 0 auto; color: var(--ui-primary); font-size: 16px; }
+.state-icon { width: 16px; height: 16px; flex: 0 0 auto; color: var(--ui-primary); }
 .audio-state.is-error { color: var(--ui-danger); }
-.audio-state.is-error .el-icon { color: currentColor; }
+.audio-state.is-error .state-icon { color: currentColor; }
 .retry-button { min-height: 30px; margin-left: auto; padding: 0 10px; border-radius: var(--ui-radius-md); }
 .is-loading { animation: audio-loading 900ms linear infinite; }
 @keyframes audio-loading { to { transform: rotate(360deg); } }

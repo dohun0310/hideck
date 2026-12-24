@@ -3,6 +3,9 @@ import { t } from '../../i18n'
 import { computed, ref, watch, type Component } from 'vue'
 import type { CommandDefinition } from '../../types/commands'
 import { commandSuggestions, commandTemplate, retargetDeviceCommand } from '../../utils/commandInput'
+import { Button } from '../ui/button'
+import { Input } from '../ui/input'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { ActivityIcon, ArrowLeftRightIcon, CardSimIcon, CircleHelpIcon, CodeIcon, ListIcon, MailIcon, RefreshCwIcon, SendIcon, SignalIcon, SmartphoneIcon, WalletIcon } from '@lucide/vue'
 
 const props = defineProps<{
@@ -75,7 +78,7 @@ function submit() {
         :aria-label="t('commandCenter.composer.quickItemAria', { name: definition.name, summary: definition.summary })"
         @click="choose(definition)"
       >
-        <el-icon aria-hidden="true"><component :is="quickIcon(definition.name)" /></el-icon>
+        <component :is="quickIcon(definition.name)" class="quick-icon" aria-hidden="true" />
         <span>/{{ definition.name }}</span>
       </button>
     </div>
@@ -96,18 +99,22 @@ function submit() {
     </Transition>
 
     <div class="input-row">
-      <el-input
+      <Input
         v-model="input"
+        class="command-input"
         maxlength="4096"
         :placeholder="t('commandCenter.composer.placeholder')"
         :aria-label="t('commandCenter.composer.inputAria')"
         @keydown.enter.exact.prevent="submit"
       />
-      <el-tooltip :content="t('commandCenter.composer.execute')" placement="top">
-        <el-button class="send-button" type="primary" :loading="busy" :disabled="!input.trim()" @click="submit">
-          <el-icon><SendIcon /></el-icon>
-        </el-button>
-      </el-tooltip>
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <Button class="send-button" size="icon" :loading="busy" :disabled="!input.trim()" :aria-label="t('commandCenter.composer.execute')" @click="submit">
+            <SendIcon v-if="!busy" class="size-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top">{{ t('commandCenter.composer.execute') }}</TooltipContent>
+      </Tooltip>
     </div>
   </section>
 </template>
@@ -141,10 +148,10 @@ function submit() {
 }
 .quick-list button:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-primary) 24%, transparent); }
 .quick-list button.dangerous { color: var(--ui-warning); }
-.quick-list .el-icon { font-size: 14px; }
+.quick-list .quick-icon { width: 14px; height: 14px; flex: 0 0 auto; }
 .input-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
 .send-button { width: 44px; height: 40px; padding: 0; border-radius: var(--ui-radius-md); }
-.input-row :deep(.el-input__wrapper) { min-height: 40px; border-radius: var(--ui-radius-md); }
+.command-input { height: 40px; border-radius: var(--ui-radius-md); }
 .suggestions {
   position: absolute;
   z-index: 12;
@@ -186,7 +193,7 @@ function submit() {
   .quick-list button { min-height: 44px; }
   .quick-list button span { display: none; }
   .quick-list button { min-width: 44px; justify-content: center; padding: 0; }
-  .input-row :deep(.el-input__wrapper), .send-button { min-height: 44px; height: 44px; }
+  .command-input, .send-button { min-height: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .suggestions-pop-enter-active, .suggestions-pop-leave-active { transition-property: opacity; }

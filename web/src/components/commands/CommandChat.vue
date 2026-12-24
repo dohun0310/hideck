@@ -8,6 +8,9 @@ import type { BalanceQuery, CommandDefinition, CommandEvent } from '../../types/
 import { commandTargetDevice } from '../../utils/commandInput'
 import { CircleAlertIcon, HistoryIcon, RefreshCwIcon, SmartphoneIcon, Trash2Icon, WalletIcon } from '@lucide/vue'
 import { formatDeviceTime } from '../../utils/deviceTime'
+import { Button } from '../ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 
 const props = defineProps<{
   events: CommandEvent[]
@@ -70,49 +73,65 @@ const emit = defineEmits<{
         </div>
       </div>
 
-      <label class="device-target">
-        <span class="device-label">{{ t('commandCenter.chat.targetDevice') }}</span>
-        <el-select
+      <div class="device-target">
+        <label for="command-target-device" class="device-label">{{ t('commandCenter.chat.targetDevice') }}</label>
+        <Select
           :model-value="selectedDevice"
-          :placeholder="t('commandCenter.chat.selectDevice')"
-          :aria-label="t('commandCenter.chat.targetAria')"
           @update:model-value="emit('update:selectedDevice', String($event || ''))"
         >
-          <template #prefix><el-icon><SmartphoneIcon /></el-icon></template>
-          <el-option v-for="device in devices" :key="device.id" :label="device.name || device.id" :value="device.id" />
-        </el-select>
-      </label>
+          <SelectTrigger id="command-target-device" class="device-select" :aria-label="t('commandCenter.chat.targetAria')">
+            <SmartphoneIcon class="size-4" aria-hidden="true" />
+            <SelectValue class="flex-1 text-left" :placeholder="t('commandCenter.chat.selectDevice')" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="device in devices" :key="device.id" :value="device.id">{{ device.name || device.id }}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
       <div class="chat-actions">
-        <el-tooltip :content="t('commandCenter.chat.refreshTooltip')" placement="bottom">
-          <el-button
-            :loading="refreshing"
-            :disabled="refreshing"
-            :aria-label="t('commandCenter.chat.refreshTooltip')"
-            @click="emit('refresh')"
-          >
-            <el-icon><RefreshCwIcon /></el-icon><span>{{ t('common.refresh') }}</span>
-          </el-button>
-        </el-tooltip>
-        <el-tooltip :content="t('commandCenter.chat.balanceTooltip')" placement="bottom">
-          <el-button :aria-label="t('commandCenter.chat.balanceTooltip')" @click="emit('openBalance')">
-            <el-icon><WalletIcon /></el-icon><span>{{ t('commandCenter.chat.balanceHistory') }}</span>
-          </el-button>
-        </el-tooltip>
-        <el-tooltip v-if="hasOlder" :content="t('commandCenter.chat.olderTooltip')" placement="bottom">
-          <el-button :loading="loadingOlder" :aria-label="t('commandCenter.chat.olderTooltip')" @click="emit('loadOlder')">
-            <el-icon><HistoryIcon /></el-icon><span>{{ t('commandCenter.chat.older') }}</span>
-          </el-button>
-        </el-tooltip>
-        <el-tooltip :content="t('commandCenter.chat.clearTooltip')" placement="bottom">
-          <el-button :aria-label="t('commandCenter.chat.clearAria')" @click="emit('clearHistory')">
-            <el-icon><Trash2Icon /></el-icon><span>{{ t('commandCenter.chat.clearHistory') }}</span>
-          </el-button>
-        </el-tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button
+              variant="outline"
+              :loading="refreshing"
+              :disabled="refreshing"
+              :aria-label="t('commandCenter.chat.refreshTooltip')"
+              @click="emit('refresh')"
+            >
+              <RefreshCwIcon v-if="!refreshing" class="size-4" /><span class="action-text">{{ t('common.refresh') }}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('commandCenter.chat.refreshTooltip') }}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="outline" :aria-label="t('commandCenter.chat.balanceTooltip')" @click="emit('openBalance')">
+              <WalletIcon class="size-4" /><span class="action-text">{{ t('commandCenter.chat.balanceHistory') }}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('commandCenter.chat.balanceTooltip') }}</TooltipContent>
+        </Tooltip>
+        <Tooltip v-if="hasOlder">
+          <TooltipTrigger as-child>
+            <Button variant="outline" :loading="loadingOlder" :aria-label="t('commandCenter.chat.olderTooltip')" @click="emit('loadOlder')">
+              <HistoryIcon v-if="!loadingOlder" class="size-4" /><span class="action-text">{{ t('commandCenter.chat.older') }}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('commandCenter.chat.olderTooltip') }}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="outline" :aria-label="t('commandCenter.chat.clearAria')" @click="emit('clearHistory')">
+              <Trash2Icon class="size-4" /><span class="action-text">{{ t('commandCenter.chat.clearHistory') }}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('commandCenter.chat.clearTooltip') }}</TooltipContent>
+        </Tooltip>
       </div>
 
       <p v-if="syncWarning" class="sync-warning" role="status">
-        <el-icon aria-hidden="true"><CircleAlertIcon /></el-icon>
+        <CircleAlertIcon class="warning-icon size-4" aria-hidden="true" />
         <span>{{ syncWarning }}</span>
       </p>
     </header>
@@ -155,13 +174,12 @@ const emit = defineEmits<{
 .stream-state.online { color: var(--ui-success); }
 .record-count { color: var(--ui-muted); font-size: var(--ui-font-caption); }
 .chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.chat-actions :deep(.el-button) { min-height: 36px; margin: 0; }
-.chat-actions :deep(.el-button span) { display: inline-flex; align-items: center; gap: 5px; }
+.chat-actions > button { min-height: 36px; gap: 5px; }
 .device-target { flex: 0 1 180px; min-width: 0; display: grid; gap: 2px; }
 .device-label { color: var(--ui-muted); font-size: var(--ui-font-caption); }
-.device-target :deep(.el-select__wrapper) { min-height: 36px; }
+.device-select { width: 100%; min-height: 36px; }
 .sync-warning { flex-basis: 100%; margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--ui-danger); font-size: var(--ui-font-body-sm); overflow-wrap: anywhere; }
-.sync-warning .el-icon { flex-shrink: 0; }
+.sync-warning .warning-icon { flex-shrink: 0; align-self: center; }
 .command-history { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .command-history > h3 { margin: 0; padding: 10px 12px 6px; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); }
 
@@ -169,8 +187,8 @@ const emit = defineEmits<{
   .chat-header { align-items: start; }
   .chat-heading { flex-basis: 100%; }
   .device-target { flex: 1 1 180px; }
-  .chat-actions :deep(.el-button) { min-height: 44px; min-width: 44px; padding-inline: 6px; }
-  .chat-actions :deep(.el-button span span) { display: none; }
-  .device-target :deep(.el-select__wrapper) { min-height: 44px; }
+  .chat-actions > button { min-height: 44px; min-width: 44px; padding-inline: 6px; }
+  .chat-actions .action-text { display: none; }
+  .device-select { min-height: 44px; }
 }
 </style>
