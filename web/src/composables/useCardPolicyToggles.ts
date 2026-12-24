@@ -109,7 +109,8 @@ export function useCardPolicyToggles(
   const airplanePending = ref(false)
   const airplaneFailed = ref(false)
 
-  // 上游变化原地同步各字段（不整体替换对象，避免 el-switch 在 element-plus 2.13 崩溃）
+  // Sync each field in place when the source changes instead of replacing the
+  // object, so bound switches keep their identity.
   watch(
     source,
     (p) => {

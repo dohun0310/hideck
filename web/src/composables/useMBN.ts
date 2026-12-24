@@ -1,5 +1,6 @@
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { message } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
 import { mbnService, mbnRunning, type MBNSnapshot, type MBNOperation, type MBNRequest, type MBNAsset } from '../services/mbn'
 import { toAppError } from '../services/http'
 import { t } from '../i18n'
@@ -51,7 +52,7 @@ export function useMBN(deviceID: Ref<string>) {
     const payload = { ...request, candidates: request.candidates?.slice() }
     submitting.value = true
     try {
-      await ElMessageBox.confirm(message, t('esimPolicy.mbn.bind.confirmTitle'), { type: 'warning', confirmButtonText: t('esimPolicy.mbn.bind.confirmRun'), cancelButtonText: t('common.cancel') })
+      await MessageBox.confirm(message, t('esimPolicy.mbn.bind.confirmTitle'), { type: 'warning', confirmButtonText: t('esimPolicy.mbn.bind.confirmRun'), cancelButtonText: t('common.cancel') })
       if (epoch !== generation) return
       const bytes = crypto.getRandomValues(new Uint8Array(16))
       const requestID = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
@@ -80,11 +81,11 @@ export function useMBN(deviceID: Ref<string>) {
     const profile = current.profiles.find(item => item.selected && item.activated)
     if (!current.autosel && !profile) { error.value = t('esimPolicy.mbn.bind.notReady'); return }
     try {
-      await ElMessageBox.confirm(t('esimPolicy.mbn.bind.bindConfirm'), t('esimPolicy.mbn.bind.bindTitle'), { type: 'warning' })
+      await MessageBox.confirm(t('esimPolicy.mbn.bind.bindConfirm'), t('esimPolicy.mbn.bind.bindTitle'), { type: 'warning' })
       if (epoch !== generation) return
       await mbnService.savePolicy(id, { key: `sim:${current.owner.iccid}`, mode: current.autosel ? 'autosel' : 'fixed', model: current.owner.model, firmware: current.owner.firmware, profile: profile?.name || '', version: profile?.version || '', asset_id: '', allow_import: false })
       if (epoch !== generation) return
-      ElMessage.success(t('esimPolicy.mbn.bind.bound'))
+      message.success(t('esimPolicy.mbn.bind.bound'))
     } catch (err) { if (err !== 'cancel' && err !== 'close' && epoch === generation) report(err) }
   }
   watch(deviceID, () => {

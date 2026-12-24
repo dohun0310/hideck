@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
 import { RotateCwIcon, SaveIcon, SmartphoneIcon } from '@lucide/vue'
 import ErrorState from '../components/ErrorState.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
+import { message } from '../components/ui/message'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { Switch } from '../components/ui/switch'
 import { t } from '../i18n'
 import { devicesService } from '../services/devices'
 import { utService, type UtSimservs } from '../services/ut'
@@ -120,11 +124,11 @@ async function save(kind: string, payload: Record<string, unknown>) {
   const result = await utService.putSimservs(deviceId.value, { etag: doc.value.etag, ...payload })
   saving.value = ''
   if (!result.ok) {
-    ElMessage.error(utService.message(result.error))
+    message.error(utService.message(result.error))
     return
   }
   applyDoc(result.data)
-  ElMessage.success(t('messaging.ut.updated'))
+  message.success(t('messaging.ut.updated'))
 }
 </script>
 
@@ -132,10 +136,10 @@ async function save(kind: string, payload: Record<string, unknown>) {
   <div class="app-page ut-page">
     <PageHeader :title="t('ut.title')" :subtitle="t('ut.subtitle')">
       <template #actions>
-        <el-button :loading="loading" :disabled="loading" @click="retry">
-          <el-icon v-if="!loading"><RotateCwIcon /></el-icon>
+        <Button variant="outline" :loading="loading" :disabled="loading" @click="retry">
+          <RotateCwIcon v-if="!loading" class="size-4" aria-hidden="true" />
           {{ t('common.refresh') }}
-        </el-button>
+        </Button>
       </template>
     </PageHeader>
 
@@ -143,21 +147,21 @@ async function save(kind: string, payload: Record<string, unknown>) {
       <header class="ut-toolbar">
         <div class="ut-device">
           <label for="ut-device">{{ t('messaging.ut.device') }}</label>
-          <el-select
-            id="ut-device"
-            v-model="deviceId"
-            :aria-label="t('messaging.ut.deviceAria')"
-            :placeholder="t('messaging.selectDevice')"
-            :disabled="!devices.length || loading"
-          >
-            <el-option v-if="!devices.length" :label="t('messaging.ut.noDevicesOption')" value="" />
-            <el-option
-              v-for="device in devices"
-              :key="device.id"
-              :label="device.name || device.id"
-              :value="device.id"
-            />
-          </el-select>
+          <Select v-model="deviceId" :disabled="!devices.length || loading">
+            <SelectTrigger id="ut-device" class="w-full" :aria-label="t('messaging.ut.deviceAria')">
+              <SelectValue :placeholder="t('messaging.selectDevice')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-if="!devices.length" value="">{{ t('messaging.ut.noDevicesOption') }}</SelectItem>
+              <SelectItem
+                v-for="device in devices"
+                :key="device.id"
+                :value="device.id"
+              >
+                {{ device.name || device.id }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <dl class="ut-facts">
           <div><dt>{{ t('messaging.ut.imsIdentity') }}</dt><dd>{{ identityLabel }}</dd></div>
@@ -184,7 +188,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
         :subtitle="emptySubtitle"
       >
         <template #icon>
-          <el-icon><SmartphoneIcon /></el-icon>
+          <SmartphoneIcon class="size-6" aria-hidden="true" />
         </template>
       </EmptyState>
 
@@ -204,7 +208,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
                 <strong>{{ t('messaging.ut.unconditional') }}</strong>
                 <small>{{ t('messaging.ut.unconditionalDesc') }}</small>
               </span>
-              <el-switch v-model="diversionActive" :disabled="!canSave" :aria-label="t('messaging.ut.unconditional')" />
+              <Switch v-model="diversionActive" class="ut-switch" :disabled="!canSave" :aria-label="t('messaging.ut.unconditional')" />
             </div>
             <div class="ut-setting-row">
               <span>
@@ -212,7 +216,7 @@ async function save(kind: string, payload: Record<string, unknown>) {
                 <small>{{ t('messaging.ut.targetDesc') }}</small>
               </span>
               <div class="ut-field-control">
-                <el-input
+                <Input
                   id="ut-target"
                   v-model="diversionTarget"
                   placeholder="tel:+44…"
@@ -223,10 +227,10 @@ async function save(kind: string, payload: Record<string, unknown>) {
           </div>
           <footer class="ut-service-footer">
             <small>{{ t('messaging.ut.appliesByNetwork') }}</small>
-            <el-button type="primary" :loading="saving === 'cdiv'" :disabled="!canSave" @click="save('cdiv', { communication_diversion: { active: diversionActive, target: diversionTarget } })">
-              <el-icon v-if="saving !== 'cdiv'"><SaveIcon /></el-icon>
+            <Button class="ut-action" :loading="saving === 'cdiv'" :disabled="!canSave" @click="save('cdiv', { communication_diversion: { active: diversionActive, target: diversionTarget } })">
+              <SaveIcon v-if="saving !== 'cdiv'" class="size-4" aria-hidden="true" />
               {{ t(saving === 'cdiv' ? 'messaging.ut.saving' : 'messaging.ut.saveCdiv') }}
-            </el-button>
+            </Button>
           </footer>
         </section>
 
@@ -243,22 +247,22 @@ async function save(kind: string, payload: Record<string, unknown>) {
                 <strong>{{ t('messaging.ut.restrictionActive') }}</strong>
                 <small>{{ t('messaging.ut.restrictionActiveDesc') }}</small>
               </span>
-              <el-switch v-model="restrictionActive" :disabled="!canSave" :aria-label="t('messaging.ut.restrictionActive')" />
+              <Switch v-model="restrictionActive" class="ut-switch" :disabled="!canSave" :aria-label="t('messaging.ut.restrictionActive')" />
             </div>
             <div class="ut-setting-row">
               <span>
                 <strong>{{ t('messaging.ut.restrictionOn') }}</strong>
                 <small>{{ t('messaging.ut.restrictionOnDesc') }}</small>
               </span>
-              <el-switch v-model="restrictionOn" :disabled="!canSave" :aria-label="t('messaging.ut.restrictionOn')" />
+              <Switch v-model="restrictionOn" class="ut-switch" :disabled="!canSave" :aria-label="t('messaging.ut.restrictionOn')" />
             </div>
           </div>
           <footer class="ut-service-footer">
             <small>{{ t('messaging.ut.oneAtATime') }}</small>
-            <el-button type="primary" :loading="saving === 'oir'" :disabled="!canSave" @click="save('oir', { identity_restriction: { active: restrictionActive, restricted: restrictionOn } })">
-              <el-icon v-if="saving !== 'oir'"><SaveIcon /></el-icon>
+            <Button class="ut-action" :loading="saving === 'oir'" :disabled="!canSave" @click="save('oir', { identity_restriction: { active: restrictionActive, restricted: restrictionOn } })">
+              <SaveIcon v-if="saving !== 'oir'" class="size-4" aria-hidden="true" />
               {{ t(saving === 'oir' ? 'messaging.ut.saving' : 'messaging.ut.saveOir') }}
-            </el-button>
+            </Button>
           </footer>
         </section>
 
@@ -276,10 +280,10 @@ async function save(kind: string, payload: Record<string, unknown>) {
                 <small>{{ t('messaging.ut.incomingDesc') }}</small>
               </span>
               <div class="ut-inline-action">
-                <el-switch v-model="incomingBarring" :disabled="!canSave" :aria-label="t('messaging.ut.incoming')" />
-                <el-button type="primary" :loading="saving === 'icb'" :disabled="!canSave" @click="save('icb', { incoming_barring: { active: incomingBarring } })">
+                <Switch v-model="incomingBarring" class="ut-switch" :disabled="!canSave" :aria-label="t('messaging.ut.incoming')" />
+                <Button class="ut-action" :loading="saving === 'icb'" :disabled="!canSave" @click="save('icb', { incoming_barring: { active: incomingBarring } })">
                   {{ t(saving === 'icb' ? 'messaging.ut.saving' : 'messaging.ut.saveIncoming') }}
-                </el-button>
+                </Button>
               </div>
             </div>
             <div class="ut-setting-row">
@@ -288,10 +292,10 @@ async function save(kind: string, payload: Record<string, unknown>) {
                 <small>{{ t('messaging.ut.outgoingDesc') }}</small>
               </span>
               <div class="ut-inline-action">
-                <el-switch v-model="outgoingBarring" :disabled="!canSave" :aria-label="t('messaging.ut.outgoing')" />
-                <el-button type="primary" :loading="saving === 'ocb'" :disabled="!canSave" @click="save('ocb', { outgoing_barring: { active: outgoingBarring } })">
+                <Switch v-model="outgoingBarring" class="ut-switch" :disabled="!canSave" :aria-label="t('messaging.ut.outgoing')" />
+                <Button class="ut-action" :loading="saving === 'ocb'" :disabled="!canSave" @click="save('ocb', { outgoing_barring: { active: outgoingBarring } })">
                   {{ t(saving === 'ocb' ? 'messaging.ut.saving' : 'messaging.ut.saveOutgoing') }}
-                </el-button>
+                </Button>
               </div>
             </div>
           </div>
@@ -333,14 +337,16 @@ async function save(kind: string, payload: Record<string, unknown>) {
 .ut-setting-row small { color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
 .ut-field-control { width: min(280px, 50%); }
 .ut-inline-action { display: flex; align-items: center; gap: 6px; }
-.ut-setting-row :deep(.el-switch) { min-width: 44px; min-height: 44px; justify-content: center; }
+.ut-switch { position: relative; }
+/* The pseudo element widens the switch hit area to a 44px touch target without changing its size. */
+.ut-switch::after { content: ''; position: absolute; inset: -13px -6px; min-width: 44px; min-height: 44px; }
 .ut-service-footer { grid-column: 2; padding-block-start: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
-.ut-service-footer :deep(.el-button), .ut-inline-action :deep(.el-button) { min-height: 40px; }
+.ut-action { min-height: 40px; }
 
 @media (max-width: 740px) {
   .ut-service { grid-template-columns: minmax(0, 1fr); }
   .ut-service-footer { grid-column: auto; }
-  .ut-service-footer :deep(.el-button), .ut-inline-action :deep(.el-button) { min-height: 44px; }
+  .ut-action { min-height: 44px; }
 }
 @media (max-width: 480px) {
   .ut-setting-row { flex-wrap: wrap; }

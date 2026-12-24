@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import type { EsimChipInfo, EsimEUICCProfiles, EsimNotificationItem, EsimSpaceDelta } from '../types/api'
 import { devicesService } from '../services/devices'
 import { errorMessage } from '../services/http'
@@ -30,6 +29,18 @@ import {
   shouldShowEsimRefreshIcon
 } from './deviceEsimNotifications'
 import { BellIcon, DownloadIcon, EyeIcon, EyeOffIcon, ImageIcon, PlusIcon, QrCodeIcon, RefreshCwIcon } from '@lucide/vue'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
+import { Input } from './ui/input'
+import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group'
+import { message } from './ui/message'
+import { MessageBox } from './ui/message-box'
+import { Progress } from './ui/progress'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { SkeletonRows } from './ui/skeleton'
+import { Textarea } from './ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
 const props = defineProps<{
   deviceId: string
@@ -116,7 +127,7 @@ function applyActivationInput(raw: string | number, announce?: boolean) {
   activationHint.value = parsed.matchingId
     ? t('esimPolicy.profile.matchedActivation', { smdp: parsed.smdp, matchingId: parsed.matchingId.replaceAll('$', () => '$$') })
     : t('esimPolicy.profile.matchedAddress', { smdp: parsed.smdp })
-  if (shouldAnnounce) ElMessage.success(t('esimPolicy.profile.activationRecognized'))
+  if (shouldAnnounce) message.success(t('esimPolicy.profile.activationRecognized'))
 }
 
 function openQrFilePicker() {
@@ -176,7 +187,7 @@ async function onQrFileChange(event: Event) {
 
 async function decodeQrImage(file: File | null) {
   if (!file) {
-    ElMessage.warning(t('esimPolicy.profile.qrFileRequired'))
+    message.warning(t('esimPolicy.profile.qrFileRequired'))
     return
   }
   qrReading.value = true
@@ -185,7 +196,7 @@ async function decodeQrImage(file: File | null) {
     if (!result.ok) throw result.error
     applyActivationInput(result.data.text, true)
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.qrReadFailed')))
+    message.error(errorMessage(e, t('esimPolicy.profile.qrReadFailed')))
   } finally {
     qrReading.value = false
   }
@@ -238,7 +249,7 @@ async function fetchNotifications() {
     if (!result.ok) throw result.error
     notifications.value = result.data
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.notificationsFailed')))
+    message.error(errorMessage(e, t('esimPolicy.profile.notificationsFailed')))
   } finally {
     notificationsLoading.value = false
   }
@@ -256,10 +267,10 @@ async function retryNotification(item: EsimNotificationItem) {
   try {
     if (!result.ok) throw result.error
     retryingNotificationSequence.value = null
-    ElMessage.success(result.data.message)
+    message.success(result.data.message)
     const refreshed = await devicesService.getEsimNotifications(props.deviceId)
     if (!refreshed.ok) {
-      ElMessage.warning(refreshed.error.message || t('esimPolicy.profile.notificationRefreshFailed'))
+      message.warning(refreshed.error.message || t('esimPolicy.profile.notificationRefreshFailed'))
       return
     }
     const nextState = reconcileEsimNotificationDialogState({
@@ -281,7 +292,7 @@ async function retryNotification(item: EsimNotificationItem) {
     notificationsDialogOpen.value = nextState.isOpen
     notifications.value = nextState.items
     retryingNotificationSequence.value = nextState.retryingSequenceNumber
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.notificationRetryFailed')))
+    message.error(errorMessage(e, t('esimPolicy.profile.notificationRetryFailed')))
   }
 }
 
@@ -321,7 +332,7 @@ async function fetchOverview(refresh = false) {
     if (result.ok === false && result.error.code === 'ERR_CANCELED') {
       return
     }
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.overviewFailed')))
+    message.error(errorMessage(e, t('esimPolicy.profile.overviewFailed')))
   } finally {
     if (shouldResetLoading) {
       if (refresh) {
@@ -340,7 +351,7 @@ async function fetchProfiles(refresh = false) {
     if (!result.ok) throw result.error
     profiles.value = result.data
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.profilesFailed')))
+    message.error(errorMessage(e, t('esimPolicy.profile.profilesFailed')))
   } finally {
     profilesRefreshing.value = false
   }
@@ -354,7 +365,7 @@ function applyOptimisticActive(targetICCID: string, aidHex: string) {
 async function changeProfileState(iccid: string, currentState: number, aidHex: string) {
   const operation = esimProfileActionForState(currentState)
   const action = operation === 'disable' ? t('esimPolicy.profile.disable') : t('esimPolicy.profile.enable')
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('esimPolicy.profile.stateConfirm', { action, iccid }),
     t('esimPolicy.profile.stateTitle', { action }),
     { confirmButtonText: action, cancelButtonText: t('esimPolicy.profile.cancel'), type: 'warning' }
@@ -371,14 +382,14 @@ async function changeProfileState(iccid: string, currentState: number, aidHex: s
       ? await devicesService.disableEsimProfile(props.deviceId, payload)
       : await devicesService.switchEsimProfile(props.deviceId, payload)
     if (!result.ok) throw new Error(result.error.message || t('esimPolicy.profile.stateFailed', { action }))
-    ElMessage.success(t('esimPolicy.profile.stateSucceeded', { action }))
+    message.success(t('esimPolicy.profile.stateSucceeded', { action }))
     if (operation === 'disable') {
       await fetchProfiles(true)
     } else {
       applyOptimisticActive(iccid, aidHex)
     }
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.stateFailed', { action })))
+    message.error(errorMessage(e, t('esimPolicy.profile.stateFailed', { action })))
   } finally {
     switching.value = null
   }
@@ -394,17 +405,17 @@ function startRename(iccid: string, currentName: string) {
 async function saveRename(iccid: string, aidHex: string) {
   const name = renameValue.value.trim()
   if (!name) {
-    ElMessage.warning(t('esimPolicy.profile.nameRequired'))
+    message.warning(t('esimPolicy.profile.nameRequired'))
     return
   }
   try {
     const result = await devicesService.renameEsimProfile(props.deviceId, iccid, { name, aid_hex: aidHex })
     if (!result.ok) throw new Error(result.error.message || t('esimPolicy.profile.renameFailed'))
-    ElMessage.success(t('esimPolicy.profile.renamed'))
+    message.success(t('esimPolicy.profile.renamed'))
     renaming.value = null
     await fetchProfiles(true)
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.renameFailed')))
+    message.error(errorMessage(e, t('esimPolicy.profile.renameFailed')))
   }
 }
 
@@ -417,7 +428,7 @@ function cancelRename() {
 // 删除 profile（需要输入 ICCID 后 4 位确认）
 async function deleteProfile(iccid: string, name: string, aidHex: string) {
   const last4 = iccid.slice(-4)
-  const { value: input } = await ElMessageBox.prompt(
+  const { value: input } = await MessageBox.prompt(
     t('esimPolicy.profile.deletePrompt', { last4, name: name.replaceAll('$', () => '$$') }),
     t('esimPolicy.profile.deleteTitle'),
     {
@@ -439,13 +450,13 @@ async function deleteProfile(iccid: string, name: string, aidHex: string) {
     showRecentSpaceDelta(aidHex, result.data.space_delta)
     const notice = describeDeleteResultNotice(result.data)
     if (notice.tone === 'warning') {
-      ElMessage.warning(notice.message)
+      message.warning(notice.message)
     } else {
-      ElMessage.success(notice.message)
+      message.success(notice.message)
     }
     await fetchOverview(true)
   } catch (e: unknown) {
-    ElMessage.error(errorMessage(e, t('esimPolicy.profile.deleteFailed')))
+    message.error(errorMessage(e, t('esimPolicy.profile.deleteFailed')))
   } finally {
     deleting.value = null
   }
@@ -459,11 +470,11 @@ async function downloadProfile() {
   const { confirmationCode, aidHex, imei } = downloadForm.value
   const targetAidHex = aidHex || pickNextDownloadAid(chipInfo.value, '')
   if (!smdp) {
-    ElMessage.warning(t('esimPolicy.profile.activationRequired'))
+    message.warning(t('esimPolicy.profile.activationRequired'))
     return
   }
   if (confirmationRequired.value && !confirmationCode.trim()) {
-    ElMessage.warning(t('esimPolicy.profile.confirmationRequired'))
+    message.warning(t('esimPolicy.profile.confirmationRequired'))
     return
   }
 
@@ -528,9 +539,9 @@ async function downloadProfile() {
             showRecentSpaceDelta(targetAidHex, evt.space_delta)
             const notice = describeDownloadTerminalNotice(evt)
             if (notice.tone === 'warning') {
-              ElMessage.warning(notice.message)
+              message.warning(notice.message)
             } else {
-              ElMessage.success(notice.message)
+              message.success(notice.message)
             }
             resetDownloadForm(targetAidHex, imei)
             await fetchOverview(true)
@@ -589,19 +600,19 @@ onBeforeUnmount(() => {
         <p>{{ t('esimPolicy.profile.summary') }}</p>
       </div>
       <div class="esim-workspace-actions">
-        <el-button :loading="profilesRefreshing" @click="fetchOverview(true)">
-          <el-icon v-if="shouldShowEsimRefreshIcon(profilesRefreshing)"><RefreshCwIcon /></el-icon>
+        <Button variant="outline" :loading="profilesRefreshing" @click="fetchOverview(true)">
+          <RefreshCwIcon v-if="shouldShowEsimRefreshIcon(profilesRefreshing)" class="size-4" aria-hidden="true" />
           {{ t('esimPolicy.profile.refresh') }}
-        </el-button>
-        <el-button :loading="notificationsLoading" @click="openNotificationsDialog">
-          <el-icon v-if="shouldShowEsimNotificationIcon(notificationsLoading)"><BellIcon /></el-icon>
+        </Button>
+        <Button variant="outline" :loading="notificationsLoading" @click="openNotificationsDialog">
+          <BellIcon v-if="shouldShowEsimNotificationIcon(notificationsLoading)" class="size-4" aria-hidden="true" />
           {{ t('esimPolicy.profile.currentNotifications') }}
-        </el-button>
+        </Button>
       </div>
     </header>
 
     <div v-if="loading" role="status" :aria-label="t('deviceOps.loadingDevice')">
-      <el-skeleton aria-hidden="true" :rows="4" />
+      <SkeletonRows aria-hidden="true" :rows="4" />
     </div>
 
     <template v-else>
@@ -626,14 +637,21 @@ onBeforeUnmount(() => {
         </div>
         <div class="flex items-center gap-2">
           <span class="esim-ready-status"><i aria-hidden="true" />{{ t('esimPolicy.profile.ready') }}</span>
-          <el-tooltip :content="showSensitive ? t('esimPolicy.profile.hideSensitive') : t('esimPolicy.profile.showSensitive')" placement="top">
-            <el-button circle text @click="showSensitive = !showSensitive">
-              <el-icon size="18">
-                <EyeIcon v-if="showSensitive" />
-                <EyeOffIcon v-else />
-              </el-icon>
-            </el-button>
-          </el-tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                variant="ghost"
+                size="icon"
+                class="rounded-full"
+                :aria-label="showSensitive ? t('esimPolicy.profile.hideSensitive') : t('esimPolicy.profile.showSensitive')"
+                @click="showSensitive = !showSensitive"
+              >
+                <EyeIcon v-if="showSensitive" class="size-[18px]" aria-hidden="true" />
+                <EyeOffIcon v-else class="size-[18px]" aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">{{ showSensitive ? t('esimPolicy.profile.hideSensitive') : t('esimPolicy.profile.showSensitive') }}</TooltipContent>
+          </Tooltip>
         </div>
       </div>
       </section>
@@ -703,9 +721,9 @@ onBeforeUnmount(() => {
               <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full flex-shrink-0" :class="p.state === 1 ? 'bg-[var(--ui-success)]' : 'bg-[var(--ui-border)]'" />
                 <span class="font-medium text-sm text-[var(--ui-text)] truncate">{{ p.name || p.iccid }}</span>
-                <el-tag size="small" :type="p.state === 1 ? 'success' : 'info'" class="flex-shrink-0">
+                <Badge :variant="p.state === 1 ? 'success' : 'secondary'" class="flex-shrink-0">
                   {{ p.state_text }}
-                </el-tag>
+                </Badge>
               </div>
               <div class="text-xs text-[var(--ui-muted)] mt-0.5 ml-4 flex flex-wrap items-center gap-x-2 gap-y-1 transition-all">
                 <span>{{ p.service_provider_name }}</span>
@@ -715,58 +733,56 @@ onBeforeUnmount(() => {
             <!-- 编辑名称模式 -->
             <template v-else>
               <div class="flex flex-wrap items-center gap-2">
-                <el-input
+                <Input
                   v-model="renameValue"
-                  size="small"
                   :placeholder="t('esimPolicy.profile.newName')"
                   @keyup.enter="saveRename(p.iccid, group.aid_hex)"
                   @keyup.escape="cancelRename"
                   autofocus
-                  class="!w-52"
+                  class="h-8 !w-52"
                 />
-                <el-button size="small" type="primary" @click="saveRename(p.iccid, group.aid_hex)" class="!border-0">{{ t('esimPolicy.profile.save') }}</el-button>
-                <el-button size="small" @click="cancelRename" class="!border-0">{{ t('esimPolicy.profile.cancel') }}</el-button>
+                <Button size="sm" @click="saveRename(p.iccid, group.aid_hex)">{{ t('esimPolicy.profile.save') }}</Button>
+                <Button size="sm" variant="outline" @click="cancelRename">{{ t('esimPolicy.profile.cancel') }}</Button>
               </div>
             </template>
           </div>
 
           <!-- 操作按钮 -->
           <div v-if="renaming !== p.iccid" class="esim-profile-actions">
-            <el-button
-              size="small"
-              :type="p.state === 1 ? 'warning' : 'success'"
+            <Button
+              size="sm"
+              variant="outline"
+              :class="p.state === 1 ? 'text-[var(--ui-warning)]' : 'text-[var(--ui-success)]'"
               :loading="switching === p.iccid"
               @click="changeProfileState(p.iccid, p.state, group.aid_hex)"
-              plain
             >
               {{ p.state === 1 ? t('esimPolicy.profile.disable') : t('esimPolicy.profile.switch') }}
-            </el-button>
-            <el-button
-              size="small"
-              type="primary"
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
               @click="startRename(p.iccid, p.name)"
-              plain
             >
               {{ t('esimPolicy.profile.rename') }}
-            </el-button>
-            <el-button
-              size="small"
-              :type="expandedPolicyIccid === p.iccid ? 'primary' : 'default'"
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              :class="expandedPolicyIccid === p.iccid ? 'border-primary text-primary' : ''"
               @click="togglePolicyPanel(p.iccid)"
-              plain
             >
               {{ t('esimPolicy.profile.policy') }}
-            </el-button>
-            <el-button
-              size="small"
-              type="danger"
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              class="text-destructive"
               :disabled="p.state === 1"
               :loading="deleting === p.iccid"
               @click="deleteProfile(p.iccid, p.name, group.aid_hex)"
-              plain
             >
               {{ t('esimPolicy.profile.delete') }}
-            </el-button>
+            </Button>
           </div>
         </div>
           <div v-if="expandedPolicyIccid === p.iccid" class="px-4 pb-3 border-t-0">
@@ -782,11 +798,11 @@ onBeforeUnmount(() => {
       </div>
       </section>
 
-      <el-dialog
-        v-model="notificationsDialogOpen"
-        :title="t('esimPolicy.profile.notificationList')"
-        :width="notificationDialogWidth()"
-      >
+      <Dialog v-model:open="notificationsDialogOpen">
+        <DialogContent class="max-w-none sm:max-w-none" :style="{ width: notificationDialogWidth() }" :aria-describedby="undefined">
+        <DialogHeader>
+          <DialogTitle>{{ t('esimPolicy.profile.notificationList') }}</DialogTitle>
+        </DialogHeader>
         <div v-if="notificationsLoading" class="py-10 text-sm text-center text-[var(--ui-muted)]">{{ t('esimPolicy.profile.notificationLoading') }}</div>
         <div v-else-if="notifications.length === 0" class="py-10 text-sm text-center text-[var(--ui-muted)]">{{ t('esimPolicy.profile.noNotifications') }}</div>
         <div v-else class="space-y-2 max-h-[420px] overflow-auto pr-1">
@@ -798,7 +814,7 @@ onBeforeUnmount(() => {
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center gap-2 text-sm font-medium text-[var(--ui-text)]">
                 <span>#{{ item.sequence_number }}</span>
-                <el-tag size="small" type="info">{{ formatEsimNotificationEvent(item.event) }}</el-tag>
+                <Badge variant="secondary">{{ formatEsimNotificationEvent(item.event) }}</Badge>
               </div>
               <div :class="notificationMetaContainerClass()">
                 <div v-if="item.iccid" :class="notificationMetaItemClass()">
@@ -815,25 +831,25 @@ onBeforeUnmount(() => {
                 </div>
               </div>
             </div>
-            <el-button
-              size="small"
-              type="primary"
+            <Button
+              size="sm"
               class="self-start sm:self-auto"
               :disabled="!item.can_retry"
               :loading="retryingNotificationSequence === item.sequence_number"
               @click="retryNotification(item)"
             >
               {{ t('esimPolicy.profile.resend') }}
-            </el-button>
+            </Button>
           </div>
         </div>
-      </el-dialog>
+        </DialogContent>
+      </Dialog>
 
       <!-- 下载新 Profile -->
       <section v-if="chipInfo" class="esim-install-panel">
       <div class="flex items-center gap-2 mb-3">
         <div class="w-7 h-7 rounded-[var(--ui-radius-sm)] bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-          <el-icon size="16"><PlusIcon /></el-icon>
+          <PlusIcon class="size-4" aria-hidden="true" />
         </div>
         <div>
           <span class="esim-panel-eyebrow">INSTALL PROFILE</span>
@@ -858,12 +874,12 @@ onBeforeUnmount(() => {
             @drop="onQrDrop"
             @paste.capture="onQrPaste"
           >
-            <el-input
+            <Textarea
               v-model="downloadForm.activationCode"
-              type="textarea"
-              :autosize="{ minRows: 3, maxRows: 5 }"
+              :rows="3"
+              class="min-h-[calc(3lh+1rem)] max-h-[calc(5lh+1rem)] resize-none overflow-y-auto"
               :placeholder="t('esimPolicy.profile.activationPlaceholder')"
-              @update:model-value="applyActivationInput"
+              @update:model-value="applyActivationInput($event ?? '')"
             />
             <div class="flex flex-wrap items-center gap-2">
               <input
@@ -873,10 +889,10 @@ onBeforeUnmount(() => {
                 class="esim-qr-file"
                 @change="onQrFileChange"
               >
-              <el-button :loading="qrReading" @click="openQrFilePicker">
-                <el-icon><ImageIcon /></el-icon>
+              <Button variant="outline" :loading="qrReading" @click="openQrFilePicker">
+                <ImageIcon class="size-4" aria-hidden="true" />
                 {{ t('esimPolicy.profile.readImage') }}
-              </el-button>
+              </Button>
               <span class="esim-activation-hint">{{ qrDropActive ? t('esimPolicy.profile.dropHint') : (activationHint || t('esimPolicy.profile.imageHint')) }}</span>
             </div>
           </div>
@@ -884,63 +900,72 @@ onBeforeUnmount(() => {
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('esimPolicy.profile.smdpAddress') }}</div>
-            <el-input v-model="downloadForm.smdp" :placeholder="t('esimPolicy.profile.smdpPlaceholder')">
-              <template #prefix>
-                <el-icon><QrCodeIcon /></el-icon>
-              </template>
-            </el-input>
+            <InputGroup>
+              <InputGroupInput v-model="downloadForm.smdp" :placeholder="t('esimPolicy.profile.smdpPlaceholder')" />
+              <InputGroupAddon>
+                <QrCodeIcon aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
           </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">Matching ID</div>
-            <el-input v-model="downloadForm.matchingId" :placeholder="t('esimPolicy.profile.matchingPlaceholder')" />
+            <Input v-model="downloadForm.matchingId" :placeholder="t('esimPolicy.profile.matchingPlaceholder')" />
           </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">
               {{ t('esimPolicy.profile.confirmationCode') }}{{ confirmationRequired ? ' *' : '' }}
             </div>
-            <el-input
+            <Input
               v-model="downloadForm.confirmationCode"
               :placeholder="confirmationRequired ? t('esimPolicy.profile.confirmationRequired') : t('esimPolicy.profile.optional')"
             />
           </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">IMEI</div>
-            <el-input v-model="downloadForm.imei" maxlength="15" :placeholder="t('esimPolicy.profile.imeiPlaceholder')" />
+            <Input v-model="downloadForm.imei" maxlength="15" :placeholder="t('esimPolicy.profile.imeiPlaceholder')" />
           </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('esimPolicy.profile.targetEuicc') }}</div>
-            <el-select v-model="downloadForm.aidHex" :placeholder="t('esimPolicy.profile.selectEuicc')">
-              <el-option
-                v-for="(eid, ei) in (chipInfo?.eids || [])"
-                :key="eid.aid"
-                :label="t('esimPolicy.profile.euiccOption', { number: Number(ei) + 1, suffix: eid.eid.slice(-4), space: eid.free_nvram })"
-                :value="eid.aid"
-              />
-            </el-select>
+            <Select v-model="downloadForm.aidHex">
+              <SelectTrigger class="w-full">
+                <SelectValue :placeholder="t('esimPolicy.profile.selectEuicc')" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="(eid, ei) in (chipInfo?.eids || [])"
+                  :key="eid.aid"
+                  :value="eid.aid"
+                >
+                  {{ t('esimPolicy.profile.euiccOption', { number: Number(ei) + 1, suffix: eid.eid.slice(-4), space: eid.free_nvram }) }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
       <!-- 下载进度条 -->
       <div v-if="downloading || downloadError" class="mt-4 space-y-1.5">
-        <el-progress
-          :key="downloadSessionId"
-          :percentage="downloadProgress"
-          :status="downloadError ? 'exception' : downloadProgress >= 100 ? 'success' : undefined"
-          :striped="downloading && downloadProgress < 100"
-          :striped-flow="downloading && downloadProgress < 100"
-          :duration="8"
-          :stroke-width="10"
-        />
+        <div class="flex items-center gap-3">
+          <Progress
+            :key="downloadSessionId"
+            class="h-2.5 flex-1"
+            :value="downloadProgress"
+            :status="downloadError ? 'exception' : downloadProgress >= 100 ? 'success' : undefined"
+            :striped="downloading && downloadProgress < 100"
+            :animated="downloading && downloadProgress < 100"
+          />
+          <span class="w-10 shrink-0 text-right text-xs tabular-nums text-[var(--ui-muted)]">{{ downloadProgress }}%</span>
+        </div>
         <div class="text-xs" :class="downloadError ? 'text-red-500' : 'text-[var(--ui-muted)]'">
           {{ downloadError || downloadMsg }}
         </div>
       </div>
 
       <div class="flex justify-end mt-4">
-        <el-button type="primary" :loading="downloading" :disabled="downloading" @click="downloadProfile" class="!border-0">
-          <el-icon><DownloadIcon /></el-icon>
+        <Button :loading="downloading" :disabled="downloading" @click="downloadProfile">
+          <DownloadIcon class="size-4" aria-hidden="true" />
           {{ t('esimPolicy.profile.startDownload') }}
-        </el-button>
+        </Button>
       </div>
       </section>
 
@@ -989,11 +1014,6 @@ onBeforeUnmount(() => {
 .esim-profile-actions {
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.esim-workspace-actions :deep(.el-button + .el-button),
-.esim-profile-actions :deep(.el-button + .el-button) {
-  margin-left: 0;
 }
 
 .esim-chip-strip { padding: 8px 0; border-block: 1px solid var(--ui-border); }
@@ -1092,12 +1112,12 @@ onBeforeUnmount(() => {
     justify-content: flex-start;
   }
 
-  .esim-profile-actions :deep(.el-button) {
+  .esim-profile-actions :deep([data-slot="button"]) {
     flex: 1 1 calc(50% - 4px);
   }
 }
 
 @media (max-width: 600px) {
-  .esim-workspace-actions :deep(.el-button), .esim-profile-actions :deep(.el-button) { min-height: 44px; }
+  .esim-workspace-actions :deep([data-slot="button"]), .esim-profile-actions :deep([data-slot="button"]) { min-height: 44px; }
 }
 </style>

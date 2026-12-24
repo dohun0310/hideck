@@ -2,6 +2,10 @@
 import { computed, ref, shallowRef, watchEffect } from 'vue'
 import ErrorState from './ErrorState.vue'
 import RefreshButton from './RefreshButton.vue'
+import { Button } from './ui/button'
+import { LoadingOverlay } from './ui/loading-overlay'
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from './ui/table'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 import { t } from '../i18n'
 import type { AppError } from '../types/domain'
 import type { TrafficAnalysis, TrafficRange } from '../services/traffic'
@@ -504,7 +508,7 @@ function retryChartLoad() {
   void ensureChartLoaded()
 }
 
-function handleRangeChange(value: string | number | boolean | undefined) {
+function handleRangeChange(value: unknown) {
   if (value === 'day' || value === 'week' || value === 'month') {
     emit('update:range', value)
   }
@@ -520,25 +524,29 @@ function handleRangeChange(value: string | number | boolean | undefined) {
         <p>{{ subtitle === undefined ? t('proxyTraffic.traffic.subtitle') : subtitle }}</p>
       </div>
       <div class="traffic-panel-actions">
-        <el-radio-group
+        <ToggleGroup
+          type="single"
+          required
+          variant="outline"
           class="traffic-period-control"
           :model-value="range"
           :disabled="disabled"
           :aria-label="t('proxyTraffic.traffic.periodAria')"
-          @change="handleRangeChange"
+          @update:model-value="handleRangeChange"
         >
-          <el-radio-button value="day">{{ t('proxyTraffic.traffic.day') }}</el-radio-button>
-          <el-radio-button value="week">{{ t('proxyTraffic.traffic.week') }}</el-radio-button>
-          <el-radio-button value="month">{{ t('proxyTraffic.traffic.month') }}</el-radio-button>
-        </el-radio-group>
+          <ToggleGroupItem value="day" class="traffic-period-item">{{ t('proxyTraffic.traffic.day') }}</ToggleGroupItem>
+          <ToggleGroupItem value="week" class="traffic-period-item">{{ t('proxyTraffic.traffic.week') }}</ToggleGroupItem>
+          <ToggleGroupItem value="month" class="traffic-period-item">{{ t('proxyTraffic.traffic.month') }}</ToggleGroupItem>
+        </ToggleGroup>
         <RefreshButton :loading="loading" :disabled="disabled" @click="emit('refresh')" />
-        <el-button
+        <Button
           v-if="!compact"
+          variant="outline"
           :aria-expanded="detailsVisible"
           @click="detailsVisible = !detailsVisible"
         >
           {{ detailsVisible ? t('proxyTraffic.traffic.hideDetails') : t('proxyTraffic.traffic.showDetails') }}
-        </el-button>
+        </Button>
       </div>
     </div>
 
@@ -613,26 +621,32 @@ function handleRangeChange(value: string | number | boolean | undefined) {
           </div>
           <span>{{ t('proxyTraffic.traffic.recordCount', { count: analysisBuckets.length }) }}</span>
         </header>
-        <el-table
-          :data="analysisBuckets"
-          size="small"
-          stripe
-          v-loading="!!loading"
-          class="traffic-detail-table"
-        >
-          <el-table-column :label="t('proxyTraffic.traffic.time')" min-width="140">
-            <template #default="scope">{{ formatTrafficBucketTime(scope?.row || {}) }}</template>
-          </el-table-column>
-          <el-table-column :label="t('proxyTraffic.traffic.download')" min-width="120">
-            <template #default="scope">{{ formatBytes(scope?.row?.rx_bytes) }}</template>
-          </el-table-column>
-          <el-table-column :label="t('proxyTraffic.traffic.upload')" min-width="120">
-            <template #default="scope">{{ formatBytes(scope?.row?.tx_bytes) }}</template>
-          </el-table-column>
-          <el-table-column :label="t('proxyTraffic.traffic.total')" min-width="120">
-            <template #default="scope">{{ formatBytes(scope?.row?.total_bytes) }}</template>
-          </el-table-column>
-        </el-table>
+        <div class="traffic-detail-table relative min-h-24">
+          <LoadingOverlay :show="!!loading" />
+          <Table class="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead class="h-8 min-w-[140px]">{{ t('proxyTraffic.traffic.time') }}</TableHead>
+                <TableHead class="h-8 min-w-[120px]">{{ t('proxyTraffic.traffic.download') }}</TableHead>
+                <TableHead class="h-8 min-w-[120px]">{{ t('proxyTraffic.traffic.upload') }}</TableHead>
+                <TableHead class="h-8 min-w-[120px]">{{ t('proxyTraffic.traffic.total') }}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
+                v-for="(row, index) in analysisBuckets"
+                :key="`${index}-${row.bucket}`"
+                class="even:bg-muted/40"
+              >
+                <TableCell class="py-1">{{ formatTrafficBucketTime(row || {}) }}</TableCell>
+                <TableCell class="py-1">{{ formatBytes(row?.rx_bytes) }}</TableCell>
+                <TableCell class="py-1">{{ formatBytes(row?.tx_bytes) }}</TableCell>
+                <TableCell class="py-1">{{ formatBytes(row?.total_bytes) }}</TableCell>
+              </TableRow>
+              <TableEmpty v-if="!analysisBuckets.length" :colspan="4" />
+            </TableBody>
+          </Table>
+        </div>
       </section>
     </template>
   </div>
@@ -685,7 +699,7 @@ function handleRangeChange(value: string | number | boolean | undefined) {
 }
 
 .traffic-period-control { flex: 0 0 auto; }
-.traffic-period-control :deep(.el-radio-button__inner) { min-width: 48px; min-height: 38px; display: grid; place-items: center; }
+.traffic-period-item { min-width: 48px; min-height: 38px; }
 
 .compact-chart {
   width: 100%;
@@ -742,7 +756,7 @@ function handleRangeChange(value: string | number | boolean | undefined) {
     justify-content: space-between;
   }
 
-  .traffic-period-control :deep(.el-radio-button__inner) { min-width: 46px; min-height: 44px; padding-inline: 12px; }
+  .traffic-period-item { min-width: 46px; min-height: 44px; padding-inline: 12px; }
 
   .traffic-metrics { margin-top: 22px; grid-template-columns: 1fr; }
   .traffic-metric { padding: 14px 4px; }

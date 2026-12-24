@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ElMessageBox } from 'element-plus'
 import { FileIcon, UploadIcon } from '@lucide/vue'
+import { Button } from './ui/button'
+import { Field, FieldLabel } from './ui/field'
+import { Input } from './ui/input'
+import { MessageBox } from './ui/message-box'
 import { mbnService, type MBNAsset } from '../services/mbn'
 import { t } from '../i18n'
 const props = defineProps<{ assets: MBNAsset[]; blocked: boolean; canImport: boolean }>()
@@ -28,7 +31,7 @@ async function download(asset: MBNAsset) {
 }
 async function remove(asset: MBNAsset) {
   try {
-    await ElMessageBox.confirm(t('esimPolicy.mbn.file.deleteConfirm', { name: asset.name }), t('esimPolicy.mbn.file.deleteTitle'), { type: 'warning' })
+    await MessageBox.confirm(t('esimPolicy.mbn.file.deleteConfirm', { name: asset.name }), t('esimPolicy.mbn.file.deleteTitle'), { type: 'warning' })
     await mbnService.deleteFile(asset.id); emit('refresh')
   } catch (err) { if (err !== 'cancel' && err !== 'close') emit('error', err) }
 }
@@ -36,34 +39,35 @@ async function remove(asset: MBNAsset) {
 <template>
   <div class="mbn-files">
     <p class="mbn-file-note">{{ t('esimPolicy.mbn.file.uploadNote') }}</p>
-    <el-form label-position="top" class="mbn-file-form" :disabled="blocked || uploading">
-      <el-form-item :label="t('esimPolicy.mbn.file.modelLabel')"><el-input v-model="model" :placeholder="t('esimPolicy.mbn.file.modelPlaceholder')" /></el-form-item>
-      <el-form-item :label="t('esimPolicy.mbn.file.firmwareLabel')"><el-input v-model="firmware" :placeholder="t('esimPolicy.mbn.file.firmwarePlaceholder')" /></el-form-item>
-      <el-form-item :label="t('esimPolicy.mbn.file.sourceLabel')" class="mbn-source-field"><el-input v-model="source" :placeholder="t('esimPolicy.mbn.file.sourcePlaceholder')" /></el-form-item>
+    <!-- A disabled fieldset blocks every control inside, as the el-form disabled prop did. -->
+    <fieldset class="mbn-file-form" :disabled="blocked || uploading">
+      <Field><FieldLabel for="mbn-file-model">{{ t('esimPolicy.mbn.file.modelLabel') }}</FieldLabel><Input id="mbn-file-model" v-model="model" :placeholder="t('esimPolicy.mbn.file.modelPlaceholder')" /></Field>
+      <Field><FieldLabel for="mbn-file-firmware">{{ t('esimPolicy.mbn.file.firmwareLabel') }}</FieldLabel><Input id="mbn-file-firmware" v-model="firmware" :placeholder="t('esimPolicy.mbn.file.firmwarePlaceholder')" /></Field>
+      <Field class="mbn-source-field"><FieldLabel for="mbn-file-source">{{ t('esimPolicy.mbn.file.sourceLabel') }}</FieldLabel><Input id="mbn-file-source" v-model="source" :placeholder="t('esimPolicy.mbn.file.sourcePlaceholder')" /></Field>
       <div class="mbn-upload">
-        <el-icon class="mbn-upload-icon" aria-hidden="true"><UploadIcon /></el-icon>
+        <UploadIcon class="mbn-upload-icon" aria-hidden="true" />
         <div class="mbn-upload-copy">
           <strong>{{ t('esimPolicy.mbn.file.uploadTitle') }}</strong>
           <p>{{ t('esimPolicy.mbn.file.uploadHint') }}</p>
           <span v-if="fileName" class="mbn-selected-file" aria-live="polite">{{ uploading ? t('esimPolicy.mbn.file.uploadingPrefix') : fileSaved ? t('esimPolicy.mbn.file.savedPrefix') : t('esimPolicy.mbn.file.lastSelectedPrefix') }}{{ fileName }}</span>
         </div>
-        <el-button :loading="uploading" :disabled="blocked || uploading" @click="fileInput?.click()">{{ uploading ? t('esimPolicy.mbn.file.uploading') : t('esimPolicy.mbn.file.chooseFile') }}</el-button>
+        <Button variant="outline" class="mbn-action" :loading="uploading" :disabled="blocked || uploading" @click="fileInput?.click()">{{ uploading ? t('esimPolicy.mbn.file.uploading') : t('esimPolicy.mbn.file.chooseFile') }}</Button>
         <input ref="fileInput" class="mbn-file-input" type="file" accept=".mbn" :disabled="blocked || uploading" @change="upload" />
       </div>
-    </el-form>
+    </fieldset>
     <p class="mbn-file-hint">{{ t('esimPolicy.mbn.file.compatHint') }}</p>
-    <div v-if="!assets.length" class="mbn-files-empty"><el-icon aria-hidden="true"><FileIcon /></el-icon><strong>{{ t('esimPolicy.mbn.file.noFiles') }}</strong><p>{{ t('esimPolicy.mbn.file.noFilesHint') }}</p></div>
-    <article v-for="asset in assets" :key="asset.id"><strong>{{ asset.name }}</strong><span>{{ asset.size.toLocaleString() }} {{ t('esimPolicy.mbn.file.bytes') }} · {{ asset.model || t('esimPolicy.mbn.file.modelUndeclared') }} · {{ asset.firmware || t('esimPolicy.mbn.file.firmwareUndeclared') }}</span><small>SHA-256: {{ asset.sha256 }}</small><span>{{ t('esimPolicy.mbn.file.sourceLabel') }}: {{ asset.source || t('esimPolicy.mbn.file.notProvided') }}</span><div class="mbn-file-actions"><el-button @click="download(asset)">{{ t('esimPolicy.mbn.file.downloadOriginal') }}</el-button><el-button :disabled="blocked || !canImport" @click="emit('import', asset.id)">{{ t('esimPolicy.mbn.kind.import') }}</el-button><el-button type="danger" plain :disabled="blocked" @click="remove(asset)">{{ t('esimPolicy.mbn.file.deleteTitle') }}</el-button></div></article>
+    <div v-if="!assets.length" class="mbn-files-empty"><FileIcon class="mbn-empty-icon" aria-hidden="true" /><strong>{{ t('esimPolicy.mbn.file.noFiles') }}</strong><p>{{ t('esimPolicy.mbn.file.noFilesHint') }}</p></div>
+    <article v-for="asset in assets" :key="asset.id"><strong>{{ asset.name }}</strong><span>{{ asset.size.toLocaleString() }} {{ t('esimPolicy.mbn.file.bytes') }} · {{ asset.model || t('esimPolicy.mbn.file.modelUndeclared') }} · {{ asset.firmware || t('esimPolicy.mbn.file.firmwareUndeclared') }}</span><small>SHA-256: {{ asset.sha256 }}</small><span>{{ t('esimPolicy.mbn.file.sourceLabel') }}: {{ asset.source || t('esimPolicy.mbn.file.notProvided') }}</span><div class="mbn-file-actions"><Button variant="outline" class="mbn-action" @click="download(asset)">{{ t('esimPolicy.mbn.file.downloadOriginal') }}</Button><Button variant="outline" class="mbn-action" :disabled="blocked || !canImport" @click="emit('import', asset.id)">{{ t('esimPolicy.mbn.kind.import') }}</Button><Button variant="outline" class="mbn-action text-destructive hover:text-destructive" :disabled="blocked" @click="remove(asset)">{{ t('esimPolicy.mbn.file.deleteTitle') }}</Button></div></article>
   </div>
 </template>
 <style scoped>
 .mbn-files, article { display: grid; gap: 16px; min-width: 0; }
 p { margin: 0; line-height: 1.6; color: var(--ui-text-muted); }
 .mbn-file-note { font-size: 13px; max-width: 70ch; }
-.mbn-file-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.mbn-file-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .mbn-source-field, .mbn-upload { grid-column: 1 / -1; }
 .mbn-upload { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface-muted); }
-.mbn-upload-icon { width: 24px; height: 24px; flex-shrink: 0; color: var(--ui-text-muted); font-size: 24px; }
+.mbn-upload-icon { width: 24px; height: 24px; flex-shrink: 0; color: var(--ui-text-muted); }
 .mbn-upload-copy { flex: 1; min-width: 0; }
 .mbn-upload-copy strong { font-size: var(--ui-font-body-sm); font-weight: 650; }
 .mbn-upload-copy p { margin-top: 4px; font-size: var(--ui-font-body-sm); }
@@ -71,17 +75,17 @@ p { margin: 0; line-height: 1.6; color: var(--ui-text-muted); }
 .mbn-file-input { display: none; }
 .mbn-file-hint { font-size: 12px; }
 .mbn-files-empty { display: grid; justify-items: center; gap: 8px; padding: 24px 16px; border-radius: var(--ui-radius-md); background: var(--ui-surface-muted); text-align: center; }
-.mbn-files-empty .el-icon { color: var(--ui-text-muted); font-size: 24px; }
+.mbn-empty-icon { width: 24px; height: 24px; color: var(--ui-text-muted); }
 .mbn-files-empty strong { font-size: var(--ui-font-body-sm); font-weight: 650; }
 .mbn-files-empty p { max-width: 42ch; font-size: 13px; }
 article { padding: 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); overflow-wrap: anywhere; }
 .mbn-file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 small { font-size: 13px; color: var(--ui-text-muted); }
-:deep(.el-button) { min-height: 44px; margin-left: 0; }
+.mbn-action { min-height: 44px; }
 @media (max-width: 600px) {
   .mbn-file-form { grid-template-columns: minmax(0, 1fr); }
   .mbn-upload { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
-  .mbn-upload > .el-button { grid-column: 1 / -1; }
-  .mbn-file-actions .el-button { flex: 1 1 120px; }
+  .mbn-upload > .mbn-action { grid-column: 1 / -1; }
+  .mbn-file-actions .mbn-action { flex: 1 1 120px; }
 }
 </style>

@@ -5,7 +5,11 @@ import { LoaderCircleIcon } from '@lucide/vue'
 import type { CardPolicy } from '../types/api'
 import { cardsService } from '../services/cards'
 import { devicesService } from '../services/devices'
-import { ElMessage } from 'element-plus'
+import { Button } from './ui/button'
+import { InputGroup, InputGroupInput } from './ui/input-group'
+import { message } from './ui/message'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { Switch } from './ui/switch'
 import { useCardPolicyToggles, type PolicyMirror, type ToggleResult } from '../composables/useCardPolicyToggles'
 import { policyActionOutcome } from '../utils/cardPolicyResult'
 import { createLatestRequestGate } from '../utils/latestRequestGate'
@@ -103,7 +107,7 @@ async function putTriple(next: PolicyMirror): Promise<ToggleResult> {
 // classified by policyActionOutcome; the latter reloads the saved policy.
 function outcome(r: { ok: boolean; data?: unknown; error?: { code?: string; message?: string } }): ToggleResult {
   const o = policyActionOutcome(r)
-  if (o.notice) ElMessage[o.notice.level](o.notice.message)
+  if (o.notice) message[o.notice.level](o.notice.message)
   return { ok: o.ok, resync: o.resync }
 }
 
@@ -169,11 +173,11 @@ const {
 <template>
   <div class="px-4 py-3 bg-[var(--ui-surface-muted)] rounded-[var(--ui-radius-lg)] space-y-3">
     <div v-if="loading" class="text-xs text-[var(--ui-muted)] flex items-center gap-1">
-      <el-icon class="animate-spin"><LoaderCircleIcon /></el-icon> {{ t('esimPolicy.inline.loading') }}
+      <LoaderCircleIcon class="size-3.5 animate-spin" aria-hidden="true" /> {{ t('esimPolicy.inline.loading') }}
     </div>
     <div v-else-if="loadFailed" class="text-xs text-orange-500 flex items-center gap-2">
       {{ t('esimPolicy.inline.loadFailed') }}
-      <el-button size="small" text @click="loadPolicy">{{ t('esimPolicy.inline.retry') }}</el-button>
+      <Button variant="ghost" size="sm" @click="loadPolicy">{{ t('esimPolicy.inline.retry') }}</Button>
     </div>
     <template v-else>
       <div v-if="hint" class="text-xs text-amber-600 dark:text-amber-400">{{ hint }}</div>
@@ -182,11 +186,12 @@ const {
           <span class="text-sm text-[var(--ui-text)]">{{ t('esimPolicy.shared.airplane') }}<small class="block text-xs text-[var(--ui-muted)] font-normal">{{ wifiCallingLocksRadio ? t('esimPolicy.inline.wifiLocked') : t('esimPolicy.inline.registerWhenOff') }}</small></span>
           <div class="flex items-center gap-2">
             <span v-if="airplaneFailed" class="text-xs text-orange-500">{{ t('esimPolicy.shared.notApplied') }}</span>
-            <el-icon v-if="airplanePending" class="animate-spin text-[var(--ui-muted)]"><LoaderCircleIcon /></el-icon>
-            <el-switch
+            <LoaderCircleIcon v-if="airplanePending" class="size-4 animate-spin text-[var(--ui-muted)]" aria-hidden="true" />
+            <Switch
               :model-value="radioMode === 'airplane'"
               :disabled="airplanePending || wifiCallingLocksRadio"
-              @change="onAirplaneToggle"
+              :aria-label="t('esimPolicy.shared.airplane')"
+              @update:model-value="onAirplaneToggle"
             />
           </div>
         </div>
@@ -194,11 +199,12 @@ const {
           <span class="text-sm text-[var(--ui-text)]">{{ t('esimPolicy.shared.network') }}<small class="block text-xs text-[var(--ui-muted)] font-normal">{{ t('esimPolicy.inline.dataOnly') }}</small></span>
           <div class="flex items-center gap-2">
             <span v-if="networkFailed" class="text-xs text-orange-500">{{ t('esimPolicy.shared.notApplied') }}</span>
-            <el-icon v-if="networkPending" class="animate-spin text-[var(--ui-muted)]"><LoaderCircleIcon /></el-icon>
-            <el-switch
+            <LoaderCircleIcon v-if="networkPending" class="size-4 animate-spin text-[var(--ui-muted)]" aria-hidden="true" />
+            <Switch
               v-model="local.network_enabled"
               :disabled="radioMode === 'airplane' || networkPending || wifiCallingLocksRadio"
-              @change="onNetworkToggle"
+              :aria-label="t('esimPolicy.shared.network')"
+              @update:model-value="onNetworkToggle"
             />
           </div>
         </div>
@@ -206,34 +212,36 @@ const {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div class="flex items-center justify-between rounded-[var(--ui-radius-lg)] px-3 py-2 bg-[var(--ui-surface)]">
           <span class="text-sm text-[var(--ui-text)]">{{ t('esimPolicy.shared.callingMode') }}</span>
-          <el-select
+          <Select
             :model-value="local.phone_mode ?? 'wifi'"
-            size="small"
-            style="width: 140px"
             :disabled="phoneModePending"
-            @change="onPhoneModeChange"
+            @change="(value) => onPhoneModeChange(String(value))"
           >
-            <el-option label="WiFi calling" value="wifi" />
-            <el-option :label="t('esimPolicy.shared.cellular')" value="cellular" />
-            <el-option label="VoLTE" value="volte" />
-            <el-option :label="t('esimPolicy.shared.modemVoice')" value="modem_voice" />
-          </el-select>
+            <SelectTrigger size="sm" class="w-[140px]" :aria-label="t('esimPolicy.shared.callingMode')"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="wifi">WiFi calling</SelectItem>
+              <SelectItem value="cellular">{{ t('esimPolicy.shared.cellular') }}</SelectItem>
+              <SelectItem value="volte">VoLTE</SelectItem>
+              <SelectItem value="modem_voice">{{ t('esimPolicy.shared.modemVoice') }}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div
           v-if="(local.phone_mode ?? 'wifi') === 'cellular'"
           class="flex items-center justify-between rounded-[var(--ui-radius-lg)] px-3 py-2 bg-[var(--ui-surface)]"
         >
           <span class="text-sm text-[var(--ui-text)]">{{ t('esimPolicy.inline.dataStrategy') }}</span>
-          <el-select
+          <Select
             :model-value="local.data_strategy ?? 'on_demand'"
-            size="small"
-            style="width: 160px"
             :disabled="phoneModePending || radioMode === 'airplane'"
-            @change="onDataStrategyChange"
+            @change="(value) => onDataStrategyChange(String(value))"
           >
-            <el-option :label="t('esimPolicy.shared.onDemand')" value="on_demand" />
-            <el-option :label="t('esimPolicy.shared.always')" value="always" />
-          </el-select>
+            <SelectTrigger size="sm" class="w-[160px]" :aria-label="t('esimPolicy.inline.dataStrategy')"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="on_demand">{{ t('esimPolicy.shared.onDemand') }}</SelectItem>
+              <SelectItem value="always">{{ t('esimPolicy.shared.always') }}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
       <div class="flex items-center justify-between rounded-[var(--ui-radius-lg)] px-3 py-2 bg-[var(--ui-surface)]">
@@ -245,12 +253,12 @@ const {
         </span>
         <div class="flex items-center gap-2">
           <span v-if="vowifiFailed" class="text-xs text-orange-500">{{ t('esimPolicy.shared.notApplied') }}</span>
-          <el-icon v-if="vowifiPending" class="animate-spin text-[var(--ui-muted)]"><LoaderCircleIcon /></el-icon>
-          <el-switch
+          <LoaderCircleIcon v-if="vowifiPending" class="size-4 animate-spin text-[var(--ui-muted)]" aria-hidden="true" />
+          <Switch
             v-model="local.vowifi_enabled"
             :disabled="vowifiPending"
             :aria-label="t('esimPolicy.shared.startWifiCalling')"
-            @change="onVoWiFiToggle"
+            @update:model-value="onVoWiFiToggle"
           />
         </div>
       </div>
@@ -260,16 +268,18 @@ const {
             {{ t('esimPolicy.shared.localPhone') }}
             <small class="block text-xs text-[var(--ui-muted)] font-normal">{{ t('esimPolicy.inline.localPhoneHint') }}</small>
           </span>
-          <el-input
-            v-model="localPhoneOverride"
-            class="w-full sm:!w-[240px]"
-            :placeholder="t('esimPolicy.shared.phonePlaceholder')"
-            maxlength="16"
-            clearable
-            :disabled="fieldPending !== null"
-            @blur="saveLocalPhoneOverride"
-            @keyup.enter="onLocalPhoneEnter"
-          />
+          <InputGroup class="w-full sm:!w-[240px]" :disabled="fieldPending !== null">
+            <InputGroupInput
+              v-model="localPhoneOverride"
+              :placeholder="t('esimPolicy.shared.phonePlaceholder')"
+              :aria-label="t('esimPolicy.shared.localPhone')"
+              maxlength="16"
+              clearable
+              :disabled="fieldPending !== null"
+              @blur="saveLocalPhoneOverride"
+              @keyup.enter="onLocalPhoneEnter"
+            />
+          </InputGroup>
         </div>
         <div v-if="fieldPending === 'local_phone_override'" class="mt-1 text-xs text-[var(--ui-muted)]">{{ t('esimPolicy.shared.saving') }}</div>
         <div v-if="fieldError && errorField === 'local_phone_override'" role="alert" class="mt-1 text-xs text-orange-500">
