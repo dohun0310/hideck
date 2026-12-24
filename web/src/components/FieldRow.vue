@@ -47,7 +47,7 @@ async function copy() {
         monospace ? 'font-mono' : '',
         wrap ? 'break-all whitespace-normal' : 'truncate',
         canCopy ? 'cursor-pointer hover:underline' : '',
-        sensitive ? 'blur-sm select-none transition-all' : ''
+        sensitive ? 'blur-xs select-none transition-all' : ''
       ]"
       :title="titleValue"
       @click="copy"

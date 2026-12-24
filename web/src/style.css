@@ -1,6 +1,125 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-background: var(--ui-bg);
+  --color-foreground: var(--ui-text);
+
+  --color-primary-50: #f7f1ff;
+  --color-primary-100: #ece2ff;
+  --color-primary-200: #d8c7ff;
+  --color-primary-300: #c1a6ff;
+  --color-primary-400: #a97fff;
+  --color-primary-500: #9747ff;
+  --color-primary-600: #7e35db;
+  --color-primary-700: #6425b8;
+  --color-primary-800: #491a8a;
+  --color-primary-900: #2f115c;
+  --color-primary-950: #1e0b3d;
+
+  --color-purple-50: #f7f1ff;
+  --color-purple-100: #ece2ff;
+  --color-purple-200: #d8c7ff;
+  --color-purple-300: #c1a6ff;
+  --color-purple-400: #a97fff;
+  --color-purple-500: #9747ff;
+  --color-purple-600: #7e35db;
+  --color-purple-700: #6425b8;
+  --color-purple-800: #491a8a;
+  --color-purple-900: #2f115c;
+  --color-purple-950: #1e0b3d;
+
+  --color-gray-50: #f5f5f5;
+  --color-gray-100: #e8e8e8;
+  --color-gray-200: #d4d4d4;
+  --color-gray-300: #bfbfbf;
+  --color-gray-400: #a8a8a8;
+  --color-gray-500: #919191;
+  --color-gray-600: #777777;
+  --color-gray-700: #5c5c5c;
+  --color-gray-800: #383838;
+  --color-gray-900: #1a1a1a;
+  --color-gray-950: #151515;
+
+  --color-red-50: #fff5f5;
+  --color-red-100: #ffe3e3;
+  --color-red-200: #ffc1c1;
+  --color-red-300: #ff9a9a;
+  --color-red-400: #ff6e6e;
+  --color-red-500: #fc4f4f;
+  --color-red-600: #e23c3c;
+  --color-red-700: #c92b2b;
+  --color-red-800: #a92020;
+  --color-red-900: #6d1313;
+
+  --color-orange-50: #fff8ef;
+  --color-orange-100: #ffefd9;
+  --color-orange-200: #ffdfb5;
+  --color-orange-300: #ffcc8a;
+  --color-orange-400: #ffb85f;
+  --color-orange-500: #ff9f43;
+  --color-orange-600: #eb8b31;
+  --color-orange-700: #d47622;
+  --color-orange-800: #a85a18;
+  --color-orange-900: #6f3a0e;
+
+  --color-green-50: #f2fcf5;
+  --color-green-100: #e1f9e7;
+  --color-green-200: #c1f1cf;
+  --color-green-300: #98e6b2;
+  --color-green-400: #6bd88e;
+  --color-green-500: #4ad871;
+  --color-green-600: #38ba5a;
+  --color-green-700: #299344;
+  --color-green-800: #1d6c32;
+  --color-green-900: #124722;
+
+  --color-cyan-50: #e6fbff;
+  --color-cyan-100: #ccf5ff;
+  --color-cyan-200: #99eafa;
+  --color-cyan-300: #66d7ee;
+  --color-cyan-400: #33c2de;
+  --color-cyan-500: #00a5c2;
+  --color-cyan-600: #008eab;
+  --color-cyan-700: #00758d;
+  --color-cyan-800: #005368;
+  --color-cyan-900: #003844;
+
+  --color-blue-50: #f3f7ff;
+  --color-blue-100: #e3edff;
+  --color-blue-200: #c1d7ff;
+  --color-blue-300: #9bbeff;
+  --color-blue-400: #74a5ff;
+  --color-blue-500: #599bff;
+  --color-blue-600: #407deb;
+  --color-blue-700: #2d63c9;
+  --color-blue-800: #1d4996;
+  --color-blue-900: #122d61;
+
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
 
 /*
  * Design tokens follow the d3h1 design system (d3h1-Resume/app/globals.css):

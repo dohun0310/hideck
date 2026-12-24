@@ -619,7 +619,7 @@ onBeforeUnmount(() => {
             <div class="text-xs text-[var(--ui-muted)] font-mono">
               <template v-if="chipInfo.firmware">{{ t('esimPolicy.profile.firmware', { version: chipInfo.firmware }) }}</template>
               <template v-if="chipInfo.serial_number">
-                · SN: <span class="transition-all" :class="{ 'blur-sm select-none': !showSensitive }">{{ chipInfo.serial_number }}</span>
+                · SN: <span class="transition-all" :class="{ 'blur-xs select-none': !showSensitive }">{{ chipInfo.serial_number }}</span>
               </template>
             </div>
           </div>
@@ -645,7 +645,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span class="text-sm font-bold text-[var(--ui-text)]">eUICC #{{ gi + 1 }}</span>
-            <span class="text-xs text-[var(--ui-muted)] font-mono ml-2 transition-all" :class="{ 'blur-sm select-none': !showSensitive }">
+            <span class="text-xs text-[var(--ui-muted)] font-mono ml-2 transition-all" :class="{ 'blur-xs select-none': !showSensitive }">
               {{ group.eid }}
             </span>
           </div>
@@ -709,7 +709,7 @@ onBeforeUnmount(() => {
               </div>
               <div class="text-xs text-[var(--ui-muted)] mt-0.5 ml-4 flex flex-wrap items-center gap-x-2 gap-y-1 transition-all">
                 <span>{{ p.service_provider_name }}</span>
-                <span :class="{ 'blur-sm select-none': !showSensitive }">{{ p.iccid }}</span>
+                <span :class="{ 'blur-xs select-none': !showSensitive }">{{ p.iccid }}</span>
               </div>
             </template>
             <!-- 编辑名称模式 -->

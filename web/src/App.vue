@@ -221,7 +221,7 @@ function retryStartup() {
               <div class="mb-5">
                 <el-input
                   v-model="confirmText"
-                  class="license-input w-full px-4 py-3 text-center text-sm font-semibold outline-none transition-all"
+                  class="license-input w-full px-4 py-3 text-center text-sm font-semibold outline-hidden transition-all"
                   :placeholder="t('disclaimer.placeholder', { phrase: expectedConfirmText })"
                   @paste.prevent
                   autocomplete="off"
