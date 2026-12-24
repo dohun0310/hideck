@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSMSStore } from '../stores/sms'
 import { usePollingScheduler } from '../composables/usePollingScheduler'
 import { toAppError } from '../services/http'
@@ -16,6 +15,14 @@ import SmsConversationHeader from '../components/sms/SmsConversationHeader.vue'
 import SmsMessageTimeline from '../components/sms/SmsMessageTimeline.vue'
 import SmsComposer from '../components/sms/SmsComposer.vue'
 import PhoneContactsDrawer from '../components/PhoneContactsDrawer.vue'
+import { Button } from '../components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
+import { Field, FieldGroup, FieldLabel } from '../components/ui/field'
+import { Input } from '../components/ui/input'
+import { message as uiMessage } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { Textarea } from '../components/ui/textarea'
 import type { DeviceMgmtListItem, SMSMessage } from '../types/api'
 import { SendIcon, Trash2Icon, UserIcon } from '@lucide/vue'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
@@ -689,7 +696,7 @@ function applyContactNumber(number: string) {
 
 async function handleSendModal() {
   if (!selectedSendDeviceId.value || !sendForm.value.phone || !sendForm.value.message) {
-    ElMessage.warning(t('deviceSmsScreens.sms.completeForm'))
+    uiMessage.warning(t('deviceSmsScreens.sms.completeForm'))
     return
   }
   sending.value = true
@@ -701,10 +708,10 @@ async function handleSendModal() {
     })
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.sms.sendFailed'))
     if (result.data.submissionWarning) {
-      ElMessage.warning(result.data.submissionWarning)
+      uiMessage.warning(result.data.submissionWarning)
     } else {
       const parts = result.data.partsTotal
-      ElMessage.success(parts > 1
+      uiMessage.success(parts > 1
         ? t('deviceSmsScreens.sms.submittedMultipart', { parts })
         : t('deviceSmsScreens.sms.submitted'))
     }
@@ -714,7 +721,7 @@ async function handleSendModal() {
     }, 800)
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(t('deviceSmsScreens.sms.sendFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
+    uiMessage.error(t('deviceSmsScreens.sms.sendFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
   } finally {
     sending.value = false
   }
@@ -726,7 +733,7 @@ async function sendToCurrentThread() {
   const text = String(composer.value || '').trim()
   if (!text) return
   if (!thread.iccid) {
-    ElMessage.error(t('deviceSmsScreens.sms.missingSendIccid'))
+    uiMessage.error(t('deviceSmsScreens.sms.missingSendIccid'))
     return
   }
   sending.value = true
@@ -734,7 +741,7 @@ async function sendToCurrentThread() {
     const result = await smsStore.send({ iccid: thread.iccid, phone: thread.peer, message: text })
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.sms.sendFailed'))
     if (result.data.submissionWarning) {
-      ElMessage.warning(result.data.submissionWarning)
+      uiMessage.warning(result.data.submissionWarning)
     }
     drafts.value.delete(thread.key)
     if (viewingTarget.value && selectedThreadKey.value === thread.key) {
@@ -747,7 +754,7 @@ async function sendToCurrentThread() {
     }, 800)
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(t('deviceSmsScreens.sms.sendFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
+    uiMessage.error(t('deviceSmsScreens.sms.sendFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
   } finally {
     sending.value = false
   }
@@ -756,7 +763,7 @@ async function sendToCurrentThread() {
 async function confirmDeleteMessage(message: SMSMessage) {
   if (!message.id || deletingMessageId.value === message.id) return
   try {
-    await ElMessageBox.confirm(
+    await MessageBox.confirm(
       t('deviceSmsScreens.sms.deleteMessagePrompt'),
       t('deviceSmsScreens.sms.deleteMessageTitle'),
       {
@@ -773,7 +780,7 @@ async function confirmDeleteMessage(message: SMSMessage) {
   try {
     const result = await smsStore.deleteMessage(message.id)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.sms.deleteFailed'))
-    ElMessage.success(t('deviceSmsScreens.sms.messageDeleted'))
+    uiMessage.success(t('deviceSmsScreens.sms.messageDeleted'))
     if (messageTarget.value?.message.id === message.id) {
       clearSelectedThread(true)
       await fetchMessages(false)
@@ -785,7 +792,7 @@ async function confirmDeleteMessage(message: SMSMessage) {
     }
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(t('deviceSmsScreens.sms.deleteFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
+    uiMessage.error(t('deviceSmsScreens.sms.deleteFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
   } finally {
     deletingMessageId.value = null
   }
@@ -794,11 +801,11 @@ async function confirmDeleteMessage(message: SMSMessage) {
 async function confirmDeleteThread(thread: SmsThread) {
   if (deletingThreadKey.value === thread.key) return
   if (!thread.iccid) {
-    ElMessage.error(t('deviceSmsScreens.sms.missingDeleteIccid'))
+    uiMessage.error(t('deviceSmsScreens.sms.missingDeleteIccid'))
     return
   }
   try {
-    await ElMessageBox.confirm(
+    await MessageBox.confirm(
       t('deviceSmsScreens.sms.deleteConversationPrompt', { peer: thread.peer }),
       t('deviceSmsScreens.sms.deleteConversationTitle'),
       {
@@ -816,13 +823,13 @@ async function confirmDeleteThread(thread: SmsThread) {
     const payload = { iccid: thread.iccid, peer: thread.peer }
     const result = await smsStore.deleteThread(payload)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.sms.deleteFailed'))
-    ElMessage.success(t('deviceSmsScreens.sms.conversationDeleted'))
+    uiMessage.success(t('deviceSmsScreens.sms.conversationDeleted'))
     const deletingCurrent = selectedThreadKey.value === thread.key
     if (deletingCurrent) clearSelectedThread(true)
     await fetchMessages(false)
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(t('deviceSmsScreens.sms.deleteFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
+    uiMessage.error(t('deviceSmsScreens.sms.deleteFailedDetail', { error: err.message || t('deviceSmsScreens.sms.unknownError') }))
   } finally {
     deletingThreadKey.value = null
   }
@@ -905,7 +912,7 @@ async function confirmDeleteThread(thread: SmsThread) {
 
         <div v-if="viewingTarget" class="sms-target-notice" role="status">
           <span>{{ t('deviceSmsScreens.sms.viewingAlert') }}</span>
-          <el-button text type="primary" @click="showLatestMessages(true)">{{ t('deviceSmsScreens.sms.backToLatest') }}</el-button>
+          <Button variant="ghost" class="sms-target-latest" @click="showLatestMessages(true)">{{ t('deviceSmsScreens.sms.backToLatest') }}</Button>
         </div>
 
         <div v-if="!selectedThread" class="flex-1 flex items-center justify-center p-6">
@@ -938,57 +945,75 @@ async function confirmDeleteThread(thread: SmsThread) {
       </section>
     </div>
 
-    <el-dialog v-model="showActionSheet" :title="t('deviceSmsScreens.sms.actions')" width="min(400px, 92vw)">
-      <template #footer>
-        <el-button @click="closeActionSheet">{{ t('common.cancel') }}</el-button>
-        <el-button type="danger" plain @click="void onActionSheetDelete()">
-          <el-icon><Trash2Icon /></el-icon>
-          {{ actionSheetTarget?.type === 'thread' ? t('deviceSmsScreens.sms.deleteConversation') : t('deviceSmsScreens.sms.deleteMessage') }}
-        </el-button>
-      </template>
-    </el-dialog>
+    <Dialog v-model:open="showActionSheet">
+      <DialogContent class="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>{{ t('deviceSmsScreens.sms.actions') }}</DialogTitle>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" @click="closeActionSheet">{{ t('common.cancel') }}</Button>
+          <Button variant="outline" class="text-destructive" @click="void onActionSheetDelete()">
+            <Trash2Icon class="size-4" aria-hidden="true" />
+            {{ actionSheetTarget?.type === 'thread' ? t('deviceSmsScreens.sms.deleteConversation') : t('deviceSmsScreens.sms.deleteMessage') }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <!-- Send Modal -->
-    <el-dialog v-model="showSendModal" :title="t('deviceSmsScreens.sms.sendTitle')" width="min(520px, 92vw)">
-      <el-form label-position="top" class="mt-2">
-        <el-form-item :label="t('deviceSmsScreens.sms.sendingDevice')">
-          <el-select v-model="selectedSendDeviceId" :placeholder="t('deviceSmsScreens.sms.selectDevice')">
-            <el-option v-for="opt in sendDeviceOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('deviceSmsScreens.sms.recipientNumber')">
-          <div class="sms-recipient-field">
-            <el-input v-model="sendForm.phone" :placeholder="phonePlaceholder" />
-            <el-button class="sms-contact-picker-button" :aria-label="t('deviceSmsScreens.sms.chooseFromContacts')" @click="showContactsPicker = true">
-              <el-icon><UserIcon /></el-icon>
-              {{ t('deviceSmsScreens.sms.contacts') }}
-            </el-button>
-          </div>
-          <small class="text-xs text-[var(--ui-text-muted)]">{{ t('deviceSmsScreens.sms.recipientHint') }}</small>
-        </el-form-item>
-        <el-form-item :label="t('deviceSmsScreens.sms.messageBody')">
-          <el-input
-            v-model="sendForm.message"
-            type="textarea"
-            :placeholder="t('deviceSmsScreens.sms.messagePlaceholder')"
-            :autosize="{ minRows: 4, maxRows: 10 }"
-            resize="none"
-          />
-          <div class="mt-2 text-xs flex justify-end text-[var(--ui-muted)]">
-            {{ t('deviceSmsScreens.sms.segmentEstimate', { encoding: sendEstimate.encoding, parts: sendEstimate.parts, length: Array.from(String(sendForm.message || '')).length }) }}
-          </div>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="flex justify-end gap-3">
-          <el-button @click="showSendModal = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" :loading="sending" @click="handleSendModal">
-            <el-icon><SendIcon /></el-icon>
+    <Dialog v-model:open="showSendModal">
+      <DialogContent class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle>{{ t('deviceSmsScreens.sms.sendTitle') }}</DialogTitle>
+        </DialogHeader>
+        <form class="mt-2" @submit.prevent>
+          <FieldGroup class="gap-5">
+            <Field>
+              <FieldLabel for="sms-send-device">{{ t('deviceSmsScreens.sms.sendingDevice') }}</FieldLabel>
+              <Select v-model="selectedSendDeviceId">
+                <SelectTrigger id="sms-send-device" class="w-full min-h-11">
+                  <SelectValue :placeholder="t('deviceSmsScreens.sms.selectDevice')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="opt in sendDeviceOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel for="sms-send-phone">{{ t('deviceSmsScreens.sms.recipientNumber') }}</FieldLabel>
+              <div class="sms-recipient-field">
+                <Input id="sms-send-phone" v-model="sendForm.phone" class="sms-recipient-input" :placeholder="phonePlaceholder" />
+                <Button variant="outline" class="sms-contact-picker-button" :aria-label="t('deviceSmsScreens.sms.chooseFromContacts')" @click="showContactsPicker = true">
+                  <UserIcon class="size-4" aria-hidden="true" />
+                  {{ t('deviceSmsScreens.sms.contacts') }}
+                </Button>
+              </div>
+              <small class="text-xs text-[var(--ui-text-muted)]">{{ t('deviceSmsScreens.sms.recipientHint') }}</small>
+            </Field>
+            <Field>
+              <FieldLabel for="sms-send-message">{{ t('deviceSmsScreens.sms.messageBody') }}</FieldLabel>
+              <Textarea
+                id="sms-send-message"
+                v-model="sendForm.message"
+                :rows="4"
+                class="min-h-24 max-h-60 resize-none"
+                :placeholder="t('deviceSmsScreens.sms.messagePlaceholder')"
+              />
+              <div class="mt-2 text-xs flex justify-end text-[var(--ui-muted)]">
+                {{ t('deviceSmsScreens.sms.segmentEstimate', { encoding: sendEstimate.encoding, parts: sendEstimate.parts, length: Array.from(String(sendForm.message || '')).length }) }}
+              </div>
+            </Field>
+          </FieldGroup>
+        </form>
+        <DialogFooter class="gap-3">
+          <Button variant="outline" @click="showSendModal = false">{{ t('common.cancel') }}</Button>
+          <Button :loading="sending" @click="handleSendModal">
+            <SendIcon v-if="!sending" class="size-4" aria-hidden="true" />
             {{ t('deviceSmsScreens.sms.send') }}
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <PhoneContactsDrawer
       v-model="showContactsPicker"
@@ -1046,7 +1071,7 @@ async function confirmDeleteThread(thread: SmsThread) {
   color: var(--ui-text);
   font-size: var(--ui-font-body-sm);
 }
-.sms-target-notice :deep(.el-button) { min-height: 44px; }
+.sms-target-latest { min-height: 44px; }
 
 .sms-recipient-field {
   display: grid;
@@ -1054,8 +1079,8 @@ async function confirmDeleteThread(thread: SmsThread) {
   gap: 8px;
   width: 100%;
 }
-.sms-recipient-field :deep(.el-input) { min-width: 0; }
-.sms-contact-picker-button { min-width: 88px; margin: 0; }
+.sms-recipient-field .sms-recipient-input { min-width: 0; min-height: 44px; }
+.sms-contact-picker-button { min-width: 88px; min-height: 44px; margin: 0; }
 
 @media (max-width: 820px) {
   .sms-workspace { height: max(360px, calc(100dvh - 164px - env(safe-area-inset-bottom))); }

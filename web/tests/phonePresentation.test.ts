@@ -19,7 +19,7 @@ const koCatalog = await readFile(new URL('../src/i18n/ko.ts', import.meta.url), 
 
 test('dial and in-call actions precede secondary configuration and call metadata', () => {
   const template = phoneView.slice(phoneView.indexOf('<template>'))
-  assert.match(template, /class="dialer"[\s\S]*?id="callee"[\s\S]*?@click="startTwoWayCall"[\s\S]*?class="phone-mode-settings"[\s\S]*?@change="changePhoneMode"/)
+  assert.match(template, /class="dialer"[\s\S]*?id="callee"[\s\S]*?@click="startTwoWayCall"[\s\S]*?class="phone-mode-settings"[\s\S]*?@update:model-value="changePhoneMode"/)
   assert.match(template, /class="active-call"[\s\S]*?class="incoming-actions"[\s\S]*?@click="hangup\(call\)"[\s\S]*?<dl class="call-meta"/)
   assert.match(template, /<PhoneContactsPanel[^>]+@dial="callee = \$event"[\s\S]*?<PhoneCallHistory :records="phone.history"/)
   assert.doesNotMatch(template, /ui-workspace-glow|WEBRTC HANDSET/)
@@ -36,10 +36,10 @@ test('dialer remembers explicit device choices and keeps modem help concise', ()
 })
 
 test('contact form uses themed component-library fields and selection controls', () => {
-  assert.match(contactsDrawer, /<el-input ref="nameInput"/)
-  assert.match(contactsDrawer, /<el-input[\s\S]*?v-model="draftNumber"/)
-  assert.match(contactsDrawer, /<el-checkbox[\s\S]*?:model-value="groupSelected\(group\)"/)
-  assert.match(contactsDrawer, /<el-checkbox[\s\S]*?:model-value="selected\.includes\(item\.number\)"/)
+  assert.match(contactsDrawer, /<Input ref="nameInput"/)
+  assert.match(contactsDrawer, /<Input[\s\S]*?v-model="draftNumber"/)
+  assert.match(contactsDrawer, /<Checkbox[\s\S]*?:model-value="groupSelected\(group\)"/)
+  assert.match(contactsDrawer, /<Checkbox[\s\S]*?:model-value="selected\.includes\(item\.number\)"/)
   assert.doesNotMatch(contactsDrawer, /<input[^>]+type="checkbox"/)
 })
 
@@ -47,7 +47,7 @@ test('RF mode changes confirm first and keep full preparation errors outside dev
   assert.match(phoneView, /await confirmPhoneModeChange\(\{/)
   assert.match(phoneView, /enableVoWiFi\(target\.id/)
   assert.match(phoneView, /confirmButtonText: t\('phoneScreen\.confirmSwitch'\), cancelButtonText: t\('phoneScreen\.keepCurrentMode'\)/)
-  assert.match(phoneView, /:disabled="!!call \|\| modePending"[\s\S]*popper-class="phone-device-dropdown"/)
+  assert.match(phoneView, /:disabled="!!call \|\| modePending"[\s\S]*<SelectContent class="phone-device-dropdown"/)
   assert.match(phoneView, /role="alert">\{\{ selected\.voice\.last_error \}\}/)
   assert.match(phoneView, /if \(device.voice.last_error\) return `\$\{mode\} · \$\{t\('phoneScreen\.preparationFailed'\)\}`/)
 })
@@ -148,14 +148,14 @@ test('call history exposes recording failures and releases obsolete blob URLs', 
 })
 
 test('call history supports explicit single and batch deletion', () => {
-  assert.match(callHistory, /<el-dropdown[\s\S]*@command="handleRecordCommand\(record, \$event\)"/)
-  assert.match(callHistory, /command="redial"/)
-  assert.match(callHistory, /command="contact"/)
-  assert.match(callHistory, /command="delete"/)
+  assert.match(callHistory, /<DropdownMenu v-if="!managing">/)
+  assert.match(callHistory, /@select="handleRecordCommand\(record, 'redial'\)"/)
+  assert.match(callHistory, /@select="handleRecordCommand\(record, 'contact'\)"/)
+  assert.match(callHistory, /@select="handleRecordCommand\(record, 'delete'\)"/)
   assert.match(callHistory, /class="history-bulk-bar"/)
   assert.match(callHistory, /toggleSelectAll/)
   assert.match(callHistory, /phone\.deleteHistory\(records\.map\(\(record\) => record\.id\)\)/)
-  assert.match(callHistory, /ElMessageBox\.confirm/)
+  assert.match(callHistory, /MessageBox\.confirm/)
   assert.match(callHistory, /activeStatuses\.has\(record\.status\)/)
   assert.match(callHistory, /\.record-menu-button \{ width: 44px; height: 44px;/)
   assert.doesNotMatch(callHistory, /class="play-button"/)
@@ -163,14 +163,14 @@ test('call history supports explicit single and batch deletion', () => {
 
 test('phone device picker uses the themed select without changing availability rules', () => {
   assert.doesNotMatch(phoneView, /<select\b/)
-  assert.match(phoneView, /<el-select[\s\S]*v-model="selectedDevice"/)
+  assert.match(phoneView, /<Select\s+v-model="selectedDevice"/)
   assert.match(phoneView, /<label for="phone-device">\{\{ t\('phoneScreen\.voiceDevice'\) \}\}<\/label>/)
   assert.match(phoneView, /id="phone-device"[\s\S]*:aria-label="t\('phoneScreen\.voiceDevice'\)"/)
   assert.match(phoneView, /:disabled="!!call"/)
-  assert.match(phoneView, /<el-option v-if="!phone\.devices\.length" :label="t\('phoneScreen\.noDevices'\)" value=""/)
+  assert.match(phoneView, /<SelectItem v-if="!phone\.devices\.length" value="">\{\{ t\('phoneScreen\.noDevices'\) \}\}<\/SelectItem>/)
   assert.match(phoneView, /:disabled="isDeviceBusy\(device\)"/)
   assert.doesNotMatch(phoneCSS, /\.device-selector select/)
-  assert.match(phoneCSS, /\.device-selector :deep\(\.el-select__wrapper\) \{ min-height: 44px;/)
+  assert.match(phoneCSS, /\.device-selector \.phone-device-trigger \{ min-height: 44px;/)
 })
 
 test('phone layout collapses by available workspace width and keeps 44px touch targets', () => {
@@ -210,8 +210,8 @@ test('contact drawer resets drafts, locks background scrolling, and keeps touch 
 
 test('contact management stays compact and message boxes render above the drawer', () => {
   assert.match(contactsDrawer, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/)
-  assert.match(contactsDrawer, /modalClass: 'phone-contact-message-overlay'/)
-  assert.match(contactsDrawer, /phone-contact-message-overlay\.el-overlay\) \{ z-index: 5200 !important;/)
+  assert.match(contactsDrawer, /customClass: 'phone-contact-message-box'/)
+  assert.match(contactsDrawer, /Message boxes open after the sheet, so they stack above it/)
   assert.doesNotMatch(contactsDrawer, /class="picker-drop"/)
   assert.match(contactsDrawer, /v-show="dropActive" class="picker-drop-overlay"/)
 })

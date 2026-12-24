@@ -37,10 +37,10 @@ test('SMS workspace gives conversation details more room than navigation on wide
 
 test('device filter exposes textual status and accessible keyboard selection', () => {
   assert.match(deviceRail, /<label id="sms-device-label" for="sms-device"/)
-  assert.match(deviceRail, /<el-select\s+id="sms-device"\s+:model-value="selectedId"/)
-  assert.match(deviceRail, /aria-labelledby="sms-device-label"/)
-  assert.match(deviceRail, /@update:model-value="\(value: string\) => emit\('select', value\)"/)
-  assert.match(deviceRail, /<el-option[^>]*:value="item.id"[^>]*:label="`\$\{item.label\} · \$\{item.detail\}`"/)
+  assert.match(deviceRail, /<Select\s+:model-value="selectedId"/)
+  assert.match(deviceRail, /<SelectTrigger id="sms-device"[^>]*aria-labelledby="sms-device-label"/)
+  assert.match(deviceRail, /@update:model-value="\(value\) => emit\('select', String\(value \?\? ''\)\)"/)
+  assert.match(deviceRail, /<SelectItem[^>]*:value="item.id"[^>]*>\{\{ `\$\{item.label\} · \$\{item.detail\}` \}\}<\/SelectItem>/)
 })
 
 test('thread pane preserves virtual scrolling and all production entries', () => {

@@ -1,8 +1,8 @@
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import { phoneContactsService } from '../services/phone-contacts'
 import { contactImportFilesFromDataTransfer, dataTransferHasFiles } from '../utils/contactImportFile'
 import { t } from '../i18n'
+import { message } from '../components/ui/message'
 
 type ContactImportOptions = Readonly<{
   deviceId: () => string | undefined
@@ -17,7 +17,6 @@ type ImportTotals = {
   lastError: string
 }
 
-const MESSAGE_Z_INDEX = 5100
 function invalidFileMessage() {
   return t('calls.import.invalidFile')
 }
@@ -90,20 +89,19 @@ export function useContactImport(options: ContactImportOptions) {
 
   async function finishImport(totals: ImportTotals) {
     if (!totals.imported && !totals.skipped) {
-      ElMessage.error({ message: totals.lastError || t('calls.import.noContacts'), zIndex: MESSAGE_Z_INDEX })
+      message.error({ message: totals.lastError || t('calls.import.noContacts') })
       return
     }
     options.onComplete?.()
     try {
       await options.reloadContacts({ fresh: true })
     } catch (error) {
-      ElMessage.error({
-        message: t('calls.import.refreshFailed', { summary: successMessage(totals), error: errorMessage(error, t('calls.import.reloadContacts')) }),
-        zIndex: MESSAGE_Z_INDEX
+      message.error({
+        message: t('calls.import.refreshFailed', { summary: successMessage(totals), error: errorMessage(error, t('calls.import.reloadContacts')) })
       })
       return
     }
-    ElMessage.success({ message: successMessage(totals), zIndex: MESSAGE_Z_INDEX })
+    message.success({ message: successMessage(totals) })
   }
 
   async function onDrop(event: DragEvent) {
@@ -111,7 +109,7 @@ export function useContactImport(options: ContactImportOptions) {
     resetDropState()
     const files = contactImportFilesFromDataTransfer(event.dataTransfer)
     if (!files.length) {
-      ElMessage.error({ message: invalidFileMessage(), zIndex: MESSAGE_Z_INDEX })
+      message.error({ message: invalidFileMessage() })
       return
     }
     await importFiles(files)

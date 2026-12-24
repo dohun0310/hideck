@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { DownloadIcon, ListChecksIcon, PlusIcon, RotateCwIcon, SearchIcon, SquareCheckIcon, Trash2Icon, UploadIcon, UserPenIcon, XIcon } from '@lucide/vue'
 import { usePhoneIdentity } from '../composables/usePhoneIdentity'
 import { useContactImport } from '../composables/useContactImport'
@@ -13,6 +12,13 @@ import {
 } from '../utils/phoneContactDraft'
 import { t } from '../i18n'
 import { phoneIdentityCountry, phoneIdentitySubtitle } from '../utils/phoneIdentityPresentation'
+import { Button } from './ui/button'
+import { Checkbox } from './ui/checkbox'
+import { Input } from './ui/input'
+import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group'
+import { message } from './ui/message'
+import { MessageBox } from './ui/message-box'
+import { Sheet, SheetContent, SheetTitle } from './ui/sheet'
 
 const props = defineProps<{
   modelValue: boolean
@@ -53,10 +59,9 @@ const exporting = ref(false)
 const selectingAll = ref(false)
 
 const selectLabel = computed(() => props.kind === 'sms' ? t('calls.drawer.fillSms') : t('calls.drawer.fillDial'))
+// Message boxes open after the sheet, so they stack above it without a z-index override.
 const overlayDialog = {
-  appendTo: typeof document === 'undefined' ? undefined : document.body,
-  customClass: 'phone-contact-message-box',
-  modalClass: 'phone-contact-message-overlay'
+  customClass: 'phone-contact-message-box'
 }
 
 const draftNumbers = computed(() => validPhoneContactNumbers(draftNumber.value, extraNumbers.value))
@@ -280,12 +285,11 @@ async function saveManual() {
     })), props.deviceId)
     saved.forEach((ident, index) => identities.upsertLocal(ident, numbers[index], props.deviceId))
     closeAddForm()
-    ElMessage.success({
-      message: numbers.length > 1 ? t('calls.drawer.savedMany', { count: numbers.length }) : t('calls.history.contactSaved'),
-      zIndex: 5100
+    message.success({
+      message: numbers.length > 1 ? t('calls.drawer.savedMany', { count: numbers.length }) : t('calls.history.contactSaved')
     })
   } catch (error) {
-    ElMessage.error({ message: error instanceof Error ? error.message : t('calls.history.contactSaveFailed'), zIndex: 5100 })
+    message.error({ message: error instanceof Error ? error.message : t('calls.history.contactSaveFailed') })
   } finally {
     saving.value = false
   }
@@ -294,7 +298,7 @@ async function saveManual() {
 async function addNumberToGroup(group: ContactGroup) {
   try {
     const contactId = contactGroupID(group)
-    const { value } = await ElMessageBox.prompt(t('calls.drawer.addNumberPrompt', { name: group.name }), t('calls.drawer.addNumberTitle'), {
+    const { value } = await MessageBox.prompt(t('calls.drawer.addNumberPrompt', { name: group.name }), t('calls.drawer.addNumberTitle'), {
       ...overlayDialog,
       confirmButtonText: t('common.add'),
       cancelButtonText: t('common.cancel'),
@@ -307,17 +311,17 @@ async function addNumberToGroup(group: ContactGroup) {
     })
     identities.upsertLocal(ident, number, props.deviceId)
     expanded.value = group.key
-    ElMessage.success({ message: t('calls.drawer.numberAdded'), zIndex: 5100 })
+    message.success({ message: t('calls.drawer.numberAdded') })
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error({ message: error instanceof Error ? error.message : t('calls.history.contactSaveFailed'), zIndex: 5100 })
+    message.error({ message: error instanceof Error ? error.message : t('calls.history.contactSaveFailed') })
   }
 }
 
 async function editGroup(group: ContactGroup) {
   try {
     const contactId = contactGroupID(group)
-    const { value } = await ElMessageBox.prompt(t('calls.drawer.editHint'), t('calls.drawer.editTitle'), {
+    const { value } = await MessageBox.prompt(t('calls.drawer.editHint'), t('calls.drawer.editTitle'), {
       ...overlayDialog,
       confirmButtonText: t('common.save'),
       cancelButtonText: t('common.cancel'),
@@ -328,17 +332,17 @@ async function editGroup(group: ContactGroup) {
     const name = String(value).trim()
     const saved = await phoneContactsService.updateGroup(contactId, name)
     identities.applyContactGroupUpdate(saved)
-    ElMessage.success({ message: t('calls.drawer.updated'), zIndex: 5100 })
+    message.success({ message: t('calls.drawer.updated') })
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error({ message: error instanceof Error ? error.message : t('calls.history.contactSaveFailed'), zIndex: 5100 })
+    message.error({ message: error instanceof Error ? error.message : t('calls.history.contactSaveFailed') })
   }
 }
 
 async function deleteGroup(group: ContactGroup) {
   try {
     const contactId = contactGroupID(group)
-    await ElMessageBox.confirm(
+    await MessageBox.confirm(
       t('calls.drawer.deleteGroupConfirm', { name: group.name }),
       t('calls.drawer.deleteGroupTitle'),
       {
@@ -350,17 +354,17 @@ async function deleteGroup(group: ContactGroup) {
       }
     )
     await identities.removeContactGroup(contactId)
-    ElMessage.success({ message: t('calls.drawer.deleted'), zIndex: 5100 })
+    message.success({ message: t('calls.drawer.deleted') })
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error({ message: error instanceof Error ? error.message : t('calls.drawer.deleteFailed'), zIndex: 5100 })
+    message.error({ message: error instanceof Error ? error.message : t('calls.drawer.deleteFailed') })
   }
 }
 
 async function deleteSelected() {
   if (!selected.value.length) return
   try {
-    await ElMessageBox.confirm(t('calls.drawer.deleteSelectedConfirm', { count: selected.value.length }), t('calls.drawer.bulkDeleteTitle'), {
+    await MessageBox.confirm(t('calls.drawer.deleteSelectedConfirm', { count: selected.value.length }), t('calls.drawer.bulkDeleteTitle'), {
       ...overlayDialog,
       confirmButtonText: t('calls.drawer.confirmDelete'),
       cancelButtonText: t('common.cancel'),
@@ -370,10 +374,10 @@ async function deleteSelected() {
     await identities.removeContacts(selected.value, props.deviceId)
     selected.value = []
     selecting.value = false
-    ElMessage.success({ message: t('calls.drawer.deletedSelected'), zIndex: 5100 })
+    message.success({ message: t('calls.drawer.deletedSelected') })
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error({ message: error instanceof Error ? error.message : t('calls.drawer.deleteFailed'), zIndex: 5100 })
+    message.error({ message: error instanceof Error ? error.message : t('calls.drawer.deleteFailed') })
   }
 }
 
@@ -383,7 +387,7 @@ async function exportContacts() {
   try {
     await phoneContactsService.exportFile('vcf')
   } catch (error) {
-    ElMessage.error({ message: error instanceof Error ? error.message : t('calls.drawer.exportFailed'), zIndex: 5100 })
+    message.error({ message: error instanceof Error ? error.message : t('calls.drawer.exportFailed') })
   } finally {
     exporting.value = false
   }
@@ -399,25 +403,19 @@ async function reload() {
 </script>
 
 <template>
-  <el-drawer
-    :model-value="modelValue"
-    class="phone-contacts-drawer"
-    modal-class="phone-contacts-drawer-scrim"
-    direction="rtl"
-    size="min(420px, 100vw)"
-    append-to-body
-    :z-index="4200"
-    :show-close="false"
-    @update:model-value="handleOpenChange"
-  >
-    <template #header>
-      <div class="picker-header">
-        <h2>{{ t('calls.drawer.title') }} · {{ peopleCount }}{{ identities.contactsHasMore ? '+' : '' }}</h2>
-        <el-button text :aria-label="t('calls.drawer.close')" @click="handleOpenChange(false)">
-          <el-icon><XIcon /></el-icon>
-        </el-button>
-      </div>
-    </template>
+  <Sheet :open="modelValue" @update:open="handleOpenChange">
+    <SheetContent
+      side="right"
+      class="phone-contacts-drawer w-[min(420px,100vw)] gap-0 bg-[var(--ui-surface)] sm:max-w-none sm:rounded-l-[var(--ui-radius-lg)] max-sm:pb-[env(safe-area-inset-bottom)]"
+      :show-close-button="false"
+      :aria-describedby="undefined"
+    >
+    <header class="picker-header">
+      <SheetTitle class="picker-title">{{ t('calls.drawer.title') }} · {{ peopleCount }}{{ identities.contactsHasMore ? '+' : '' }}</SheetTitle>
+      <Button variant="ghost" size="icon" class="picker-close" :aria-label="t('calls.drawer.close')" @click="handleOpenChange(false)">
+        <XIcon class="size-4" aria-hidden="true" />
+      </Button>
+    </header>
 
     <div
       class="picker-shell"
@@ -427,17 +425,18 @@ async function reload() {
       @drop="onDrop"
     >
     <div class="picker-toolbar">
-      <el-input
-        ref="searchInput"
-        v-model="query"
-        clearable
-        :placeholder="t('calls.drawer.searchPlaceholder')"
-        :aria-label="t('calls.drawer.searchAria')"
-      >
-        <template #prefix><el-icon><SearchIcon /></el-icon></template>
-      </el-input>
+      <InputGroup class="picker-search">
+        <InputGroupAddon><SearchIcon aria-hidden="true" /></InputGroupAddon>
+        <InputGroupInput
+          ref="searchInput"
+          v-model="query"
+          clearable
+          :placeholder="t('calls.drawer.searchPlaceholder')"
+          :aria-label="t('calls.drawer.searchAria')"
+        />
+      </InputGroup>
       <button type="button" class="picker-add-toggle" :aria-pressed="adding" @click="toggleAdd">
-        <el-icon><PlusIcon /></el-icon>
+        <PlusIcon class="size-4" aria-hidden="true" />
         {{ adding ? t('common.cancel') : t('common.add') }}
       </button>
     </div>
@@ -445,47 +444,48 @@ async function reload() {
       <input ref="fileInput" type="file" accept=".vcf,.vcard,.csv,.txt,text/vcard,text/x-vcard,text/csv" hidden multiple @change="onImportFile">
       <template v-if="selecting">
         <button type="button" class="picker-action" :disabled="selectingAll" @click="toggleSelectAll">
-          <el-icon><ListChecksIcon /></el-icon>
+          <ListChecksIcon class="size-4" aria-hidden="true" />
           {{ selectingAll ? t('common.loading') : t('calls.history.selectAll') }}
         </button>
         <button type="button" class="picker-action is-danger" :disabled="!selectedCount" @click="deleteSelected">
-          <el-icon><Trash2Icon /></el-icon>
+          <Trash2Icon class="size-4" aria-hidden="true" />
           {{ selectedCount ? `${t('common.delete')} ${selectedCount}` : t('common.delete') }}
         </button>
         <button type="button" class="picker-action" @click="cancelSelection">
-          <el-icon><XIcon /></el-icon>
+          <XIcon class="size-4" aria-hidden="true" />
           {{ t('common.cancel') }}
         </button>
       </template>
       <template v-else>
         <button type="button" class="picker-action" :disabled="importing" :aria-label="t('calls.drawer.importAria')" @click="fileInput?.click()">
-          <el-icon><UploadIcon /></el-icon>
+          <UploadIcon class="size-4" aria-hidden="true" />
           {{ importing ? t('calls.contacts.importing') : t('calls.drawer.import') }}
         </button>
         <button type="button" class="picker-action" :disabled="exporting" @click="exportContacts">
-          <el-icon><DownloadIcon /></el-icon>
+          <DownloadIcon class="size-4" aria-hidden="true" />
           {{ exporting ? t('calls.drawer.exporting') : t('calls.drawer.export') }}
         </button>
         <button type="button" class="picker-action" :aria-pressed="selecting" @click="selecting = true">
-          <el-icon><SquareCheckIcon /></el-icon>
+          <SquareCheckIcon class="size-4" aria-hidden="true" />
           {{ t('calls.drawer.select') }}
         </button>
       </template>
     </div>
     <p class="picker-import-hint">
-      <el-icon><UploadIcon /></el-icon>
+      <UploadIcon class="size-4" aria-hidden="true" />
       {{ t('calls.drawer.importHint') }}
     </p>
 
     <form v-if="adding" class="picker-form" @submit.prevent="saveManual">
       <label>
         {{ t('calls.drawer.name') }}
-        <el-input ref="nameInput" v-model="draftName" name="drawer-contact-name" autocomplete="name" maxlength="64" :placeholder="t('calls.drawer.namePlaceholder')" />
+        <Input ref="nameInput" v-model="draftName" class="picker-input" name="drawer-contact-name" autocomplete="name" maxlength="64" :placeholder="t('calls.drawer.namePlaceholder')" />
       </label>
       <label>
         {{ t('calls.drawer.number') }}
-        <el-input
+        <Input
           v-model="draftNumber"
+          class="picker-input"
           type="tel"
           inputmode="tel"
           name="drawer-contact-number"
@@ -498,8 +498,9 @@ async function reload() {
       </label>
       <label v-for="(_, index) in extraNumbers" :key="index">
         {{ t('calls.drawer.numberN', { n: index + 2 }) }}
-        <el-input
+        <Input
           v-model="extraNumbers[index]"
+          class="picker-input"
           type="tel"
           inputmode="tel"
           maxlength="33"
@@ -516,17 +517,17 @@ async function reload() {
     <div v-if="identities.contactsError" class="picker-error" role="alert">
       <span>{{ identities.contactsError }}</span>
       <button type="button" class="icon-button" :aria-label="t('calls.drawer.reload')" @click="reload">
-        <el-icon><RotateCwIcon /></el-icon>
+        <RotateCwIcon class="size-4" aria-hidden="true" />
       </button>
     </div>
     <div v-if="identities.contactsLoading && !identities.contacts.length" class="picker-state">{{ t('calls.drawer.loading') }}</div>
     <div v-else-if="groupedContacts.length" class="picker-list" role="list" @scroll.passive="onContactScroll">
       <article v-for="group in groupedContacts" :key="group.key" class="picker-item" :class="{ 'is-open': expanded === group.key }" role="listitem">
         <div v-if="selecting" class="picker-check" @click.stop>
-          <el-checkbox
+          <Checkbox
             :model-value="groupSelected(group)"
             :aria-label="t('calls.drawer.selectContactAria', { name: group.name })"
-            @change="toggleGroup(group)"
+            @update:model-value="toggleGroup(group)"
           />
         </div>
         <button type="button" class="picker-main" :aria-label="`${selectLabel} ${group.name}`" @click="activateGroup(group)">
@@ -537,22 +538,22 @@ async function reload() {
         </button>
         <template v-if="!selecting">
           <button type="button" class="icon-button" :aria-label="t('calls.drawer.addNumberAria', { name: group.name })" @click.stop="addNumberToGroup(group)">
-            <el-icon><PlusIcon /></el-icon>
+            <PlusIcon class="size-4" aria-hidden="true" />
           </button>
           <button type="button" class="icon-button" :aria-label="t('calls.drawer.editAria', { name: group.name })" @click.stop="editGroup(group)">
-            <el-icon><UserPenIcon /></el-icon>
+            <UserPenIcon class="size-4" aria-hidden="true" />
           </button>
           <button type="button" class="icon-button is-danger" :aria-label="t('calls.drawer.deleteAria', { name: group.name })" @click.stop="deleteGroup(group)">
-            <el-icon><Trash2Icon /></el-icon>
+            <Trash2Icon class="size-4" aria-hidden="true" />
           </button>
         </template>
         <div v-if="expanded === group.key && group.items.length > 1" class="picker-numbers">
           <template v-if="selecting">
             <div v-for="item in group.items" :key="item.number" class="picker-number is-check">
-              <el-checkbox
+              <Checkbox
                 :model-value="selected.includes(item.number)"
                 :aria-label="t('calls.drawer.selectNumberAria', { number: item.display_number || item.number })"
-                @change="toggleNumber(item.number)"
+                @update:model-value="toggleNumber(item.number)"
               />
               <span>
                 {{ item.display_number || item.number }}
@@ -586,29 +587,14 @@ async function reload() {
     <div v-else-if="!identities.contactsError" class="picker-state">{{ t('calls.drawer.empty') }}</div>
     <div v-show="dropActive" class="picker-drop-overlay">{{ t('calls.drawer.dropOverlay') }}</div>
     </div>
-  </el-drawer>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <style scoped>
-:global(.phone-contacts-drawer-scrim) {
-  background: color-mix(in srgb, #000 54%, transparent);
-  transition: opacity 200ms var(--ui-ease-out) !important;
-}
-:global(.phone-contacts-drawer) {
-  border-radius: var(--ui-radius-lg) 0 0 var(--ui-radius-lg);
-  background: var(--ui-surface);
-  transition: transform 240ms var(--ui-ease-drawer) !important;
-}
-:global(.phone-contacts-drawer .el-drawer__header) { min-height: 70px; margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text); }
-:global(.phone-contacts-drawer .el-drawer__body) { min-height: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
-:global(.phone-contact-message-overlay.el-overlay) { z-index: 5200 !important; }
-:global(.phone-contact-message-overlay .el-overlay-message-box) { padding: 16px; }
 :global(.phone-contact-message-box) { max-width: min(420px, calc(100vw - 32px)); border-radius: var(--ui-radius-md); }
-:global(.phone-contact-message-box .el-message-box__header) { padding: 4px 36px 10px 4px; }
-:global(.phone-contact-message-box .el-message-box__content) { padding: 0 4px; }
-:global(.phone-contact-message-box .el-message-box__input .el-input__wrapper) { min-height: 44px; }
-:global(.phone-contact-message-box .el-message-box__btns) { gap: 8px; padding: 14px 4px 4px; }
-:global(.phone-contact-message-box .el-message-box__btns .el-button) { min-width: 76px; min-height: 44px; }
+:global(.phone-contact-message-box [data-slot=alert-dialog-footer] button) { min-width: 76px; min-height: 44px; }
+:global(.phone-contact-message-box input) { min-height: 44px; }
 .picker-shell { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .picker-drop-overlay {
   position: absolute;
@@ -624,9 +610,10 @@ async function reload() {
   font-weight: 650;
   pointer-events: none;
 }
-.picker-header { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.picker-header h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); }
-.picker-header :deep(.el-button) { width: 44px; height: 44px; }
+.picker-header { width: 100%; min-width: 0; min-height: 70px; padding: 12px 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text); }
+.picker-title { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); }
+.picker-close { width: 44px; height: 44px; }
+.picker-search { height: 44px; border-radius: var(--ui-radius-md); background: var(--ui-surface); }
 .picker-toolbar { padding: 14px 18px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .picker-actions {
   padding: 0 18px 12px;
@@ -651,7 +638,7 @@ async function reload() {
   white-space: nowrap;
   transition: background-color 140ms ease, color 140ms ease;
 }
-.picker-action .el-icon { flex: 0 0 auto; font-size: 17px; }
+.picker-action svg { flex: 0 0 auto; width: 17px; height: 17px; }
 .picker-action:active,
 .picker-action[aria-pressed="true"] { background: var(--ui-surface-muted); color: var(--ui-text); }
 .picker-action:disabled { opacity: .45; cursor: not-allowed; }
@@ -668,7 +655,7 @@ async function reload() {
   color: var(--ui-text-muted);
   font-size: 12px;
 }
-.picker-import-hint .el-icon { flex: 0 0 auto; font-size: 15px; }
+.picker-import-hint svg { flex: 0 0 auto; width: 15px; height: 15px; }
 .picker-add-toggle {
   min-height: 44px;
   padding: 0 12px;
@@ -689,13 +676,11 @@ async function reload() {
 }
 .picker-form { padding: 0 18px 14px; display: grid; grid-template-columns: 1fr; gap: 10px; border-bottom: 1px solid var(--ui-border); flex: 0 0 auto; }
 .picker-form label { min-width: 0; display: grid; gap: 6px; color: var(--ui-text-muted); font-size: 12px; font-weight: 600; }
-.picker-form :deep(.el-input) { width: 100%; min-width: 0; }
-.picker-form :deep(.el-input__wrapper) { min-height: 44px; border-radius: var(--ui-radius-md); background: var(--ui-surface); }
+.picker-input { width: 100%; min-width: 0; height: 44px; border-radius: var(--ui-radius-md); background: var(--ui-surface); }
 .picker-form button[type="submit"] { width: 100%; min-height: 44px; border: 1px solid var(--ui-primary); border-radius: var(--ui-radius-md); background: var(--ui-primary-solid); color: var(--ui-on-primary); cursor: pointer; font-size: 14px; font-weight: 650; }
 .picker-add-more { width: 100%; min-height: 44px; border: 1px dashed var(--ui-border); border-radius: var(--ui-radius-pill); background: transparent; color: var(--ui-text-muted); cursor: pointer; font-size: 13px; }
 .picker-form button:disabled { cursor: not-allowed; opacity: .45; }
 .picker-number.is-check { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
-.picker-number.is-check :deep(.el-checkbox) { min-width: 32px; min-height: 32px; margin-right: 0; }
 .picker-number.is-add { color: var(--ui-primary); justify-items: start; }
 .picker-form small { color: var(--ui-danger); font-size: 12px; }
 .picker-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -713,7 +698,6 @@ async function reload() {
 .picker-load-more { cursor: pointer; }
 .picker-item { min-height: 64px; padding: 8px 8px 8px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-bottom: 1px solid var(--ui-border-muted); transition: background-color 120ms ease; }
 .picker-check { width: 44px; height: 44px; display: grid; place-items: center; }
-.picker-check :deep(.el-checkbox) { margin-right: 0; }
 .picker-numbers { flex: 1 1 100%; display: grid; gap: 6px; padding: 4px 40px 8px 0; }
 .picker-number { min-height: 44px; padding: 8px 12px; display: grid; gap: 2px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); color: inherit; text-align: left; cursor: pointer; }
 .picker-number span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--ui-text); }
@@ -737,18 +721,8 @@ async function reload() {
 .picker-state { min-height: 120px; padding: 24px 18px; display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--ui-text-muted); font-size: 13px; text-align: center; }
 .picker-error { min-height: 52px; margin: 0 18px 8px; padding: 4px 0 4px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid color-mix(in srgb, var(--ui-danger) 32%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-danger) 7%, transparent); color: var(--ui-danger); font-size: 13px; }
 .picker-error span { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 640px) {
-  :global(.phone-contacts-drawer) { border-radius: 0; }
-  :global(.phone-contacts-drawer .el-drawer__body) { padding-bottom: env(safe-area-inset-bottom); }
-}
 @media (pointer: coarse) {
   .picker-actions { border-bottom: 1px solid var(--ui-border-muted); }
   .picker-import-hint { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  :global(.phone-contacts-drawer),
-  :global(.phone-contacts-drawer-scrim) {
-    transition-duration: 1ms !important;
-  }
 }
 </style>

@@ -8,6 +8,8 @@ import { formatDeviceTime } from '../../utils/deviceTime'
 import { smsUnreadBadge } from '../../utils/smsPresentation'
 import EmptyState from '../EmptyState.vue'
 import ListSkeleton from '../ListSkeleton.vue'
+import { Button } from '../ui/button'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '../ui/input-group'
 
 type SmsThreadListItem = SmsThreadVM & Readonly<{ unreadCount?: number }>
 
@@ -75,26 +77,27 @@ onUnmounted(clearLongPress)
 <template>
   <section class="sms-thread-list" :aria-label="t('messaging.sms.threads.aria')">
     <header class="sms-thread-toolbar">
-      <el-input
-        :model-value="modelValue"
-        :placeholder="t('messaging.sms.threads.searchPlaceholder')"
-        clearable
-        :aria-label="t('messaging.sms.threads.searchAria')"
-        @update:model-value="updateSearch"
-      >
-        <template #prefix><el-icon><SearchIcon /></el-icon></template>
-      </el-input>
-      <el-button class="sms-new-message" type="primary" :aria-label="t('messaging.sms.threads.newAria')" @click="emit('newMessage')">
-        <el-icon><PlusIcon /></el-icon>
+      <InputGroup class="sms-thread-search">
+        <InputGroupAddon><SearchIcon aria-hidden="true" /></InputGroupAddon>
+        <InputGroupInput
+          :model-value="modelValue"
+          :placeholder="t('messaging.sms.threads.searchPlaceholder')"
+          clearable
+          :aria-label="t('messaging.sms.threads.searchAria')"
+          @update:model-value="updateSearch"
+        />
+      </InputGroup>
+      <Button class="sms-new-message" :aria-label="t('messaging.sms.threads.newAria')" @click="emit('newMessage')">
+        <PlusIcon class="size-4" aria-hidden="true" />
         <span>{{ t('messaging.sms.threads.new') }}</span>
-      </el-button>
+      </Button>
     </header>
 
     <ListSkeleton v-if="loading && items.length === 0" class="sms-thread-skeleton" :rows="6" />
 
     <div v-else-if="items.length === 0" class="sms-thread-empty">
       <EmptyState :title="t('messaging.sms.threads.emptyTitle')" :subtitle="t('messaging.sms.threads.emptySubtitle')">
-        <template #icon><el-icon size="26"><MailIcon /></el-icon></template>
+        <template #icon><MailIcon class="size-[26px]" aria-hidden="true" /></template>
       </EmptyState>
     </div>
 
@@ -141,7 +144,7 @@ onUnmounted(clearLongPress)
             :title="t('messaging.sms.deleteThread')"
             @pointerdown.stop @click.stop="emit('delete', thread)"
           >
-            <el-icon><Trash2Icon /></el-icon>
+            <Trash2Icon class="size-4" aria-hidden="true" />
           </button>
         </article>
       </template>
@@ -158,7 +161,7 @@ onUnmounted(clearLongPress)
   gap: 8px;
   border-bottom: 1px solid var(--ui-border);
 }
-.sms-thread-toolbar :deep(.el-input__wrapper),
+.sms-thread-search { height: 44px; background: var(--ui-surface); }
 .sms-new-message { min-height: 44px; }
 .sms-thread-scroll { min-height: 0; flex: 1; overflow: auto; scrollbar-width: thin; }
 .sms-thread-skeleton { overflow: hidden; }

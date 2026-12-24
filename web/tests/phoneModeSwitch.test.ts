@@ -53,8 +53,8 @@ test('ML307C blocks native voice and cellular IMS modes and preserves One NZ WiF
 
 test('mode radio buttons use the group change event, not clicks on disabled labels', () => {
   const source = readFileSync(new URL('../src/views/Phone.vue', import.meta.url), 'utf8')
-  const group = source.match(/<el-radio-group[\s\S]*?<\/el-radio-group>/)![0]
-  assert.match(group, /@change="changePhoneMode"/)
+  const group = source.match(/<ToggleGroup\b[\s\S]*?<\/ToggleGroup>/)![0]
+  assert.match(group, /@update:model-value="changePhoneMode"/)
   assert.doesNotMatch(group, /@click/)
   assert.equal((group.match(/:disabled="!!phoneModeDisabledReason/g) || []).length, 4)
   assert.doesNotMatch(source, /mode = 'volte'/)

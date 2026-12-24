@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
 import { SendIcon } from '@lucide/vue'
+import { Textarea } from '../ui/textarea'
 
 defineProps<{
   modelValue: string
@@ -28,18 +29,17 @@ function updateMessage(value: unknown) {
 
 <template>
   <footer class="sms-composer">
-    <el-input
+    <Textarea
       :model-value="modelValue"
-      type="textarea"
-      :autosize="{ minRows: 1, maxRows: 6 }"
-      resize="none"
+      :rows="1"
+      class="sms-composer-input min-h-11 max-h-[9.5rem] resize-none bg-[var(--ui-surface)] px-3 py-[11px]"
       :placeholder="t('messaging.sms.composer.placeholder')"
       :aria-label="t('messaging.sms.composer.aria')"
       @update:model-value="updateMessage"
       @keydown.enter.exact="sendOnEnter"
     />
     <button type="button" class="sms-send" :disabled="sending || !modelValue.trim()" @click="emit('send')">
-      <el-icon><SendIcon /></el-icon>
+      <SendIcon class="size-4" aria-hidden="true" />
       <span>{{ sending ? t('messaging.sms.composer.sending') : t('messaging.sms.composer.send') }}</span>
     </button>
     <div class="sms-composer-meta">
@@ -78,7 +78,6 @@ function updateMessage(value: unknown) {
 
 .sms-send:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .sms-send:disabled { cursor: not-allowed; opacity: .5; }
-.sms-composer :deep(.el-textarea__inner) { min-height: 44px !important; padding: 11px 12px; }
 .sms-composer-meta { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 
 @media (max-width: 520px) {

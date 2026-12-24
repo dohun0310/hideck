@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { t } from '../../i18n'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import type { SmsDeviceChannelPresentation } from '../../utils/smsPresentation'
 
 defineProps<{
@@ -15,14 +16,17 @@ const emit = defineEmits<{
 <template>
   <div class="sms-device-filter">
     <label id="sms-device-label" for="sms-device">{{ t('messaging.sms.rail.devices') }}</label>
-    <el-select
-      id="sms-device"
+    <Select
       :model-value="selectedId"
-      aria-labelledby="sms-device-label"
-      @update:model-value="(value: string) => emit('select', value)"
+      @update:model-value="(value) => emit('select', String(value ?? ''))"
     >
-      <el-option v-for="item in items" :key="item.id" :value="item.id" :label="`${item.label} · ${item.detail}`" />
-    </el-select>
+      <SelectTrigger id="sms-device" class="sms-device-trigger w-full" aria-labelledby="sms-device-label">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem v-for="item in items" :key="item.id" :value="item.id">{{ `${item.label} · ${item.detail}` }}</SelectItem>
+      </SelectContent>
+    </Select>
   </div>
 </template>
 
@@ -34,5 +38,5 @@ const emit = defineEmits<{
   color: var(--ui-text-muted);
   font-size: var(--ui-font-caption);
 }
-.sms-device-filter .el-select { width: 100%; }
+.sms-device-trigger { min-height: 44px; background: var(--ui-surface); color: var(--ui-text); }
 </style>

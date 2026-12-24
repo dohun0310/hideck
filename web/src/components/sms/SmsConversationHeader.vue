@@ -22,7 +22,7 @@ const emit = defineEmits<{
   <header class="sms-conversation-header">
     <div class="sms-conversation-identity">
       <button v-if="showBack" type="button" class="sms-header-icon sms-back" :aria-label="t('messaging.sms.header.back')" @click="emit('back')">
-        <el-icon><ArrowLeftIcon /></el-icon>
+        <ArrowLeftIcon class="size-4" aria-hidden="true" />
       </button>
       <div class="sms-conversation-copy">
         <h1 id="sms-conversation-title">{{ peer || t('messaging.sms.selectConversation') }}</h1>
@@ -33,13 +33,13 @@ const emit = defineEmits<{
     <div v-if="peer" class="sms-context-and-actions">
       <nav :aria-label="t('messaging.sms.header.actions')">
         <button type="button" class="sms-header-icon" :disabled="loading" :aria-label="t('messaging.sms.header.refreshAria')" :title="t('common.refresh')" @click="emit('refresh')">
-          <el-icon :class="{ 'is-loading': loading }"><RefreshCwIcon /></el-icon>
+          <RefreshCwIcon class="size-4" :class="{ 'animate-spin': loading }" aria-hidden="true" />
         </button>
         <button type="button" class="sms-header-icon" :aria-label="t('messaging.sms.header.latestAria')" :title="t('messaging.sms.header.latest')" @click="emit('latest')">
-          <el-icon><ArrowDownIcon /></el-icon>
+          <ArrowDownIcon class="size-4" aria-hidden="true" />
         </button>
         <button type="button" class="sms-header-icon is-danger" :aria-label="t('messaging.sms.header.deleteAria')" :title="t('messaging.sms.deleteThread')" @click="emit('delete')">
-          <el-icon><Trash2Icon /></el-icon>
+          <Trash2Icon class="size-4" aria-hidden="true" />
         </button>
       </nav>
     </div>

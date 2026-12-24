@@ -6,8 +6,7 @@
 .console-header h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); }
 .device-selector { display: grid; gap: 4px; min-width: 0; }
 .device-selector label, .number-field label { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-weight: 600; }
-.device-selector :deep(.el-select) { width: 100%; }
-.device-selector :deep(.el-select__wrapper) { min-height: 44px; background: var(--ui-surface); }
+.device-selector .phone-device-trigger { min-height: 44px; width: 100%; background: var(--ui-surface); }
 
 .security-notice, .phone-error {
   margin-block-end: 20px;
@@ -84,7 +83,7 @@
 }
 .phone-page button:disabled { cursor: not-allowed; opacity: .5; }
 .phone-page button:focus-visible, .phone-page input:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
-.dial-button .el-icon, .restore-button .el-icon, .secondary-button .el-icon, .incoming-button .el-icon, .control-button .el-icon { flex: none; }
+.dial-button svg, .restore-button svg, .secondary-button svg, .incoming-button svg, .control-button svg { flex: none; }
 .dial-button.is-primary:not(:disabled), .incoming-button.is-primary:not(:disabled) { border-color: var(--ui-primary-solid); background: var(--ui-primary-solid); color: var(--ui-on-primary); }
 .dial-button:hover:not(.is-primary, :disabled), .restore-button:hover:not(:disabled),
 .secondary-button:hover:not(:disabled), .incoming-button:hover:not(.is-primary, :disabled),
@@ -112,18 +111,9 @@
 .active-keypad > p { margin: 0 0 8px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 
 .phone-mode-settings { padding-block: 12px; border-block-start: 1px solid var(--ui-border); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.phone-mode-settings :deep(.el-radio-group) { display: flex; flex-wrap: wrap; gap: 4px; }
-.phone-mode-settings :deep(.el-radio-button__inner) {
-  min-height: 44px;
-  padding-inline: 8px;
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  box-shadow: none;
-}
-.phone-data-strategy { width: min(100%, 220px); }
-.phone-data-strategy :deep(.el-select__wrapper) { min-height: 44px; }
+.phone-mode-settings .phone-mode-group { flex-wrap: wrap; }
+.phone-mode-settings .phone-mode-option { min-height: 44px; padding-inline: 8px; border-radius: var(--ui-radius-sm); box-shadow: none; }
+.phone-data-strategy { width: min(100%, 220px); min-height: 44px; }
 .phone-wifi-calling-switch { flex: 1 1 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .phone-wifi-calling-switch > span { display: grid; gap: 2px; color: var(--ui-text); font-size: var(--ui-font-body-sm); font-weight: 650; }
 .phone-wifi-calling-switch small, .phone-mode-hint { color: var(--ui-text-muted); font-size: var(--ui-font-caption); font-weight: 400; line-height: 1.5; }

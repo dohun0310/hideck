@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { Grid3x3Icon, MicIcon, MicOffIcon, PauseIcon, PhoneOffIcon, PlayIcon, Volume2Icon } from '@lucide/vue'
 import { usePhoneStore } from '../stores/phone'
 import { usePhoneIdentity } from '../composables/usePhoneIdentity'
 import { formatCallDuration, phoneCallStatusLabel, phoneErrorMessage } from '../utils/phone'
 import PhoneDialPad from './PhoneDialPad.vue'
+import { message } from './ui/message'
 import { t } from '../i18n'
 
 const router = useRouter()
@@ -41,7 +41,7 @@ async function hangup() {
     await phone.hangup(call.value)
   } catch (error) {
     phone.error = phoneErrorMessage(error, t('calls.actions.hangupFailed'))
-    ElMessage.error(phone.error)
+    message.error(phone.error)
   } finally {
     ending.value = false
   }
@@ -52,7 +52,7 @@ async function toggleHold() {
     await phone.toggleHold()
   } catch (error) {
     phone.error = phoneErrorMessage(error, t('calls.actions.holdFailed'))
-    ElMessage.error(phone.error)
+    message.error(phone.error)
   }
 }
 
@@ -66,7 +66,7 @@ async function sendDigit(digit: string) {
     await phone.sendDTMF(digit)
     lastDTMF.value = digit
   } catch (error) {
-    ElMessage.error(phoneErrorMessage(error, t('calls.actions.dtmfFailed')))
+    message.error(phoneErrorMessage(error, t('calls.actions.dtmfFailed')))
   }
 }
 </script>
@@ -92,11 +92,9 @@ async function sendDigit(digit: string) {
           :aria-pressed="phone.muted"
           @click="phone.toggleMute"
         >
-          <el-icon>
-            <Volume2Icon v-if="phone.mediaMode === 'listen-only'" />
-            <MicOffIcon v-else-if="phone.muted" />
-            <MicIcon v-else />
-          </el-icon>
+          <Volume2Icon v-if="phone.mediaMode === 'listen-only'" class="size-4" aria-hidden="true" />
+          <MicOffIcon v-else-if="phone.muted" class="size-4" aria-hidden="true" />
+          <MicIcon v-else class="size-4" aria-hidden="true" />
         </button>
         <button
           v-if="canControl"
@@ -107,10 +105,8 @@ async function sendDigit(digit: string) {
           :aria-pressed="!!call.held"
           @click="toggleHold"
         >
-          <el-icon>
-            <PlayIcon v-if="call.held" />
-            <PauseIcon v-else />
-          </el-icon>
+          <PlayIcon v-if="call.held" class="size-4" aria-hidden="true" />
+          <PauseIcon v-else class="size-4" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -120,7 +116,7 @@ async function sendDigit(digit: string) {
           :aria-pressed="keypadOpen"
           @click="toggleKeypad"
         >
-          <el-icon><Grid3x3Icon /></el-icon>
+          <Grid3x3Icon class="size-4" aria-hidden="true" />
         </button>
         <button
           v-if="canControl"
@@ -130,7 +126,7 @@ async function sendDigit(digit: string) {
           :aria-label="ending || callEnding ? t('calls.actions.hangingUp') : t('calls.actions.hangup')"
           @click="hangup"
         >
-          <el-icon><PhoneOffIcon /></el-icon>
+          <PhoneOffIcon class="size-4" aria-hidden="true" />
         </button>
       </div>
     </div>

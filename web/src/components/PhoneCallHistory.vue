@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { EllipsisIcon, PhoneIcon, PhoneIncomingIcon, PhoneMissedIcon, PhoneOutgoingIcon, Trash2Icon, UserPlusIcon } from '@lucide/vue'
 import type { PhoneRecord } from '../services/phone'
 import { usePhoneStore } from '../stores/phone'
@@ -8,6 +7,11 @@ import { usePhoneIdentity } from '../composables/usePhoneIdentity'
 import { phoneContactsService } from '../services/phone-contacts'
 import { formatCallTime, formatRecordDuration, phoneErrorMessage, phoneRecordStatusLabel } from '../utils/phone'
 import { t } from '../i18n'
+import { Button } from './ui/button'
+import { Checkbox } from './ui/checkbox'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu'
+import { message } from './ui/message'
+import { MessageBox } from './ui/message-box'
 
 const props = defineProps<{ records: PhoneRecord[] }>()
 const identities = usePhoneIdentity()
@@ -38,7 +42,7 @@ async function saveContact(record: PhoneRecord) {
   if (!peer) return
   const current = identities.identityFor(peer, record.device_id)
   try {
-    const { value } = await ElMessageBox.prompt(t('calls.history.saveContactHint'), t('calls.history.saveContactTitle'), {
+    const { value } = await MessageBox.prompt(t('calls.history.saveContactHint'), t('calls.history.saveContactTitle'), {
       confirmButtonText: t('common.save'),
       cancelButtonText: t('common.cancel'),
       inputPlaceholder: t('calls.history.contactNamePlaceholder'),
@@ -52,10 +56,10 @@ async function saveContact(record: PhoneRecord) {
       contactId: current?.contact_id
     })
     identities.upsertLocal(ident, peer, record.device_id)
-    ElMessage.success(t('calls.history.contactSaved'))
+    message.success(t('calls.history.contactSaved'))
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error(error instanceof Error ? error.message : t('calls.history.contactSaveFailed'))
+    message.error(error instanceof Error ? error.message : t('calls.history.contactSaveFailed'))
   }
 }
 // 录音播放：用原生 <audio controls> 展示，进度条/拖动/音量/时长都是浏览器
@@ -89,7 +93,7 @@ function redial(record: PhoneRecord) {
   redialing.value = true
   void phone.startCall(record.device_id, peer)
     .catch((error) => {
-      ElMessage.error(error instanceof Error ? error.message : t('calls.history.redialFailed'))
+      message.error(error instanceof Error ? error.message : t('calls.history.redialFailed'))
     })
     .finally(() => { redialing.value = false })
 }
@@ -116,7 +120,7 @@ async function deleteRecords(records: PhoneRecord[]) {
   const count = records.length
   deleting.value = true
   try {
-    await ElMessageBox.confirm(
+    await MessageBox.confirm(
       count === 1
         ? t('calls.history.deleteOneConfirm')
         : t('calls.history.deleteManyConfirm', { count }),
@@ -130,10 +134,10 @@ async function deleteRecords(records: PhoneRecord[]) {
     const deleted = await phone.deleteHistory(records.map((record) => record.id))
     const deletedIDs = new Set(records.map((record) => record.id))
     selectedIDs.value = selectedIDs.value.filter((id) => !deletedIDs.has(id))
-    ElMessage.success(deleted > 0 ? t('calls.history.deleted', { count: deleted }) : t('calls.history.alreadyGone'))
+    message.success(deleted > 0 ? t('calls.history.deleted', { count: deleted }) : t('calls.history.alreadyGone'))
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error(phoneErrorMessage(error, t('calls.history.deleteFailed')))
+    message.error(phoneErrorMessage(error, t('calls.history.deleteFailed')))
   } finally {
     deleting.value = false
   }
@@ -258,42 +262,42 @@ onUnmounted(() => {
     <header>
       <h2 id="phone-history-title">{{ t('calls.history.title') }}</h2>
       <div class="history-header-actions">
-        <el-button v-if="records.length" text :disabled="deleting" @click="toggleManaging">
+        <Button v-if="records.length" variant="ghost" class="history-action" :disabled="deleting" @click="toggleManaging">
           {{ managing ? t('calls.history.done') : t('calls.history.manage') }}
-        </el-button>
+        </Button>
       </div>
     </header>
     <div v-if="records.length" class="history-list">
       <div v-if="managing" class="history-bulk-bar" role="toolbar" :aria-label="t('calls.history.bulkAria')">
         <span>{{ t('calls.history.selected', { count: selectedRecords.length }) }}</span>
         <div>
-          <el-button text :disabled="!deletableRecords.length || deleting" @click="toggleSelectAll">
+          <Button variant="ghost" class="history-action" :disabled="!deletableRecords.length || deleting" @click="toggleSelectAll">
             {{ allSelected ? t('calls.history.deselectAll') : t('calls.history.selectAll') }}
-          </el-button>
-          <el-button
-            type="danger"
-            plain
+          </Button>
+          <Button
+            variant="outline"
+            class="history-action text-destructive"
             :loading="deleting"
             :disabled="!selectedRecords.length"
             @click="deleteRecords(selectedRecords)"
           >
-            <el-icon><Trash2Icon /></el-icon>
+            <Trash2Icon v-if="!deleting" class="size-4" aria-hidden="true" />
             {{ t('common.delete') }}
-          </el-button>
+          </Button>
         </div>
       </div>
       <article v-for="record in records" :key="record.id" class="history-item">
         <div v-if="managing" class="history-selection">
-          <el-checkbox
+          <Checkbox
             :model-value="selectedIDs.includes(record.id)"
             :disabled="activeStatuses.has(record.status) || deleting"
             :title="activeStatuses.has(record.status) ? t('calls.history.deleteAfterCall') : undefined"
             :aria-label="t('calls.history.selectAria', { peer: record.peer || t('calls.unknownNumber') })"
-            @change="setSelected(record.id, $event === true)"
+            @update:model-value="setSelected(record.id, $event === true)"
           />
         </div>
         <div class="history-icon" :class="`is-${record.status}`">
-          <el-icon><component :is="statusIcon(record)" /></el-icon>
+          <component :is="statusIcon(record)" class="size-4" aria-hidden="true" />
         </div>
         <div class="history-copy">
           <div class="history-primary">
@@ -318,32 +322,26 @@ onUnmounted(() => {
             :src="recordingSources[record.id] || undefined"
           />
         </div>
-        <el-dropdown
-          v-if="!managing"
-          trigger="click"
-          placement="bottom-end"
-          @command="handleRecordCommand(record, $event)"
-        >
-          <button type="button" class="record-menu-button" :aria-label="t('calls.history.actionsAria', { peer: record.peer || t('calls.unknownNumber') })">
-            <el-icon><EllipsisIcon /></el-icon>
-          </button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="redial" :disabled="!record.peer || redialing || !!phone.currentCall">
-                <el-icon><PhoneIcon /></el-icon>{{ t('calls.history.redial') }}
-              </el-dropdown-item>
-              <el-dropdown-item command="contact" :disabled="!record.peer">
-                <el-icon><UserPlusIcon /></el-icon>{{ t('calls.history.addContact') }}
-              </el-dropdown-item>
-              <el-dropdown-item command="delete" divided :disabled="activeStatuses.has(record.status) || deleting">
-                <span class="danger-menu-item">
-                  <el-icon><Trash2Icon /></el-icon>
-                  {{ activeStatuses.has(record.status) ? t('calls.history.deleteAfterCall') : t('common.delete') }}
-                </span>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+        <DropdownMenu v-if="!managing">
+          <DropdownMenuTrigger as-child>
+            <button type="button" class="record-menu-button" :aria-label="t('calls.history.actionsAria', { peer: record.peer || t('calls.unknownNumber') })">
+              <EllipsisIcon class="size-4" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem :disabled="!record.peer || redialing || !!phone.currentCall" @select="handleRecordCommand(record, 'redial')">
+              <PhoneIcon aria-hidden="true" />{{ t('calls.history.redial') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem :disabled="!record.peer" @select="handleRecordCommand(record, 'contact')">
+              <UserPlusIcon aria-hidden="true" />{{ t('calls.history.addContact') }}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" :disabled="activeStatuses.has(record.status) || deleting" @select="handleRecordCommand(record, 'delete')">
+              <Trash2Icon aria-hidden="true" />
+              {{ activeStatuses.has(record.status) ? t('calls.history.deleteAfterCall') : t('common.delete') }}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </article>
     </div>
     <div v-else class="history-empty">{{ t('calls.history.empty') }}</div>
@@ -354,14 +352,13 @@ onUnmounted(() => {
 .history-panel { min-width: 0; }
 .history-panel > header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--ui-border); }
 .history-panel h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); }
-.history-panel header :deep(.el-button), .history-bulk-bar :deep(.el-button) { min-height: 44px; }
+.history-action { min-height: 44px; }
 .history-list { max-height: 600px; overflow-y: auto; scrollbar-width: thin; }
 .history-bulk-bar { min-height: 56px; padding: 4px 8px; position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--ui-border); background: var(--ui-surface); }
 .history-bulk-bar > span { color: var(--ui-text); font-size: var(--ui-font-body-sm); font-weight: 650; }
 .history-bulk-bar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .history-item { min-height: 72px; padding: 10px 0; display: flex; align-items: flex-start; gap: 8px; border-bottom: 1px solid var(--ui-border-muted); }
 .history-selection { width: 44px; min-height: 44px; flex: 0 0 44px; display: grid; place-items: center; }
-.history-selection :deep(.el-checkbox) { width: 44px; height: 44px; display: grid; place-items: center; }
 .history-icon { flex: 0 0 22px; min-height: 22px; display: grid; place-items: center; color: var(--ui-text-muted); }
 .history-icon.is-missed, .history-icon.is-rejected, .history-icon.is-failed { color: var(--ui-danger); }
 .history-icon.is-busy { color: var(--ui-warning); }
@@ -378,7 +375,6 @@ onUnmounted(() => {
 .record-menu-button { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-text); cursor: pointer; }
 .record-menu-button:hover { background: var(--ui-surface-muted); }
 .record-menu-button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
-.danger-menu-item { width: 100%; display: inline-flex; align-items: center; gap: 8px; color: var(--ui-danger); }
 .recording-player { width: 100%; max-width: 320px; margin-top: 6px; display: block; }
 .history-empty { padding-block: 18px; color: var(--ui-text-muted); }
 </style>

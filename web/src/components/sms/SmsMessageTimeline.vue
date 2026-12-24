@@ -2,6 +2,7 @@
 import { t } from '../../i18n'
 import { onUnmounted } from 'vue'
 import { Trash2Icon } from '@lucide/vue'
+import { Button } from '../ui/button'
 import type { SMSMessage } from '../../types/api'
 import { formatDeviceDateTime } from '../../utils/deviceTime'
 import EmptyState from '../EmptyState.vue'
@@ -82,7 +83,7 @@ onUnmounted(clearLongPress)
     />
 
     <div v-if="canLoadMore" class="sms-load-more">
-      <el-button text type="primary" :loading="loadingMore" @click="emit('loadMore')">{{ t('messaging.sms.timeline.loadMore') }}</el-button>
+      <Button variant="ghost" class="sms-load-more-button" :loading="loadingMore" @click="emit('loadMore')">{{ t('messaging.sms.timeline.loadMore') }}</Button>
     </div>
 
     <section v-for="group in groups" :key="group.date" class="sms-day-group">
@@ -111,7 +112,7 @@ onUnmounted(clearLongPress)
             :title="t('messaging.sms.deleteMessage')"
             @pointerdown.stop @click="emit('delete', message)"
           >
-            <el-icon><Trash2Icon /></el-icon>
+            <Trash2Icon class="size-4" aria-hidden="true" />
           </button>
         </div>
       </article>
@@ -124,7 +125,7 @@ onUnmounted(clearLongPress)
 .sms-timeline-notice,
 .sms-timeline-empty { min-height: 150px; display: grid; place-items: center; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 .sms-load-more { display: flex; justify-content: center; }
-.sms-load-more :deep(.el-button) { min-height: 44px; }
+.sms-load-more-button { min-height: 44px; }
 .sms-day-group + .sms-day-group { margin-top: 18px; }
 .sms-day-label { display: block; color: var(--ui-text-muted); text-align: center; font-size: var(--ui-font-caption); }
 

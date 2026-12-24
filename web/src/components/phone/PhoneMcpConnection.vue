@@ -5,6 +5,11 @@ import { mcpService, type McpToken } from '../../services/mcp'
 import { errorMessage } from '../../services/http'
 import { useMcpAudioBinding } from './useMcpAudioBinding'
 import { t } from '../../i18n'
+import { Button } from '../ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog'
+import { Field, FieldGroup, FieldLabel } from '../ui/field'
+import { Input } from '../ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 
 const phone = usePhoneStore()
 const open = ref(false)
@@ -64,29 +69,50 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <el-button :type="connection && phone.mediaReady ? 'primary' : 'default'" plain @click="show">{{ status }}</el-button>
-  <el-dialog v-model="open" :title="t('calls.mcp.dialogTitle')" width="min(520px, 92vw)">
-    <p class="mcp-audio-help">{{ t('calls.mcp.help') }}</p>
-    <p v-if="error" class="mcp-audio-error" role="alert">{{ error }}</p>
-    <template v-if="connection">
-      <p role="status">{{ phone.mediaReady ? t('calls.mcp.audioAuthorized') : t('calls.mcp.audioInterrupted') }} · {{ connection.name }}</p>
-      <p class="mcp-audio-id">{{ t('calls.mcp.connectionId') }}<code>{{ connection.id }}</code></p>
-      <p class="mcp-audio-help">{{ t('calls.mcp.unbindHint') }}</p>
-      <el-button :loading="busy" type="danger" plain @click="disconnect">{{ t('calls.mcp.unbind') }}</el-button>
-    </template>
-    <el-form v-else label-position="top" @submit.prevent="connect">
-      <el-form-item :label="t('calls.mcp.token')"><el-select v-model="tokenId" :disabled="busy" :aria-label="t('calls.mcp.tokenAria')"><el-option v-for="token in tokens" :key="token.id" :value="token.id" :label="`${token.name} · ${token.prefix}…`" /></el-select></el-form-item>
-      <el-form-item :label="t('calls.mcp.name')"><el-input v-model="name" :disabled="busy" :aria-label="t('calls.mcp.nameAria')" /></el-form-item>
-      <p v-if="!busy && !tokens.length" class="mcp-audio-help">{{ t('calls.mcp.noTokens') }}</p>
-      <el-button type="primary" native-type="submit" :loading="busy" :disabled="!tokenId || !name.trim()">{{ t('calls.mcp.submit') }}</el-button>
-    </el-form>
-  </el-dialog>
+  <Button variant="outline" class="mcp-audio-button" :class="{ 'text-primary': connection && phone.mediaReady }" @click="show">{{ status }}</Button>
+  <Dialog v-model:open="open">
+    <DialogContent class="sm:max-w-[520px]">
+      <DialogHeader>
+        <DialogTitle>{{ t('calls.mcp.dialogTitle') }}</DialogTitle>
+      </DialogHeader>
+      <div>
+        <p class="mcp-audio-help">{{ t('calls.mcp.help') }}</p>
+        <p v-if="error" class="mcp-audio-error" role="alert">{{ error }}</p>
+        <template v-if="connection">
+          <p role="status">{{ phone.mediaReady ? t('calls.mcp.audioAuthorized') : t('calls.mcp.audioInterrupted') }} · {{ connection.name }}</p>
+          <p class="mcp-audio-id">{{ t('calls.mcp.connectionId') }}<code>{{ connection.id }}</code></p>
+          <p class="mcp-audio-help">{{ t('calls.mcp.unbindHint') }}</p>
+          <Button variant="outline" class="mcp-audio-button text-destructive" :loading="busy" @click="disconnect">{{ t('calls.mcp.unbind') }}</Button>
+        </template>
+        <form v-else @submit.prevent="connect">
+          <FieldGroup class="gap-4">
+            <Field>
+              <FieldLabel for="mcp-audio-token">{{ t('calls.mcp.token') }}</FieldLabel>
+              <Select v-model="tokenId" :disabled="busy">
+                <SelectTrigger id="mcp-audio-token" class="w-full" :aria-label="t('calls.mcp.tokenAria')">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="token in tokens" :key="token.id" :value="token.id">{{ `${token.name} · ${token.prefix}…` }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel for="mcp-audio-name">{{ t('calls.mcp.name') }}</FieldLabel>
+              <Input id="mcp-audio-name" v-model="name" :disabled="busy" :aria-label="t('calls.mcp.nameAria')" />
+            </Field>
+          </FieldGroup>
+          <p v-if="!busy && !tokens.length" class="mcp-audio-help mt-4">{{ t('calls.mcp.noTokens') }}</p>
+          <Button type="submit" class="mcp-audio-button mt-4" :loading="busy" :disabled="!tokenId || !name.trim()">{{ t('calls.mcp.submit') }}</Button>
+        </form>
+      </div>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>
 .mcp-audio-help { color: var(--ui-text-muted); line-height: 1.6; margin-bottom: 16px; }
-.mcp-audio-error { color: var(--el-color-danger); margin-bottom: 12px; }
+.mcp-audio-error { color: var(--ui-danger); margin-bottom: 12px; }
 .mcp-audio-id { overflow-wrap: anywhere; margin: 12px 0; }
-.el-select { width: 100%; }
-@media (max-width: 640px) { :deep(.el-button) { min-height: 44px; } }
+@media (max-width: 640px) { .mcp-audio-button { min-height: 44px; } }
 </style>
