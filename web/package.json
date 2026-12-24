@@ -12,17 +12,24 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@internationalized/date": "^3.12.4",
     "@lucide/vue": "^1.93.0",
+    "@vueuse/core": "^15.1.0",
     "axios": "^1.18.1",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "echarts": "^6.1.0",
     "element-plus": "^2.11.0",
     "flag-icons": "7.5.0",
     "pinia": "^3.0.4",
     "pretendard": "^1.3.9",
     "qrcode.vue": "^3.6.0",
+    "reka-ui": "^2.12.0",
+    "tw-animate-css": "^1.5.0",
     "vue": "^3.5.24",
     "vue-echarts": "^8.0.1",
     "vue-router": "^4.6.4",
+    "vue-sonner": "^2.1.0",
     "vue-virtual-scroller": "^2.0.0-beta.8"
   },
   "devDependencies": {
