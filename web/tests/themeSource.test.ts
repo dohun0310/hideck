@@ -28,8 +28,8 @@ test('light tokens follow the d3h1 design system', () => {
   assert.match(rootBlock, /--ui-primary-solid: var\(--ui-text\);/)
   assert.match(rootBlock, /--ui-radius-md: 8px;/)
   assert.match(rootBlock, /--ui-shadow-sm: none;/)
-  assert.match(rootBlock, /--el-color-primary: var\(--ds-gray-900\);/)
-  assert.match(rootBlock, /--el-border-radius-base: 8px;/)
+  assert.match(rootBlock, /--primary: #151515;/)
+  assert.match(rootBlock, /--radius: 0\.5rem;/)
 })
 
 test('dark tokens use the #151515 background and a readable accent primary', () => {
@@ -39,24 +39,26 @@ test('dark tokens use the #151515 background and a readable accent primary', () 
   assert.match(darkBlock, /--ui-text: #FFFFFF;/)
   assert.match(darkBlock, /--ui-primary-solid: #FFFFFF;/)
   assert.match(darkBlock, /--ui-accent: var\(--ds-purple-400\);/)
-  // Element Plus fills active radio buttons and switches with this color and
-  // draws white labels on it, so it must not be white in dark mode.
-  assert.match(darkBlock, /--el-color-primary: var\(--ds-purple-400\);/)
+  // Kit primary buttons draw dark text on this color, so it must be light in dark mode.
+  assert.match(darkBlock, /--primary: #FFFFFF;/)
+  assert.match(darkBlock, /--primary-foreground: #151515;/)
   assert.doesNotMatch(globalStyles, /html\.classic/)
 })
 
 test('primary buttons use the solid token and 8px radius', () => {
-  assert.match(globalStyles, /\.el-button \{[\s\S]*border-radius: var\(--ui-radius-md\);/)
-  assert.match(globalStyles, /\.el-button--primary:not\(\.is-plain\):not\(\.is-text\):not\(\.is-link\) \{[\s\S]*var\(--ui-primary-solid\)/)
-  assert.match(globalStyles, /\.el-input__wrapper,\s*\.el-select__wrapper,\s*\.el-input-number,\s*\.el-date-editor \{\s*border-radius: var\(--ui-radius-input\) !important;/)
-  assert.match(globalStyles, /\.el-menu-item\.is-active \{[\s\S]*var\(--ui-selected\)/)
+  const button = source('../src/components/ui/button/index.ts')
+  assert.match(button, /rounded-md/)
+  assert.match(button, /default: 'bg-primary text-primary-foreground hover:bg-primary\/90'/)
+  assert.match(globalStyles, /--color-primary: var\(--primary\);/)
 })
 
-test('floating controls draw one themed popper shell without nested panel borders', () => {
-  assert.match(globalStyles, /\.el-select__popper\.el-popper,\s*\.el-dropdown__popper\.el-popper,\s*\.el-picker__popper\.el-popper \{[\s\S]*border-radius: var\(--ui-radius-sm\);/)
-  assert.match(globalStyles, /\.el-select__popper \.el-select-dropdown,\s*\.el-dropdown__popper \.el-dropdown-menu,\s*\.el-picker__popper > \.el-picker-panel \{[\s\S]*border: 0;[\s\S]*background: transparent;/)
-  assert.match(globalStyles, /\.el-dropdown__popper\.el-popper \.el-popper__arrow::before/)
-  assert.match(globalStyles, /\.el-picker__popper\.el-popper \.el-popper__arrow::before/)
+test('floating controls draw one themed shell from the kit tokens', () => {
+  for (const file of ['select/SelectContent.vue', 'dropdown-menu/DropdownMenuContent.vue', 'popover/PopoverContent.vue']) {
+    const content = source(`../src/components/ui/${file}`)
+    assert.match(content, /bg-popover/, file)
+    assert.match(content, /rounded-md/, file)
+  }
+  assert.doesNotMatch(globalStyles, /\.el-|--el-/)
 })
 
 test('header control cycles system, light and dark from the shared composable', () => {

@@ -2,7 +2,6 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
-import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -13,16 +12,10 @@ export default defineConfig(({ mode }) => {
       vue(),
       AutoImport({
         dts: 'src/auto-imports.d.ts',
-        imports: ['vue', 'vue-router', 'pinia'],
-        resolvers: [ElementPlusResolver({ importStyle: false })]
+        imports: ['vue', 'vue-router', 'pinia']
       }),
       Components({
-        dts: 'src/components.d.ts',
-        resolvers: [
-          ElementPlusResolver({
-            importStyle: false
-          })
-        ]
+        dts: 'src/components.d.ts'
       })
     ],
     build: {
@@ -36,10 +29,8 @@ export default defineConfig(({ mode }) => {
             if (id.includes('/src/views/Commands.vue') || id.includes('/src/components/commands') || id.includes('/src/services/commands')) return 'route-commands'
             if (!id.includes('node_modules')) return
             if (id.includes('echarts') || id.includes('zrender') || id.includes('vue-echarts')) return 'echarts'
-            if (id.includes('element-plus')) return 'element-plus'
             if (id.includes('@lucide/vue')) return 'icons'
             if (id.includes('vue-router') || id.includes('pinia') || id.includes('/vue/')) return 'vue-core'
-            if (id.includes('dayjs')) return 'dayjs'
             return 'vendor'
           }
         }
@@ -48,22 +39,11 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       include: [
         '@lucide/vue',
-        'element-plus',
-        'element-plus/es',
         'echarts/core',
         'echarts/renderers',
         'echarts/charts',
         'echarts/components',
-        'vue-echarts',
-        'dayjs',
-        'dayjs/plugin/localeData.js',
-        'dayjs/plugin/customParseFormat.js',
-        'dayjs/plugin/advancedFormat.js',
-        'dayjs/plugin/weekOfYear.js',
-        'dayjs/plugin/weekYear.js',
-        'dayjs/plugin/dayOfYear.js',
-        'dayjs/plugin/isSameOrAfter.js',
-        'dayjs/plugin/isSameOrBefore.js'
+        'vue-echarts'
       ]
     },
     server: {

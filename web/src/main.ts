@@ -6,11 +6,7 @@ import App from './App.vue'
 import { debugCollector } from './debug/collector'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles/flag-icons.scss'
-import 'element-plus/dist/index.css'
-// Element Plus: 暗色主题变量（全局需要）
-import 'element-plus/theme-chalk/dark/css-vars.css'
 import './style.css'
-import { ElLoading } from 'element-plus'
 
 let bootFinished = false
 let bootErrorOverlay: HTMLDivElement | null = null
@@ -129,7 +125,6 @@ app.config.errorHandler = (err) => {
 
 app.use(createPinia())
 app.use(router)
-app.use(ElLoading)
 
 router.onError((err) => {
   showBootError(err, { force: true })
