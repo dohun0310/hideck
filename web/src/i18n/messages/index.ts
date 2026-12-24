@@ -13,11 +13,12 @@ import * as commandCenter from './commandCenter'
 import * as automation from './automation'
 import * as proxyTraffic from './proxyTraffic'
 import * as messaging from './messaging'
+import * as ui from './ui'
 
 type Catalog = Record<string, unknown>
 
 const modules: Record<string, { ko: Catalog; en: Catalog }> = {
-  appUi, notificationUi, phoneScreen, deviceSmsScreens, calls, settingsMain, settingsIntegrations, deviceOps, esimPolicy, commandCenter, automation, proxyTraffic, messaging
+  appUi, notificationUi, phoneScreen, deviceSmsScreens, calls, settingsMain, settingsIntegrations, deviceOps, esimPolicy, commandCenter, automation, proxyTraffic, messaging, ui
 }
 
 function merge(locale: 'ko' | 'en'): Catalog {

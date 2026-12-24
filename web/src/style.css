@@ -434,7 +434,8 @@ button,
   touch-action: manipulation;
 }
 
-*:focus-visible,
+/* Kit components (src/components/ui) draw their own focus ring, so they are left out. */
+*:focus-visible:not([data-slot]),
 .el-button:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
