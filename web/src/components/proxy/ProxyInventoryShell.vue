@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PlusIcon, RotateCwIcon } from '@lucide/vue'
 import { t } from '../../i18n'
+import { Button } from '../ui/button'
 import EmptyState from '../EmptyState.vue'
 import ListSkeleton from '../ListSkeleton.vue'
 
@@ -31,14 +32,14 @@ defineEmits<{
       </div>
 
       <div class="proxy-inventory-actions">
-        <el-button :loading="refreshing" @click="$emit('refresh')">
-          <el-icon aria-hidden="true"><RotateCwIcon /></el-icon>
+        <Button variant="outline" class="max-sm:h-11" :loading="refreshing" @click="$emit('refresh')">
+          <RotateCwIcon v-if="!refreshing" aria-hidden="true" />
           {{ refreshing ? t('proxyTraffic.shell.refreshing') : t('common.refresh') }}
-        </el-button>
-        <el-button type="primary" @click="$emit('add')">
-          <el-icon aria-hidden="true"><PlusIcon /></el-icon>
+        </Button>
+        <Button class="max-sm:h-11" @click="$emit('add')">
+          <PlusIcon aria-hidden="true" />
           {{ addLabel }}
-        </el-button>
+        </Button>
       </div>
     </header>
 
@@ -61,6 +62,4 @@ defineEmits<{
 .proxy-inventory-heading h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: var(--ui-font-weight-title); }
 .proxy-inventory-heading p { margin: 3px 0 0; color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
 .proxy-inventory-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.proxy-inventory-actions :deep(.el-button) { min-height: 36px; margin: 0; }
-@media (max-width: 640px) { .proxy-inventory-actions :deep(.el-button) { min-height: 44px; } }
 </style>

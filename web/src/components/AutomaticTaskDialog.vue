@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
 import { CalendarClockIcon, CardSimIcon, RotateCwIcon, SaveIcon, SlidersHorizontalIcon, XIcon } from '@lucide/vue'
 import { devicesService } from '../services/devices'
 import type { DeviceMgmtListItem } from '../types/api'
@@ -17,6 +16,20 @@ import {
 } from '../utils/automaticTaskEditor'
 import type { AutomaticTaskProfileOption } from '../utils/automaticTaskEditor'
 import { t } from '../i18n'
+import { Button } from './ui/button'
+import { ComboboxSelect } from './ui/combobox'
+import type { ComboboxOption, ComboboxValue } from './ui/combobox'
+import { DatePicker } from './ui/date-picker'
+import { Field, FieldLabel } from './ui/field'
+import { Input } from './ui/input'
+import { Label } from './ui/label'
+import { message } from './ui/message'
+import { NumberField } from './ui/number-field'
+import { Sheet, SheetContent, SheetFooter, SheetTitle } from './ui/sheet'
+import { Switch } from './ui/switch'
+import { TimePicker } from './ui/time-picker'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
 const props = defineProps<{
   modelValue: boolean
@@ -114,7 +127,7 @@ async function loadESIMProfiles() {
   if (requestID !== profileRequest) return
   profilesLoading.value = false
   if (!overview.ok) {
-    ElMessage.error(overview.error.message || t('automation.editor.esimLoadFailed'))
+    message.error(overview.error.message || t('automation.editor.esimLoadFailed'))
     return
   }
   profileOptions.value = mergeAutomaticTaskProfiles(profileOptions.value, flattenAutomaticTaskProfiles(overview.data.profiles))
@@ -148,7 +161,44 @@ function applyProfile(key: string) {
   form.profile_aid = option?.aid || ''
 }
 
-function setTaskType(value: string | number | boolean | undefined) {
+const deviceOptions = computed<ComboboxOption[]>(() => props.devices.map((device) => ({ label: device.name || device.id, value: device.id })))
+const profileSelectOptions = computed<ComboboxOption[]>(() => profileOptions.value.map((profile) => ({ label: profile.label, value: profile.key })))
+const timezoneOptions: ComboboxOption[] = [
+  { label: 'Asia/Shanghai', value: 'Asia/Shanghai' },
+  { label: 'Europe/London', value: 'Europe/London' },
+  { label: 'UTC', value: 'UTC' }
+]
+
+function comboboxText(value: ComboboxValue | ComboboxValue[] | null | undefined): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+}
+
+// Element Plus fired @change only for a different, non-empty pick; keep that so re-picking the
+// current device does not reset the chosen profile.
+function selectDevice(value: ComboboxValue | ComboboxValue[] | null | undefined) {
+  const deviceID = comboboxText(value)
+  if (!deviceID || deviceID === form.device_id) return
+  form.device_id = deviceID
+  changeDevice(deviceID)
+}
+
+function selectProfile(value: ComboboxValue | ComboboxValue[] | null | undefined) {
+  const key = comboboxText(value)
+  if (!key) return
+  selectedProfile.value = key
+  applyProfile(key)
+}
+
+function selectTimezone(value: ComboboxValue | ComboboxValue[] | null | undefined) {
+  const timezone = comboboxText(value)
+  if (timezone) form.timezone = timezone
+}
+
+function setEnvironment(value: unknown) {
+  if (value === 'vowifi' || value === 'cellular') form.environment = value
+}
+
+function setTaskType(value: unknown) {
   const taskType = String(value) as AutomaticTaskType
   if (taskType === 'sms' || taskType === 'call' || taskType === 'public_ip') form.task_type = taskType
 }
@@ -162,7 +212,7 @@ function submit() {
   const error = validateAutomaticTaskInput(form)
   if (error) {
     formError.value = error
-    ElMessage.warning(error)
+    message.warning(error)
     return
   }
   formError.value = ''
@@ -188,168 +238,170 @@ function focusNameInput() {
 </script>
 
 <template>
-  <el-drawer
-    :model-value="modelValue"
-    class="automatic-task-editor"
-    modal-class="automatic-task-editor-scrim"
-    direction="rtl"
-    size="min(720px, 100vw)"
-    append-to-body
-    destroy-on-close
-    :close-on-click-modal="!saving"
-    :close-on-press-escape="!saving"
-    :show-close="false"
-    @update:model-value="handleOpenChange"
-    @opened="focusNameInput"
-  >
-    <template #header>
+  <Sheet :open="modelValue" @update:open="handleOpenChange">
+    <SheetContent
+      side="right"
+      class="automatic-task-editor w-[min(720px,100vw)] gap-0 sm:max-w-none"
+      overlay-class="automatic-task-editor-scrim"
+      :show-close-button="false"
+      :close-on-click-outside="!saving"
+      :close-on-escape="!saving"
+      :aria-describedby="undefined"
+      @opened="focusNameInput"
+    >
       <header class="editor-header">
-        <span class="editor-icon" aria-hidden="true"><el-icon><CalendarClockIcon /></el-icon></span>
+        <span class="editor-icon" aria-hidden="true"><CalendarClockIcon class="size-4" /></span>
         <div>
           <span>TASK EDITOR</span>
-          <h2>{{ task ? t('automation.editor.editTitle') : t('automation.editor.createTitle') }}</h2>
+          <SheetTitle>{{ task ? t('automation.editor.editTitle') : t('automation.editor.createTitle') }}</SheetTitle>
         </div>
-        <el-button circle text :disabled="saving" :aria-label="t('automation.editor.closeAria')" @click="handleOpenChange(false)">
-          <el-icon><XIcon /></el-icon>
-        </el-button>
+        <Button variant="ghost" size="icon" class="size-11 rounded-full" :disabled="saving" :aria-label="t('automation.editor.closeAria')" @click="handleOpenChange(false)">
+          <XIcon aria-hidden="true" />
+        </Button>
       </header>
-    </template>
 
-    <el-form label-position="top" class="task-form" @submit.prevent="submit">
-      <div v-if="formError" class="form-error" role="alert">{{ formError }}</div>
+      <form class="task-form" @submit.prevent="submit">
+        <div v-if="formError" class="form-error" role="alert">{{ formError }}</div>
 
-      <section class="form-section">
-        <header><el-icon><SlidersHorizontalIcon /></el-icon><div><h3>{{ t('automation.editor.sectionTarget') }}</h3><span>{{ t('automation.editor.sectionTargetHint') }}</span></div></header>
-        <div class="form-grid form-grid-identity">
-          <el-form-item :label="t('automation.editor.name')">
-            <el-input ref="nameInput" v-model="form.name" maxlength="80" :disabled="saving" />
-          </el-form-item>
-          <el-form-item :label="t('automation.editor.status')">
-            <el-switch v-model="form.enabled" :disabled="saving" :active-text="t('automation.editor.enabled')" :inactive-text="t('automation.editor.disabled')" />
-          </el-form-item>
-          <el-form-item :label="t('automation.editor.device')">
-            <el-select v-model="form.device_id" filterable class="w-full" :disabled="saving" @change="changeDevice">
-              <el-option v-for="device in devices" :key="device.id" :label="device.name || device.id" :value="device.id" />
-            </el-select>
-          </el-form-item>
-          <el-form-item :label="t('automation.editor.profile')">
-            <div class="profile-selector">
-              <el-select v-model="selectedProfile" filterable class="w-full" :loading="profilesLoading" :disabled="saving" @change="applyProfile">
-                <el-option v-for="profile in profileOptions" :key="profile.key" :label="profile.label" :value="profile.key" />
-              </el-select>
-              <el-tooltip :content="t('automation.editor.readProfiles')">
-                <el-button :loading="profilesLoading" :disabled="saving || !form.device_id" :aria-label="t('automation.editor.readProfiles')" @click="loadESIMProfiles">
-                  <el-icon v-if="!profilesLoading"><RotateCwIcon /></el-icon><span>{{ t('automation.editor.read') }}</span>
-                </el-button>
-              </el-tooltip>
-            </div>
-          </el-form-item>
-        </div>
-      </section>
+        <section class="form-section">
+          <header><SlidersHorizontalIcon class="section-icon" aria-hidden="true" /><div><h3>{{ t('automation.editor.sectionTarget') }}</h3><span>{{ t('automation.editor.sectionTargetHint') }}</span></div></header>
+          <div class="form-grid form-grid-identity">
+            <Field class="task-field">
+              <FieldLabel for="automatic-task-name">{{ t('automation.editor.name') }}</FieldLabel>
+              <Input id="automatic-task-name" ref="nameInput" v-model="form.name" maxlength="80" :disabled="saving" />
+            </Field>
+            <Field class="task-field">
+              <FieldLabel for="automatic-task-enabled">{{ t('automation.editor.status') }}</FieldLabel>
+              <div class="switch-row">
+                <Switch id="automatic-task-enabled" v-model="form.enabled" :disabled="saving" />
+                <Label for="automatic-task-enabled" class="font-normal">{{ form.enabled ? t('automation.editor.enabled') : t('automation.editor.disabled') }}</Label>
+              </div>
+            </Field>
+            <Field class="task-field">
+              <FieldLabel for="automatic-task-device">{{ t('automation.editor.device') }}</FieldLabel>
+              <ComboboxSelect id="automatic-task-device" :model-value="form.device_id" :options="deviceOptions" class="w-full" :disabled="saving" @update:model-value="selectDevice" />
+            </Field>
+            <Field class="task-field">
+              <FieldLabel for="automatic-task-profile">{{ t('automation.editor.profile') }}</FieldLabel>
+              <div class="profile-selector">
+                <ComboboxSelect id="automatic-task-profile" :model-value="selectedProfile" :options="profileSelectOptions" class="w-full" :loading="profilesLoading" :disabled="saving" @update:model-value="selectProfile" />
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <Button variant="outline" class="min-h-11" :loading="profilesLoading" :disabled="saving || !form.device_id" :aria-label="t('automation.editor.readProfiles')" @click="loadESIMProfiles">
+                      <RotateCwIcon v-if="!profilesLoading" aria-hidden="true" /><span>{{ t('automation.editor.read') }}</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{{ t('automation.editor.readProfiles') }}</TooltipContent>
+                </Tooltip>
+              </div>
+            </Field>
+          </div>
+        </section>
 
-      <section class="form-section">
-        <header><el-icon><CardSimIcon /></el-icon><div><h3>{{ t('automation.editor.sectionContent') }}</h3><span>{{ t('automation.editor.sectionContentHint') }}</span></div></header>
-        <div v-if="configError" class="config-state config-error" role="alert">
-          <span>{{ configError }}</span>
-          <el-button text :disabled="configLoading || saving" @click="loadDeviceConfig(form.device_id)">{{ t('automation.editor.reload') }}</el-button>
-        </div>
-        <div v-else-if="configLoading" class="config-state" role="status">{{ t('automation.editor.capabilityLoading') }}</div>
-        <el-form-item :label="t('automation.editor.taskType')">
-          <el-radio-group :model-value="form.task_type" :disabled="taskControlsDisabled" @update:model-value="setTaskType">
-            <el-radio-button value="sms">{{ t('automation.type.sms') }}</el-radio-button>
-            <el-radio-button value="call">{{ t('automation.type.call') }}</el-radio-button>
-            <el-radio-button value="public_ip" :disabled="isPCSC">{{ t('automation.type.publicIp') }}</el-radio-button>
-          </el-radio-group>
-        </el-form-item>
+        <section class="form-section">
+          <header><CardSimIcon class="section-icon" aria-hidden="true" /><div><h3>{{ t('automation.editor.sectionContent') }}</h3><span>{{ t('automation.editor.sectionContentHint') }}</span></div></header>
+          <div v-if="configError" class="config-state config-error" role="alert">
+            <span>{{ configError }}</span>
+            <Button variant="ghost" class="shrink-0" :disabled="configLoading || saving" @click="loadDeviceConfig(form.device_id)">{{ t('automation.editor.reload') }}</Button>
+          </div>
+          <div v-else-if="configLoading" class="config-state" role="status">{{ t('automation.editor.capabilityLoading') }}</div>
+          <Field class="task-field">
+            <FieldLabel id="automatic-task-type-label">{{ t('automation.editor.taskType') }}</FieldLabel>
+            <ToggleGroup type="single" required variant="outline" aria-labelledby="automatic-task-type-label" :model-value="form.task_type" :disabled="taskControlsDisabled" @update:model-value="setTaskType">
+              <ToggleGroupItem value="sms">{{ t('automation.type.sms') }}</ToggleGroupItem>
+              <ToggleGroupItem value="call">{{ t('automation.type.call') }}</ToggleGroupItem>
+              <ToggleGroupItem value="public_ip" :disabled="isPCSC">{{ t('automation.type.publicIp') }}</ToggleGroupItem>
+            </ToggleGroup>
+          </Field>
 
-        <el-form-item v-if="form.task_type !== 'public_ip'" :label="t('automation.editor.environment')">
-          <el-radio-group v-model="form.environment" :disabled="taskControlsDisabled">
-            <el-radio-button value="vowifi">VoWiFi</el-radio-button>
-            <el-radio-button value="cellular" :disabled="isPCSC">{{ t('automation.environment.cellular') }}</el-radio-button>
-          </el-radio-group>
-        </el-form-item>
+          <Field v-if="form.task_type !== 'public_ip'" class="task-field">
+            <FieldLabel id="automatic-task-environment-label">{{ t('automation.editor.environment') }}</FieldLabel>
+            <ToggleGroup type="single" required variant="outline" aria-labelledby="automatic-task-environment-label" :model-value="form.environment" :disabled="taskControlsDisabled" @update:model-value="setEnvironment">
+              <ToggleGroupItem value="vowifi">VoWiFi</ToggleGroupItem>
+              <ToggleGroupItem value="cellular" :disabled="isPCSC">{{ t('automation.environment.cellular') }}</ToggleGroupItem>
+            </ToggleGroup>
+          </Field>
 
-        <div v-if="form.task_type === 'sms'" class="form-grid">
-          <el-form-item :label="t('automation.editor.recipient')"><el-input v-model="form.payload.phone" maxlength="32" :disabled="taskControlsDisabled" /></el-form-item>
-          <el-form-item :label="t('automation.editor.smsContent')"><el-input v-model="form.payload.message" maxlength="1000" :disabled="taskControlsDisabled" /></el-form-item>
-        </div>
-        <div v-if="form.task_type === 'call'" class="form-grid">
-          <el-form-item :label="t('automation.editor.callNumber')"><el-input v-model="form.payload.phone" maxlength="32" :disabled="taskControlsDisabled" /></el-form-item>
-          <el-form-item :label="t('automation.editor.holdSeconds')"><el-input-number v-model="form.payload.hold_seconds" :min="1" :max="60" :disabled="taskControlsDisabled" class="w-full" /></el-form-item>
-        </div>
-      </section>
+          <div v-if="form.task_type === 'sms'" class="form-grid">
+            <Field class="task-field"><FieldLabel for="automatic-task-sms-phone">{{ t('automation.editor.recipient') }}</FieldLabel><Input id="automatic-task-sms-phone" v-model="form.payload.phone" maxlength="32" :disabled="taskControlsDisabled" /></Field>
+            <Field class="task-field"><FieldLabel for="automatic-task-sms-message">{{ t('automation.editor.smsContent') }}</FieldLabel><Input id="automatic-task-sms-message" v-model="form.payload.message" maxlength="1000" :disabled="taskControlsDisabled" /></Field>
+          </div>
+          <div v-if="form.task_type === 'call'" class="form-grid">
+            <Field class="task-field"><FieldLabel for="automatic-task-call-phone">{{ t('automation.editor.callNumber') }}</FieldLabel><Input id="automatic-task-call-phone" v-model="form.payload.phone" maxlength="32" :disabled="taskControlsDisabled" /></Field>
+            <Field class="task-field"><FieldLabel for="automatic-task-hold-seconds">{{ t('automation.editor.holdSeconds') }}</FieldLabel><NumberField id="automatic-task-hold-seconds" v-model="form.payload.hold_seconds" :min="1" :max="60" :disabled="taskControlsDisabled" class="w-full" /></Field>
+          </div>
+        </section>
 
-      <section class="form-section">
-        <header><el-icon><CalendarClockIcon /></el-icon><div><h3>{{ t('automation.editor.sectionSchedule') }}</h3><span>{{ t('automation.editor.sectionScheduleHint') }}</span></div></header>
-        <div class="form-grid form-grid-schedule">
-          <el-form-item :label="t('automation.editor.startDate')"><el-date-picker v-model="form.start_date" type="date" value-format="YYYY-MM-DD" :disabled="saving" class="w-full" /></el-form-item>
-          <el-form-item :label="t('automation.editor.runTime')"><el-time-picker v-model="form.run_time" format="HH:mm" value-format="HH:mm" :disabled="saving" class="w-full" /></el-form-item>
-          <el-form-item :label="t('automation.editor.intervalDays')"><el-input-number v-model="form.interval_days" :min="1" :max="365" :disabled="saving" class="w-full" /></el-form-item>
-          <el-form-item :label="t('automation.editor.timezone')">
-            <el-select v-model="form.timezone" filterable allow-create :disabled="saving" class="w-full">
-              <el-option label="Asia/Shanghai" value="Asia/Shanghai" /><el-option label="Europe/London" value="Europe/London" /><el-option label="UTC" value="UTC" />
-            </el-select>
-          </el-form-item>
-          <el-form-item :label="t('automation.editor.retry')"><el-input-number v-model="form.retry_count" :min="0" :max="10" :disabled="saving" class="w-full" /></el-form-item>
-          <el-form-item :label="t('automation.editor.notify')"><el-switch v-model="form.notify" :disabled="saving" :active-text="t('automation.editor.notifyOn')" :inactive-text="t('automation.editor.notifyOff')" /></el-form-item>
-        </div>
-      </section>
-    </el-form>
-    <template #footer>
-      <div class="editor-footer">
+        <section class="form-section">
+          <header><CalendarClockIcon class="section-icon" aria-hidden="true" /><div><h3>{{ t('automation.editor.sectionSchedule') }}</h3><span>{{ t('automation.editor.sectionScheduleHint') }}</span></div></header>
+          <div class="form-grid form-grid-schedule">
+            <Field class="task-field"><FieldLabel for="automatic-task-start-date">{{ t('automation.editor.startDate') }}</FieldLabel><DatePicker id="automatic-task-start-date" v-model="form.start_date" :disabled="saving" class="w-full" /></Field>
+            <Field class="task-field"><FieldLabel for="automatic-task-run-time">{{ t('automation.editor.runTime') }}</FieldLabel><TimePicker id="automatic-task-run-time" v-model="form.run_time" :minute-step="1" :disabled="saving" class="w-full" /></Field>
+            <Field class="task-field"><FieldLabel for="automatic-task-interval-days">{{ t('automation.editor.intervalDays') }}</FieldLabel><NumberField id="automatic-task-interval-days" :model-value="form.interval_days" :min="1" :max="365" :disabled="saving" class="w-full" @update:model-value="form.interval_days = $event ?? 1" /></Field>
+            <Field class="task-field">
+              <FieldLabel for="automatic-task-timezone">{{ t('automation.editor.timezone') }}</FieldLabel>
+              <ComboboxSelect id="automatic-task-timezone" :model-value="form.timezone" :options="timezoneOptions" allow-create :disabled="saving" class="w-full" @update:model-value="selectTimezone" />
+            </Field>
+            <Field class="task-field"><FieldLabel for="automatic-task-retry">{{ t('automation.editor.retry') }}</FieldLabel><NumberField id="automatic-task-retry" :model-value="form.retry_count" :min="0" :max="10" :disabled="saving" class="w-full" @update:model-value="form.retry_count = $event ?? 0" /></Field>
+            <Field class="task-field">
+              <FieldLabel for="automatic-task-notify">{{ t('automation.editor.notify') }}</FieldLabel>
+              <div class="switch-row">
+                <Switch id="automatic-task-notify" v-model="form.notify" :disabled="saving" />
+                <Label for="automatic-task-notify" class="font-normal">{{ form.notify ? t('automation.editor.notifyOn') : t('automation.editor.notifyOff') }}</Label>
+              </div>
+            </Field>
+          </div>
+        </section>
+      </form>
+
+      <SheetFooter class="editor-footer">
         <span>{{ task ? t('automation.editor.footerEdit') : t('automation.editor.footerCreate') }}</span>
         <div>
-          <el-button :disabled="saving" @click="handleOpenChange(false)">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" :loading="saving" :disabled="saving || deviceConfigUnavailable" @click="submit"><el-icon v-if="!saving"><SaveIcon /></el-icon>{{ t('automation.editor.save') }}</el-button>
+          <Button variant="outline" :disabled="saving" @click="handleOpenChange(false)">{{ t('common.cancel') }}</Button>
+          <Button :loading="saving" :disabled="saving || deviceConfigUnavailable" @click="submit"><SaveIcon v-if="!saving" aria-hidden="true" />{{ t('automation.editor.save') }}</Button>
         </div>
-      </div>
-    </template>
-  </el-drawer>
+      </SheetFooter>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <style scoped>
 :global(.automatic-task-editor-scrim) { background: color-mix(in srgb, #000 54%, transparent); }
-:global(.automatic-task-editor) { border-radius: var(--ui-radius-lg) 0 0 var(--ui-radius-lg); background: var(--ui-surface); }
-:global(.automatic-task-editor .el-drawer__header) { min-height: 70px; margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text); }
-:global(.automatic-task-editor .el-drawer__body) { min-height: 0; padding: 16px 18px 0; overflow-y: auto; }
-:global(.automatic-task-editor .el-drawer__footer) { padding: 0 18px; border-top: 1px solid var(--ui-border); }
-.editor-header { width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+:global(.automatic-task-editor) { border-radius: var(--ui-radius-lg) 0 0 var(--ui-radius-lg); background: var(--ui-surface); overflow: hidden; }
+.editor-header { width: 100%; min-width: 0; min-height: 70px; flex: 0 0 auto; padding: 12px 18px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .editor-icon { width: 38px; height: 38px; border: 1px solid color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 9%, transparent); color: var(--ui-primary); display: grid; place-items: center; }
 .editor-header div > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .editor-header h2 { margin: 4px 0 0; color: var(--ui-text); font-size: 18px; }
-.editor-header :deep(.el-button) { width: 44px; height: 44px; }
 .form-error { margin-bottom: 14px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--ui-danger) 40%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-danger) 7%, transparent); color: var(--ui-danger); font-size: var(--ui-font-body-sm); }
 .config-state { min-height: 44px; margin-bottom: 14px; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 5%, transparent); color: var(--ui-text-muted); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--ui-font-body-sm); }
 .config-error { border-color: color-mix(in srgb, var(--ui-danger) 40%, var(--ui-border)); background: color-mix(in srgb, var(--ui-danger) 7%, transparent); color: var(--ui-danger); }
-.config-state :deep(.el-button) { flex: 0 0 auto; }
 .form-section { padding: 14px 0 2px; border-bottom: 1px solid var(--ui-border); }
 .form-section:last-child { border-bottom: 0; }
 .form-section > header { margin-bottom: 14px; display: flex; align-items: flex-start; gap: 9px; }
-.form-section > header > .el-icon { margin-top: 2px; color: var(--ui-primary); font-size: 18px; }
+.form-section > header > .section-icon { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; color: var(--ui-primary); }
 .form-section h3, .form-section header span { display: block; }
 .form-section h3 { margin: 0; color: var(--ui-text); font-size: 15px; }
 .form-section header span { margin-top: 3px; color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
-.task-form :deep(.el-form-item) { margin-bottom: 15px; }
-.task-form :deep(.el-input__wrapper), .task-form :deep(.el-button), .task-form :deep(.el-radio-button__inner) { min-height: 44px; }
-.task-form :deep(.el-select) { width: 100%; }
+.task-form { min-height: 0; flex: 1 1 auto; padding: 16px 18px 0; overflow-y: auto; }
+.task-field { margin-bottom: 15px; gap: 8px; }
+.task-form :deep(:is([data-slot="input"], [data-slot="button"], [data-slot="toggle-group-item"], [data-slot="number-field-content"], [data-slot="combobox-anchor"], [data-slot="date-picker"], [data-slot="time-picker"])) { min-height: 44px; }
+.switch-row { min-height: 44px; display: flex; align-items: center; gap: 10px; }
 .profile-selector { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .form-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr); gap: 0 16px; }
 .form-grid-identity { grid-template-columns: minmax(0, 1fr) minmax(160px, .5fr); }
 .form-grid-schedule { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.editor-footer { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.editor-footer { min-height: 70px; flex: 0 0 auto; margin: 0; padding: 0 18px; border-top: 1px solid var(--ui-border); display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
 .editor-footer > span { color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
 .editor-footer > div { display: flex; gap: 8px; }
-.editor-footer :deep(.el-button) { min-height: 44px; margin: 0; }
+.editor-footer :deep([data-slot="button"]) { min-height: 44px; }
 @media (max-width: 640px) {
   :global(.automatic-task-editor) { border-radius: 0; }
-  :global(.automatic-task-editor .el-drawer__body) { padding-inline: 14px; }
-  :global(.automatic-task-editor .el-drawer__footer) { padding-bottom: env(safe-area-inset-bottom); }
+  .task-form { padding-inline: 14px; }
   .form-grid, .form-grid-schedule { grid-template-columns: minmax(0, 1fr); }
-  .task-form :deep(.el-switch) { min-width: 44px; min-height: 44px; justify-content: center; }
-  .task-form :deep(.el-input-number__decrease),
-  .task-form :deep(.el-input-number__increase) { width: 44px; height: 44px; top: 0; bottom: auto; }
-  .task-form :deep(.el-input-number .el-input__wrapper) { padding-inline: 44px; }
-  .editor-footer { padding: 10px 0; align-items: stretch; flex-direction: column; }
+  .switch-row { min-width: 44px; min-height: 44px; }
+  .task-form :deep([data-slot="number-field-decrement"]),
+  .task-form :deep([data-slot="number-field-increment"]) { width: 44px; height: 44px; }
+  .editor-footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); align-items: stretch; flex-direction: column; }
   .editor-footer > div { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

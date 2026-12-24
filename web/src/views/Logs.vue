@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { ElMessage } from 'element-plus'
 import { DownloadIcon, PauseIcon, PlayIcon, Trash2Icon } from '@lucide/vue'
+import { Button } from '../components/ui/button'
+import { Checkbox } from '../components/ui/checkbox'
+import { InputGroup, InputGroupInput } from '../components/ui/input-group'
+import { Label } from '../components/ui/label'
+import { message } from '../components/ui/message'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { useLogsStore } from '../stores/logs'
 import { useEventStream } from '../composables/useEventStream'
 import { t } from '../i18n'
@@ -23,7 +28,14 @@ const { logs } = storeToRefs(logsStore)
 const connected = ref(false)
 const paused = ref(false)
 const autoScroll = ref(true)
-const levelFilter = ref<'all' | 'debug' | 'info' | 'warn' | 'error'>('all')
+type LevelFilter = 'all' | 'debug' | 'info' | 'warn' | 'error'
+const levelFilter = ref<LevelFilter>('all')
+const levelOptions: Array<{ label: string; value: Exclude<LevelFilter, 'all'> }> = [
+  { label: 'DEBUG', value: 'debug' },
+  { label: 'INFO', value: 'info' },
+  { label: 'WARN', value: 'warn' },
+  { label: 'ERROR', value: 'error' }
+]
 const searchQuery = ref('')
 const maxLogs = 1000
 const lastConnectError = ref<string>('')
@@ -111,7 +123,7 @@ function exportLogs() {
   a.download = `logs-${formatDeviceDate(deviceNow())}.txt`
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success(t('messaging.logs.exported'))
+  message.success(t('messaging.logs.exported'))
 }
 
 // 日志级别颜色
@@ -172,39 +184,42 @@ watch(levelFilter, () => {
             </p>
           </div>
           <div class="logs-actions">
-            <el-button @click="togglePause">
-              <el-icon aria-hidden="true"><component :is="paused ? PlayIcon : PauseIcon" /></el-icon>
+            <Button variant="outline" class="max-[740px]:h-11" @click="togglePause">
+              <component :is="paused ? PlayIcon : PauseIcon" aria-hidden="true" />
               {{ t(paused ? 'messaging.logs.resume' : 'messaging.logs.pause') }}
-            </el-button>
-            <el-button @click="exportLogs">
-              <el-icon aria-hidden="true"><DownloadIcon /></el-icon>
+            </Button>
+            <Button variant="outline" class="max-[740px]:h-11" @click="exportLogs">
+              <DownloadIcon aria-hidden="true" />
               {{ t('messaging.logs.export') }}
-            </el-button>
-            <el-button @click="clearLogs">
-              <el-icon aria-hidden="true"><Trash2Icon /></el-icon>
+            </Button>
+            <Button variant="outline" class="max-[740px]:h-11" @click="clearLogs">
+              <Trash2Icon aria-hidden="true" />
               {{ t('messaging.logs.clear') }}
-            </el-button>
+            </Button>
           </div>
         </div>
         <div class="logs-filters">
-          <el-select
-            v-model="levelFilter"
-            :aria-label="t('messaging.logs.level')"
-            :placeholder="t('messaging.logs.level')"
-          >
-            <el-option :label="t('common.all')" value="all" />
-            <el-option label="DEBUG" value="debug" />
-            <el-option label="INFO" value="info" />
-            <el-option label="WARN" value="warn" />
-            <el-option label="ERROR" value="error" />
-          </el-select>
-          <el-input
-            v-model="searchQuery"
-            :aria-label="t('messaging.logs.searchPlaceholder')"
-            :placeholder="t('messaging.logs.searchPlaceholder')"
-            clearable
-          />
-          <el-checkbox v-model="autoScroll" :label="t('messaging.logs.autoScroll')" />
+          <Select v-model="levelFilter">
+            <SelectTrigger :aria-label="t('messaging.logs.level')" class="w-full">
+              <SelectValue :placeholder="t('messaging.logs.level')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{{ t('common.all') }}</SelectItem>
+              <SelectItem v-for="option in levelOptions" :key="option.value" :value="option.value">{{ option.label }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <InputGroup>
+            <InputGroupInput
+              v-model="searchQuery"
+              :aria-label="t('messaging.logs.searchPlaceholder')"
+              :placeholder="t('messaging.logs.searchPlaceholder')"
+              clearable
+            />
+          </InputGroup>
+          <div class="logs-autoscroll">
+            <Checkbox id="logs-auto-scroll" v-model="autoScroll" />
+            <Label for="logs-auto-scroll" class="font-normal">{{ t('messaging.logs.autoScroll') }}</Label>
+          </div>
         </div>
         <p v-if="!connected && lastConnectError" class="logs-error" role="status">{{ lastConnectError }}</p>
       </header>
@@ -243,10 +258,9 @@ watch(levelFilter, () => {
 .logs-status { color: var(--ui-warning); }
 .logs-status.is-live { color: var(--ui-success); }
 .logs-actions { gap: 6px; }
-.logs-actions :deep(.el-button) { margin: 0; min-height: 36px; }
 .logs-error { margin: 0; color: var(--ui-danger); font-size: var(--ui-font-body-sm); overflow-wrap: anywhere; }
 .logs-filters { display: grid; grid-template-columns: minmax(100px, 140px) minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
-.logs-filters :deep(.el-checkbox) { margin: 0; }
+.logs-autoscroll { display: flex; align-items: center; gap: 8px; color: var(--ui-text); }
 .log-console {
   min-width: 0;
   overflow: auto;
@@ -278,10 +292,10 @@ watch(levelFilter, () => {
   .logs-workspace { height: auto; grid-template-rows: auto minmax(20rem, 60dvh); }
   .log-row { grid-template-columns: auto minmax(5ch, 1fr); }
   .log-caller, .log-detail { grid-column: 1 / -1; }
-  .logs-actions :deep(.el-button), .logs-filters :deep(.el-checkbox) { min-height: 44px; }
+  .logs-autoscroll { min-height: 44px; }
 }
 @media (max-width: 460px) {
   .logs-filters { grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr); }
-  .logs-filters :deep(.el-checkbox) { grid-column: 1 / -1; }
+  .logs-autoscroll { grid-column: 1 / -1; }
 }
 </style>

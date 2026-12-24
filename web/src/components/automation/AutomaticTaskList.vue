@@ -13,6 +13,9 @@ import {
   formatAutomaticTaskDate
 } from '../../utils/automaticTaskPresentation'
 import { t } from '../../i18n'
+import { Button } from '../ui/button'
+import { Switch } from '../ui/switch'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 
 const props = defineProps<{
   tasks: AutomaticTask[]
@@ -62,7 +65,7 @@ function selectFromKeyboard(event: KeyboardEvent, task: AutomaticTask) {
 
     <div v-if="error" class="task-state task-error" role="alert">
       <span>{{ error }}</span>
-      <el-button text :disabled="loading" @click="emit('refresh')">{{ t('automation.list.reload') }}</el-button>
+      <Button variant="ghost" :disabled="loading" @click="emit('refresh')">{{ t('automation.list.reload') }}</Button>
     </div>
     <div v-if="loading && !loaded" class="task-state">{{ t('automation.list.loading') }}</div>
     <div v-else-if="loaded && !tasks.length" class="task-state task-empty">
@@ -117,28 +120,48 @@ function selectFromKeyboard(event: KeyboardEvent, task: AutomaticTask) {
           </span>
         </span>
         <span class="task-cell task-toggle" role="cell" :data-label="t('automation.list.colEnabled')">
-          <el-switch
+          <Switch
+            class="task-switch"
             :model-value="task.enabled"
             :loading="togglingTaskId === task.id"
             :disabled="actionBusy(task.id)"
             :aria-label="task.enabled ? t('automation.list.disableAria', { name: task.name }) : t('automation.list.enableAria', { name: task.name })"
             @click.stop
-            @change="emit('toggle', task, Boolean($event))"
+            @update:model-value="emit('toggle', task, Boolean($event))"
           />
         </span>
         <span class="task-cell task-actions" role="cell" :data-label="t('automation.list.colActions')" @click.stop>
-          <el-tooltip :content="t('automation.list.runNow')">
-            <el-button
-              text
-              :loading="runningTaskId === task.id"
-              :disabled="actionBusy(task.id)"
-              :aria-label="t('automation.list.runNowAria', { name: task.name })"
-              @click="emit('run', task)"
-            ><el-icon v-if="runningTaskId !== task.id"><PlayIcon /></el-icon></el-button>
-          </el-tooltip>
-          <el-tooltip :content="t('automation.list.history')"><el-button text :disabled="actionBusy(task.id)" :aria-label="t('automation.list.historyAria', { name: task.name })" @click="emit('history', task)"><el-icon><HistoryIcon /></el-icon></el-button></el-tooltip>
-          <el-tooltip :content="t('common.edit')"><el-button text :disabled="actionBusy(task.id)" :aria-label="t('automation.list.editAria', { name: task.name })" @click="emit('edit', task)"><el-icon><PencilIcon /></el-icon></el-button></el-tooltip>
-          <el-tooltip :content="t('common.delete')"><el-button text type="danger" :loading="deletingTaskId === task.id" :disabled="actionBusy(task.id)" :aria-label="t('automation.list.deleteAria', { name: task.name })" @click="emit('delete', task)"><el-icon v-if="deletingTaskId !== task.id"><Trash2Icon /></el-icon></el-button></el-tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                variant="ghost"
+                size="icon"
+                :loading="runningTaskId === task.id"
+                :disabled="actionBusy(task.id)"
+                :aria-label="t('automation.list.runNowAria', { name: task.name })"
+                @click="emit('run', task)"
+              ><PlayIcon v-if="runningTaskId !== task.id" aria-hidden="true" /></Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ t('automation.list.runNow') }}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button variant="ghost" size="icon" :disabled="actionBusy(task.id)" :aria-label="t('automation.list.historyAria', { name: task.name })" @click="emit('history', task)"><HistoryIcon aria-hidden="true" /></Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ t('automation.list.history') }}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button variant="ghost" size="icon" :disabled="actionBusy(task.id)" :aria-label="t('automation.list.editAria', { name: task.name })" @click="emit('edit', task)"><PencilIcon aria-hidden="true" /></Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ t('common.edit') }}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button variant="ghost" size="icon" class="text-destructive hover:text-destructive" :loading="deletingTaskId === task.id" :disabled="actionBusy(task.id)" :aria-label="t('automation.list.deleteAria', { name: task.name })" @click="emit('delete', task)"><Trash2Icon v-if="deletingTaskId !== task.id" aria-hidden="true" /></Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ t('common.delete') }}</TooltipContent>
+          </Tooltip>
         </span>
       </article>
     </div>
@@ -173,7 +196,10 @@ function selectFromKeyboard(event: KeyboardEvent, task: AutomaticTask) {
 .tone-danger { color: var(--ui-danger); }
 .task-toggle { align-items: center; }
 .task-actions { flex-direction: row; justify-content: flex-end; align-items: center; gap: 0; }
-.task-actions :deep(.el-button) { width: 34px; height: 36px; margin: 0; padding: 0; }
+.task-actions [data-slot="button"] { width: 34px; height: 36px; }
+/* Widens the switch hit area to 44px without changing its drawn size. */
+.task-switch { position: relative; }
+.task-switch::after { content: ''; position: absolute; inset: -13px -6px; }
 @media (hover: hover) and (pointer: fine) {
   .task-item:hover:not(.selected) { background: var(--ui-surface-muted); }
 }
@@ -190,7 +216,6 @@ function selectFromKeyboard(event: KeyboardEvent, task: AutomaticTask) {
   .task-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .task-toggle { grid-column: 2; justify-self: end; }
   .task-actions { grid-column: 1 / -1; grid-row: auto; }
-  .task-actions :deep(.el-button) { width: 44px; height: 44px; }
-  .task-toggle :deep(.el-switch) { min-width: 44px; min-height: 44px; justify-content: center; }
+  .task-actions [data-slot="button"] { width: 44px; height: 44px; }
 }
 </style>

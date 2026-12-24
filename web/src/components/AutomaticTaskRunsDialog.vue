@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
 import { CircleCheckIcon, CircleXIcon, ClockIcon, HistoryIcon, InfoIcon, RotateCwIcon, XIcon } from '@lucide/vue'
 import { automationService } from '../services/automation'
+import { Button } from './ui/button'
+import { message } from './ui/message'
+import { Pagination } from './ui/pagination'
+import { Sheet, SheetContent, SheetTitle } from './ui/sheet'
 import type { AutomaticTask, AutomaticTaskRun } from '../types/automation'
 import {
   automaticTaskRunResult,
@@ -58,7 +61,7 @@ async function loadRuns(silent = false) {
   loaded.value = true
   if (!result.ok) {
     runsError.value = result.error.message || t('automation.runs.loadFailed')
-    if (!silent) ElMessage.error(runsError.value)
+    if (!silent) message.error(runsError.value)
     return
   }
   runsError.value = ''
@@ -79,95 +82,91 @@ function handleOpenChange(open: boolean) {
 </script>
 
 <template>
-  <el-drawer
-    :model-value="modelValue"
-    class="automatic-task-runs"
-    modal-class="automatic-task-runs-scrim"
-    direction="rtl"
-    size="min(620px, 100vw)"
-    append-to-body
-    destroy-on-close
-    :show-close="false"
-    @update:model-value="handleOpenChange"
-  >
-    <template #header>
+  <Sheet :open="modelValue" @update:open="handleOpenChange">
+    <SheetContent
+      side="right"
+      class="automatic-task-runs w-[min(620px,100vw)] gap-0 sm:max-w-none"
+      overlay-class="automatic-task-runs-scrim"
+      :show-close-button="false"
+      :aria-describedby="undefined"
+    >
       <header class="runs-header">
-        <span class="runs-icon" aria-hidden="true"><el-icon><HistoryIcon /></el-icon></span>
+        <span class="runs-icon" aria-hidden="true"><HistoryIcon class="size-4" /></span>
         <div>
           <span>EXECUTION HISTORY</span>
-          <h2>{{ task ? t('automation.runs.titleWithTask', { name: task.name }) : t('automation.runs.title') }}</h2>
+          <SheetTitle>{{ task ? t('automation.runs.titleWithTask', { name: task.name }) : t('automation.runs.title') }}</SheetTitle>
         </div>
-        <el-button circle text :aria-label="t('automation.runs.closeAria')" @click="handleOpenChange(false)"><el-icon><XIcon /></el-icon></el-button>
+        <Button variant="ghost" size="icon" class="size-11 rounded-full" :aria-label="t('automation.runs.closeAria')" @click="handleOpenChange(false)"><XIcon aria-hidden="true" /></Button>
       </header>
-    </template>
 
-    <section class="runs-toolbar" :aria-label="t('automation.runs.summaryAria')">
-      <div><strong>{{ loaded ? total : '—' }}</strong><span>{{ t('automation.runs.countLabel') }}</span></div>
-      <el-button :loading="loading" :disabled="loading || !task" @click="loadRuns(false)">
-        <el-icon v-if="!loading"><RotateCwIcon /></el-icon>{{ t('common.refresh') }}
-      </el-button>
-    </section>
+      <div class="runs-body">
+        <section class="runs-toolbar" :aria-label="t('automation.runs.summaryAria')">
+          <div><strong>{{ loaded ? total : '—' }}</strong><span>{{ t('automation.runs.countLabel') }}</span></div>
+          <Button variant="outline" class="h-10 max-sm:h-11" :loading="loading" :disabled="loading || !task" @click="loadRuns(false)">
+            <RotateCwIcon v-if="!loading" aria-hidden="true" />{{ t('common.refresh') }}
+          </Button>
+        </section>
 
-    <div v-if="runsError" class="runs-error" role="alert">
-      <span>{{ runsError }}</span>
-      <el-button text :disabled="loading" @click="loadRuns(false)">{{ t('automation.runs.reload') }}</el-button>
-    </div>
-    <div v-if="loading && !loaded" class="runs-state">{{ t('automation.runs.loading') }}</div>
-    <div v-else-if="loaded && !runs.length" class="runs-state">
-      <strong>{{ t('automation.runs.empty') }}</strong>
-      <span>{{ t('automation.runs.emptyHint') }}</span>
-    </div>
-    <div v-else-if="runs.length" class="run-timeline" aria-live="polite">
-      <article v-for="run in runs" :key="run.id" class="run-item" :class="`tone-${automaticTaskStatus(run.status).tone}`">
-        <span class="run-marker" aria-hidden="true">
-          <el-icon v-if="run.status === 'success'"><CircleCheckIcon /></el-icon>
-          <el-icon v-else-if="run.status === 'failed'"><CircleXIcon /></el-icon>
-          <el-icon v-else-if="run.status === 'running'"><ClockIcon /></el-icon>
-          <el-icon v-else><InfoIcon /></el-icon>
-        </span>
-        <div class="run-content">
-          <header>
-            <time>{{ formatAutomaticTaskDate(run.scheduled_at) }}</time>
-            <strong>{{ automaticTaskStatus(run.status).label }}</strong>
-          </header>
-          <p :class="{ 'run-error-text': run.error }">{{ automaticTaskRunResult(run) }}</p>
-          <dl>
-            <div><dt>{{ t('automation.runs.attempts') }}</dt><dd>{{ run.attempts }}</dd></div>
-            <div><dt>{{ t('automation.runs.started') }}</dt><dd>{{ formatAutomaticTaskDate(run.started_at) }}</dd></div>
-            <div><dt>{{ t('automation.runs.finished') }}</dt><dd>{{ formatAutomaticTaskDate(run.finished_at) }}</dd></div>
-          </dl>
+        <div v-if="runsError" class="runs-error" role="alert">
+          <span>{{ runsError }}</span>
+          <Button variant="ghost" :disabled="loading" @click="loadRuns(false)">{{ t('automation.runs.reload') }}</Button>
         </div>
-      </article>
-    </div>
+        <div v-if="loading && !loaded" class="runs-state">{{ t('automation.runs.loading') }}</div>
+        <div v-else-if="loaded && !runs.length" class="runs-state">
+          <strong>{{ t('automation.runs.empty') }}</strong>
+          <span>{{ t('automation.runs.emptyHint') }}</span>
+        </div>
+        <div v-else-if="runs.length" class="run-timeline" aria-live="polite">
+          <article v-for="run in runs" :key="run.id" class="run-item" :class="`tone-${automaticTaskStatus(run.status).tone}`">
+            <span class="run-marker" aria-hidden="true">
+              <CircleCheckIcon v-if="run.status === 'success'" class="size-3.75" />
+              <CircleXIcon v-else-if="run.status === 'failed'" class="size-3.75" />
+              <ClockIcon v-else-if="run.status === 'running'" class="size-3.75" />
+              <InfoIcon v-else class="size-3.75" />
+            </span>
+            <div class="run-content">
+              <header>
+                <time>{{ formatAutomaticTaskDate(run.scheduled_at) }}</time>
+                <strong>{{ automaticTaskStatus(run.status).label }}</strong>
+              </header>
+              <p :class="{ 'run-error-text': run.error }">{{ automaticTaskRunResult(run) }}</p>
+              <dl>
+                <div><dt>{{ t('automation.runs.attempts') }}</dt><dd>{{ run.attempts }}</dd></div>
+                <div><dt>{{ t('automation.runs.started') }}</dt><dd>{{ formatAutomaticTaskDate(run.started_at) }}</dd></div>
+                <div><dt>{{ t('automation.runs.finished') }}</dt><dd>{{ formatAutomaticTaskDate(run.finished_at) }}</dd></div>
+              </dl>
+            </div>
+          </article>
+        </div>
 
-    <div v-if="total > PAGE_SIZE" class="runs-pagination">
-      <el-pagination
-        v-model:current-page="page"
-        :page-size="PAGE_SIZE"
-        :total="total"
-        :pager-count="5"
-        layout="prev, pager, next"
-        @current-change="loadRuns(false)"
-      />
-    </div>
-  </el-drawer>
+        <div v-if="total > PAGE_SIZE" class="runs-pagination">
+          <Pagination
+            v-model:page="page"
+            :items-per-page="PAGE_SIZE"
+            :total="total"
+            :sibling-count="0"
+            show-edges
+            class="mx-0 w-auto"
+            @update:page="loadRuns(false)"
+          />
+        </div>
+      </div>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <style scoped>
 :global(.automatic-task-runs-scrim) { background: color-mix(in srgb, #000 54%, transparent); }
 :global(.automatic-task-runs) { border-radius: var(--ui-radius-lg) 0 0 var(--ui-radius-lg); background: var(--ui-surface); }
-:global(.automatic-task-runs .el-drawer__header) { min-height: 70px; margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text); }
-:global(.automatic-task-runs .el-drawer__body) { min-height: 0; padding: 0 18px 24px; overflow-y: auto; }
-.runs-header { width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.runs-header { min-height: 70px; padding: 12px 18px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text); width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .runs-icon { width: 38px; height: 38px; border: 1px solid color-mix(in srgb, var(--ui-primary) 42%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-primary) 9%, transparent); color: var(--ui-primary); display: grid; place-items: center; }
 .runs-header div > span { color: var(--ui-primary); font: var(--ui-font-caption)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .runs-header h2 { margin: 4px 0 0; color: var(--ui-text); font-size: 18px; overflow-wrap: anywhere; }
-.runs-header :deep(.el-button) { width: 44px; height: 44px; }
+.runs-body { min-height: 0; flex: 1; padding: 0 18px 24px; overflow-y: auto; }
 .runs-toolbar { min-height: 68px; border-bottom: 1px solid var(--ui-border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .runs-toolbar strong, .runs-toolbar span { display: block; }
 .runs-toolbar strong { color: var(--ui-text); font-size: 18px; }
 .runs-toolbar span { margin-top: 2px; color: var(--ui-muted); font-size: var(--ui-font-caption); }
-.runs-toolbar :deep(.el-button) { min-height: 40px; }
 .runs-error { margin-top: 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--ui-danger) 40%, var(--ui-border)); border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--ui-danger) 7%, transparent); color: var(--ui-danger); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--ui-font-body-sm); }
 .runs-state { min-height: 220px; color: var(--ui-text-muted); display: grid; place-items: center; align-content: center; gap: 7px; text-align: center; }
 .runs-state strong { color: var(--ui-text); }
@@ -177,7 +176,6 @@ function handleOpenChange(open: boolean) {
 .run-item::before { content: ''; position: absolute; top: 38px; bottom: -8px; left: 15px; width: 1px; background: var(--ui-border); }
 .run-item:last-child::before { display: none; }
 .run-marker { position: absolute; top: 15px; left: 2px; z-index: 1; width: 28px; height: 28px; border: 1px solid currentColor; border-radius: 50%; background: var(--ui-surface-strong); display: grid; place-items: center; }
-.run-marker .el-icon { font-size: 15px; }
 .tone-info { color: var(--ui-info); }
 .tone-warning { color: var(--ui-warning); }
 .tone-success { color: var(--ui-success); }
@@ -194,13 +192,10 @@ function handleOpenChange(open: boolean) {
 .runs-pagination { padding-top: 16px; display: flex; justify-content: flex-end; }
 @media (max-width: 640px) {
   :global(.automatic-task-runs) { border-radius: 0; }
-  :global(.automatic-task-runs .el-drawer__body) { padding: 0 14px calc(88px + env(safe-area-inset-bottom)); }
-  .runs-toolbar :deep(.el-button) { min-height: 44px; }
+  .runs-body { padding: 0 14px calc(88px + env(safe-area-inset-bottom)); }
   .run-content dl { grid-template-columns: auto minmax(0, 1fr); }
   .runs-pagination { justify-content: center; }
-  .runs-pagination :deep(.btn-prev),
-  .runs-pagination :deep(.btn-next),
-  .runs-pagination :deep(.el-pager li) { min-width: 44px; height: 44px; }
+  .runs-pagination :deep(:is([data-slot="pagination-previous"], [data-slot="pagination-next"], [data-slot="pagination-link"])) { min-width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :global(.automatic-task-runs), :global(.automatic-task-runs-scrim) { animation: none !important; transition-duration: 120ms !important; }

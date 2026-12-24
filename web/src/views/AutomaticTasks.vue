@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { PlusIcon, RotateCwIcon } from '@lucide/vue'
 import AutomaticTaskDialog from '../components/AutomaticTaskDialog.vue'
 import AutomaticTaskRunsDialog from '../components/AutomaticTaskRunsDialog.vue'
 import AutomaticTaskDetail from '../components/automation/AutomaticTaskDetail.vue'
 import AutomaticTaskList from '../components/automation/AutomaticTaskList.vue'
+import { Button } from '../components/ui/button'
+import { message } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
 import { automationService } from '../services/automation'
 import { devicesService } from '../services/devices'
 import type { DeviceMgmtListItem } from '../types/api'
@@ -48,7 +50,7 @@ async function loadTasks(silent = false): Promise<boolean> {
   if (!silent) loading.value = false
   if (!result.ok) {
     tasksError.value = result.error.message || t('automation.page.loadFailed')
-    if (!silent) ElMessage.error(tasksError.value)
+    if (!silent) message.error(tasksError.value)
     return false
   }
   tasks.value = result.data
@@ -61,7 +63,7 @@ async function loadTasks(silent = false): Promise<boolean> {
 async function loadDevices() {
   const result = await devicesService.listManaged()
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('automation.page.devicesLoadFailed'))
+    message.error(result.error.message || t('automation.page.devicesLoadFailed'))
     return
   }
   devices.value = result.data.devices
@@ -106,12 +108,12 @@ async function saveTask(input: AutomaticTaskInput) {
     : await automationService.create(input)
   saving.value = false
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('automation.page.saveFailed'))
+    message.error(result.error.message || t('automation.page.saveFailed'))
     return
   }
   dialogOpen.value = false
   selectedTaskId.value = result.data.id
-  ElMessage.success(updatingTask ? t('automation.page.updated') : t('automation.page.created'))
+  message.success(updatingTask ? t('automation.page.updated') : t('automation.page.created'))
   await loadTasks(true)
 }
 
@@ -121,7 +123,7 @@ async function toggleTask(task: AutomaticTask, enabled: boolean) {
   const result = await automationService.update(task.id, taskToInput(task, { enabled }))
   togglingTaskId.value = null
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('automation.page.toggleFailed'))
+    message.error(result.error.message || t('automation.page.toggleFailed'))
     return
   }
   Object.assign(task, result.data)
@@ -133,16 +135,16 @@ async function runNow(task: AutomaticTask) {
   const result = await automationService.runNow(task.id)
   runningTaskId.value = null
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('automation.page.queueFailed'))
+    message.error(result.error.message || t('automation.page.queueFailed'))
     return
   }
-  ElMessage.success(t('automation.page.queued'))
+  message.success(t('automation.page.queued'))
   openHistory(task)
 }
 
 async function removeTask(task: AutomaticTask) {
   if (rowBusy(task.id)) return
-  const confirmed = await ElMessageBox.confirm(t('automation.page.deleteConfirm', { name: task.name }), t('automation.page.deleteTitle'), {
+  const confirmed = await MessageBox.confirm(t('automation.page.deleteConfirm', { name: task.name }), t('automation.page.deleteTitle'), {
     confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning'
   }).then(() => true).catch(() => false)
   if (!confirmed) return
@@ -150,12 +152,12 @@ async function removeTask(task: AutomaticTask) {
   const result = await automationService.remove(task.id)
   deletingTaskId.value = null
   if (!result.ok) {
-    ElMessage.error(result.error.message || t('automation.page.deleteFailed'))
+    message.error(result.error.message || t('automation.page.deleteFailed'))
     return
   }
   tasks.value = tasks.value.filter((item) => item.id !== task.id)
   syncSelection()
-  ElMessage.success(t('automation.page.deleted'))
+  message.success(t('automation.page.deleted'))
 }
 
 function openHistory(task: AutomaticTask) {
@@ -189,12 +191,12 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
         <p>{{ t('automation.page.subtitle') }}</p>
       </div>
       <div class="heading-actions">
-        <el-button :loading="loading" :disabled="loading" @click="loadTasks()">
-          <el-icon v-if="!loading"><RotateCwIcon /></el-icon>{{ t('common.refresh') }}
-        </el-button>
-        <el-button type="primary" @click="openCreate">
-          <el-icon><PlusIcon /></el-icon>{{ t('automation.page.newTask') }}
-        </el-button>
+        <Button variant="outline" class="h-10 max-sm:h-11" :loading="loading" :disabled="loading" @click="loadTasks()">
+          <RotateCwIcon v-if="!loading" aria-hidden="true" />{{ t('common.refresh') }}
+        </Button>
+        <Button class="h-10 max-sm:h-11" @click="openCreate">
+          <PlusIcon aria-hidden="true" />{{ t('automation.page.newTask') }}
+        </Button>
       </div>
     </header>
 
@@ -243,13 +245,9 @@ function taskToInput(task: AutomaticTask, overrides: Partial<AutomaticTaskInput>
 .page-heading h1 { margin: 0 0 3px; color: var(--ui-text); font-size: var(--ui-font-page-title); font-weight: var(--ui-font-weight-title); }
 .page-heading p { margin: 0; color: var(--ui-muted); font-size: var(--ui-font-body-sm); }
 .heading-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.heading-actions :deep(.el-button) { min-height: 40px; margin: 0; }
 .automation-shell { min-width: 0; display: grid; border-top: 1px solid var(--ui-border); }
 .automation-shell.detail-open { grid-template-columns: minmax(620px, 2.4fr) minmax(270px, 1fr); }
 @container (max-width: 930px) {
   .automation-shell.detail-open { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 640px) {
-  .heading-actions :deep(.el-button) { min-height: 44px; }
 }
 </style>

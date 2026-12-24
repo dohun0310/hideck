@@ -44,7 +44,7 @@ test('proxy page uses the compact production inventory workspace', () => {
 test('proxy controls retain real runtime facts and accessible actions', () => {
   assert.match(modeSwitch, /aria-current/)
   assert.match(modeSwitch, /min-height: 44px/)
-  assert.match(upstreamInventory, /<el-checkbox v-model="autoProbe">/)
+  assert.match(upstreamInventory, /<Checkbox id="proxy-auto-probe" v-model="autoProbe" \/>[\s\S]*<Label for="proxy-auto-probe"/)
   assert.doesNotMatch(upstreamInventory, /<input[^>]+type="checkbox"/)
   assert.match(outboundInventory, /row\.lastError/)
   assert.match(outboundInventory, /:disabled="!row\.enabled"/)
@@ -77,8 +77,8 @@ test('both proxy modes share one compact inventory shell', () => {
 
 test('upstream authentication inputs do not stretch to the helper text row', () => {
   assert.match(upstreamEditor, /\.proxy-editor-grid \{[^}]*align-items:\s*start;/)
-  assert.match(upstreamEditor, /<span>{{ t\('proxyTraffic\.upstreamEditor\.username'\) }}<\/span>[\s\S]*<el-input[^>]*form\.username/)
-  assert.match(upstreamEditor, /<span>{{ t\('proxyTraffic\.upstreamEditor\.password'\) }}<\/span>[\s\S]*<el-input[^>]*form\.password/)
+  assert.match(upstreamEditor, /<span>{{ t\('proxyTraffic\.upstreamEditor\.username'\) }}<\/span>[\s\S]*<Input[^>]*form\.username/)
+  assert.match(upstreamEditor, /<span>{{ t\('proxyTraffic\.upstreamEditor\.password'\) }}<\/span>[\s\S]*<PasswordInput[^>]*form\.password/)
 })
 
 test('outbound editing never falls back to incomplete overview data', () => {
@@ -90,7 +90,7 @@ test('outbound editing never falls back to incomplete overview data', () => {
   assert.ok(rejectIndex > fetchIndex)
   assert.ok(openIndex > rejectIndex)
   assert.doesNotMatch(proxyView, /已使用概览数据/)
-  assert.match(proxyView, /ElMessage\.error\(err\.message \|\| t\('proxyTraffic\.page\.loadInstanceFailed'\)\)/)
+  assert.match(proxyView, /message\.error\(err\.message \|\| t\('proxyTraffic\.page\.loadInstanceFailed'\)\)/)
 })
 
 test('only the latest upstream refresh owns page errors and loading flags', () => {
@@ -122,6 +122,6 @@ test('only the latest upstream refresh owns page errors and loading flags', () =
 
 test('upstream save keeps a public DNS probe warning visible', () => {
   assert.match(proxyView, /result\.status === 'warning'/)
-  assert.match(proxyView, /ElMessage\.warning\(message\)/)
+  assert.match(proxyView, /if \(result\.status === 'warning'\) \{\s*message\.warning\(text\)/)
   assert.match(upstreamEditor, /t\('proxyTraffic\.upstreamEditor\.addressHint'\)/)
 })

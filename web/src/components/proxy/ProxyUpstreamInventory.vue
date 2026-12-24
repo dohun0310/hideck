@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { LinkIcon, PencilIcon, Trash2Icon } from '@lucide/vue'
 import { t } from '../../i18n'
+import { Checkbox } from '../ui/checkbox'
+import { Label } from '../ui/label'
 import type { UpstreamProxyPresentation } from '../../utils/proxyPresentation'
 import ProxyInventoryShell from './ProxyInventoryShell.vue'
 import ProxyStatusBadge from './ProxyStatusBadge.vue'
@@ -39,7 +41,10 @@ defineEmits<{
 
     <template #tools>
       <div class="proxy-probe-toolbar">
-        <el-checkbox v-model="autoProbe">{{ t('proxyTraffic.upstream.autoProbe') }}</el-checkbox>
+        <div class="flex min-h-11 items-center gap-2">
+          <Checkbox id="proxy-auto-probe" v-model="autoProbe" />
+          <Label for="proxy-auto-probe" class="font-normal text-[var(--ui-text)]">{{ t('proxyTraffic.upstream.autoProbe') }}</Label>
+        </div>
         <span>{{ autoProbe ? t('proxyTraffic.upstream.autoProbeOn') : t('proxyTraffic.upstream.autoProbeOff') }}</span>
       </div>
     </template>
@@ -135,8 +140,6 @@ defineEmits<{
 <style scoped>
 .proxy-table-wrap { min-width: 0; container-type: inline-size; }
 .proxy-probe-toolbar { padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
-.proxy-probe-toolbar :deep(.el-checkbox) { min-height: 44px; margin-right: 0; }
-.proxy-probe-toolbar :deep(.el-checkbox__label) { color: var(--ui-text); }
 .proxy-observation-meta { display: block; margin-top: 5px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); line-height: 1.5; }
 .proxy-egress-ip { display: block; margin-top: 6px; }
 .proxy-egress-warning { display: block; margin-top: 6px; color: var(--ui-warning); font-size: var(--ui-font-caption); line-height: 1.5; }

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import ErrorState from '../components/ErrorState.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { message } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
 import { t } from '../i18n'
 import ProxyCountryRuleDrawer from '../components/proxy/ProxyCountryRuleDrawer.vue'
 import ProxyInstanceEditorDrawer from '../components/proxy/ProxyInstanceEditorDrawer.vue'
@@ -121,11 +122,11 @@ async function saveConfig() {
   try {
     const result = await proxyStore.saveConfig(instances.value)
     if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.saveFailed'))
-    ElMessage.success(t('proxyTraffic.page.configSaved'))
+    message.success(t('proxyTraffic.page.configSaved'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.saveFailed'))
+    message.error(err.message || t('proxyTraffic.page.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -135,11 +136,11 @@ async function startInstance(id: string) {
   try {
     const result = await proxyStore.startInstance(id)
     if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.startFailed'))
-    ElMessage.success(t('proxyTraffic.page.started'))
+    message.success(t('proxyTraffic.page.started'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.startFailed'))
+    message.error(err.message || t('proxyTraffic.page.startFailed'))
   }
 }
 
@@ -147,11 +148,11 @@ async function stopInstance(id: string) {
   try {
     const result = await proxyStore.stopInstance(id)
     if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.stopFailed'))
-    ElMessage.success(t('proxyTraffic.page.stopped'))
+    message.success(t('proxyTraffic.page.stopped'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.stopFailed'))
+    message.error(err.message || t('proxyTraffic.page.stopFailed'))
   }
 }
 
@@ -159,11 +160,11 @@ async function restartInstance(id: string) {
   try {
     const result = await proxyStore.restartInstance(id)
     if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.restartFailed'))
-    ElMessage.success(t('proxyTraffic.page.restarted'))
+    message.success(t('proxyTraffic.page.restarted'))
     await fetchOverview()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.restartFailed'))
+    message.error(err.message || t('proxyTraffic.page.restartFailed'))
   }
 }
 
@@ -200,7 +201,7 @@ async function openDrawer(inst?: ProxyInstance) {
     drawerOpen.value = true
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.loadInstanceFailed'))
+    message.error(err.message || t('proxyTraffic.page.loadInstanceFailed'))
   }
 }
 
@@ -208,19 +209,19 @@ function saveForm() {
   const form = { ...instanceForm.value }
 
   if (!form.id) {
-    ElMessage.warning(t('proxyTraffic.page.instanceIdRequired'))
+    message.warning(t('proxyTraffic.page.instanceIdRequired'))
     return
   }
   if (!form.device_id) {
-    ElMessage.warning(t('proxyTraffic.page.deviceRequired'))
+    message.warning(t('proxyTraffic.page.deviceRequired'))
     return
   }
   if (form.mode !== 'socks5' && form.mode !== 'http') {
-    ElMessage.warning(t('proxyTraffic.page.modeUnsupported'))
+    message.warning(t('proxyTraffic.page.modeUnsupported'))
     return
   }
   if (form.listen_port <= 0 || form.listen_port > 65535) {
-    ElMessage.warning(t('proxyTraffic.page.invalidPort'))
+    message.warning(t('proxyTraffic.page.invalidPort'))
     return
   }
   if (!form.listen_addr) {
@@ -231,7 +232,7 @@ function saveForm() {
     form.username = (form.username || '').trim()
     form.password = (form.password || '').trim()
     if (!form.username || !form.password) {
-      ElMessage.warning(t('proxyTraffic.page.authRequired'))
+      message.warning(t('proxyTraffic.page.authRequired'))
       return
     }
   } else {
@@ -246,7 +247,7 @@ function saveForm() {
     }
   } else {
     if (instances.value.some((i) => i.id === form.id)) {
-      ElMessage.warning(t('proxyTraffic.page.instanceIdExists'))
+      message.warning(t('proxyTraffic.page.instanceIdExists'))
       return
     }
     instances.value.push(form)
@@ -257,7 +258,7 @@ function saveForm() {
 }
 
 async function deleteInstance(id: string) {
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('proxyTraffic.page.deleteInstanceConfirm', { id }),
     t('proxyTraffic.page.confirmDeleteTitle'),
     { confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -396,16 +397,16 @@ async function saveUpstreamForm() {
   form.addr = (form.addr || '').trim()
 
   if (!form.id) {
-    ElMessage.warning(t('proxyTraffic.page.idRequired'))
+    message.warning(t('proxyTraffic.page.idRequired'))
     return
   }
   if (!form.addr) {
-    ElMessage.warning(t('proxyTraffic.page.addressRequired'))
+    message.warning(t('proxyTraffic.page.addressRequired'))
     return
   }
   const addrWarning = upstreamProxyAddressWarning(form.addr)
   if (addrWarning) {
-    ElMessage.warning(addrWarning)
+    message.warning(addrWarning)
     return
   }
 
@@ -425,21 +426,21 @@ async function saveUpstreamForm() {
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.saveFailed'))
+    message.error(err.message || t('proxyTraffic.page.saveFailed'))
   }
 }
 
 function showUpstreamSaveResult(result: UpstreamProxyProbeResponse, fallback: string) {
-  const message = result.message?.trim() || fallback
+  const text = result.message?.trim() || fallback
   if (result.status === 'warning') {
-    ElMessage.warning(message)
+    message.warning(text)
     return
   }
-  ElMessage.success(message)
+  message.success(text)
 }
 
 async function deleteUpstream(proxy: UpstreamProxy) {
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('proxyTraffic.page.deleteUpstreamConfirm', { name: proxy.name || proxy.id }),
     t('proxyTraffic.page.confirmDeleteTitle'),
     { confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -450,11 +451,11 @@ async function deleteUpstream(proxy: UpstreamProxy) {
   try {
     const result = await upstreamStore.deleteProxy(proxy.id)
     if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.deleteFailed'))
-    ElMessage.success(t('proxyTraffic.page.upstreamDeleted'))
+    message.success(t('proxyTraffic.page.upstreamDeleted'))
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.deleteFailed'))
+    message.error(err.message || t('proxyTraffic.page.deleteFailed'))
   }
 }
 
@@ -485,7 +486,7 @@ function manageUpstreamRules(id: string) {
 
 async function doUpsertCountryRule() {
   if (!countryRuleTargetProxy.value || !selectedCountryCode.value) {
-    ElMessage.warning(t('proxyTraffic.page.selectCountry'))
+    message.warning(t('proxyTraffic.page.selectCountry'))
     return
   }
 
@@ -495,12 +496,12 @@ async function doUpsertCountryRule() {
       enabled: true
     })
     if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.saveRuleFailed'))
-    ElMessage.success(t('proxyTraffic.page.ruleSaved'))
+    message.success(t('proxyTraffic.page.ruleSaved'))
     selectedCountryCode.value = ''
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.saveRuleFailed'))
+    message.error(err.message || t('proxyTraffic.page.saveRuleFailed'))
   }
 }
 
@@ -508,11 +509,11 @@ async function doDeleteCountryRule(countryCode: string) {
   try {
     const result = await upstreamStore.deleteCountryRule(countryCode, countryRuleTargetProxy.value?.id || '')
     if (!result.ok) throw new Error(result.error.message || t('proxyTraffic.page.deleteRuleFailed'))
-    ElMessage.success(t('proxyTraffic.page.ruleDeleted'))
+    message.success(t('proxyTraffic.page.ruleDeleted'))
     await fetchUpstream()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('proxyTraffic.page.deleteRuleFailed'))
+    message.error(err.message || t('proxyTraffic.page.deleteRuleFailed'))
   }
 }
 

@@ -8,6 +8,10 @@ import type {
 import type { UpstreamProxyPresentation } from '../../utils/proxyPresentation'
 import { t } from '../../i18n'
 import EmptyState from '../EmptyState.vue'
+import { Button } from '../ui/button'
+import { ComboboxSelect } from '../ui/combobox'
+import type { ComboboxOption, ComboboxValue } from '../ui/combobox'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui/sheet'
 import ProxyStatusBadge from './ProxyStatusBadge.vue'
 
 const props = defineProps<{
@@ -34,115 +38,118 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
   const mccs = country.mccs?.length ? ` · MCC ${country.mccs.join('/')}` : ''
   return `${country.country_code} · ${name}${mccs}`
 }
+
+const countryOptions = computed<ComboboxOption[]>(() => props.availableCountries.map(country => ({
+  label: formatCountryOption(country),
+  value: country.country_code
+})))
+
+function selectCountry(value: ComboboxValue | ComboboxValue[] | null | undefined) {
+  selectedCountryCode.value = typeof value === 'string' ? value : ''
+}
 </script>
 
 <template>
-  <el-drawer
-    v-model="open"
-    class="proxy-country-drawer"
-    :title="drawerTitle"
-    size="min(92vw, 560px)"
-  >
-    <div class="proxy-rule-content">
-      <section class="proxy-rule-intro" aria-labelledby="proxy-rule-summary-title">
-        <header>
-          <span aria-hidden="true"><EarthIcon /></span>
-          <div>
-            <small>ROUTE TARGET</small>
-            <h3 id="proxy-rule-summary-title">{{ t('proxyTraffic.countryRule.summaryTitle') }}</h3>
-          </div>
-        </header>
-        <dl>
-          <div><dt>{{ t('proxyTraffic.countryRule.proxyName') }}</dt><dd>{{ target?.name || t('common.unavailable') }}</dd></div>
-          <div><dt>{{ t('proxyTraffic.countryRule.addressSocks5') }}</dt><dd><code>{{ target?.address || t('common.unavailable') }}</code></dd></div>
-          <div>
-            <dt>{{ t('proxyTraffic.countryRule.enabledState') }}</dt>
-            <dd><ProxyStatusBadge :label="target?.enabledLabel || t('common.unavailable')" :tone="target?.enabledTone || 'neutral'" /></dd>
-          </div>
-          <div><dt>{{ t('proxyTraffic.countryRule.authState') }}</dt><dd>{{ target?.authenticationLabel || t('common.unavailable') }}</dd></div>
-        </dl>
-      </section>
+  <Sheet v-model:open="open">
+    <SheetContent class="proxy-country-drawer w-[min(92vw,560px)] gap-0 sm:max-w-none" :aria-describedby="undefined">
+      <SheetHeader class="border-b pr-12">
+        <SheetTitle>{{ drawerTitle }}</SheetTitle>
+      </SheetHeader>
+      <div class="proxy-rule-content min-h-0 flex-1 overflow-y-auto px-4 pt-4">
+        <section class="proxy-rule-intro" aria-labelledby="proxy-rule-summary-title">
+          <header>
+            <span aria-hidden="true"><EarthIcon /></span>
+            <div>
+              <small>ROUTE TARGET</small>
+              <h3 id="proxy-rule-summary-title">{{ t('proxyTraffic.countryRule.summaryTitle') }}</h3>
+            </div>
+          </header>
+          <dl>
+            <div><dt>{{ t('proxyTraffic.countryRule.proxyName') }}</dt><dd>{{ target?.name || t('common.unavailable') }}</dd></div>
+            <div><dt>{{ t('proxyTraffic.countryRule.addressSocks5') }}</dt><dd><code>{{ target?.address || t('common.unavailable') }}</code></dd></div>
+            <div>
+              <dt>{{ t('proxyTraffic.countryRule.enabledState') }}</dt>
+              <dd><ProxyStatusBadge :label="target?.enabledLabel || t('common.unavailable')" :tone="target?.enabledTone || 'neutral'" /></dd>
+            </div>
+            <div><dt>{{ t('proxyTraffic.countryRule.authState') }}</dt><dd>{{ target?.authenticationLabel || t('common.unavailable') }}</dd></div>
+          </dl>
+        </section>
 
-      <form class="proxy-rule-composer" @submit.prevent="$emit('save')">
-        <label for="proxy-country-rule-select">{{ t('proxyTraffic.countryRule.addRuleLabel') }}</label>
-        <div>
-          <el-select
-            id="proxy-country-rule-select"
-            v-model="selectedCountryCode"
-            :aria-label="t('proxyTraffic.countryRule.selectCountryAria')"
-            class="proxy-country-select"
-            filterable
-            :placeholder="t('proxyTraffic.countryRule.selectCountryPlaceholder')"
-          >
-            <el-option
-              v-for="country in availableCountries"
-              :key="country.country_code"
-              :label="formatCountryOption(country)"
-              :value="country.country_code"
+        <form class="proxy-rule-composer" @submit.prevent="$emit('save')">
+          <label for="proxy-country-rule-select">{{ t('proxyTraffic.countryRule.addRuleLabel') }}</label>
+          <div>
+            <ComboboxSelect
+              id="proxy-country-rule-select"
+              :model-value="selectedCountryCode"
+              :options="countryOptions"
+              :aria-label="t('proxyTraffic.countryRule.selectCountryAria')"
+              class="proxy-country-select"
+              :placeholder="t('proxyTraffic.countryRule.selectCountryPlaceholder')"
+              @update:model-value="selectCountry"
             />
-          </el-select>
-          <el-button native-type="submit" type="primary" :disabled="!selectedCountryCode">
-            <el-icon aria-hidden="true"><PlusIcon /></el-icon>
-            {{ t('proxyTraffic.countryRule.addRule') }}
-          </el-button>
-        </div>
-      </form>
-
-      <section class="proxy-rule-list" aria-labelledby="proxy-rule-list-title">
-        <header>
-          <div>
-            <small>COUNTRY ROUTES</small>
-            <h3 id="proxy-rule-list-title">{{ t('proxyTraffic.countryRule.routedTitle') }}</h3>
+            <Button type="submit" class="max-[480px]:h-11" :disabled="!selectedCountryCode">
+              <PlusIcon aria-hidden="true" />
+              {{ t('proxyTraffic.countryRule.addRule') }}
+            </Button>
           </div>
-          <strong>{{ rules.length }}</strong>
-        </header>
+        </form>
 
-        <EmptyState
-          v-if="rules.length === 0"
-          :title="t('proxyTraffic.countryRule.emptyTitle')"
-          :subtitle="t('proxyTraffic.countryRule.emptySubtitle')"
-        />
+        <section class="proxy-rule-list" aria-labelledby="proxy-rule-list-title">
+          <header>
+            <div>
+              <small>COUNTRY ROUTES</small>
+              <h3 id="proxy-rule-list-title">{{ t('proxyTraffic.countryRule.routedTitle') }}</h3>
+            </div>
+            <strong>{{ rules.length }}</strong>
+          </header>
 
-        <div v-else class="proxy-rule-table" role="table" :aria-label="t('proxyTraffic.countryRule.tableAria')">
-          <div class="proxy-rule-table-head" role="row">
-            <span role="columnheader">{{ t('proxyTraffic.countryRule.countryRegion') }}</span>
-            <span role="columnheader">{{ t('proxyTraffic.countryRule.routeTarget') }}</span>
-            <span role="columnheader">{{ t('proxyTraffic.countryRule.enabledState') }}</span>
-            <span role="columnheader"><span class="sr-only">{{ t('proxyTraffic.countryRule.actions') }}</span></span>
+          <EmptyState
+            v-if="rules.length === 0"
+            :title="t('proxyTraffic.countryRule.emptyTitle')"
+            :subtitle="t('proxyTraffic.countryRule.emptySubtitle')"
+          />
+
+          <div v-else class="proxy-rule-table" role="table" :aria-label="t('proxyTraffic.countryRule.tableAria')">
+            <div class="proxy-rule-table-head" role="row">
+              <span role="columnheader">{{ t('proxyTraffic.countryRule.countryRegion') }}</span>
+              <span role="columnheader">{{ t('proxyTraffic.countryRule.routeTarget') }}</span>
+              <span role="columnheader">{{ t('proxyTraffic.countryRule.enabledState') }}</span>
+              <span role="columnheader"><span class="sr-only">{{ t('proxyTraffic.countryRule.actions') }}</span></span>
+            </div>
+            <div v-for="rule in rules" :key="rule.country_code" class="proxy-rule-row" role="row">
+              <span role="cell">
+                <b>{{ rule.country_code }}</b>
+                <small>{{ rule.country_name || rule.country_code }}</small>
+                <code>MCC {{ rule.mccs.join('/') || t('common.unavailable') }}</code>
+              </span>
+              <span role="cell">
+                <b>{{ target?.name || t('common.unavailable') }}</b>
+                <small>{{ t('proxyTraffic.countryRule.upstreamProxy') }}</small>
+              </span>
+              <span role="cell">
+                <ProxyStatusBadge :label="rule.enabled ? t('proxyTraffic.status.enabled') : t('proxyTraffic.status.disabled')" :tone="rule.enabled ? 'success' : 'neutral'" />
+              </span>
+              <span role="cell">
+                <button
+                  type="button"
+                  :aria-label="t('proxyTraffic.countryRule.deleteRule', { code: rule.country_code })"
+                  :title="t('proxyTraffic.countryRule.deleteRule', { code: rule.country_code })"
+                  @click="$emit('delete', rule.country_code)"
+                >
+                  <Trash2Icon aria-hidden="true" />
+                </button>
+              </span>
+            </div>
           </div>
-          <div v-for="rule in rules" :key="rule.country_code" class="proxy-rule-row" role="row">
-            <span role="cell">
-              <b>{{ rule.country_code }}</b>
-              <small>{{ rule.country_name || rule.country_code }}</small>
-              <code>MCC {{ rule.mccs.join('/') || t('common.unavailable') }}</code>
-            </span>
-            <span role="cell">
-              <b>{{ target?.name || t('common.unavailable') }}</b>
-              <small>{{ t('proxyTraffic.countryRule.upstreamProxy') }}</small>
-            </span>
-            <span role="cell">
-              <ProxyStatusBadge :label="rule.enabled ? t('proxyTraffic.status.enabled') : t('proxyTraffic.status.disabled')" :tone="rule.enabled ? 'success' : 'neutral'" />
-            </span>
-            <span role="cell">
-              <button
-                type="button"
-                :aria-label="t('proxyTraffic.countryRule.deleteRule', { code: rule.country_code })"
-                :title="t('proxyTraffic.countryRule.deleteRule', { code: rule.country_code })"
-                @click="$emit('delete', rule.country_code)"
-              >
-                <Trash2Icon aria-hidden="true" />
-              </button>
-            </span>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <p class="proxy-rule-notice">
-        <InfoIcon aria-hidden="true" />
-        <span>{{ t('proxyTraffic.countryRule.notice') }}</span>
-      </p>
-    </div>
-  </el-drawer>
+        <p class="proxy-rule-notice">
+          <InfoIcon aria-hidden="true" />
+          <span>{{ t('proxyTraffic.countryRule.notice') }}</span>
+        </p>
+      </div>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <style scoped>
@@ -192,7 +199,6 @@ function formatCountryOption(country: UpstreamProxyCountry): string {
   .proxy-rule-intro dl > div { border-right: 0 !important; }
   .proxy-rule-intro dl > div:nth-last-child(2) { border-bottom: 1px solid var(--ui-border-muted); }
   .proxy-rule-composer > div { grid-template-columns: minmax(0, 1fr); }
-  .proxy-rule-composer .el-button { min-height: 44px; }
   .proxy-rule-table-head { display: none; }
   .proxy-rule-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
   .proxy-rule-row > span:nth-child(2),
