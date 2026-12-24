@@ -2,6 +2,7 @@
 import { t } from '../i18n'
 import { computed } from 'vue'
 import { formatDeviceDateTime } from '../utils/deviceTime'
+import { Button } from './ui/button'
 
 const props = defineProps<{
   title?: string
@@ -41,9 +42,9 @@ const metaText = computed(() => {
         </div>
         <div v-if="details" class="mt-2 text-xs font-mono text-red-900/60 dark:text-red-100/60 whitespace-pre-wrap break-words">{{ details }}</div>
       </div>
-      <el-button v-if="retryText" type="primary" @click="emit('retry')" class="!border-0">
+      <Button v-if="retryText" @click="emit('retry')">
         {{ retryText }}
-      </el-button>
+      </Button>
     </div>
   </div>
 </template>

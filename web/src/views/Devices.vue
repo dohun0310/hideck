@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import ErrorState from '../components/ErrorState.vue'
 import RefreshButton from '../components/RefreshButton.vue'
 import DeviceListPanel from '../components/DeviceListPanel.vue'
@@ -36,6 +35,11 @@ import { devicesService } from '../services/devices'
 import { cardsService } from '../services/cards'
 import { createEmptyTrafficAnalysis, trafficService, type TrafficRange } from '../services/traffic'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
+import { Button } from '../components/ui/button'
+import { message } from '../components/ui/message'
+import { MessageBox } from '../components/ui/message-box'
+import { SkeletonRows } from '../components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 
 const router = useRouter()
 const route = useRoute()
@@ -69,6 +73,8 @@ const loadingWorkspaceHeight = ref(0)
 const detailError = ref<AppError | null>(null)
 const hasAutoSelected = ref(false)
 const deviceTabs = new Set(['overview', 'esim', 'at', 'ussd', 'config', 'card'])
+// Panes other than the overview render on their first visit and then stay mounted, as lazy tab panes did before.
+const visitedTabs = ref(new Set<string>([activeTab.value]))
 
 const editConfig = ref<DeviceConfigDTO | null>(null)
 const editConfigDeviceId = ref('')
@@ -794,7 +800,7 @@ async function refreshListOnly() {
     debugCollector.recordApiError(e)
     if (listPollFailCount.value >= 3 && !listPollWarned.value) {
       listPollWarned.value = true
-      ElMessage.warning(t('deviceSmsScreens.devices.listRefreshSlowed'))
+      message.warning(t('deviceSmsScreens.devices.listRefreshSlowed'))
     }
     throw e
   }
@@ -815,7 +821,7 @@ async function refreshSelectedDetailOnly() {
     debugCollector.recordApiError(e)
     if (detailPollFailCount.value >= 3 && !detailPollWarned.value) {
       detailPollWarned.value = true
-      ElMessage.warning(t('deviceSmsScreens.devices.detailRefreshSlowed'))
+      message.warning(t('deviceSmsScreens.devices.detailRefreshSlowed'))
     }
     throw e
   }
@@ -876,10 +882,10 @@ async function rotateIP() {
   const id = String(selectedId.value || '').trim()
   if (!id) return
   if (!selectedListItem.value?.network_connected) {
-    ElMessage.warning(t('deviceSmsScreens.devices.networkNotConnected'))
+    message.warning(t('deviceSmsScreens.devices.networkNotConnected'))
     return
   }
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('deviceSmsScreens.devices.rotatePrompt', { id }),
     t('deviceSmsScreens.devices.confirmAction'),
     { confirmButtonText: t('deviceSmsScreens.devices.rotateNow'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -890,12 +896,12 @@ async function rotateIP() {
   try {
     const result = await devicesService.rotateIP(id)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.devices.rotateFailed'))
-    ElMessage.success(t('deviceSmsScreens.devices.rotateRequested'))
+    message.success(t('deviceSmsScreens.devices.rotateRequested'))
     await refreshDeviceViews()
     scheduleRefreshDeviceViews(1500)
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.rotateFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.rotateFailed'))
   } finally {
     rotating.value = false
   }
@@ -904,7 +910,7 @@ async function rotateIP() {
 async function reconnectVoWiFi() {
   const id = String(selectedId.value || '').trim()
   if (!id) return
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('deviceSmsScreens.devices.reconnectPrompt', { id }),
     t('deviceSmsScreens.devices.reconnectTitle'),
     { confirmButtonText: t('deviceSmsScreens.devices.reconnect'), cancelButtonText: t('common.cancel'), type: 'info' }
@@ -916,15 +922,15 @@ async function reconnectVoWiFi() {
     const result = await devicesService.reconnectVoWiFi(id)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.devices.reconnectRequestFailed'))
     if (result.data.pending) {
-      ElMessage.info(t('deviceSmsScreens.devices.reconnecting'))
+      message.info(t('deviceSmsScreens.devices.reconnecting'))
     } else {
-      ElMessage.success(t('deviceSmsScreens.devices.reconnectRequested'))
+      message.success(t('deviceSmsScreens.devices.reconnectRequested'))
     }
     void refreshDeviceViews().catch(() => {})
     scheduleRefreshDeviceViews(4000)
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.reconnectCommandFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.reconnectCommandFailed'))
   } finally {
     reconnectingVoWiFi.value = false
   }
@@ -942,7 +948,7 @@ async function openE911Websheet() {
     e911WebsheetOpen.value = true
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.e911OpenFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.e911OpenFailed'))
   } finally {
     e911Starting.value = false
   }
@@ -958,7 +964,7 @@ const rebooting = ref(false)
 async function rebootModem() {
   const id = String(selectedId.value || '').trim()
   if (!id) return
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('deviceSmsScreens.devices.rebootPrompt', { id }),
     t('deviceSmsScreens.devices.rebootTitle'),
     { confirmButtonText: t('deviceSmsScreens.devices.rebootNow'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -969,13 +975,13 @@ async function rebootModem() {
   try {
     const result = await devicesService.rebootModem(id)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.devices.commandFailed'))
-    ElMessage.success(t('deviceSmsScreens.devices.rebootRequested'))
+    message.success(t('deviceSmsScreens.devices.rebootRequested'))
     void refreshDeviceViews().catch(() => {})
     // 稍微延迟查询，因为网络可能正在断开
     scheduleRefreshDeviceViews(5000)
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.commandFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.commandFailed'))
   } finally {
     rebooting.value = false
   }
@@ -987,11 +993,11 @@ async function rescanDevices() {
   try {
     const result = await devicesService.rescanAll()
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.devices.rescanFailed'))
-    ElMessage.success(t('deviceSmsScreens.devices.rescanned'))
+    message.success(t('deviceSmsScreens.devices.rescanned'))
     await fetchAll()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.rescanFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.rescanFailed'))
   } finally {
     rescanning.value = false
   }
@@ -1013,7 +1019,7 @@ async function saveConfig() {
   const nextBackend = String(editConfig.value.device_backend || '').toLowerCase()
 	const switchingBackend = isManagedDeviceBackendSwitch(previousBackend, nextBackend)
   if (switchingBackend) {
-    const confirmed = await ElMessageBox.confirm(
+    const confirmed = await MessageBox.confirm(
       t('deviceSmsScreens.devices.switchModePrompt', { id, previous: previousBackend.toUpperCase(), next: nextBackend.toUpperCase() }),
       t('deviceSmsScreens.devices.switchModeTitle'),
       { confirmButtonText: t('deviceSmsScreens.devices.switchMode'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -1026,13 +1032,13 @@ async function saveConfig() {
     const result = await devicesService.updateConfig(id, editConfig.value)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.devices.saveFailed'))
 	if (result.data.backendSwitch?.workerStarted) {
-	  ElMessage.success(t('deviceSmsScreens.devices.modeSwitched', { backend: result.data.backendSwitch.targetBackend.toUpperCase() }))
+	  message.success(t('deviceSmsScreens.devices.modeSwitched', { backend: result.data.backendSwitch.targetBackend.toUpperCase() }))
 	} else if (result.data.warning) {
-      ElMessage.warning(result.data.warning)
+      message.warning(result.data.warning)
     } else if (result.data.requiresRestart) {
-      ElMessage.warning(t('deviceSmsScreens.devices.savedRestartRequired'))
+      message.warning(t('deviceSmsScreens.devices.savedRestartRequired'))
     } else {
-      ElMessage.success(t('deviceSmsScreens.devices.saved'))
+      message.success(t('deviceSmsScreens.devices.saved'))
     }
     editDirty.value = false
     editBaseline.value = JSON.stringify(editConfig.value)
@@ -1040,7 +1046,7 @@ async function saveConfig() {
     await syncEditConfigFromSelected(true)
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.saveFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -1050,10 +1056,10 @@ async function retrySIMPin() {
   const id = String(selectedId.value || '').trim()
   if (!id) return
   if (editDirty.value) {
-    ElMessage.warning(t('deviceSmsScreens.devices.savePinFirst'))
+    message.warning(t('deviceSmsScreens.devices.savePinFirst'))
     return
   }
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('deviceSmsScreens.devices.retryPinPrompt'),
     t('deviceSmsScreens.devices.retryPinTitle'),
     { confirmButtonText: t('deviceSmsScreens.devices.retryPin'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -1064,11 +1070,11 @@ async function retrySIMPin() {
   try {
     const result = await devicesService.retrySIMPin(id)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.devices.retryFailed'))
-    ElMessage.success(t('deviceSmsScreens.devices.pinRetried'))
+    message.success(t('deviceSmsScreens.devices.pinRetried'))
     await Promise.all([refreshListOnly(), refreshSelectedDetailOnly()])
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.retryPinFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.retryPinFailed'))
   } finally {
     retryingPIN.value = false
   }
@@ -1077,7 +1083,7 @@ async function retrySIMPin() {
 async function deleteDevice() {
   const id = String(selectedId.value || '').trim()
   if (!id) return
-  const confirmed = await ElMessageBox.confirm(
+  const confirmed = await MessageBox.confirm(
     t('deviceSmsScreens.devices.deletePrompt', { id }),
     t('deviceSmsScreens.devices.deleteTitle'),
     { confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel'), type: 'warning' }
@@ -1088,7 +1094,7 @@ async function deleteDevice() {
   try {
     const result = await devicesService.deleteManaged(id)
     if (!result.ok) throw new Error(result.error.message || t('deviceSmsScreens.devices.deleteFailed'))
-    ElMessage.success(t('deviceSmsScreens.devices.deleted'))
+    message.success(t('deviceSmsScreens.devices.deleted'))
     if (detailAbort) detailAbort.abort()
     detailError.value = null
     clearLiveRadioFallbackTimer()
@@ -1106,7 +1112,7 @@ async function deleteDevice() {
     await fetchAll()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.deleteFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.deleteFailed'))
   } finally {
     deleting.value = false
   }
@@ -1136,13 +1142,13 @@ async function refreshDiscoveredForAdd() {
     if (result.ok) {
       discovered.value = Array.isArray(storeDiscovered.value) ? storeDiscovered.value : []
       if (pcscDiscoveryError.value && !isPCSCServiceUnavailable(pcscDiscoveryError.value)) {
-        ElMessage.warning(t('deviceSmsScreens.devices.readerDiscoveryFailed', { error: pcscDiscoveryError.value }))
+        message.warning(t('deviceSmsScreens.devices.readerDiscoveryFailed', { error: pcscDiscoveryError.value }))
       }
     } else {
-      ElMessage.error(result.error.message)
+      message.error(result.error.message)
     }
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : String(error))
+    message.error(error instanceof Error ? error.message : String(error))
   } finally {
     discovering.value = false
   }
@@ -1177,7 +1183,7 @@ function applyDiscoveredToAddConfig(d: DiscoveredDevice | null) {
 
 function selectDiscoveredForAdd(d: DiscoveredDevice) {
   if (d.degraded) {
-    ElMessage.warning(d.hardware_kind === 'pcsc' ? t('deviceSmsScreens.devices.noUsableCard') : t('deviceSmsScreens.devices.imeiReadFailed'))
+    message.warning(d.hardware_kind === 'pcsc' ? t('deviceSmsScreens.devices.noUsableCard') : t('deviceSmsScreens.devices.imeiReadFailed'))
     return
   }
   addSelected.value = d
@@ -1188,7 +1194,7 @@ async function addDevice() {
   addSaving.value = true
   try {
     if (!addSelected.value) {
-      ElMessage.warning(t('deviceSmsScreens.devices.selectUnconfigured'))
+      message.warning(t('deviceSmsScreens.devices.selectUnconfigured'))
       return
     }
     applyDiscoveredToAddConfig(addSelected.value)
@@ -1197,17 +1203,17 @@ async function addDevice() {
     const warning = result.data.warning
     const started = result.data.started
     if (warning) {
-      ElMessage.warning(warning)
+      message.warning(warning)
     } else if (started === true) {
-      ElMessage.success(t('deviceSmsScreens.devices.addedAndStarted'))
+      message.success(t('deviceSmsScreens.devices.addedAndStarted'))
     } else {
-      ElMessage.success(t('deviceSmsScreens.devices.configAdded'))
+      message.success(t('deviceSmsScreens.devices.configAdded'))
     }
     addDialogOpen.value = false
     await fetchAll()
   } catch (e: unknown) {
     const err = toAppError(e)
-    ElMessage.error(err.message || t('deviceSmsScreens.devices.addFailed'))
+    message.error(err.message || t('deviceSmsScreens.devices.addFailed'))
   } finally {
     addSaving.value = false
   }
@@ -1261,6 +1267,15 @@ watch(
     }
   }
 )
+
+watch(activeTab, (tab) => {
+  if (!visitedTabs.value.has(tab)) visitedTabs.value = new Set([...visitedTabs.value, tab])
+})
+
+// The tab panes remount with the workspace, so forget earlier visits while no device is shown.
+watch(() => Boolean(selectedDevice.value), (present) => {
+  if (!present) visitedTabs.value = new Set([activeTab.value])
+})
 
 watch(activeTab, (tab, prevTab) => {
   if (tab === 'overview' && prevTab !== 'overview') {
@@ -1377,14 +1392,14 @@ usePollingScheduler(async () => {
       <h1>{{ t('devices.title') }}</h1>
       <div class="device-global-actions">
         <RefreshButton :loading="loading" @click="fetchAll" />
-        <el-button @click="rescanDevices" :loading="rescanning">
-          <el-icon><RefreshCwIcon /></el-icon>
+        <Button variant="outline" @click="rescanDevices" :loading="rescanning">
+          <RefreshCwIcon v-if="!rescanning" class="size-4" aria-hidden="true" />
           {{ t('devices.rescan') }}
-        </el-button>
-        <el-button type="primary" @click="openAddDialog">
-          <el-icon><PlusIcon /></el-icon>
+        </Button>
+        <Button @click="openAddDialog">
+          <PlusIcon class="size-4" aria-hidden="true" />
           {{ t('devices.add') }}
-        </el-button>
+        </Button>
       </div>
     </header>
 
@@ -1433,8 +1448,16 @@ usePollingScheduler(async () => {
           @reconnect-vowifi="reconnectVoWiFi"
         />
         <div class="device-workspace-surface">
-          <el-tabs v-model="activeTab" class="device-detail-tabs">
-            <el-tab-pane :label="t('devices.overview')" name="overview">
+          <Tabs v-model="activeTab" :unmount-on-hide="false" class="device-detail-tabs">
+            <TabsList variant="line" class="device-detail-tabs-list">
+              <TabsTrigger value="overview" class="device-detail-tab">{{ t('devices.overview') }}</TabsTrigger>
+              <TabsTrigger value="esim" class="device-detail-tab">{{ t('devices.esim') }}</TabsTrigger>
+              <TabsTrigger value="at" class="device-detail-tab">{{ t('devices.at') }}</TabsTrigger>
+              <TabsTrigger value="ussd" class="device-detail-tab">{{ t('devices.ussd') }}</TabsTrigger>
+              <TabsTrigger value="card" class="device-detail-tab">{{ t('devices.policy') }}</TabsTrigger>
+              <TabsTrigger value="config" class="device-detail-tab">{{ t('devices.config') }}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview">
               <div class="device-overview-content">
                 <DeviceOverviewTab
                   :device="selectedDevice"
@@ -1462,72 +1485,77 @@ usePollingScheduler(async () => {
                   @refresh="refreshCurrentDeviceTrafficAnalysis"
                 />
               </div>
-            </el-tab-pane>
-            <el-tab-pane :label="t('devices.esim')" name="esim" lazy>
-              <DeviceEsimTab :device-id="selectedDevice.id" :device-imei="selectedDevice.modem?.imei || ''" :is-active="activeTab === 'esim'" :device-online="selectedDevice.running === true" />
-            </el-tab-pane>
-            <el-tab-pane :label="t('devices.at')" name="at" lazy>
+            </TabsContent>
+            <TabsContent value="esim">
+              <DeviceEsimTab v-if="visitedTabs.has('esim')" :device-id="selectedDevice.id" :device-imei="selectedDevice.modem?.imei || ''" :is-active="activeTab === 'esim'" :device-online="selectedDevice.running === true" />
+            </TabsContent>
+            <TabsContent value="at">
               <DeviceAtTab
+                v-if="visitedTabs.has('at')"
                 :device-id="selectedDevice.id"
                 :backend-mode="selectedDevice.backend_mode"
                 :at-port="selectedDevice.at_port"
                 :running="selectedDevice.running"
               />
-            </el-tab-pane>
-            <el-tab-pane :label="t('devices.ussd')" name="ussd" lazy>
-              <DeviceUssdTab :device-id="selectedDevice.id" />
-            </el-tab-pane>
-            <el-tab-pane :label="t('devices.policy')" name="card" lazy>
-              <div v-if="cardPolicyLoading" class="tab-loading-state">
-                <el-skeleton :rows="4" animated />
-              </div>
-              <ErrorState
-                v-else-if="cardPolicyError"
-                :title="t('deviceSmsScreens.devices.cardPolicyLoadFailed')"
-                :message="cardPolicyError.message"
-                :status-code="cardPolicyError.status"
-                :request-method="cardPolicyError.method"
-                :request-url="cardPolicyError.url"
-                :retry-text="t('common.retry')"
-                @retry="retryCardPolicy"
-              />
-              <CardPolicyPanel
-                v-else
-                :device-id="selectedDevice.id"
-                :iccid="selectedDetail?.modem?.iccid"
-                :policy="cardPolicy"
-                :device-online="selectedDevice.running === true"
-                :rf-lock="selectedDetail?.rf_lock"
-                @policy-changed="onCardPolicyChanged"
-              />
-            </el-tab-pane>
-            <el-tab-pane :label="t('devices.config')" name="config" lazy>
-              <div v-if="configLoading" class="tab-loading-state">
-                <el-skeleton :rows="5" animated />
-              </div>
-              <ErrorState
-                v-else-if="configError"
-                :title="t('deviceSmsScreens.devices.configLoadFailed')"
-                :message="configError.message"
-                :status-code="configError.status"
-                :request-method="configError.method"
-                :request-url="configError.url"
-                :retry-text="t('common.retry')"
-                @retry="retryConfig"
-              />
-              <DeviceConfigTab
-                v-else
-                :edit-config="editConfig"
-                :device-status="selectedDetail"
-                :saving="saving"
-                :deleting="deleting"
-                :retrying-pin="retryingPIN"
-                @save="saveConfig"
-                @delete="deleteDevice"
-                @retry-pin="retrySIMPin"
-              />
-            </el-tab-pane>
-          </el-tabs>
+            </TabsContent>
+            <TabsContent value="ussd">
+              <DeviceUssdTab v-if="visitedTabs.has('ussd')" :device-id="selectedDevice.id" />
+            </TabsContent>
+            <TabsContent value="card">
+              <template v-if="visitedTabs.has('card')">
+                <div v-if="cardPolicyLoading" class="tab-loading-state">
+                  <SkeletonRows :rows="4" animated />
+                </div>
+                <ErrorState
+                  v-else-if="cardPolicyError"
+                  :title="t('deviceSmsScreens.devices.cardPolicyLoadFailed')"
+                  :message="cardPolicyError.message"
+                  :status-code="cardPolicyError.status"
+                  :request-method="cardPolicyError.method"
+                  :request-url="cardPolicyError.url"
+                  :retry-text="t('common.retry')"
+                  @retry="retryCardPolicy"
+                />
+                <CardPolicyPanel
+                  v-else
+                  :device-id="selectedDevice.id"
+                  :iccid="selectedDetail?.modem?.iccid"
+                  :policy="cardPolicy"
+                  :device-online="selectedDevice.running === true"
+                  :rf-lock="selectedDetail?.rf_lock"
+                  @policy-changed="onCardPolicyChanged"
+                />
+              </template>
+            </TabsContent>
+            <TabsContent value="config">
+              <template v-if="visitedTabs.has('config')">
+                <div v-if="configLoading" class="tab-loading-state">
+                  <SkeletonRows :rows="5" animated />
+                </div>
+                <ErrorState
+                  v-else-if="configError"
+                  :title="t('deviceSmsScreens.devices.configLoadFailed')"
+                  :message="configError.message"
+                  :status-code="configError.status"
+                  :request-method="configError.method"
+                  :request-url="configError.url"
+                  :retry-text="t('common.retry')"
+                  @retry="retryConfig"
+                />
+                <DeviceConfigTab
+                  v-else
+                  :edit-config="editConfig"
+                  :device-status="selectedDetail"
+                  :saving="saving"
+                  :deleting="deleting"
+                  :retrying-pin="retryingPIN"
+                  @save="saveConfig"
+                  @delete="deleteDevice"
+                  @retry-pin="retrySIMPin"
+                />
+              </template>
+            </TabsContent>
+          </Tabs>
         </div>
       </section>
 
@@ -1574,20 +1602,18 @@ usePollingScheduler(async () => {
 .device-action-row { justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--ui-border); }
 .device-action-row h1 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-page-title); font-weight: 650; }
 .device-global-actions { gap: 8px; }
-.device-global-actions :deep(.el-button + .el-button) { margin-left: 0; }
-.device-global-actions :deep(.el-icon) { margin-inline-end: 4px; }
 .devices-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
 .device-workspace, .device-workspace-surface { min-width: 0; }
 .device-workspace-empty { padding: 16px 0; border-top: 1px solid var(--ui-border); }
 .device-workspace-empty h2 { margin: 0; font-size: var(--ui-font-section); font-weight: 650; }
 .device-workspace-empty p { margin: 4px 0 0; color: var(--ui-text-muted); }
 .tab-loading-state { padding: 12px 0; }
-.device-detail-tabs :deep(.el-tabs__header) { margin: 0 0 12px; }
-.device-detail-tabs :deep(.el-tabs__nav-wrap::after) { height: 1px; background: var(--ui-border); }
-.device-detail-tabs :deep(.el-tabs__item) { height: 44px; padding-inline: 10px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
-.device-detail-tabs :deep(.el-tabs__item.is-active) { color: var(--ui-text); font-weight: 650; }
-.device-detail-tabs :deep(.el-tabs__active-bar) { background: var(--ui-text); }
-.device-detail-tabs :deep(.el-tabs__nav-prev), .device-detail-tabs :deep(.el-tabs__nav-next) { line-height: 44px; color: var(--ui-text); }
+.device-detail-tabs { gap: 12px; }
+.device-detail-tabs-list { width: 100%; height: 44px; justify-content: flex-start; gap: 0; padding: 0; border-bottom: 1px solid var(--ui-border); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.device-detail-tab { flex: 0 0 auto; height: 44px; padding-inline: 10px; border: 0; border-radius: 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
+.device-detail-tab:hover { color: var(--ui-text); }
+.device-detail-tab[data-state="active"] { color: var(--ui-text); font-weight: 650; }
+.device-detail-tab::after { bottom: 0; background: var(--ui-text); }
 .devices-page :deep(button:focus-visible), .devices-page :deep(select:focus-visible), .device-detail-tabs :deep([role="tab"]:focus-visible) { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
 .device-overview-content { display: grid; gap: 14px; }
 .device-overview-content :deep(.traffic-analysis-panel) { padding: 10px 0 0; border: 0; border-top: 1px solid var(--ui-border); border-radius: 0; box-shadow: none; background: transparent; }
@@ -1599,6 +1625,6 @@ usePollingScheduler(async () => {
   .device-workspace { padding-inline-start: 20px; border-inline-start: 1px solid var(--ui-border); }
 }
 @media (max-width: 600px) {
-  .device-global-actions :deep(.el-button) { min-height: 44px; }
+  .device-global-actions > button { min-height: 44px; }
 }
 </style>

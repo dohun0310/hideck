@@ -29,11 +29,9 @@ function stageLabel(ready: boolean | undefined): string {
     <div class="overview-connection-main">
       <p class="overview-connection-kind">{{ presentation.eyebrow }}</p>
       <h3>
-        <el-icon aria-hidden="true">
-          <WifiIcon v-if="presentation.kind === 'wifi'" />
-          <SignalHighIcon v-else-if="presentation.kind === 'volte'" />
-          <SignalIcon v-else />
-        </el-icon>
+        <WifiIcon v-if="presentation.kind === 'wifi'" class="overview-connection-icon size-5" aria-hidden="true" />
+        <SignalHighIcon v-else-if="presentation.kind === 'volte'" class="overview-connection-icon size-5" aria-hidden="true" />
+        <SignalIcon v-else class="overview-connection-icon size-5" aria-hidden="true" />
         {{ presentation.title }}
       </h3>
       <p>{{ presentation.detail }}</p>
@@ -73,9 +71,9 @@ function stageLabel(ready: boolean | undefined): string {
 .overview-connection-main { min-width: 0; }
 .overview-connection-main h3 { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: var(--ui-text); font-size: var(--ui-font-section); font-weight: 650; }
 .overview-connection-main p { margin: 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); overflow-wrap: anywhere; }
-.overview-connection-stage.is-ready h3 .el-icon, .overview-service-step.is-ready { color: var(--ui-success); }
-.overview-connection-stage.is-pending h3 .el-icon { color: var(--ui-warning); }
-.overview-connection-stage.is-failed h3 .el-icon, .overview-service-step.is-failed { color: var(--ui-danger); }
+.overview-connection-stage.is-ready h3 .overview-connection-icon, .overview-service-step.is-ready { color: var(--ui-success); }
+.overview-connection-stage.is-pending h3 .overview-connection-icon { color: var(--ui-warning); }
+.overview-connection-stage.is-failed h3 .overview-connection-icon, .overview-service-step.is-failed { color: var(--ui-danger); }
 .overview-service-path { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; }
 .overview-service-step { display: flex; align-items: center; gap: 5px; color: var(--ui-text-muted); }
 .overview-service-step i { display: flex; }

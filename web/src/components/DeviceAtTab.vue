@@ -7,6 +7,10 @@ import { devicesService } from '../services/devices'
 import { formatDeviceTime } from '../utils/deviceTime'
 import { createDeviceRequestScope } from '../utils/deviceRequestScope'
 import StatusLight from './StatusLight.vue'
+import { Button } from './ui/button'
+import type { ComboboxOptionGroup } from './ui/combobox'
+import { ComboboxSelect } from './ui/combobox'
+import { Input } from './ui/input'
 
 const props = defineProps<{
   deviceId: string
@@ -23,6 +27,10 @@ const atHistory = ref<Array<{ ts: number; cmd: string; ok: boolean; response: st
 const requestScope = createDeviceRequestScope(props.deviceId)
 
 const atTemplates = AT_TEMPLATES
+const atTemplateOptions = computed<ComboboxOptionGroup[]>(() => atTemplates.map(group => ({
+  label: group.label,
+  options: group.items.map(item => ({ label: item.label, value: item.value }))
+})))
 const quickCommands = computed(() => AT_TEMPLATES[0]?.items.slice(0, 4) || [])
 const hasATPort = computed(() => String(props.atPort || '').trim().length > 0)
 const canUseATTerminal = computed(() => Boolean(props.running) && hasATPort.value)
@@ -123,7 +131,7 @@ function exportATHistory() {
     <header class="at-workspace-header">
       <div class="at-terminal-status">
         <div class="at-terminal-icon" aria-hidden="true">
-          <el-icon><CodeIcon /></el-icon>
+          <CodeIcon class="size-[21px]" />
         </div>
         <div>
           <h2>{{ atPort || t('deviceOps.at.portUnavailable') }}</h2>
@@ -134,17 +142,17 @@ function exportATHistory() {
         </div>
       </div>
       <div class="at-header-actions">
-        <el-button :disabled="atHistory.length === 0" @click="exportATHistory">
-          <el-icon><DownloadIcon /></el-icon>
+        <Button variant="outline" :disabled="atHistory.length === 0" @click="exportATHistory">
+          <DownloadIcon class="size-4" aria-hidden="true" />
           {{ t('deviceOps.at.export') }}
-        </el-button>
-        <el-button :disabled="atHistory.length === 0" @click="clearATHistory">{{ t('deviceOps.at.clear') }}</el-button>
+        </Button>
+        <Button variant="outline" :disabled="atHistory.length === 0" @click="clearATHistory">{{ t('deviceOps.at.clear') }}</Button>
       </div>
     </header>
 
     <template v-if="!canUseATTerminal">
       <div class="at-unavailable-state">
-        <el-icon size="48" class="text-orange-400 mb-4"><TriangleAlertIcon /></el-icon>
+        <TriangleAlertIcon class="size-12 text-orange-400 mb-4" aria-hidden="true" />
         <div class="text-lg font-bold text-orange-700 dark:text-orange-400">{{ unavailableTitle }}</div>
         <div class="text-sm text-orange-600 dark:text-orange-300 mt-2 text-center max-w-md">
           {{ unavailableDescription }}
@@ -175,18 +183,22 @@ function exportATHistory() {
     <div class="at-command-composer">
       <div class="space-y-1">
         <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('deviceOps.at.templates') }}</div>
-        <el-select v-model="atTemplate" filterable clearable :placeholder="t('deviceOps.at.templatePlaceholder')">
-           <el-option-group v-for="g in atTemplates" :key="g.label" :label="g.label">
-            <el-option v-for="it in g.items" :key="it.value" :label="it.label" :value="it.value" />
-          </el-option-group>
-        </el-select>
+        <ComboboxSelect
+          :model-value="atTemplate"
+          :options="atTemplateOptions"
+          clearable
+          :placeholder="t('deviceOps.at.templatePlaceholder')"
+          :aria-label="t('deviceOps.at.templates')"
+          @update:model-value="atTemplate = String($event ?? '')"
+        />
       </div>
 
       <div class="space-y-1">
         <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('deviceOps.at.command') }}</div>
-        <el-input
+        <Input
           v-model="atCmd"
           :placeholder="t('deviceOps.at.commandPlaceholder')"
+          :aria-label="t('deviceOps.at.command')"
           @keyup.enter="sendAT"
           :disabled="atSending"
         />
@@ -194,16 +206,16 @@ function exportATHistory() {
 
       <div class="space-y-1">
         <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider">{{ t('deviceOps.timeoutMs') }}</div>
-        <el-input v-model.number="atTimeoutMs" type="number" inputmode="numeric" placeholder="10000" />
+        <Input v-model.number="atTimeoutMs" type="number" inputmode="numeric" placeholder="10000" :aria-label="t('deviceOps.timeoutMs')" />
       </div>
 
       <div class="space-y-1 self-end at-send-action">
         <div class="text-xs font-bold text-[var(--ui-muted)] uppercase tracking-wider opacity-0 select-none">{{ t('deviceOps.at.action') }}</div>
         <div class="flex items-center justify-end gap-2">
-          <el-button type="primary" :loading="atSending" :disabled="!atCmd" @click="sendAT" class="!border-0">
-            <el-icon><SendIcon /></el-icon>
+          <Button :loading="atSending" :disabled="!atCmd" @click="sendAT">
+            <SendIcon v-if="!atSending" class="size-4" aria-hidden="true" />
             {{ t('deviceOps.send') }}
-          </el-button>
+          </Button>
         </div>
       </div>
       <div class="at-quick-command-row">
@@ -239,7 +251,6 @@ function exportATHistory() {
 
 .at-terminal-status { gap: 8px; }
 .at-header-actions { flex-wrap: wrap; gap: 6px; }
-.at-header-actions :deep(.el-button + .el-button) { margin-inline-start: 0; }
 .at-terminal-icon { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-primary); font-size: 21px; }
 .at-terminal-status span { color: var(--ui-primary); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
 .at-terminal-status h2 { margin: 3px 0 0; color: var(--ui-text); font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -302,7 +313,7 @@ function exportATHistory() {
   .at-command-composer { padding: 8px 0; grid-template-columns: minmax(0, 1fr); }
   .at-command-composer > div:first-child,
   .at-quick-command-row { grid-column: auto; }
-  .at-send-action :deep(.el-button) { width: 100%; min-height: 44px; }
+  .at-send-action button { width: 100%; min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

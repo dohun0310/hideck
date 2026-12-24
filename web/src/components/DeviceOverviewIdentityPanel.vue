@@ -6,6 +6,7 @@ import { useSensitiveVisibility } from '../composables/useSensitiveVisibility'
 import { copyToClipboard } from '../utils/clipboard'
 import { activeEsimProfileDisplayName } from './deviceOverviewActiveEsim'
 import { t } from '../i18n'
+import { Button } from './ui/button'
 
 type IdentityFact = Readonly<{
   key: string
@@ -138,15 +139,14 @@ function copyFact(fact: IdentityFact) {
       <div v-if="device?.e911_setup_available" class="identity-fact identity-e911">
         <dt>{{ t('deviceOps.identity.e911') }}</dt>
         <dd>
-          <el-button
-            size="small"
-            type="primary"
-            plain
+          <Button
+            size="sm"
+            variant="outline"
             :loading="e911Starting"
             @click="emit('setup-e911')"
           >
             {{ t('deviceOps.identity.setAddress') }}
-          </el-button>
+          </Button>
         </dd>
       </div>
     </dl>

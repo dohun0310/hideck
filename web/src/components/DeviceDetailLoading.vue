@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { t } from '../i18n'
+import { SkeletonRows } from './ui/skeleton'
 </script>
 
 <template>
   <div class="device-detail-loading" role="status">
     <p>{{ t('deviceOps.loadingDevice') }}</p>
-    <el-skeleton aria-hidden="true" :rows="5" />
+    <SkeletonRows aria-hidden="true" :rows="5" />
   </div>
 </template>
 

@@ -18,6 +18,9 @@ import { filterDashboardDevices } from '../utils/dashboardPresentation'
 import { formatPlmnOperatorLabel, getMccMncIndex, type MccMncRow } from '../utils/mcc-mnc'
 import { SearchIcon } from '@lucide/vue'
 import { t, useLocale } from '../i18n'
+import { Button } from '../components/ui/button'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '../components/ui/input-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 
 useLocale()
 
@@ -124,7 +127,7 @@ onMounted(() => {
       <h1>{{ t('dashboard.title') }}</h1>
       <div class="dashboard-actions">
         <RefreshButton :loading="loading" @click="fetchDevices" />
-        <el-button @click="openDeviceOverview()">{{ t('dashboard.manageDevices') }}</el-button>
+        <Button variant="outline" @click="openDeviceOverview()">{{ t('dashboard.manageDevices') }}</Button>
       </div>
     </header>
 
@@ -151,12 +154,22 @@ onMounted(() => {
         </p>
       </div>
       <div v-if="devices.length > 0" class="device-filter-controls">
-        <el-input v-model="searchQuery" clearable :aria-label="t('dashboard.searchPlaceholder')" :placeholder="t('dashboard.searchPlaceholder')" :prefix-icon="SearchIcon" />
-        <el-select v-model="statusFilter" class="device-status-filter" :aria-label="t('deviceOps.list.statusPlaceholder')">
-          <el-option value="all" :label="t('dashboard.all')" />
-          <el-option value="online" :label="t('dashboard.online')" />
-          <el-option value="offline" :label="t('dashboard.offline')" />
-        </el-select>
+        <InputGroup>
+          <InputGroupInput v-model="searchQuery" clearable :aria-label="t('dashboard.searchPlaceholder')" :placeholder="t('dashboard.searchPlaceholder')" />
+          <InputGroupAddon>
+            <SearchIcon aria-hidden="true" />
+          </InputGroupAddon>
+        </InputGroup>
+        <Select v-model="statusFilter">
+          <SelectTrigger class="device-status-filter" :aria-label="t('deviceOps.list.statusPlaceholder')">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{{ t('dashboard.all') }}</SelectItem>
+            <SelectItem value="online">{{ t('dashboard.online') }}</SelectItem>
+            <SelectItem value="offline">{{ t('dashboard.offline') }}</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
     </section>
 
@@ -167,7 +180,7 @@ onMounted(() => {
         <h3>{{ t('dashboard.emptyTitle') }}</h3>
         <p>{{ t('dashboard.emptyHint') }}</p>
       </div>
-      <el-button :aria-label="t('dashboard.emptyAria')" @click="openDeviceOverview()">{{ t('dashboard.manageDevices') }}</el-button>
+      <Button variant="outline" :aria-label="t('dashboard.emptyAria')" @click="openDeviceOverview()">{{ t('dashboard.manageDevices') }}</Button>
     </section>
     <EmptyState v-else-if="filteredDevices.length === 0" :title="t('appUi.dashboardNoMatches')" :subtitle="t('appUi.dashboardChangeFilters')" />
     <ol v-else class="device-status-list" role="list" :aria-label="t('appUi.dashboardLiveState')">
@@ -209,7 +222,6 @@ onMounted(() => {
 .dashboard-heading { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--ui-border); }
 .dashboard-heading h1 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-page-title); font-weight: 650; }
 .dashboard-actions { justify-content: flex-start; gap: 8px; }
-.dashboard-actions :deep(.el-button + .el-button) { margin-left: 0; }
 .device-overview-toolbar { margin-bottom: 10px; }
 .device-overview-toolbar h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-section); font-weight: 650; }
 .fleet-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 3px 0 0; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-variant-numeric: tabular-nums; }
@@ -228,6 +240,6 @@ onMounted(() => {
 .dashboard-traffic :deep(.traffic-metric) { padding: 8px 12px; }
 .dashboard-traffic :deep(.traffic-metric strong) { font-size: var(--ui-font-title); font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
-  .dashboard-actions :deep(.el-button), .device-filter-controls { min-height: 44px; }
+  .dashboard-actions > button, .device-filter-controls { min-height: 44px; }
 }
 </style>

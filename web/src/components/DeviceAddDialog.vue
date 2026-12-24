@@ -3,7 +3,13 @@ import { computed, watch } from 'vue'
 import { t } from '../i18n'
 import type { DeviceConfigDTO, DiscoveredDevice } from '../types/api'
 import { isWwanQmiControlPath } from '../utils/deviceBackend'
-import { RefreshCwIcon, SaveIcon } from '@lucide/vue'
+import { SaveIcon } from '@lucide/vue'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
+import { Input } from './ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { Spinner } from './ui/spinner'
 
 const props = defineProps<{
   modelValue: boolean
@@ -93,121 +99,122 @@ watch(
 </script>
 
 <template>
-  <el-dialog
-    :model-value="modelValue"
-    @update:model-value="handleDialogModelUpdate"
-    :title="t('deviceOps.add.title')"
-    width="min(720px, 92vw)"
-    class="add-device-dialog"
-  >
-    <p class="add-device-hint">{{ t('deviceOps.add.hint') }}</p>
-    <div class="add-device-list">
-      <div v-if="discovering" class="add-device-empty">
-        <el-icon class="is-loading" size="28"><RefreshCwIcon /></el-icon>
-        <span>{{ t('deviceOps.add.probing') }}</span>
-      </div>
-      <template v-else>
-        <button
-          v-for="d in unconfiguredDiscovered"
-          :key="discoveryIdentity(d)"
-          type="button"
-          class="add-device-option"
-          :class="{
-            'is-selected': discoveryIdentity(addSelected) === discoveryIdentity(d),
-            'is-degraded': d.degraded
-          }"
-          :aria-disabled="!!d.degraded"
-          @click="emit('select-device', d)"
-        >
-          <div class="add-device-option-title">
-            <strong>{{ d.reader_name || d.net_interface || '--' }} · {{ d.driver_name || '--' }}</strong>
-            <el-tag size="small" :type="isQmiDiscovery(d) ? 'success' : 'warning'">{{ discoveryModeText(d) }}</el-tag>
+  <Dialog :open="modelValue" @update:open="handleDialogModelUpdate">
+    <DialogContent class="add-device-dialog w-[min(720px,92vw)] max-w-none sm:max-w-none max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>{{ t('deviceOps.add.title') }}</DialogTitle>
+      </DialogHeader>
+      <div>
+        <p class="add-device-hint">{{ t('deviceOps.add.hint') }}</p>
+        <div class="add-device-list">
+          <div v-if="discovering" class="add-device-empty">
+            <Spinner class="mx-auto size-7" />
+            <span>{{ t('deviceOps.add.probing') }}</span>
           </div>
-          <div class="add-device-option-meta">
-            <template v-if="d.hardware_kind === 'pcsc'">
-              {{ t('deviceOps.add.card') }}: {{ d.card_present ? t('deviceOps.add.cardInserted') : t('deviceOps.add.cardMissing') }} · ATR: {{ d.atr || '--' }} · USB: {{ d.usb_path || '--' }}
-            </template>
-            <template v-else>
-              {{ d.control_path }} · AT: {{ d.at_port || '--' }} · IMEI: {{ d.imei || '--' }} · USB: {{ d.usb_path || '--' }}
-            </template>
-          </div>
-          <div v-if="d.degraded" class="add-device-option-warn">
-            {{ d.hardware_kind === 'pcsc' ? t('deviceOps.add.noCard') : t('deviceOps.add.noImei') }}
-          </div>
-        </button>
-        <div v-if="unconfiguredDiscovered.length === 0" class="add-device-empty">
-          {{ t('deviceOps.add.empty') }}
+          <template v-else>
+            <button
+              v-for="d in unconfiguredDiscovered"
+              :key="discoveryIdentity(d)"
+              type="button"
+              class="add-device-option"
+              :class="{
+                'is-selected': discoveryIdentity(addSelected) === discoveryIdentity(d),
+                'is-degraded': d.degraded
+              }"
+              :aria-disabled="!!d.degraded"
+              @click="emit('select-device', d)"
+            >
+              <div class="add-device-option-title">
+                <strong>{{ d.reader_name || d.net_interface || '--' }} · {{ d.driver_name || '--' }}</strong>
+                <Badge :variant="isQmiDiscovery(d) ? 'success' : 'warning'">{{ discoveryModeText(d) }}</Badge>
+              </div>
+              <div class="add-device-option-meta">
+                <template v-if="d.hardware_kind === 'pcsc'">
+                  {{ t('deviceOps.add.card') }}: {{ d.card_present ? t('deviceOps.add.cardInserted') : t('deviceOps.add.cardMissing') }} · ATR: {{ d.atr || '--' }} · USB: {{ d.usb_path || '--' }}
+                </template>
+                <template v-else>
+                  {{ d.control_path }} · AT: {{ d.at_port || '--' }} · IMEI: {{ d.imei || '--' }} · USB: {{ d.usb_path || '--' }}
+                </template>
+              </div>
+              <div v-if="d.degraded" class="add-device-option-warn">
+                {{ d.hardware_kind === 'pcsc' ? t('deviceOps.add.noCard') : t('deviceOps.add.noImei') }}
+              </div>
+            </button>
+            <div v-if="unconfiguredDiscovered.length === 0" class="add-device-empty">
+              {{ t('deviceOps.add.empty') }}
+            </div>
+          </template>
         </div>
-      </template>
-    </div>
 
-    <div class="add-device-grid">
-      <label class="add-device-field">
-        <span>ID</span>
-        <el-input v-model="addConfig.id" :placeholder="t('deviceOps.add.idPlaceholder')" />
-      </label>
-      <label v-if="isPCSCBackendOnly" class="add-device-field">
-        <span>{{ t('deviceOps.fields.simPinEnv') }}</span>
-        <el-input v-model="addConfig.sim_pin_env" :placeholder="t('deviceOps.fields.simPinEnvPlaceholder')" />
-      </label>
-      <label class="add-device-field">
-        <span>{{ t('deviceOps.add.name') }}</span>
-        <el-input v-model="addConfig.name" :placeholder="t('deviceOps.add.namePlaceholder')" />
-      </label>
-      <label v-if="!isPCSCBackendOnly" class="add-device-field">
-        <span>{{ t('deviceOps.fields.imeiBinding') }}</span>
-        <el-input v-model="addConfig.modem_imei" disabled :placeholder="t('deviceOps.add.imeiPlaceholder')" />
-      </label>
-      <label class="add-device-field">
-        <span>{{ t('deviceOps.fields.usbPath') }}</span>
-        <el-input v-model="addConfig.usb_path" disabled />
-      </label>
-      <label v-if="!isPCSCBackendOnly" class="add-device-field">
-        <span>{{ t('deviceOps.fields.netIface') }}</span>
-        <el-input v-model="addConfig.interface" disabled />
-      </label>
-      <label v-if="!isPCSCBackendOnly" class="add-device-field">
-        <span>{{ t('deviceOps.fields.atPort') }}</span>
-        <el-input v-model="addConfig.at_port" disabled />
-      </label>
-      <label class="add-device-field">
-        <span>{{ t('deviceOps.fields.controlDevice') }}</span>
-        <el-input v-model="addConfig.control_device" disabled />
-      </label>
-      <div class="add-device-field add-device-backend">
-        <span>{{ t('deviceOps.add.backendMode') }}</span>
-        <div class="add-device-backend-row">
-          <small>
-            {{ isPCSCBackendOnly ? t('deviceOps.add.fixedPcsc')
-               : (isQMIBackendOnly ? t('deviceOps.add.fixedQmi')
-               : (isMBIMBackendOnly ? t('deviceOps.add.fixedMbim')
-               : t('deviceOps.add.backendHint'))) }}
-          </small>
-          <el-select
-            v-model="addConfig.device_backend"
-            style="width: 110px"
-            placeholder="AT"
-            :disabled="isQMIBackendOnly || isMBIMBackendOnly || isPCSCBackendOnly"
-          >
-            <el-option v-if="!isMBIMBackendOnly && !isPCSCBackendOnly" label="AT" value="at" :disabled="isQMIBackendOnly" />
-            <el-option v-if="!isMBIMBackendOnly && !isPCSCBackendOnly" label="QMI" value="qmi" :disabled="!addConfig.control_device" />
-            <el-option v-if="isMBIMBackendOnly" label="MBIM" value="mbim" />
-            <el-option v-if="isPCSCBackendOnly" label="PC/SC" value="pcsc" />
-          </el-select>
+        <div class="add-device-grid">
+          <label class="add-device-field">
+            <span>ID</span>
+            <Input v-model="addConfig.id" :placeholder="t('deviceOps.add.idPlaceholder')" />
+          </label>
+          <label v-if="isPCSCBackendOnly" class="add-device-field">
+            <span>{{ t('deviceOps.fields.simPinEnv') }}</span>
+            <Input v-model="addConfig.sim_pin_env" :placeholder="t('deviceOps.fields.simPinEnvPlaceholder')" />
+          </label>
+          <label class="add-device-field">
+            <span>{{ t('deviceOps.add.name') }}</span>
+            <Input v-model="addConfig.name" :placeholder="t('deviceOps.add.namePlaceholder')" />
+          </label>
+          <label v-if="!isPCSCBackendOnly" class="add-device-field">
+            <span>{{ t('deviceOps.fields.imeiBinding') }}</span>
+            <Input v-model="addConfig.modem_imei" disabled :placeholder="t('deviceOps.add.imeiPlaceholder')" />
+          </label>
+          <label class="add-device-field">
+            <span>{{ t('deviceOps.fields.usbPath') }}</span>
+            <Input v-model="addConfig.usb_path" disabled />
+          </label>
+          <label v-if="!isPCSCBackendOnly" class="add-device-field">
+            <span>{{ t('deviceOps.fields.netIface') }}</span>
+            <Input v-model="addConfig.interface" disabled />
+          </label>
+          <label v-if="!isPCSCBackendOnly" class="add-device-field">
+            <span>{{ t('deviceOps.fields.atPort') }}</span>
+            <Input v-model="addConfig.at_port" disabled />
+          </label>
+          <label class="add-device-field">
+            <span>{{ t('deviceOps.fields.controlDevice') }}</span>
+            <Input v-model="addConfig.control_device" disabled />
+          </label>
+          <div class="add-device-field add-device-backend">
+            <span>{{ t('deviceOps.add.backendMode') }}</span>
+            <div class="add-device-backend-row">
+              <small>
+                {{ isPCSCBackendOnly ? t('deviceOps.add.fixedPcsc')
+                   : (isQMIBackendOnly ? t('deviceOps.add.fixedQmi')
+                   : (isMBIMBackendOnly ? t('deviceOps.add.fixedMbim')
+                   : t('deviceOps.add.backendHint'))) }}
+              </small>
+              <Select
+                v-model="addConfig.device_backend"
+                :disabled="isQMIBackendOnly || isMBIMBackendOnly || isPCSCBackendOnly"
+              >
+                <SelectTrigger class="w-[110px] shrink-0" :aria-label="t('deviceOps.add.backendMode')">
+                  <SelectValue placeholder="AT" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-if="!isMBIMBackendOnly && !isPCSCBackendOnly" value="at" :disabled="isQMIBackendOnly">AT</SelectItem>
+                  <SelectItem v-if="!isMBIMBackendOnly && !isPCSCBackendOnly" value="qmi" :disabled="!addConfig.control_device">QMI</SelectItem>
+                  <SelectItem v-if="isMBIMBackendOnly" value="mbim">MBIM</SelectItem>
+                  <SelectItem v-if="isPCSCBackendOnly" value="pcsc">PC/SC</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-
-    <template #footer>
-      <div class="add-device-footer">
-        <el-button @click="closeDialog" class="ui-button-plain">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="addSaving" @click="emit('save')" class="!border-0">
-          <el-icon><SaveIcon /></el-icon>
+      <DialogFooter>
+        <Button variant="outline" @click="closeDialog">{{ t('common.cancel') }}</Button>
+        <Button :loading="addSaving" @click="emit('save')">
+          <SaveIcon v-if="!addSaving" class="size-4" aria-hidden="true" />
           {{ t('common.save') }}
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>
@@ -317,12 +324,6 @@ watch(
   color: var(--ui-text-muted);
   font-size: var(--ui-font-caption);
   line-height: 1.4;
-}
-
-.add-device-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 @media (max-width: 639px) {

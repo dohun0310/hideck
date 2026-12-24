@@ -6,6 +6,7 @@ import { lifecycleStatusLabel, primaryLifecycleStatus } from '../utils/deviceLif
 import { useSensitiveVisibility } from '../composables/useSensitiveVisibility'
 import { MailIcon, PowerIcon, RefreshCwIcon } from '@lucide/vue'
 import { t } from '../i18n'
+import { Button } from './ui/button'
 
 const props = defineProps<{
   device: DeviceOverviewItem
@@ -74,22 +75,22 @@ const identityItems = computed(() => [
     </div>
 
     <div class="device-workspace-actions" :aria-label="t('deviceOps.header.actionsAria')">
-      <el-button @click="emit('openSms')">
-        <el-icon><MailIcon /></el-icon>
+      <Button variant="outline" @click="emit('openSms')">
+        <MailIcon class="size-4" aria-hidden="true" />
         {{ t('devices.sms') }}
-      </el-button>
-      <el-button v-if="device.vowifi_enabled" :loading="reconnecting" @click="emit('reconnectVowifi')">
-        <el-icon><RefreshCwIcon /></el-icon>
+      </Button>
+      <Button v-if="device.vowifi_enabled" variant="outline" :loading="reconnecting" @click="emit('reconnectVowifi')">
+        <RefreshCwIcon v-if="!reconnecting" class="size-4" aria-hidden="true" />
         {{ t('devices.reconnectVowifi') }}
-      </el-button>
-      <el-button v-else :loading="rotating" :disabled="!device.network_connected" @click="emit('rotateIp')">
-        <el-icon><RefreshCwIcon /></el-icon>
+      </Button>
+      <Button v-else variant="outline" :loading="rotating" :disabled="!device.network_connected" @click="emit('rotateIp')">
+        <RefreshCwIcon v-if="!rotating" class="size-4" aria-hidden="true" />
         {{ t('devices.rotateIp') }}
-      </el-button>
-      <el-button :loading="rebooting" @click="emit('rebootModem')" class="device-reboot-button">
-        <el-icon><PowerIcon /></el-icon>
+      </Button>
+      <Button variant="outline" :loading="rebooting" @click="emit('rebootModem')" class="device-reboot-button">
+        <PowerIcon v-if="!rebooting" class="size-4" aria-hidden="true" />
         {{ t('devices.reboot') }}
-      </el-button>
+      </Button>
     </div>
   </header>
 </template>
@@ -107,10 +108,8 @@ const identityItems = computed(() => [
 .device-workspace-meta dt { color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .device-workspace-meta dd { margin: 0; color: var(--ui-text); font: var(--ui-font-body-sm) ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .device-workspace-meta dd.is-sensitive { filter: blur(5px); user-select: none; }
-.device-workspace-actions :deep(.el-button + .el-button) { margin-left: 0; }
-.device-workspace-actions :deep(.el-icon) { margin-inline-end: 4px; }
 .device-reboot-button:hover, .device-reboot-button:focus-visible { color: var(--ui-danger); }
 @media (max-width: 600px) {
-  .device-workspace-actions :deep(.el-button) { min-height: 44px; }
+  .device-workspace-actions > button { min-height: 44px; }
 }
 </style>

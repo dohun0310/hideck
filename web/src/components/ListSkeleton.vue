@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { SkeletonRows } from './ui/skeleton'
+
 defineProps<{
   rows?: number
 }>()
@@ -6,6 +8,6 @@ defineProps<{
 
 <template>
   <div class="ui-surface rounded-[var(--ui-radius-lg)] p-4">
-    <el-skeleton :rows="rows || 6" animated />
+    <SkeletonRows :rows="rows || 6" animated />
   </div>
 </template>

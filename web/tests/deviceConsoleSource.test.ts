@@ -65,10 +65,10 @@ test('detail has a named region and keeps service tabs and gated operations', ()
   assert.ok(region)
   const { children: header } = template('components/DeviceDetailHeader')
   assert.ok(elements(header, 'h2').some(node => node.props.some(prop => prop.type === NodeTypes.ATTRIBUTE && prop.name === 'id' && prop.value?.content === 'device-workspace-title')))
-  assert.deepEqual(elements(region.children, 'el-tab-pane').map(node => node.props.find(prop => prop.type === NodeTypes.ATTRIBUTE && prop.name === 'name')?.loc.source), [
-    'name="overview"', 'name="esim"', 'name="at"', 'name="ussd"', 'name="card"', 'name="config"'
+  assert.deepEqual(elements(region.children, 'TabsContent').map(node => node.props.find(prop => prop.type === NodeTypes.ATTRIBUTE && prop.name === 'value')?.loc.source), [
+    'value="overview"', 'value="esim"', 'value="at"', 'value="ussd"', 'value="card"', 'value="config"'
   ])
-  const actions = elements(header, 'el-button')
+  const actions = elements(header, 'Button')
   assert.equal(binding(actions.find(node => binding(node, 'click') === "emit('rotateIp')"), 'disabled'), '!device.network_connected')
   assert.equal(binding(actions.find(node => binding(node, 'click') === "emit('reconnectVowifi')"), 'loading'), 'reconnecting')
 })

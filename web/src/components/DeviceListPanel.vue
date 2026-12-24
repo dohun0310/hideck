@@ -7,6 +7,8 @@ import type { DeviceMgmtListItem } from '../types/api'
 import { isControlOnline, isRadioRegistered, lifecycleStatusLabel, primaryLifecycleStatus } from '../utils/deviceLifecycle'
 import { isWifiCallingEnabled } from '../utils/phoneMode'
 import { t } from '../i18n'
+import { InputGroup, InputGroupInput } from './ui/input-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
 const props = defineProps<{
   loading: boolean
@@ -90,23 +92,40 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
     </header>
 
     <div class="device-rail-search">
-      <el-input v-model="modelQuery" :aria-label="t('devices.searchPlaceholder')" :placeholder="t('devices.searchPlaceholder')" clearable />
+      <InputGroup>
+        <InputGroupInput v-model="modelQuery" :aria-label="t('devices.searchPlaceholder')" :placeholder="t('devices.searchPlaceholder')" clearable />
+      </InputGroup>
     </div>
 
     <div class="device-rail-filters">
-      <el-select v-model="modelStatusFilter" :aria-label="t('deviceOps.list.statusPlaceholder')">
-        <el-option value="all" :label="t('devices.allStatus')" />
-        <el-option value="online" :label="t('devices.onlineOnly')" />
-        <el-option value="offline" :label="t('devices.offlineOnly')" />
-      </el-select>
-      <el-select v-model="modelSortKey" :aria-label="t('deviceOps.list.sortPlaceholder')">
-        <el-option value="name" :label="t('devices.sortName')" />
-        <el-option value="signal" :label="t('devices.sortSignal')" />
-      </el-select>
-      <el-select v-model="modelSortDir" :aria-label="t('deviceOps.list.directionPlaceholder')">
-        <el-option value="asc" :label="t('devices.sortAsc')" />
-        <el-option value="desc" :label="t('devices.sortDesc')" />
-      </el-select>
+      <Select v-model="modelStatusFilter">
+        <SelectTrigger class="device-rail-select w-full" :aria-label="t('deviceOps.list.statusPlaceholder')">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{{ t('devices.allStatus') }}</SelectItem>
+          <SelectItem value="online">{{ t('devices.onlineOnly') }}</SelectItem>
+          <SelectItem value="offline">{{ t('devices.offlineOnly') }}</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select v-model="modelSortKey">
+        <SelectTrigger class="device-rail-select w-full" :aria-label="t('deviceOps.list.sortPlaceholder')">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="name">{{ t('devices.sortName') }}</SelectItem>
+          <SelectItem value="signal">{{ t('devices.sortSignal') }}</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select v-model="modelSortDir">
+        <SelectTrigger class="device-rail-select w-full" :aria-label="t('deviceOps.list.directionPlaceholder')">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="asc">{{ t('devices.sortAsc') }}</SelectItem>
+          <SelectItem value="desc">{{ t('devices.sortDesc') }}</SelectItem>
+        </SelectContent>
+      </Select>
     </div>
 
     <div v-if="deviceLimit > 0" class="device-quota" :class="{ 'is-full': deviceCount >= deviceLimit }">
@@ -144,8 +163,8 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
 .device-rail-header h2 { margin: 0; color: var(--ui-text); font-size: var(--ui-font-title); font-weight: 650; }
 .device-rail-header > span, .device-quota { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-variant-numeric: tabular-nums; }
 .device-rail-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 6px 0; }
-.device-rail-filters .el-select { min-width: 0; }
-.device-rail-filters .el-select:first-child { grid-column: 1 / -1; }
+.device-rail-filters .device-rail-select { min-width: 0; }
+.device-rail-filters .device-rail-select:first-child { grid-column: 1 / -1; }
 .device-quota { display: flex; justify-content: space-between; gap: 4px 8px; padding: 3px 0 8px; }
 .device-quota.is-full strong { color: var(--ui-warning); }
 .device-list-scroll { max-height: 20rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
@@ -163,7 +182,7 @@ const secondaryStatus = (d: DeviceMgmtListItem) => {
   .device-list-scroll { max-height: max(16rem, calc(100dvh - 260px)); }
 }
 @media (max-width: 600px) {
-  .device-rail-filters .el-select :deep(.el-select__wrapper) { min-height: 44px; }
+  .device-rail-filters .device-rail-select { min-height: 44px; }
   .device-rail-filters :first-child { grid-column: 1 / -1; }
   .device-list-scroll { max-height: 15rem; }
 }

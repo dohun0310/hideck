@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RefreshCwIcon } from '@lucide/vue'
 import { t } from '../i18n'
+import { Button } from './ui/button'
 
 defineProps<{
   loading?: boolean
@@ -13,8 +14,8 @@ defineEmits<{
 </script>
 
 <template>
-  <el-button :loading="loading" :disabled="disabled" class="!border-0 !bg-white/70 dark:!bg-white/5 ui-action-btn" @click="$emit('click')">
-    <el-icon><RefreshCwIcon /></el-icon>
+  <Button variant="outline" :loading="loading" :disabled="disabled" @click="$emit('click')">
+    <RefreshCwIcon v-if="!loading" class="size-4" aria-hidden="true" />
     {{ t('common.refresh') }}
-  </el-button>
+  </Button>
 </template>

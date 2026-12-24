@@ -5,6 +5,11 @@ import { RefreshCwIcon, RouterIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
 import type { DeviceConfigDTO, DeviceOverviewItem } from '../types/api'
 import { normalizeManagedDeviceBackend } from '../utils/deviceBackend'
 import MBNPanel from './MBNPanel.vue'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
 const props = defineProps<{
   editConfig: DeviceConfigDTO | null
@@ -37,7 +42,7 @@ const expandedSettings = ref<string[]>([])
   <section class="config-workspace">
     <header class="config-workspace-header">
       <div class="config-heading-icon" aria-hidden="true">
-        <el-icon><RouterIcon /></el-icon>
+        <RouterIcon class="size-[22px]" />
       </div>
       <div>
         <span>DEVICE CONFIGURATION</span>
@@ -52,25 +57,25 @@ const expandedSettings = ref<string[]>([])
           <h3>{{ t('deviceOps.config.basic') }}</h3>
           <div class="config-field">
             <label>{{ t('deviceOps.config.deviceName') }}</label>
-            <el-input v-model="editConfig.name" :placeholder="t('deviceOps.config.displayName')" />
+            <Input v-model="editConfig.name" :placeholder="t('deviceOps.config.displayName')" />
           </div>
           <div class="config-field">
             <label>{{ t('deviceOps.config.deviceId') }}</label>
-            <el-input v-model="editConfig.id" disabled />
+            <Input v-model="editConfig.id" disabled />
           </div>
           <div class="config-field">
             <label>{{ isPCSCBackend ? t('deviceOps.config.readerName') : t('deviceOps.fields.imeiBinding') }}</label>
-            <el-input :model-value="isPCSCBackend ? editConfig.pcsc_reader_name : editConfig.modem_imei" disabled :placeholder="t('deviceOps.config.autoBound')" />
+            <Input :model-value="isPCSCBackend ? editConfig.pcsc_reader_name : editConfig.modem_imei" disabled :placeholder="t('deviceOps.config.autoBound')" />
           </div>
 
           <h3>{{ t('deviceOps.config.autoPorts') }}</h3>
           <div class="config-field">
             <label>{{ t('deviceOps.fields.controlDevice') }}</label>
-            <el-input :model-value="activeControlDevice || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
+            <Input :model-value="activeControlDevice || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
           <div v-if="!isPCSCBackend" class="config-field">
             <label>{{ t('deviceOps.fields.atPort') }}</label>
-            <el-input :model-value="activeATPort || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
+            <Input :model-value="activeATPort || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
         </section>
 
@@ -81,58 +86,66 @@ const expandedSettings = ref<string[]>([])
               <strong>{{ t('deviceOps.config.runMode') }}</strong>
               <small>{{ t('deviceOps.config.runModeHint') }}</small>
           </div>
-          <el-radio-group
+          <ToggleGroup
             v-if="isManagedBackend"
             v-model="editConfig.device_backend"
-            size="small"
+            type="single"
+            required
+            variant="outline"
+            size="sm"
             :disabled="saving"
             :aria-label="t('deviceOps.config.runMode')"
           >
-            <el-radio-button value="qmi">QMI</el-radio-button>
-            <el-radio-button value="mbim">MBIM</el-radio-button>
-          </el-radio-group>
-          <el-select v-else v-model="editConfig.device_backend" style="width: 120px" disabled>
-            <el-option v-if="isPCSCBackend" label="PC/SC" value="pcsc" />
-            <el-option label="AT" value="at" />
-          </el-select>
+            <ToggleGroupItem value="qmi">QMI</ToggleGroupItem>
+            <ToggleGroupItem value="mbim">MBIM</ToggleGroupItem>
+          </ToggleGroup>
+          <Select v-else v-model="editConfig.device_backend" disabled>
+            <SelectTrigger class="w-[120px]" :aria-label="t('deviceOps.config.runMode')">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-if="isPCSCBackend" value="pcsc">PC/SC</SelectItem>
+              <SelectItem value="at">AT</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
           <div v-if="!isPCSCBackend" class="config-field">
             <label>{{ t('deviceOps.fields.netIface') }}</label>
-            <el-input :model-value="activeInterface || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
+            <Input :model-value="activeInterface || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
           <div class="config-field">
             <label>{{ t('deviceOps.fields.usbPath') }}</label>
-            <el-input :model-value="activeUsbPath || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
+            <Input :model-value="activeUsbPath || ''" disabled :placeholder="t('deviceOps.config.autoDetected')" />
           </div>
           <div v-if="isPCSCBackend" class="config-field">
             <label>{{ t('deviceOps.fields.simPinEnv') }}</label>
-            <el-input v-model="editConfig.sim_pin_env" :placeholder="t('deviceOps.fields.simPinEnvPlaceholder')" />
+            <Input v-model="editConfig.sim_pin_env" :placeholder="t('deviceOps.fields.simPinEnvPlaceholder')" />
           </div>
         </section>
       </div>
 
       <p class="config-notice">{{ t('deviceOps.config.notice') }}</p>
       <footer class="config-actions">
-        <el-button type="danger" plain :loading="deleting" @click="emit('delete')">
-          <el-icon><Trash2Icon /></el-icon>
+        <Button variant="outline" class="text-destructive hover:text-destructive" :loading="deleting" @click="emit('delete')">
+          <Trash2Icon v-if="!deleting" class="size-4" aria-hidden="true" />
           {{ t('deviceOps.config.delete') }}
-        </el-button>
+        </Button>
         <div class="config-primary-actions">
-          <el-button v-if="isPCSCBackend" type="warning" plain :loading="retryingPin" :disabled="saving" @click="emit('retryPin')">
-            <el-icon><RefreshCwIcon /></el-icon>
+          <Button v-if="isPCSCBackend" variant="outline" class="text-[var(--ui-warning)] hover:text-[var(--ui-warning)]" :loading="retryingPin" :disabled="saving" @click="emit('retryPin')">
+            <RefreshCwIcon v-if="!retryingPin" class="size-4" aria-hidden="true" />
             {{ t('deviceOps.config.retryPin') }}
-          </el-button>
-          <el-button type="primary" :loading="saving" :disabled="retryingPin" @click="emit('save')" class="!border-0">
-            <el-icon><SaveIcon /></el-icon>
+          </Button>
+          <Button :loading="saving" :disabled="retryingPin" @click="emit('save')">
+            <SaveIcon v-if="!saving" class="size-4" aria-hidden="true" />
             {{ t('deviceOps.config.save') }}
-          </el-button>
+          </Button>
         </div>
       </footer>
     </div>
-    <el-collapse v-if="editConfig && !isPCSCBackend" v-model="expandedSettings" class="mbn-settings">
-      <el-collapse-item name="mbn">
-        <template #title>
+    <Accordion v-if="editConfig && !isPCSCBackend" v-model="expandedSettings" type="multiple" :unmount-on-hide="false" class="mbn-settings">
+      <AccordionItem value="mbn" class="border-b-0">
+        <AccordionTrigger class="mbn-settings-trigger">
           <span class="mbn-entry">
             <span class="mbn-entry-copy">
               <strong>{{ t('deviceOps.config.mbnTitle') }}</strong>
@@ -140,10 +153,12 @@ const expandedSettings = ref<string[]>([])
             </span>
             <span class="mbn-entry-action">{{ expandedSettings.includes('mbn') ? t('deviceOps.config.collapse') : t('deviceOps.config.expand') }}</span>
           </span>
-        </template>
-        <MBNPanel :device-id="editConfig.id" />
-      </el-collapse-item>
-    </el-collapse>
+        </AccordionTrigger>
+        <AccordionContent class="mbn-settings-content">
+          <MBNPanel :device-id="editConfig.id" />
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   </section>
 </template>
 
@@ -167,34 +182,31 @@ const expandedSettings = ref<string[]>([])
 .config-protocol-field small { display: block; margin-top: 2px; color: var(--ui-text-muted); font-size: var(--ui-font-caption); }
 .config-notice { margin: 0; padding: 8px; border-top: 1px solid var(--ui-border); border-bottom: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-warning) 6%, var(--ui-surface)); color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); }
 .mbn-settings { margin-top: 10px; border-block: 1px solid var(--ui-border); }
-.mbn-settings :deep(.el-collapse-item__header) { height: auto; min-height: 48px; padding: 8px 0; line-height: 1.5; border: 0; background: transparent; color: var(--ui-text); }
-.mbn-settings :deep(.el-collapse-item__header:hover) { background: var(--ui-surface-muted); }
-.mbn-settings :deep(.el-collapse-item__header:focus-visible) { outline: 2px solid var(--ui-accent); outline-offset: -3px; }
-.mbn-settings :deep(.el-collapse-item__title) { min-width: 0; flex: 1; }
-.mbn-settings :deep(.el-collapse-item__wrap) { border: 0; background: transparent; }
-.mbn-settings :deep(.el-collapse-item__content) { padding: 10px 0; border-top: 1px solid var(--ui-border); }
+.mbn-settings :deep(.mbn-settings-trigger) { min-height: 48px; padding: 8px 0; align-items: center; line-height: 1.5; border-radius: 0; color: var(--ui-text); }
+.mbn-settings :deep(.mbn-settings-trigger:hover) { background: var(--ui-surface-muted); text-decoration: none; }
+.mbn-settings :deep(.mbn-settings-trigger:focus-visible) { outline: 2px solid var(--ui-accent); outline-offset: -3px; }
+.mbn-settings :deep(.mbn-settings-content) { padding: 10px 0; border-top: 1px solid var(--ui-border); }
 .mbn-entry { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; text-align: left; }
 .mbn-entry-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .mbn-entry-copy strong { color: var(--ui-text); font-size: var(--ui-font-body); font-weight: 650; }
 .mbn-entry-copy small { color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-weight: 400; }
 .mbn-entry-action { margin: 0 12px; color: var(--ui-text-muted); font-size: var(--ui-font-body-sm); font-weight: 400; }
 .config-actions { padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--ui-border); }
-.config-actions :deep(.el-button) { min-height: 44px; }
-.config-actions :deep(.el-icon) { margin-right: 6px; }
+.config-actions button { min-height: 44px; }
 .config-primary-actions { display: flex; align-items: center; gap: 10px; }
 
 @container (max-width: 660px) {
   .config-columns { grid-template-columns: minmax(0, 1fr); }
   .config-columns > section { padding: 8px 0; }
   .config-columns > section + section { border-top: 1px solid var(--ui-border); border-left: 0; }
-  .mbn-settings :deep(.el-collapse-item__header), .mbn-settings :deep(.el-collapse-item__content) { padding: 8px 0; }
+  .mbn-settings :deep(.mbn-settings-trigger), .mbn-settings :deep(.mbn-settings-content) { padding: 8px 0; }
 }
 
 @container (max-width: 520px) {
   .config-workspace-header { align-items: flex-start; }
   .config-protocol-field { align-items: stretch; flex-direction: column; }
   .config-actions { align-items: stretch; flex-direction: column-reverse; }
-  .config-actions :deep(.el-button) { width: 100%; min-height: 44px; margin-left: 0; }
+  .config-actions button { width: 100%; min-height: 44px; }
   .config-primary-actions { width: 100%; flex-direction: column-reverse; }
   .mbn-entry-action { display: none; }
 }

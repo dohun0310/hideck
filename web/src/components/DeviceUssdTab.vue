@@ -6,6 +6,8 @@ import { devicesService } from '../services/devices'
 import { formatDeviceTime } from '../utils/deviceTime'
 import { createDeviceRequestScope } from '../utils/deviceRequestScope'
 import StatusLight from './StatusLight.vue'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
 
 const props = defineProps<{
   deviceId: string
@@ -166,7 +168,7 @@ function selectHistory(command: string) {
     <header class="ussd-workspace-header">
       <div class="ussd-heading">
         <div class="ussd-heading-icon" aria-hidden="true">
-          <el-icon><SmartphoneIcon /></el-icon>
+          <SmartphoneIcon class="size-[22px]" />
         </div>
         <div>
           <span>CARRIER SESSION</span>
@@ -183,17 +185,17 @@ function selectHistory(command: string) {
     <div class="ussd-composer">
       <div class="ussd-command-field">
         <label for="ussd-command">{{ isMultiRound ? t('deviceOps.ussd.menuReply') : t('deviceOps.ussd.code') }}</label>
-        <el-input id="ussd-command" v-model="ussdCmd" :placeholder="inputPlaceholder" @keyup.enter="sendUSSD" :disabled="sending" />
+        <Input id="ussd-command" v-model="ussdCmd" :placeholder="inputPlaceholder" @keyup.enter="sendUSSD" :disabled="sending" />
       </div>
       <div class="ussd-timeout-field">
         <label for="ussd-timeout">{{ t('deviceOps.timeoutMs') }}</label>
-        <el-input id="ussd-timeout" v-model.number="ussdTimeoutMs" type="number" inputmode="numeric" placeholder="45000" />
+        <Input id="ussd-timeout" v-model.number="ussdTimeoutMs" type="number" inputmode="numeric" placeholder="45000" />
       </div>
-      <el-button type="primary" :loading="sending" :disabled="!ussdCmd" @click="sendUSSD" class="!border-0">
-        <el-icon><SendIcon /></el-icon>
+      <Button class="ussd-composer-action" :loading="sending" :disabled="!ussdCmd" @click="sendUSSD">
+        <SendIcon v-if="!sending" class="size-4" aria-hidden="true" />
         {{ isMultiRound ? t('deviceOps.ussd.reply') : t('deviceOps.send') }}
-      </el-button>
-      <el-button v-if="isMultiRound" type="warning" plain @click="cancelSession" :disabled="sending">{{ t('deviceOps.ussd.cancelSession') }}</el-button>
+      </Button>
+      <Button v-if="isMultiRound" variant="outline" class="ussd-composer-action text-[var(--ui-warning)] hover:text-[var(--ui-warning)]" @click="cancelSession" :disabled="sending">{{ t('deviceOps.ussd.cancelSession') }}</Button>
     </div>
 
     <div class="ussd-content-layout">
@@ -257,8 +259,7 @@ function selectHistory(command: string) {
 .ussd-command-field { min-width: 180px; flex: 1 1 auto; }
 .ussd-timeout-field { width: 118px; flex: 0 0 auto; }
 .ussd-composer label { display: block; margin-bottom: 4px; color: var(--ui-text-muted); font: 700 var(--ui-font-caption) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
-.ussd-composer :deep(.el-button + .el-button) { margin-left: 0; }
-.ussd-composer > .el-button { align-self: flex-end; }
+.ussd-composer > .ussd-composer-action { align-self: flex-end; }
 
 .ussd-content-layout { min-height: 250px; display: grid; grid-template-columns: minmax(0, 1fr) 210px; }
 .ussd-thread { position: relative; max-height: 360px; padding: 10px 8px 10px 0; overflow: auto; border-right: 1px solid var(--ui-border); }
@@ -303,7 +304,7 @@ function selectHistory(command: string) {
 
 @container (max-width: 520px) {
   .ussd-timeout-field { width: 100%; }
-  .ussd-composer > .el-button { min-height: 44px; flex: 1 1 calc(50% - 5px); }
+  .ussd-composer > .ussd-composer-action { min-height: 44px; flex: 1 1 calc(50% - 5px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

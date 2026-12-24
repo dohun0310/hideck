@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { t } from '../i18n'
 import { api } from '../stores/auth'
 import type { CarrierWebsheetInfo } from '../types/api'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 
 const props = defineProps<{
   modelValue: boolean
@@ -123,27 +124,26 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <el-dialog
-    :model-value="modelValue"
-    :title="websheet?.title || t('deviceOps.websheet.e911Title')"
-    width="min(390px, 94vw)"
-    destroy-on-close
-    @update:model-value="emit('update:modelValue', $event)"
-  >
-    <div class="websheet-frame-shell relative overflow-hidden rounded-[var(--ui-radius-lg)] border border-[var(--ui-border)]">
-      <div v-if="!loaded" class="absolute inset-0 z-10 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-surface)_82%,transparent)] text-sm text-[var(--ui-muted)]">
-        {{ t('common.loading') }}
+  <Dialog :open="modelValue" @update:open="emit('update:modelValue', $event)">
+    <DialogContent class="w-[min(390px,94vw)] max-w-none sm:max-w-none">
+      <DialogHeader>
+        <DialogTitle>{{ websheet?.title || t('deviceOps.websheet.e911Title') }}</DialogTitle>
+      </DialogHeader>
+      <div class="websheet-frame-shell relative overflow-hidden rounded-[var(--ui-radius-lg)] border border-[var(--ui-border)]">
+        <div v-if="!loaded" class="absolute inset-0 z-10 flex items-center justify-center bg-[color-mix(in_srgb,var(--ui-surface)_82%,transparent)] text-sm text-[var(--ui-muted)]">
+          {{ t('common.loading') }}
+        </div>
+        <iframe
+          v-if="iframeSrc"
+          ref="iframeEl"
+          :src="iframeSrc"
+          class="block h-full w-full border-0"
+          sandbox="allow-forms allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox"
+          @load="loaded = true"
+        />
       </div>
-      <iframe
-        v-if="iframeSrc"
-        ref="iframeEl"
-        :src="iframeSrc"
-        class="block h-full w-full border-0"
-        sandbox="allow-forms allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox"
-        @load="loaded = true"
-      />
-    </div>
-  </el-dialog>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>
