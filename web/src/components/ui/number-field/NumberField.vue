@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
 import type { NumberFieldVariants } from '.'
-import { computed, ref, useAttrs } from 'vue'
+import { nextTick, ref, useAttrs } from 'vue'
 import NumberFieldContent from './NumberFieldContent.vue'
 import NumberFieldDecrement from './NumberFieldDecrement.vue'
 import NumberFieldIncrement from './NumberFieldIncrement.vue'
@@ -29,17 +29,13 @@ const props = withDefaults(defineProps<{
   name?: string
   required?: boolean
   disableWheelChange?: boolean
-  // Value committed when the user empties the field: 'min' (min, or 0 without min), 'max', a number,
-  // or null to leave the model undefined.
-  valueOnClear?: 'min' | 'max' | number | null
 }>(), {
   step: 1,
   stepSnapping: true,
   controls: true,
   size: 'default',
   formatOptions: () => ({ useGrouping: false }),
-  disableWheelChange: true,
-  valueOnClear: 'min'
+  disableWheelChange: true
 })
 
 const model = defineModel<number | undefined>()
@@ -47,22 +43,19 @@ const attrs = useAttrs()
 const rootKey = ref(0)
 const contentRef = ref<InstanceType<typeof NumberFieldContent>>()
 
-const clearValue = computed<number | undefined>(() => {
-  if (props.valueOnClear === null) return undefined
-  if (props.valueOnClear === 'max') return props.max ?? props.min ?? 0
-  if (props.valueOnClear === 'min') return props.min ?? 0
-  return props.valueOnClear
-})
-
+// An emptied field goes back to its last value: writing min instead could silently save
+// a 1-day retention or port 1.
 function update(value: number | undefined) {
-  if (value !== undefined || clearValue.value === undefined) {
-    model.value = value
-    return
-  }
-  // Reka clears the text box on an empty commit; when the fallback equals the current value the model
-  // does not change, so remount the field to show the number again.
-  if (model.value === clearValue.value) rootKey.value += 1
-  model.value = clearValue.value
+  if (value !== undefined && value !== model.value) model.value = value
+  else if (model.value !== undefined && inputElement()?.value === '') void showValueAgain()
+}
+
+// Reka leaves the text box blank while the model stays the same, so remount the field.
+async function showValueAgain() {
+  const hadFocus = inputElement() === document.activeElement
+  rootKey.value += 1
+  await nextTick()
+  if (hadFocus) inputElement()?.focus()
 }
 
 function inputElement(): HTMLInputElement | null {
@@ -82,6 +75,7 @@ defineExpose({
   <NumberFieldRoot
     :key="rootKey"
     :model-value="model"
+    :starting-value="model"
     :min="min"
     :max="max"
     :step="step"
