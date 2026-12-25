@@ -3625,6 +3625,55 @@ paths:
         '503':
           $ref: '#/components/responses/PhoneError'
 
+  /phone/devices/{device_id}/announcements:
+    post:
+      tags: [phone]
+      summary: Place an announcement call without a browser
+      description: |
+        Dials the callee, plays the uploaded audio once they answer (truncated to 2 minutes),
+        records the call and hangs up after the listen window. Unanswered calls end after
+        60 seconds. No web audio connection is needed; outbound call limits apply.
+        202 only means that dialing started; read the result from the phone event stream or call history.
+      parameters:
+        - $ref: '#/components/parameters/DeviceIDPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [callee, file]
+              properties:
+                callee:
+                  type: string
+                  pattern: '^\+?[0-9]{1,32}$'
+                file:
+                  type: string
+                  format: binary
+                  description: WAV, AMR, AMR-WB or MP3, at most 16 MiB
+                listen_seconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 60
+                  description: Seconds to keep the call up after the audio ends; omitted or 0 means 5
+      responses:
+        '202':
+          description: Call started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneCall'
+        '400':
+          $ref: '#/components/responses/PhoneError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/PhoneError'
+        '422':
+          $ref: '#/components/responses/PhoneError'
+        '503':
+          $ref: '#/components/responses/PhoneError'
+
   /phone/calls/active:
     get:
       tags: [phone]
