@@ -51,6 +51,8 @@ const innerDefault = computed(() => encode(props.defaultValue))
 
 function update(value: unknown) {
   const next = decode(value as SelectOptionValue)
+  // Reka also reports a re-pick of the current option; handlers that call a device API must not run for it.
+  if (next === props.modelValue) return
   emits('update:modelValue', next)
   emits('change', next)
 }
