@@ -40,6 +40,18 @@ const lastDTMF = ref('')
 const call = computed(() => phone.currentCall)
 const callEnding = computed(() => call.value ? phone.isCallEnding(call.value.call_id) : false)
 const connected = computed(() => call.value?.status === 'connected')
+const handsetStatus = computed(() => {
+  if (phone.mediaReady) {
+    return phone.mediaMode === 'listen-only'
+      ? t('phoneScreen.listenOnlyConnected')
+      : t('phoneScreen.twoWayConnected')
+  }
+  if (phone.mediaState === 'requesting' || phone.mediaState === 'connecting') {
+    return t('phoneScreen.audioConnecting')
+  }
+  if (!call.value && phone.mediaState === 'idle') return t('phoneScreen.audioIdle')
+  return t('phoneScreen.audioDisconnected')
+})
 const modemCall = computed(() => call.value?.call_id.startsWith('modemvoice-') === true)
 const incoming = computed(() => call.value?.direction === 'inbound'
   && (call.value.status === 'ringing' || call.value.status === 'waiting')
@@ -75,7 +87,11 @@ watch([callee, selectedDevice], ([value, deviceId]) => {
 
 onMounted(async () => {
   if (!phone.initialized) await phone.initialize()
-  else await phone.syncActiveCalls()
+  else {
+    try { await phone.refreshDevices() }
+    catch (error) { phone.error = phoneErrorMessage(error, t('calls.store.loadFailed')) }
+    await phone.syncActiveCalls()
+  }
 })
 
 const statusAbort = new AbortController()
@@ -471,9 +487,7 @@ async function sendDTMF(digit: string) {
         <PhoneAudioSettings />
         <PhoneMcpConnection />
         <span class="media-state" :class="`is-${phone.mediaState}`" role="status">
-          <span aria-hidden="true" />{{ phone.mediaReady
-            ? phone.mediaMode === 'listen-only' ? t('phoneScreen.listenOnlyConnected') : t('phoneScreen.twoWayConnected')
-            : t('phoneScreen.audioDisconnected') }}
+          <span aria-hidden="true" />{{ handsetStatus }}
         </span>
       </template>
     </PageHeader>
