@@ -61,6 +61,12 @@ Compose는 이 fork를 빌드합니다. 앱 데이터는 `./app:/app` 하나로 
 
 로그인할 때 인증 앱 코드를 함께 요구하려면 **시스템 설정 → 보안 → 2단계 인증**에서 QR 코드를 TOTP 앱으로 스캔하세요. 인증 앱을 잃어버렸다면 먼저 HiDeck을 중지하세요. 설정 파일에서 `web.totp_secret`을 지우고 `web.session_generation`에 새 무작위 값(예: `openssl rand -hex 32`의 출력)을 넣은 뒤 HiDeck을 다시 시작하세요. 이전 웹 로그인 세션은 모두 무효화됩니다.
 
+### 카드 리더기와 통화 오디오
+
+macOS에서 카드 리더기가 프로토콜 불일치나 카드 무응답을 보고하면 HiDeck이 T=0으로 한 번 더 연결합니다. 리더기는 보이는데 카드가 나오지 않으면 카드 접촉 상태와 리더기 호환성을 확인하세요. 따로 설정할 항목은 없습니다.
+
+장치를 추가한 뒤에는 **전화** 화면을 다시 여세요. 장치 목록과 진행 중인 통화를 함께 새로 고칩니다. **통화 시 연결**은 브라우저 오디오가 대기 중이라는 뜻입니다. 양방향 음성에는 신뢰할 수 있는 HTTPS 연결과 마이크 권한이 필요합니다.
+
 ## 스크린샷
 
 ![로그인](../docs/images/login.jpg)
@@ -90,18 +96,18 @@ curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy-binary.s
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy-binary.sh | \
   HIDECK_DIR=/opt/hideck \
-  HIDECK_VERSION=v2.1.35 \
+  HIDECK_VERSION=v2.1.49 \
   HIDECK_ARCH=linux_amd64 sh
 ```
 
 | 파일 | 플랫폼 |
 | --- | --- |
-| `hideck_v2.1.35_linux_amd64` | x86_64, glibc + UPX |
-| `hideck_v2.1.35_linux_arm64` | ARM64 / Raspberry Pi OS 64-bit, glibc + UPX |
-| `hideck_v2.1.35_linux_armv7` | 32-bit ARM, glibc + UPX |
-| `hideck_v2.1.35_openwrt_amd64` | OpenWrt x86_64, musl 정적, UPX 없음 |
-| `hideck_v2.1.35_openwrt_arm64` | OpenWrt aarch64 |
-| `hideck_v2.1.35_openwrt_armv7` | OpenWrt 32-bit ARM |
+| `hideck_v2.1.49_linux_amd64` | x86_64, glibc + UPX |
+| `hideck_v2.1.49_linux_arm64` | ARM64 / Raspberry Pi OS 64-bit, glibc + UPX |
+| `hideck_v2.1.49_linux_armv7` | 32-bit ARM, glibc + UPX |
+| `hideck_v2.1.49_openwrt_amd64` | OpenWrt x86_64, musl 정적, UPX 없음 |
+| `hideck_v2.1.49_openwrt_arm64` | OpenWrt aarch64 |
+| `hideck_v2.1.49_openwrt_armv7` | OpenWrt 32-bit ARM |
 
 OpenWrt에서는 `openwrt_*`만 사용하세요. [packaging/openwrt/README.md](../packaging/openwrt/README.md)를 참고하세요.
 

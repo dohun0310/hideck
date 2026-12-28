@@ -18,7 +18,7 @@
 
 Manage USB modems, cellular proxy, SMS, WiFi calling / IMS voice, eSIM, and scheduled tasks from a browser or an AI assistant via MCP.
 
-[Download v2.1.35](https://github.com/yibaiba/hideck/releases/tag/v2.1.35) · [Changelog](CHANGELOG.md) · [Connect an AI assistant](#mcp--ai-assistants)
+[Download v2.1.49](https://github.com/yibaiba/hideck/releases/tag/v2.1.49) · [Changelog](CHANGELOG.md) · [Connect an AI assistant](#mcp--ai-assistants)
 
 | | |
 | --- | --- |
@@ -31,7 +31,7 @@ Manage USB modems, cellular proxy, SMS, WiFi calling / IMS voice, eSIM, and sche
 - **Devices** — USB auto-discovery; QMI, MBIM, AT, PC/SC; live radio and SIM identity
 - **Proxy** — SOCKS5 / HTTP bound to the modem with `SO_BINDTODEVICE`
 - **SMS** — inbox, send, contacts; vcf/csv from iOS, Google, Samsung, Xiaomi, Huawei, OPPO, vivo
-- **Phone** — WiFi calling, cellular software IMS, or native VoLTE; hold, call waiting, listen-only answer
+- **Phone** — WiFi calling, cellular software IMS, native VoLTE and direct modem calls. Supports hold, call waiting, listen-only audio and [browser audio settings](docs/volte-native.md#网页通话音质).
 - **VoWiFi** — SWu / IMS, recordings; country proxy pool, pin a node, or go direct
 - **Native VoLTE** — modem IMS (`phone_mode=volte`), no ePDG; unique China MBN mapping only
 - **eSIM** — download, enable, disable, rename, delete; activation code or QR / PDF
@@ -60,6 +60,12 @@ Compose builds this fork. The only persistent application mount is `./app:/app`.
 The default web port is `7575`. On first start, HiDeck writes `app/config/config.yaml`. The username is `admin`; read the initial password from that file. An existing configuration is not overwritten.
 
 To require an authenticator code at sign-in, open **Settings → Security → Two-factor authentication** and scan the QR code with any TOTP app. If you lose the app, first stop HiDeck. Remove `web.totp_secret`, set `web.session_generation` to a fresh, random value (for example, the output of `openssl rand -hex 32`), and restart. The new value invalidates previous web sessions.
+
+### Card readers and phone audio
+
+On macOS, HiDeck retries PC/SC negotiation once with T=0 if the reader reports a protocol mismatch or an unresponsive card. If the reader is still visible without a card, check the card contact and reader compatibility. No extra setting is required.
+
+Reopen **Phone** after adding a device. HiDeck refreshes the device list and active calls in parallel. **Connects when a call starts** means browser audio is idle. For two-way audio, use a trusted HTTPS connection and allow microphone access.
 
 ## MCP / AI assistants
 
@@ -110,21 +116,21 @@ curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy-binary.s
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy-binary.sh | \
   HIDECK_DIR=/opt/hideck \
-  HIDECK_VERSION=v2.1.35 \
+  HIDECK_VERSION=v2.1.49 \
   HIDECK_ARCH=linux_amd64 sh
 ```
 
 | Asset | Platform |
 | --- | --- |
-| `hideck_v2.1.35_linux_amd64` | x86_64, glibc + UPX |
-| `hideck_v2.1.35_linux_arm64` | ARM64 / Raspberry Pi OS 64-bit, glibc + UPX |
-| `hideck_v2.1.35_linux_armv7` | 32-bit ARM, glibc + UPX |
-| `hideck_v2.1.35_openwrt_amd64` | OpenWrt x86_64, musl static, no UPX |
-| `hideck_v2.1.35_openwrt_arm64` | OpenWrt aarch64 |
-| `hideck_v2.1.35_openwrt_armv7` | OpenWrt 32-bit ARM |
-| `hideck_v2.1.35_openwrt_dynamic_amd64` | OpenWrt x86_64, dynamic musl, MP3 encoding capable |
-| `hideck_v2.1.35_openwrt_dynamic_arm64` | OpenWrt aarch64, dynamic musl, MP3 encoding capable |
-| `hideck_v2.1.35_openwrt_dynamic_armv7` | OpenWrt 32-bit ARM, dynamic musl, MP3 encoding capable |
+| `hideck_v2.1.49_linux_amd64` | x86_64, glibc + UPX |
+| `hideck_v2.1.49_linux_arm64` | ARM64 / Raspberry Pi OS 64-bit, glibc + UPX |
+| `hideck_v2.1.49_linux_armv7` | 32-bit ARM, glibc + UPX |
+| `hideck_v2.1.49_openwrt_amd64` | OpenWrt x86_64, musl static, no UPX |
+| `hideck_v2.1.49_openwrt_arm64` | OpenWrt aarch64 |
+| `hideck_v2.1.49_openwrt_armv7` | OpenWrt 32-bit ARM |
+| `hideck_v2.1.49_openwrt_dynamic_amd64` | OpenWrt x86_64, dynamic musl, MP3 encoding capable |
+| `hideck_v2.1.49_openwrt_dynamic_arm64` | OpenWrt aarch64, dynamic musl, MP3 encoding capable |
+| `hideck_v2.1.49_openwrt_dynamic_armv7` | OpenWrt 32-bit ARM, dynamic musl, MP3 encoding capable |
 
 On OpenWrt, use `openwrt_*` only. The package-manager archives and binary installer use the static assets. The dynamic assets require matching runtime libraries and are intended for MP3 call recording; see [OpenWrt packaging](packaging/openwrt/README.md#openwrt-dynamic-musl).
 
