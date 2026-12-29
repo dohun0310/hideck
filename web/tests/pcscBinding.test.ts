@@ -1,7 +1,11 @@
+import { setLocale } from '../src/i18n/index.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { pcscBinding } from '../src/utils/pcscBinding'
+import { bindingLabel, pcscBinding, readerLabel, rebindableReaders } from '../src/utils/pcscBinding'
+import type { DiscoveredDevice } from '../src/types/api'
+
+setLocale('ko')
 
 const read = (path: string) => readFile(new URL(`../src/${path}`, import.meta.url), 'utf8')
 const reader = {
@@ -22,4 +26,47 @@ test('a new reader is bound by its stable path, or by the sysfs name when it has
 
 test('the add dialog saves the stable binding', async () => {
   assert.match(await read('views/Devices.vue'), /Object\.assign\(addConfig\.value, pcscBinding\(d\)\)/)
+})
+
+test('a device can be rebound to a free reader or its own, not to another device\'s reader or a modem', () => {
+  const found = [
+    { discovery_key: 'free', hardware_kind: 'pcsc', configured: false },
+    { discovery_key: 'own', hardware_kind: 'pcsc', configured: true, configured_id: 'reader-a' },
+    { discovery_key: 'taken', hardware_kind: 'pcsc', configured: true, configured_id: 'reader-b' },
+    { discovery_key: 'modem', mode: 'qmi', configured: false }
+  ] as DiscoveredDevice[]
+  assert.deepEqual(rebindableReaders(found, 'reader-a').map((item) => item.discovery_key), ['free', 'own'])
+})
+
+test('the config tab writes the chosen reader into the config that Save sends', async () => {
+  const tab = await read('components/DeviceConfigTab.vue')
+  assert.match(tab, /@update:model-value="[^"]*rebindReader/)
+  assert.match(tab, /Object\.assign\(props\.editConfig, pcscBinding\(reader\)\)/)
+})
+
+test('only the latest reader scan is shown, and only it asks for card details', async () => {
+  const tab = await read('components/DeviceConfigTab.vue')
+  assert.match(tab, /listDiscovered\(true\)\s+if \(request !== discoverRequest\) return/)
+  assert.match(tab, /onBeforeUnmount\(\(\) => \{ discoverRequest\+\+ \}\)/)
+  assert.match(await read('stores/devices.ts'), /listDiscovered\(\)/)
+})
+
+test('a reader is shown by its card and port, without the controller path', () => {
+  const card = { ...reader, card_present: true } as DiscoveredDevice
+  const at = 'Example Reader 01 00 · 포트 4'
+  for (const [fields, want] of [
+    [{ card_operator: 'Operator A', phone_tail: '1234', iccid_tail: '1111' }, `Operator A · 번호 끝자리 1234 · ${at}`],
+    [{ card_operator: 'Operator A', iccid_tail: '1111' }, `Operator A · ICCID 끝자리 1111 · ${at}`],
+    [{ phone_tail: '1234', iccid_tail: '1111' }, `번호 끝자리 1234 · ${at}`],
+    [{ iccid_tail: '1111' }, `ICCID 끝자리 1111 · ${at}`],
+    [{}, `카드를 읽을 수 없음 · ${at}`],
+    [{ card_present: false }, `카드 없음 · ${at}`]
+  ] as const) assert.equal(readerLabel({ ...card, ...fields }), want)
+})
+
+test('the current binding shows the port number of every path form', () => {
+  assert.equal(bindingLabel('Reader', '0000:00:14.0/usb2/4.2'), 'Reader · 포트 4.2')
+  assert.equal(bindingLabel('Reader', '5-4'), 'Reader · 포트 4')
+  assert.equal(bindingLabel('Reader 01 00', 'pcsc:Reader 01 00'), 'Reader 01 00')
+  assert.equal(bindingLabel('Reader', undefined), 'Reader')
 })

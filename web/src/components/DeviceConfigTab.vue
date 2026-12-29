@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { t } from '../i18n'
 import { RefreshCwIcon, RouterIcon, SaveIcon, Trash2Icon } from '@lucide/vue'
-import type { DeviceConfigDTO, DeviceOverviewItem } from '../types/api'
+import type { DeviceConfigDTO, DeviceOverviewItem, DiscoveredDevice } from '../types/api'
+import { devicesService } from '../services/devices'
 import { normalizeManagedDeviceBackend } from '../utils/deviceBackend'
+import { bindingLabel, pcscBinding, readerLabel, rebindableReaders } from '../utils/pcscBinding'
 import MBNPanel from './MBNPanel.vue'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
+import { message } from './ui/message'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
@@ -36,6 +39,33 @@ const isManagedBackend = computed(
 )
 const isPCSCBackend = computed(() => configuredBackend.value === 'pcsc')
 const expandedSettings = ref<string[]>([])
+const discovered = ref<DiscoveredDevice[]>([])
+const discovering = ref(false)
+const readers = computed(() => rebindableReaders(discovered.value, props.editConfig?.id || ''))
+let discoverRequest = 0
+onBeforeUnmount(() => { discoverRequest++ })
+
+async function discoverReaders() {
+  const request = ++discoverRequest
+  discovered.value = []
+  discovering.value = true
+  const result = await devicesService.listDiscovered(true)
+  if (request !== discoverRequest) return
+  discovering.value = false
+  if (!result.ok) {
+    message.error(result.error.message)
+    return
+  }
+  discovered.value = result.data.devices
+  if (result.data.pcscError) {
+    message.warning(t('deviceSmsScreens.devices.readerDiscoveryFailed', { error: result.data.pcscError }))
+  }
+}
+
+function rebindReader(key: string) {
+  const reader = readers.value.find((item) => item.discovery_key === key)
+  if (reader && props.editConfig) Object.assign(props.editConfig, pcscBinding(reader))
+}
 </script>
 
 <template>
@@ -66,6 +96,31 @@ const expandedSettings = ref<string[]>([])
           <div class="config-field">
             <label>{{ isPCSCBackend ? t('deviceOps.config.readerName') : t('deviceOps.fields.imeiBinding') }}</label>
             <Input :model-value="isPCSCBackend ? editConfig.pcsc_reader_name : editConfig.modem_imei" disabled :placeholder="t('deviceOps.config.autoBound')" />
+          </div>
+          <div v-if="isPCSCBackend" class="config-field" :title="editConfig.pcsc_usb_path">
+            <label>{{ t('deviceOps.config.readerBinding') }}</label>
+            <!-- Nothing is ever selected here, so the box always shows the binding that Save will write. -->
+            <Select
+              model-value=""
+              :disabled="saving"
+              @update:open="(open: boolean) => open && discoverReaders()"
+              @update:model-value="(key: unknown) => rebindReader(String(key))"
+            >
+              <SelectTrigger class="w-full" :aria-label="t('deviceOps.config.readerBinding')">
+                <SelectValue :placeholder="bindingLabel(editConfig.pcsc_reader_name, editConfig.pcsc_usb_path)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="reader in readers"
+                  :key="reader.discovery_key"
+                  :value="reader.discovery_key"
+                  :title="pcscBinding(reader).pcsc_usb_path"
+                >{{ readerLabel(reader) }}</SelectItem>
+                <p v-if="!readers.length" class="px-2 py-1.5 text-sm text-muted-foreground" role="status">
+                  {{ discovering ? t('deviceOps.add.probing') : t('deviceOps.config.noReaderAvailable') }}
+                </p>
+              </SelectContent>
+            </Select>
           </div>
 
           <h3>{{ t('deviceOps.config.autoPorts') }}</h3>
