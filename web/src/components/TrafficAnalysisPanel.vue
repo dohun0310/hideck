@@ -474,7 +474,7 @@ function buildCompactChartOption(timestamps: string[], rxBytes: number[], txByte
     data: values.map((value) => value / unit.divisor)
   })
   return {
-    color: [readThemeColor('--ui-communication', '#7E35DB'), readThemeColor('--ui-success', '#1F7A4D')],
+    color: [readThemeColor('--ui-communication', '#744EAA'), readThemeColor('--ui-success', '#1F7A4D')],
     tooltip: { trigger: 'axis' },
     legend: { data: [download, upload], top: 0, right: 8 },
     grid: { left: 12, right: 18, top: 38, bottom: 22, containLabel: true },
@@ -491,7 +491,7 @@ function buildCompactChartOption(timestamps: string[], rxBytes: number[], txByte
       splitLine: { lineStyle: { color: readThemeColor('--ui-border', '#E3EAF0'), type: 'dashed', opacity: 0.28 } }
     }],
     dataZoom: [{ type: 'inside', filterMode: 'none' }],
-    series: [line(download, readThemeColor('--ui-communication', '#7E35DB'), rxBytes), line(upload, readThemeColor('--ui-success', '#1F7A4D'), txBytes)],
+    series: [line(download, readThemeColor('--ui-communication', '#744EAA'), rxBytes), line(upload, readThemeColor('--ui-success', '#1F7A4D'), txBytes)],
     backgroundColor: 'transparent'
   }
 }
