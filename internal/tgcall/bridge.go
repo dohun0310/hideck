@@ -548,14 +548,15 @@ func (b *Bridge) dial(current *forward, config Config) (outcome, detail string) 
 		call.Hangup()
 		return ResultForwarderClosed, ""
 	}
-	// Picked up and gone again in the same moment is not a confirmation.
-	select {
-	case <-call.Done():
-		return b.dialNotConfirmed(current, call, who)
-	default:
+	audio, err := b.dialCellular(current, call)
+	if errors.Is(err, context.Canceled) {
+		call.Hangup()
+		if b.ctx.Err() != nil {
+			return ResultForwarderClosed, ""
+		}
+		b.say("Canceled the call to " + who + ". ")
+		return ResultNotConnected, err.Error()
 	}
-
-	audio, err := b.phone.DialHeadless(b.ctx, current.deviceID, current.peer, BridgeOwner)
 	if err != nil {
 		call.Hangup()
 		logger.Warn("outbound call from Telegram failed", "device_id", current.deviceID, "err", err)
@@ -611,6 +612,44 @@ func (b *Bridge) dial(current *forward, config Config) (outcome, detail string) 
 	current.mu.Unlock()
 	b.say("✅ " + who + " answered. Send digits, * or # to press keys, or /hangup to end the call.")
 	return b.talk(current, call, audio, who)
+}
+
+// Scope cancellation to this dial. The modem may still return a live call
+// after cancellation, so keep ownership until the dial result is known.
+func (b *Bridge) dialCellular(current *forward, call Call) (*phone.HeadlessAudio, error) {
+	ctx, cancel := context.WithCancel(b.ctx)
+	defer cancel()
+	select {
+	case <-call.Done():
+		return nil, context.Canceled
+	case <-current.hangup:
+		return nil, context.Canceled
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	default:
+	}
+	go func() {
+		select {
+		case <-call.Done():
+			cancel()
+		case <-current.hangup:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	audio, err := b.phone.DialHeadless(ctx, current.deviceID, current.peer, BridgeOwner)
+	if err != nil {
+		return nil, err
+	}
+	select {
+	case <-call.Done():
+	case <-current.hangup:
+	case <-ctx.Done():
+	default:
+		return audio, nil
+	}
+	b.hangupCellular(audio)
+	return nil, context.Canceled
 }
 
 // dialNotConfirmed handles a Telegram call that ended without being picked
