@@ -63,6 +63,8 @@ Compose는 이 fork를 빌드합니다. 앱 데이터는 `./app:/app` 하나로 
 
 ### 카드 리더기와 통화 오디오
 
+Linux에서 새로 연결하는 PC/SC 리더기는 가능하면 USB 컨트롤러와 실제 포트를 기준으로 기억합니다. 기존 연결을 옮기거나 리더기를 다른 포트에 꽂았다면 장치 설정에서 리더기를 선택하고 저장하세요. 저장하기 전에 통신사와 번호 끝 네 자리를 확인하세요. 기존 연결은 직접 바꾸기 전까지 그대로 유지됩니다. 옮기는 방법과 되돌리는 방법은 [PC/SC 리더기 연결](../docs/pcsc-reader-binding.md)(중국어)을 참고하세요.
+
 macOS에서 카드 리더기가 프로토콜 불일치나 카드 무응답을 보고하면 HiDeck이 T=0으로 한 번 더 연결합니다. 리더기는 보이는데 카드가 나오지 않으면 카드 접촉 상태와 리더기 호환성을 확인하세요. 따로 설정할 항목은 없습니다.
 
 장치를 추가한 뒤에는 **전화** 화면을 다시 여세요. 장치 목록과 진행 중인 통화를 함께 새로 고칩니다. **통화 시 연결**은 브라우저 오디오가 대기 중이라는 뜻입니다. 양방향 음성에는 신뢰할 수 있는 HTTPS 연결과 마이크 권한이 필요합니다.
@@ -96,18 +98,18 @@ curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy-binary.s
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yibaiba/hideck/main/deploy-binary.sh | \
   HIDECK_DIR=/opt/hideck \
-  HIDECK_VERSION=v2.1.49 \
+  HIDECK_VERSION=v2.1.50 \
   HIDECK_ARCH=linux_amd64 sh
 ```
 
 | 파일 | 플랫폼 |
 | --- | --- |
-| `hideck_v2.1.49_linux_amd64` | x86_64, glibc + UPX |
-| `hideck_v2.1.49_linux_arm64` | ARM64 / Raspberry Pi OS 64-bit, glibc + UPX |
-| `hideck_v2.1.49_linux_armv7` | 32-bit ARM, glibc + UPX |
-| `hideck_v2.1.49_openwrt_amd64` | OpenWrt x86_64, musl 정적, UPX 없음 |
-| `hideck_v2.1.49_openwrt_arm64` | OpenWrt aarch64 |
-| `hideck_v2.1.49_openwrt_armv7` | OpenWrt 32-bit ARM |
+| `hideck_v2.1.50_linux_amd64` | x86_64, glibc + UPX |
+| `hideck_v2.1.50_linux_arm64` | ARM64 / Raspberry Pi OS 64-bit, glibc + UPX |
+| `hideck_v2.1.50_linux_armv7` | 32-bit ARM, glibc + UPX |
+| `hideck_v2.1.50_openwrt_amd64` | OpenWrt x86_64, musl 정적, UPX 없음 |
+| `hideck_v2.1.50_openwrt_arm64` | OpenWrt aarch64 |
+| `hideck_v2.1.50_openwrt_armv7` | OpenWrt 32-bit ARM |
 
 OpenWrt에서는 `openwrt_*`만 사용하세요. [packaging/openwrt/README.md](../packaging/openwrt/README.md)를 참고하세요.
 
