@@ -198,6 +198,10 @@ func (s *Service) Hangup(ctx context.Context, owner, callID, lease string) error
 	s.mu.RLock()
 	deviceID, resolvedCallID := call.view.DeviceID, call.view.CallID
 	s.mu.RUnlock()
+	return s.hangupAndFinish(ctx, deviceID, resolvedCallID)
+}
+
+func (s *Service) hangupAndFinish(ctx context.Context, deviceID, resolvedCallID string) error {
 	if err := s.gateway.HangupCall(ctx, deviceID, resolvedCallID); err != nil {
 		return err
 	}

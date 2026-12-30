@@ -86,10 +86,10 @@ func (s *Service) armAnnouncementRingTimeout(callID string, timeout time.Duratio
 	defer s.mu.Unlock()
 	call := s.calls[callID]
 	// An early answer has already armed the post-prompt hangup.
-	if call == nil || call.terminal || call.view.AnsweredAt != nil || call.announcementTimer != nil {
+	if call == nil || call.announcement == nil || call.terminal || call.view.AnsweredAt != nil || call.announcementTimer != nil {
 		return
 	}
-	call.announcementTimer = time.AfterFunc(timeout, func() { s.endAnnouncementCall(callID, "ring timeout") })
+	s.scheduleAnnouncementEndLocked(call, timeout, "ring timeout")
 }
 
 // startAnnouncement plays the prompt on an answered announcement call and
@@ -105,9 +105,7 @@ func (s *Service) startAnnouncement(call *activeCall, media *MediaSession) {
 	if call.announcementTimer != nil {
 		call.announcementTimer.Stop()
 	}
-	call.announcementTimer = time.AfterFunc(playback.duration()+playback.listenAfter, func() {
-		s.endAnnouncementCall(callID, "announcement finished")
-	})
+	s.scheduleAnnouncementEndLocked(call, playback.duration()+playback.listenAfter, "announcement finished")
 	s.mu.Unlock()
 	media.StartPrompt(playback.pcm, playback.sampleRate, func(err error) {
 		logger.Error("failed to play announcement", "call_id", callID, "err", err)
@@ -116,19 +114,27 @@ func (s *Service) startAnnouncement(call *activeCall, media *MediaSession) {
 	logger.Info("announcement call answered; playing prompt", "call_id", callID, "prompt", playback.duration())
 }
 
-func (s *Service) endAnnouncementCall(callID, reason string) {
-	s.mu.Lock()
-	call := s.calls[callID]
-	if call == nil || call.terminal || call.announcement == nil {
+// Timer.Stop cannot recall a callback that is already waiting for s.mu.
+func (s *Service) scheduleAnnouncementEndLocked(call *activeCall, delay time.Duration, reason string) {
+	var timer *time.Timer
+	timer = time.AfterFunc(delay, func() {
+		s.mu.Lock()
+		callID, deviceID := call.view.CallID, call.view.DeviceID
+		if s.calls[callID] != call || call.terminal || call.announcementTimer != timer {
+			s.mu.Unlock()
+			return
+		}
+		call.announcementTimer = nil
 		s.mu.Unlock()
-		return
-	}
-	call.announcementTimer = nil
-	deviceID := call.view.DeviceID
-	s.mu.Unlock()
+		s.endAnnouncementCall(deviceID, callID, reason)
+	})
+	call.announcementTimer = timer
+}
+
+func (s *Service) endAnnouncementCall(deviceID, callID, reason string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	if err := s.gateway.HangupCall(ctx, deviceID, callID); err != nil {
+	if err := s.hangupAndFinish(ctx, deviceID, callID); err != nil {
 		logger.Error("failed to end announcement call", "device_id", deviceID, "call_id", callID, "reason", reason, "err", err)
 		return
 	}
