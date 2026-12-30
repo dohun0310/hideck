@@ -335,7 +335,7 @@ func TestAnsweringOnTelegramConnectsTheCallAndChatDrivesIt(t *testing.T) {
 		active, last := fixture.bridge.Status()
 		return active == nil && last != nil && last.Outcome == ResultCompleted
 	})
-	eventually(t, time.Second, "the summary", func() bool { return fixture.telegram.said("the call has ended") })
+	eventually(t, time.Second, "the summary", func() bool { return fixture.telegram.said("has ended after") })
 }
 
 func TestDecliningOnTelegramRejectsTheCellularCall(t *testing.T) {
@@ -685,7 +685,7 @@ func TestCallCommandDialsOnceTelegramIsAnswered(t *testing.T) {
 	if last.Direction != DirectionOutbound || last.CallID != callID || last.Peer != "13800138000" {
 		t.Fatalf("result = %+v", last)
 	}
-	eventually(t, time.Second, "the summary", func() bool { return fixture.telegram.said("the call has ended") })
+	eventually(t, time.Second, "the summary", func() bool { return fixture.telegram.said("has ended after") })
 }
 
 func TestDialIsCancelledUnlessTelegramIsAnswered(t *testing.T) {

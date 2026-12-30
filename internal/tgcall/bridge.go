@@ -471,7 +471,7 @@ func (b *Bridge) talk(current *forward, call Call, audio *phone.HeadlessAudio, w
 			if current.outbound {
 				ended = "The call was hung up"
 			}
-			b.say("⚠️ Telegram call interrupted: " + callErr.Error() + ". " + ended + ". ")
+			b.say("⚠️ Telegram call interrupted: " + callErr.Error() + ". " + ended + ".")
 			return ResultCompleted, callErr.Error()
 		}
 	case <-current.hangup:
@@ -519,7 +519,7 @@ func (b *Bridge) dial(current *forward, config Config) (outcome, detail string) 
 	call, err := b.telegram.Dial(b.ctx)
 	if err != nil {
 		logger.Warn("failed to start a Telegram call", "device_id", current.deviceID, "err", err)
-		b.say("⚠️ Could not start a Telegram call: " + err.Error() + ". Did not call " + who + ". ")
+		b.say("⚠️ Could not start a Telegram call: " + err.Error() + ". Did not call " + who + ".")
 		return ResultTelegramFailed, err.Error()
 	}
 	current.mu.Lock()
@@ -538,11 +538,11 @@ func (b *Bridge) dial(current *forward, config Config) (outcome, detail string) 
 		return b.dialNotConfirmed(current, call, who)
 	case <-current.hangup:
 		call.Hangup()
-		b.say("🚫 Canceled the call to " + who + ". ")
+		b.say("🚫 Canceled the call to " + who + ".")
 		return ResultDeclined, ""
 	case <-ring.C:
 		call.Hangup()
-		b.say("No answer on Telegram, canceled the call to " + who + ". ")
+		b.say("No answer on Telegram, canceled the call to " + who + ".")
 		return ResultNoAnswer, ""
 	case <-b.ctx.Done():
 		call.Hangup()
@@ -554,7 +554,7 @@ func (b *Bridge) dial(current *forward, config Config) (outcome, detail string) 
 		if b.ctx.Err() != nil {
 			return ResultForwarderClosed, ""
 		}
-		b.say("Canceled the call to " + who + ". ")
+		b.say("Canceled the call to " + who + ".")
 		return ResultNotConnected, err.Error()
 	}
 	if err != nil {
@@ -591,15 +591,15 @@ func (b *Bridge) dial(current *forward, config Config) (outcome, detail string) 
 	case <-call.Done():
 		b.hangupCellular(audio)
 		if result, callErr := call.Result(); result == OutcomeFailed && callErr != nil {
-			b.say("⚠️ Telegram call interrupted: " + callErr.Error() + ". Canceled the call to " + who + ". ")
+			b.say("⚠️ Telegram call interrupted: " + callErr.Error() + ". Canceled the call to " + who + ".")
 			return ResultNotConnected, callErr.Error()
 		}
-		b.say("🚫 Canceled the call to " + who + ". ")
+		b.say("🚫 Canceled the call to " + who + ".")
 		return ResultNotConnected, "hung up before the other side answered"
 	case <-current.hangup:
 		call.Hangup()
 		b.hangupCellular(audio)
-		b.say("🚫 Canceled the call to " + who + ". ")
+		b.say("🚫 Canceled the call to " + who + ".")
 		return ResultNotConnected, "hung up before the other side answered"
 	case <-b.ctx.Done():
 		call.Hangup()
@@ -658,10 +658,10 @@ func (b *Bridge) dialNotConfirmed(current *forward, call Call, who string) (stri
 	result, err := call.Result()
 	switch result {
 	case OutcomeDeclined:
-		b.say("🚫 Canceled the call to " + who + ". ")
+		b.say("🚫 Canceled the call to " + who + ".")
 		return ResultDeclined, ""
 	case OutcomeMissed:
-		b.say("Not answered on Telegram, canceled the call to " + who + ". ")
+		b.say("Not answered on Telegram, canceled the call to " + who + ".")
 		return ResultNoAnswer, ""
 	default:
 		detail := "the Telegram call could not be established"
@@ -669,7 +669,7 @@ func (b *Bridge) dialNotConfirmed(current *forward, call Call, who string) (stri
 			detail = err.Error()
 		}
 		logger.Warn("the Telegram call could not be established; outbound call canceled", "device_id", current.deviceID, "outcome", result.String(), "err", err)
-		b.say("⚠️ " + detail + ". Did not call " + who + ". ")
+		b.say("⚠️ " + detail + ". Did not call " + who + ".")
 		return ResultTelegramFailed, detail
 	}
 }
@@ -695,7 +695,7 @@ func (b *Bridge) endedBeforeAnswer(current *forward, audio *phone.HeadlessAudio,
 		}
 	}
 	detail := describeDialEnd(view.EndReason)
-	b.say("📵 " + who + " was not reached: " + detail + ". ")
+	b.say("📵 " + who + " was not reached: " + detail + ".")
 	return ResultNotConnected, detail
 }
 
@@ -747,7 +747,7 @@ func (b *Bridge) rejectCellular(current *forward, who string) (string, string) {
 		b.say("⚠️ You declined, but hanging up the call from " + who + " failed: " + err.Error())
 		return ResultDeclined, err.Error()
 	}
-	b.say("🚫 Declined the call from " + who + ". ")
+	b.say("🚫 Declined the call from " + who + ".")
 	return ResultDeclined, ""
 }
 
