@@ -1489,48 +1489,49 @@ const (
 // 几百毫秒，SetOperatingMode 返回成功不代表立刻能读到新值。做成变量便于测试。
 var flightModeReadbackInterval = 300 * time.Millisecond
 
-func setWorkerFlightMode(ctx context.Context, worker *device.Worker, flightModeEnabled bool) (operatingMode int, flightMode bool, err error) {
-	targetMode := backend.ModeOnline
-	expectedMode := int(backend.ModeOnline)
-	if flightModeEnabled {
-		targetMode = backend.ModeRFOff
-		expectedMode = int(backend.ModeRFOff)
+func setWorkerFlightMode(ctx context.Context, worker *device.Worker, enabled bool) (int, bool, error) {
+	if worker.Backend == nil {
+		return 0, false, errors.New("device backend is not initialized; cannot toggle airplane mode")
 	}
+	target := backend.ModeOnline
+	if enabled {
+		target = backend.ModeRFOff
+	}
+	if err := worker.Backend.SetOperatingMode(ctx, target); err != nil {
+		return 0, false, err
+	}
+	return verifyFlightMode(ctx, worker, target)
+}
 
-	if worker.Backend != nil {
-		if err := worker.Backend.SetOperatingMode(ctx, targetMode); err != nil {
-			return 0, false, err
-		}
-		// 读回可能滞后：立刻读会拿到切换前的值，于是响应里出现
-		// {"flight_mode":false,"operating_mode":1} 却写着「飞行模式已开启」这种
-		// 自相矛盾的结果，前端也跟着显示错状态。这里短重试几次，读到与目标一致
-		// 的射频状态就返回实测值；始终读不到一致值（或读回失败）时按目标值回复
-		// ——SetOperatingMode 已经成功，返回旧值只会把矛盾暴露给调用方。
-		for attempt := 1; attempt <= flightModeReadbackTries; attempt++ {
-			opMode, readErr := worker.Backend.GetOperatingMode(ctx)
-			if readErr == nil {
-				operatingMode = int(opMode)
-				if isFlightModeEnabled(operatingMode) == isFlightModeEnabled(expectedMode) {
-					return operatingMode, isFlightModeEnabled(operatingMode), nil
-				}
-			}
-			if attempt == flightModeReadbackTries {
-				break
-			}
+// Acknowledging the write does not confirm the radio has changed mode.
+func verifyFlightMode(ctx context.Context, worker *device.Worker, target backend.OperatingMode) (int, bool, error) {
+	var lastErr error
+	var mode int
+	var flight bool
+	for attempt := 0; attempt < flightModeReadbackTries; attempt++ {
+		if attempt > 0 {
 			select {
 			case <-ctx.Done():
-				return expectedMode, isFlightModeEnabled(expectedMode), nil
+				return mode, flight, ctx.Err()
 			case <-time.After(flightModeReadbackInterval):
 			}
 		}
-		logger.Debug("airplane mode readback differs from the target; replying with the target value",
-			"device", worker.ID,
-			"expected_mode", expectedMode,
-			"readback_mode", operatingMode)
-		return expectedMode, isFlightModeEnabled(expectedMode), nil
+		observed, err := worker.Backend.GetOperatingMode(ctx)
+		if ctx.Err() != nil {
+			return mode, flight, ctx.Err()
+		}
+		if err != nil {
+			lastErr = fmt.Errorf("failed to read radio state: %w", err)
+			continue
+		}
+		mode = int(observed)
+		flight = isFlightModeEnabled(mode)
+		if observed == target || (target == backend.ModeRFOff && flight) {
+			return mode, flight, nil
+		}
+		lastErr = fmt.Errorf("radio state does not match the target (target %d, measured %d)", target, observed)
 	}
-
-	return 0, false, fmt.Errorf("device backend is not initialized; cannot toggle airplane mode")
+	return mode, flight, lastErr
 }
 
 type updateDeviceRequest struct {

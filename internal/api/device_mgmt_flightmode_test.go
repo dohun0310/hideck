@@ -175,42 +175,33 @@ func TestSetWorkerFlightModeAcceptsLowPowerAsFlightOn(t *testing.T) {
 	}
 }
 
-// 重试耗尽或读回一直失败时按目标值回复：切换本身已经成功，返回旧值只会让前端
-// 显示错状态。
-func TestSetWorkerFlightModeFallsBackToTargetWhenReadbackNeverConverges(t *testing.T) {
+func TestSetWorkerFlightModeReportsUnconfirmedWrite(t *testing.T) {
 	shortenFlightModeReadbackInterval(t)
-	cases := []struct {
-		name string
-		be   *staleFlightModeBackend
-	}{
-		{"never converges", &staleFlightModeBackend{
-			ussdDeviceBackendStub: &ussdDeviceBackendStub{},
-			staleReads:            flightModeReadbackTries,
-			staleValue:            backend.ModeOnline,
-		}},
-		{"readback keeps failing", &staleFlightModeBackend{
-			ussdDeviceBackendStub: &ussdDeviceBackendStub{},
-			readErr:               errors.New("AT timeout"),
-		}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			worker := &device.Worker{ID: "dev-qmi", Backend: tc.be}
-			mode, flight, err := setWorkerFlightMode(context.Background(), worker, true)
-			if err != nil {
-				t.Fatalf("setWorkerFlightMode() error = %v", err)
-			}
-			if mode != int(backend.ModeRFOff) || !flight {
-				t.Fatalf("mode=%d flight=%v, want %d/true", mode, flight, int(backend.ModeRFOff))
-			}
-			if tc.be.reads != flightModeReadbackTries {
-				t.Fatalf("reads=%d, want %d", tc.be.reads, flightModeReadbackTries)
-			}
-		})
+	for _, readErr := range []error{nil, errors.New("AT timeout")} {
+		be := &staleFlightModeBackend{staleReads: flightModeReadbackTries, staleValue: backend.ModeOnline, readErr: readErr}
+		mode, flight, err := setWorkerFlightMode(context.Background(), &device.Worker{Backend: be}, true)
+		if err == nil || flight || be.reads != flightModeReadbackTries {
+			t.Fatalf("mode=%d flight=%v reads=%d err=%v", mode, flight, be.reads, err)
+		}
+		if readErr != nil && !errors.Is(err, readErr) {
+			t.Fatalf("lost read error: %v", err)
+		}
+		if readErr == nil && mode != int(backend.ModeOnline) {
+			t.Fatalf("lost actual mode: %d", mode)
+		}
 	}
 }
 
-// 切换本身失败时仍然按原样报错，不能因为「按目标值回复」的兜底被吞掉。
+func TestSetWorkerFlightModeReportsCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	be := &staleFlightModeBackend{staleReads: flightModeReadbackTries, staleValue: backend.ModeOnline}
+	_, _, err := setWorkerFlightMode(ctx, &device.Worker{Backend: be}, true)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err=%v", err)
+	}
+}
+
 func TestSetWorkerFlightModePropagatesSetError(t *testing.T) {
 	shortenFlightModeReadbackInterval(t)
 	be := &staleFlightModeBackend{

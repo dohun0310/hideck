@@ -321,7 +321,7 @@ func (p *Pool) radioOffOverATThen(w *Worker, reason string, qmiErr error, commit
 	}
 	ctx := p.radioOffATContext()
 	set := radioOffATSetRequest(w)
-	worker, release, err := p.acquireATFor(ctx, set, w, radioOffATGateWait)
+	worker, release, err := p.acquireATFor(ctx, guardedAT{request: set, expected: w, wait: radioOffATGateWait})
 	if err != nil {
 		// A Worker replaced, a SIM changed or a save meanwhile is the decision's
 		// refusal, and a config that no longer turns the radio off needs no

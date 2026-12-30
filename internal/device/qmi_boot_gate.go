@@ -29,7 +29,6 @@ package device
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -230,7 +229,7 @@ func bootGateCFUNConverged(w *Worker, cfun int) bool {
 
 // queryModemCFUN 读取 AT+CFUN? 的当前值（失败返回 ok=false）。
 func (p *Pool) queryModemCFUN(ctx context.Context, worker *Worker) (int, bool) {
-	response, err := p.executeATOnLivePort(ctx, worker, "AT+CFUN?", qmiBootGateATTimeout)
+	response, err := p.executeATOnLivePort(ctx, worker, ATRequest{Command: "AT+CFUN?", Timeout: qmiBootGateATTimeout})
 	if err != nil {
 		return -1, false
 	}
@@ -246,21 +245,10 @@ func (p *Pool) probeQMIModuleBoot(ctx context.Context, worker *Worker) qmiModemB
 		// 纯 QMI / MBIM 模组：没有 AT 口可用，这道门无从判断。
 		return qmiModemBootProbe{Ready: true, State: "no_at_port", Skipped: true}
 	}
-	// 用「当前真正能应答 AT 的端口」，而不是创建 Worker 时记下的那一个：
-	// 主 AT 口可能在异常复位后失效（只剩备用口），死等一个哑口会让门永远
-	// 报 at_no_response。
-	port := worker.liveATPort()
-	if port == "" {
-		return qmiModemBootProbe{State: "at_no_response"}
-	}
-
-	response, err := p.executeATOnLivePort(ctx, worker, "AT+CPIN?", qmiBootGateATTimeout)
+	response, err := p.executeATOnLivePort(ctx, worker, ATRequest{Command: "AT+CPIN?", Timeout: qmiBootGateATTimeout})
+	port := worker.cachedLiveATPort()
 	if err != nil {
-		if errors.Is(err, ErrATUnavailable) || errors.Is(ctx.Err(), context.Canceled) {
-			// AT 管理器尚未就绪（worker 正在启动）或本进程正在退出：
-			// 无法判断就不要挡住 QMI。
-			return qmiModemBootProbe{Ready: true, State: "at_unavailable", Skipped: true, ATPort: port}
-		}
+		logger.Debug("modem boot AT probe failed", "device", worker.ID, "at_port", port, "err", err)
 		worker.forgetLiveATPort()
 		return qmiModemBootProbe{State: "at_no_response", ATPort: port}
 	}

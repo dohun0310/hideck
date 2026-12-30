@@ -46,28 +46,6 @@ func TestModemQMIResetAndCTLWedgeClassifiersAreDisjoint(t *testing.T) {
 	}
 }
 
-func TestQMIWedgeRebootTolerable(t *testing.T) {
-	cases := []struct {
-		name string
-		err  error
-		want bool
-	}{
-		{"nil means the command was accepted", nil, true},
-		{"port closed while rebooting", errors.New("read failed: EOF"), true},
-		{"timeout waiting for the reply", errors.New("context deadline exceeded"), true},
-		{"node disappeared", errors.New("open /dev/ttyUSB2: no such file or directory"), true},
-		{"permission denied is not tolerable", os.ErrPermission, false},
-		{"invalid command is not tolerable", errors.New("AT command rejected"), false},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := qmiWedgeRebootTolerable(tc.err); got != tc.want {
-				t.Fatalf("qmiWedgeRebootTolerable(%v) = %v, want %v", tc.err, got, tc.want)
-			}
-		})
-	}
-}
-
 // 连续失败没到阈值、或错误不属于 CTL 失步时，绝不能去复位模组。
 func TestMaybeRebootModemForWedgedQMIStaysBelowThreshold(t *testing.T) {
 	pool := &Pool{}

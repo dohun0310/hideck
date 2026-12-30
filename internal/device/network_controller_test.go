@@ -18,6 +18,7 @@ type fakeController struct {
 	dataInterface   string
 	connectHook     func()
 	disconnectHook  func()
+	commitHook      func()
 	abortHook       func()      // a prepared connect torn down
 	commitErrs      []error     // returned by the next commits, one each
 	connectedHook   func() bool // answers IsConnected when set
@@ -51,6 +52,9 @@ func (f *fakeController) PrepareConnect() (func() error, func() error, error) {
 		return nil, nil, f.connErr
 	}
 	return func() error {
+			if f.commitHook != nil {
+				f.commitHook()
+			}
 			if len(f.commitErrs) > 0 {
 				err := f.commitErrs[0]
 				f.commitErrs = f.commitErrs[1:]

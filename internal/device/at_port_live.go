@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/yibaiba/hideck/internal/config"
 	"github.com/yibaiba/hideck/pkg/logger"
 )
 
@@ -37,8 +38,7 @@ const (
 	liveATPortProbeTimeout = 1500 * time.Millisecond
 	// liveATPortManagerProbeTimeout 是向 AT 管理器确认其端口仍可用的超时。
 	liveATPortManagerProbeTimeout = 1500 * time.Millisecond
-	// liveATPortGateWait 是在活口恰好是 AT 管理器持有的端口时，等待 AT 门
-	// 空闲的上限。
+	// liveATPortGateWait 是等待设备 AT 门空闲的上限。
 	liveATPortGateWait = 2 * time.Second
 )
 
@@ -54,12 +54,12 @@ func (w *Worker) atPortCandidates() []string {
 	if w == nil {
 		return nil
 	}
-	ports := make([]string, 0, 8)
-	for _, port := range scanATPortsForUSBDevice(strings.TrimSpace(w.Config.USBPath)).candidates {
-		if port != "" && !containsPort(ports, port) {
-			ports = append(ports, port)
+	if usbPath := strings.TrimSpace(w.Config.USBPath); usbPath != "" {
+		if ports := scanATPortsForUSBDevice(usbPath).candidates; len(ports) > 0 {
+			return orderedATPortCandidates(w.ResolvedATPort(), ports)
 		}
 	}
+	var ports []string
 	for _, port := range []string{
 		strings.TrimSpace(w.Config.ATPort),
 		strings.TrimSpace(w.Config.ManagePort),
@@ -86,19 +86,23 @@ func (w *Worker) forgetLiveATPort() {
 	w.atPortLiveMu.Unlock()
 }
 
+func (w *Worker) cachedLiveATPort() string {
+	w.atPortLiveMu.Lock()
+	defer w.atPortLiveMu.Unlock()
+	if time.Since(w.atPortLiveAt) >= liveATPortTTL {
+		return ""
+	}
+	return w.atPortLive
+}
+
 // liveATPort 返回本设备当前真正能应答 AT 的端口，找不到返回空。
 func (w *Worker) liveATPort() string {
 	if w == nil {
 		return ""
 	}
-	now := time.Now()
-	w.atPortLiveMu.Lock()
-	if w.atPortLive != "" && now.Sub(w.atPortLiveAt) < liveATPortTTL {
-		port := w.atPortLive
-		w.atPortLiveMu.Unlock()
+	if port := w.cachedLiveATPort(); port != "" {
 		return port
 	}
-	w.atPortLiveMu.Unlock()
 
 	// 1) AT 管理器持有的端口：先问它自己，避免与它抢同一个 fd。
 	if w.Modem != nil && w.Modem.OwnsATRuntime() && w.Modem.CanExecuteAT() {
@@ -110,9 +114,9 @@ func (w *Worker) liveATPort() string {
 		}
 	}
 
-	// 2) 本设备候选口依次探测（跳过管理器那个已经证明不通的口）。
+	// 纯 QMI 管理器只记录串口路径，不占用串口。仅排除由常驻读线程管理的口。
 	managed := ""
-	if w.Modem != nil {
+	if w.Modem.OwnsATRuntime() {
 		managed = strings.TrimSpace(w.Modem.ATPort())
 	}
 	for _, port := range w.atPortCandidates() {
@@ -155,36 +159,73 @@ func (w *Worker) rememberLiveATPort(port string) {
 	}
 }
 
-// executeATOnLivePort 在「本设备当前活着的 AT 口」上执行一条 AT 指令。
-//
-// 活口恰好是 AT 管理器持有的端口时走统一的 AT 门（executeATContextFor），
-// 避免与 AT 管理器抢同一个 fd；否则说明管理器的端口已经失联，此时直接开
-// 一个临时串口会话——这正是「主 AT 口被模组复位打哑、只剩备用口」的场景。
-func (p *Pool) executeATOnLivePort(ctx context.Context, worker *Worker, command string, timeout time.Duration) (string, error) {
+// 主口和备用口共用设备操作锁和 AT 门，避免和切卡、手动 AT 命令交错。
+func (p *Pool) executeATOnLivePort(ctx context.Context, worker *Worker, request ATRequest) (string, error) {
 	if p == nil || worker == nil {
 		return "", fmt.Errorf("%w: device not found", ErrATUnavailable)
 	}
-	port := worker.liveATPort()
-	if port == "" {
-		return "", fmt.Errorf("%w: no AT port of this device responds", ErrATUnavailable)
+	request.DeviceID = worker.ID
+	op := guardedAT{request: request, expected: worker, wait: liveATPortGateWait}
+	return p.runGuardedAT(ctx, op, func(w *Worker) (string, error) {
+		port := w.liveATPort()
+		if port == "" {
+			return "", fmt.Errorf("%w: no AT port of this device responds", ErrATUnavailable)
+		}
+		if w.Modem.OwnsATRuntime() && port == strings.TrimSpace(w.Modem.ATPort()) {
+			return p.executeLiveCommand(op, func(r ATRequest) (string, error) { return p.executeWorkerAT(ctx, w, r) })
+		}
+		if p.openATSession == nil {
+			return "", fmt.Errorf("%w: AT serial adapter not configured", ErrATUnavailable)
+		}
+		session, err := p.openATSession(port)
+		if err != nil {
+			return "", fmt.Errorf("open AT port %s: %w", port, err)
+		}
+		response, err := p.executeLiveCommand(op, func(r ATRequest) (string, error) { return executeTransientAT(ctx, session, r) })
+		return response, errors.Join(err, session.Close())
+	})
+}
+
+func (p *Pool) executeLiveCommand(op guardedAT, execute func(ATRequest) (string, error)) (string, error) {
+	if op.request.Command != wedgeResetCommand {
+		return execute(op.request)
 	}
-	managed := ""
-	if worker.Modem != nil {
-		managed = strings.TrimSpace(worker.Modem.ATPort())
-	}
-	if managed == "" || managed == port {
-		return p.executeATContextFor(ctx,
-			ATRequest{DeviceID: worker.ID, Command: command, Timeout: timeout},
-			worker, liveATPortGateWait)
-	}
-	open := p.openATSession
-	if open == nil {
-		open = openDeviceATSession
-	}
-	session, err := open(port)
+	w := op.expected
+	// USB 重新枚举后缓存的串口可能已归属其他模组，必须在同一会话内核对身份。
+	response, err := execute(ATRequest{DeviceID: w.ID, Command: "AT+CGSN", Timeout: liveATPortProbeTimeout})
 	if err != nil {
-		return "", fmt.Errorf("open AT port %s: %w", port, err)
+		return "", fmt.Errorf("failed to read IMEI before the reset: %w", err)
 	}
-	response, commandErr := executeTransientAT(ctx, session, ATRequest{DeviceID: worker.ID, Command: command, Timeout: timeout})
-	return response, errors.Join(commandErr, session.Close())
+	imei, err := parseADBModemIMEI(response)
+	if err != nil {
+		return "", err
+	}
+	if !w.matchesResetIMEI(imei) {
+		w.forgetLiveATPort()
+		return "", errors.New("AT port does not match the device IMEI or has no binding before the reset")
+	}
+	if p.GetWorker(w.ID) != w || p.modemResetBlocked(w) || p.qmiWedgeRebootOnCooldown(w) {
+		return "", errors.New("device, call or radio state changed before the reset")
+	}
+	response, err = execute(op.request)
+	if err != nil {
+		// 超时或断开时指令可能已生效，保留冷却但不能宣称成功。
+		p.recordQMIWedgeReboot(w)
+		return "", fmt.Errorf("modem reset result not confirmed: %w", err)
+	}
+	if !atFinalOK(response) {
+		return "", errors.New("modem did not confirm the reset command")
+	}
+	p.recordQMIWedgeReboot(w)
+	return response, nil
+}
+
+func (w *Worker) matchesResetIMEI(imei string) bool {
+	expected := strings.TrimSpace(w.Config.ModemIMEI)
+	if expected == "" {
+		w.cacheMu.RLock()
+		expected = w.state.Identity.IMEI
+		w.cacheMu.RUnlock()
+	}
+	return config.IMEIMatches(imei, expected)
 }

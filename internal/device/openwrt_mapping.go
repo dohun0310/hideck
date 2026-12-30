@@ -10,6 +10,8 @@ import (
 
 const dynamicInterfaceOperationTimeout = 10 * time.Second
 
+var errDataInterfaceMapping = errors.New("OpenWrt dynamic interface mapping failed")
+
 type DynamicInterfaceMapper interface {
 	Enabled() bool
 	SetEnabled(bool)

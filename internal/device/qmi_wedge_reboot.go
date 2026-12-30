@@ -46,37 +46,27 @@ type qmiWedgeRebootRecord struct {
 	skipLogged bool
 }
 
-// qmiWedgeRebootTolerable 判断「复位指令是否已经写下去」：模组重启时串口会
-// 立刻断开，读到 EOF / 超时 / 端口消失都说明指令已经生效。
-func qmiWedgeRebootTolerable(err error) bool {
-	if err == nil {
-		return true
+const wedgeResetCommand = "AT+CFUN=1,1"
+
+func (p *Pool) modemResetBlocked(w *Worker) bool {
+	return bootGateRadioExpectedOff(w) ||
+		(p.volteCtl != nil && p.volteCtl.ActiveCall(w.ID) != nil) ||
+		(p.modemVoiceCtl != nil && p.modemVoiceCtl.ActiveCall(w.ID) != nil) ||
+		(p.voiceGateway != nil && p.voiceGateway.ActiveCall(w.ID) != nil)
+}
+
+func modemResetKey(worker *Worker) string {
+	if path := strings.TrimSpace(worker.Config.USBPath); path != "" {
+		return path
 	}
-	message := strings.ToLower(err.Error())
-	for _, fragment := range []string{
-		"timeout",
-		"deadline exceeded",
-		"eof",
-		"closed",
-		"broken pipe",
-		"no such file",
-		"input/output error",
-	} {
-		if strings.Contains(message, fragment) {
-			return true
-		}
-	}
-	return false
+	return "device:" + worker.ID
 }
 
 func (p *Pool) qmiWedgeRebootOnCooldown(worker *Worker) bool {
 	if p == nil || worker == nil {
 		return false
 	}
-	path := strings.TrimSpace(worker.Config.USBPath)
-	if path == "" {
-		return false
-	}
+	path := modemResetKey(worker)
 	now := time.Now()
 	p.qmiWedgeRebootsMu.Lock()
 	defer p.qmiWedgeRebootsMu.Unlock()
@@ -92,7 +82,7 @@ func (p *Pool) qmiWedgeRebootOnCooldown(worker *Worker) bool {
 		record.skipLogged = true
 		logger.Warn("QMI CTL is still out of sync; modem reset is cooling down, not resetting again yet",
 			"device", worker.ID,
-			"usb_path", path,
+			"usb_path", worker.Config.USBPath,
 			"since_last_reboot", since.Round(time.Second).String(),
 			"cooldown", qmiWedgeRebootCooldown.String(),
 			"reboots_in_run", record.reboots)
@@ -104,10 +94,7 @@ func (p *Pool) recordQMIWedgeReboot(worker *Worker) {
 	if p == nil || worker == nil {
 		return
 	}
-	path := strings.TrimSpace(worker.Config.USBPath)
-	if path == "" {
-		return
-	}
+	path := modemResetKey(worker)
 	now := time.Now()
 	p.qmiWedgeRebootsMu.Lock()
 	defer p.qmiWedgeRebootsMu.Unlock()
@@ -137,19 +124,8 @@ func (p *Pool) sendModemResetViaAT(worker *Worker, reason string, cause error) b
 	if p.GetWorker(worker.ID) != worker {
 		return false
 	}
-	if shouldSuppressCellularRadio(worker.Config) {
-		logger.Warn("modem needs a reset, but the current policy keeps the radio off; not sending AT+CFUN=1,1",
-			"device", worker.ID, "reason", reason, "err", cause)
-		return false
-	}
-	if p.volteCtl != nil && p.volteCtl.ActiveCall(worker.ID) != nil {
-		logger.Warn("modem needs a reset, but a call is in progress; skipping",
-			"device", worker.ID, "reason", reason)
-		return false
-	}
-	if !workerATModemAlive(worker) {
-		logger.Debug("modem needs a reset, but no AT port is available; leaving it to disconnect recovery",
-			"device", worker.ID, "reason", reason)
+	if p.modemResetBlocked(worker) {
+		logger.Warn("a call or the radio policy prevents the modem reset", "device", worker.ID, "reason", reason)
 		return false
 	}
 	if p.qmiWedgeRebootOnCooldown(worker) {
@@ -158,9 +134,9 @@ func (p *Pool) sendModemResetViaAT(worker *Worker, reason string, cause error) b
 
 	ctx, cancel := context.WithTimeout(p.ctx, 30*time.Second)
 	defer cancel()
-	port := worker.liveATPort()
-	_, err := p.executeATOnLivePort(ctx, worker, "AT+CFUN=1,1", qmiWedgeRebootSendTimeout)
-	if !qmiWedgeRebootTolerable(err) {
+	_, err := p.executeATOnLivePort(ctx, worker, ATRequest{Command: wedgeResetCommand, Timeout: qmiWedgeRebootSendTimeout})
+	port := worker.cachedLiveATPort()
+	if err != nil {
 		logger.Warn("failed to send the modem reset command",
 			"device", worker.ID, "reason", reason, "at_port", port, "err", err)
 		return false
@@ -172,9 +148,7 @@ func (p *Pool) sendModemResetViaAT(worker *Worker, reason string, cause error) b
 		"at_port", port,
 		"usb_path", worker.Config.USBPath,
 		"control_device", worker.Config.ControlDevice,
-		"cause", cause,
-		"at_send_err", err)
-	p.recordQMIWedgeReboot(worker)
+		"cause", cause)
 	// 记下「这次是我们主动复位的」：随后重新枚举出来的模组是干净重启，
 	// 开机就绪门不需要再按冷启动的完整窗口等一遍。
 	p.markModemPostReset(worker.Config.USBPath)

@@ -1852,7 +1852,7 @@ func (p *Pool) networkPreferenceEffect(worker *Worker, cfg config.DeviceConfig, 
 		if nc.IsConnected() {
 			if err := p.ensureDynamicInterfaceMapping(p.ctx, worker); err != nil {
 				disconnectErr := nc.Disconnect()
-				return errors.Join(fmt.Errorf("OpenWrt dynamic interface mapping failed: %w", err), disconnectErr)
+				return errors.Join(fmt.Errorf("%w: %w", errDataInterfaceMapping, err), disconnectErr)
 			}
 			p.refreshIPs(worker, true)
 			return nil
@@ -2686,7 +2686,7 @@ func (w *Worker) beforeDataConnect(nc NetworkController, cfg config.DeviceConfig
 // Map before Connect or the staged commit installs any host routes.
 func (w *Worker) mapBeforeDataConnect() error {
 	if err := w.Pool.ensureDynamicInterfaceMappingForConnect(context.Background(), w); err != nil {
-		return fmt.Errorf("OpenWrt dynamic interface mapping failed: %w", err)
+		return fmt.Errorf("%w: %w", errDataInterfaceMapping, err)
 	}
 	return nil
 }
@@ -2699,7 +2699,7 @@ func (w *Worker) afterDataConnect(nc NetworkController) error {
 	}
 	if err := w.Pool.ensureDynamicInterfaceMapping(context.Background(), w); err != nil {
 		disconnectErr := nc.Disconnect()
-		return errors.Join(fmt.Errorf("OpenWrt dynamic interface mapping failed: %w", err), disconnectErr)
+		return errors.Join(fmt.Errorf("%w: %w", errDataInterfaceMapping, err), disconnectErr)
 	}
 	return nil
 }

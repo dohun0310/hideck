@@ -44,18 +44,30 @@ func (p *Pool) ExecuteATContext(ctx context.Context, request ATRequest) (string,
 // A positive gateWait bounds the wait for the AT port; the command timeout
 // still starts once the port is held.
 func (p *Pool) executeATContextFor(ctx context.Context, request ATRequest, expected *Worker, gateWait time.Duration) (string, error) {
-	worker, release, err := p.acquireATFor(ctx, request, expected, gateWait)
+	return p.runGuardedAT(ctx, guardedAT{request: request, expected: expected, wait: gateWait}, func(worker *Worker) (string, error) {
+		return p.executeWorkerAT(ctx, worker, request)
+	})
+}
+
+type guardedAT struct {
+	request  ATRequest
+	expected *Worker
+	wait     time.Duration
+}
+
+func (p *Pool) runGuardedAT(ctx context.Context, op guardedAT, run func(*Worker) (string, error)) (string, error) {
+	worker, release, err := p.acquireATFor(ctx, op)
 	if err != nil {
 		return "", err
 	}
 	defer release()
-	return p.executeWorkerAT(ctx, worker, request)
+	return run(worker)
 }
 
-// acquireATFor holds the device operation and the AT port for request, with the
-// checks of executeATContextFor, and returns the worker to run it on and the
-// release for both.
-func (p *Pool) acquireATFor(ctx context.Context, request ATRequest, expected *Worker, gateWait time.Duration) (*Worker, func(), error) {
+// Acquire the operation lock and AT port together. Callers that also need
+// the policy effects lock must take it after this function returns.
+func (p *Pool) acquireATFor(ctx context.Context, op guardedAT) (*Worker, func(), error) {
+	request, expected, gateWait := op.request, op.expected, op.wait
 	releaseOperation, err := p.AcquireDeviceOperation(request.DeviceID)
 	if err != nil {
 		return nil, nil, err
@@ -101,7 +113,10 @@ func (p *Pool) acquireATFor(ctx context.Context, request ATRequest, expected *Wo
 	default:
 	}
 	held = true
-	return worker, func() { release(); releaseOperation() }, nil
+	return worker, func() {
+		release()
+		releaseOperation()
+	}, nil
 }
 
 func (p *Pool) executeWorkerAT(ctx context.Context, worker *Worker, request ATRequest) (string, error) {

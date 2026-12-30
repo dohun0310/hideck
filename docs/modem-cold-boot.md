@@ -107,6 +107,8 @@ AT 复位受四重保护，任一不满足就跳过（跳过时留日志说明�
 
 ### 非 root 部署
 
+自动 AT 复位前会在同一串口会话中重新读取 IMEI，与配置绑定或当前设备已识别的身份核对。身份缺失或不匹配、通话中、策略要求关闭射频时均不会发送复位指令。只有模组返回 `OK` 才确认复位。发送后超时或断开时保留冷却并记录错误。没有 USB 路径时按设备 ID 记录冷却。
+
 `/sys/bus/usb/devices/<path>/authorized` 是 `0644 root:root`，写它需要 `CAP_DAC_OVERRIDE`。容器 `DynamicUser`、systemd 沙箱、OpenWrt 的 procd + ujail 等以普通用户运行的部署拿不到这个权限，重试多少次都是 `EACCES`。HiDeck 会把这种情况识别成「这条路结构性不可用」（`usb reset requires root`），不再在冷却窗里反复尝试，直接把连续失败计数推到 AT 复位的阈值，下一轮就升级到 `AT+CFUN=1,1`。
 
 同一类部署还用不了 `qmi-proxy`：它以 root 运行并按 `SO_PEERCRED` 校验客户端 uid，非 root 进程既启动不了它也连不上它，每次打开控制口都要白等一次代理超时（现场表现为 `CTL GET_VERSION_INFO context deadline exceeded`，而 AT 侧一切正常）。因此进程无 root 权限时直接走 raw QMI（`qmi_transport_selected=direct`）。代价是失去 qmi-proxy 的多客户端串行化，请求重叠环境需要另行评估 [QMI 请求串行兼容模式](qmi-serial-requests.md)。以 root 运行时行为不变，仍然优先 `qmi-proxy`。
@@ -133,6 +135,6 @@ DMS ensure failed; escalating to core recovery (core recovery deferred: cooldown
 * 无硬件也能跑相关测试：
 
 ```bash
-go test ./internal/device/ -run 'BootGate|LiveATPort|WedgeReboot|ModemIsSlowBoot|ModemPostReset|ClassifyCPIN'
+go test -timeout 60s ./internal/device/ -run 'BootGate|LiveATPort|WedgeReboot|ModemIsSlowBoot|ModemPostReset|ClassifyCPIN'
 cd third_party/quectel-qmi-go && go test ./pkg/manager/ ./pkg/qmi/
 ```

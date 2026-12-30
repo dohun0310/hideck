@@ -83,7 +83,7 @@ func TestExecuteATOnLivePortWithoutAnyLivePort(t *testing.T) {
 	pool := &Pool{}
 	worker := &Worker{ID: "wwan0", Config: config.DeviceConfig{ATPort: "/dev/ttyUSB2"}}
 
-	_, err := pool.executeATOnLivePort(nil, worker, "AT+CPIN?", liveATPortProbeTimeout)
+	_, err := pool.executeATOnLivePort(nil, worker, ATRequest{Command: "AT+CPIN?", Timeout: liveATPortProbeTimeout})
 	if err == nil {
 		t.Fatal("expected an error when no AT port answers")
 	}

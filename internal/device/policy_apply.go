@@ -398,7 +398,7 @@ func (p *Pool) policyNetworkPreference(owner policyOwner, transition *policyTran
 			})
 		}
 		retry := errors.Is(err, errDataStartNeedsPrepare) ||
-			(staged != nil && !staged.used && err != nil && !errors.Is(err, errDataStartRadioSuppressed))
+			(staged != nil && !staged.used && errors.Is(err, errDataStartFailed))
 		if staged != nil && !staged.used {
 			p.abortDataStart(w, staged, err)
 		}
@@ -410,7 +410,7 @@ func (p *Pool) policyNetworkPreference(owner policyOwner, transition *policyTran
 		}
 		logger.Info("state changed after the data connection was prepared; preparing again", "device", w.ID, "attempt", attempt, "err", err)
 	}
-	if errors.Is(err, errDataStartFailed) || errors.Is(err, errDataStartNeedsPrepare) {
+	if errors.Is(err, errDataStartFailed) || errors.Is(err, errDataStartNeedsPrepare) || errors.Is(err, errDataInterfaceMapping) {
 		logger.Warn("failed to start the data connection for the policy", "device", w.ID, "revision", revision, "err", err)
 		return policyApplyResult{ICCID: owner.iccid, Reason: "data_start_failed", Err: err}, false
 	}
@@ -509,6 +509,11 @@ func (p *Pool) commitDataStart(w *Worker, cfg config.DeviceConfig, staged *stage
 	}
 	if staged.dial != dataStartConfigOf(cfg) {
 		return errDataStartNeedsPrepare
+	}
+	// PrepareConnect has resolved the actual data interface. Only a current
+	// policy may map it, and netifd must run before commit assigns addresses.
+	if err := w.mapBeforeDataConnect(); err != nil {
+		return err
 	}
 	if err := staged.commit(); err != nil {
 		return fmt.Errorf("%w: %w", errDataStartFailed, err)
